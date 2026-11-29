@@ -27,8 +27,32 @@ try {
     $y = $doc.Range($end, $end).Information(6)
     $fill += [int][Math]::Min(100, [Math]::Round(($y + 16 - 56.7) / (841.9 - 113.4) * 100))
   }
+  # A page must neither start nor end with a figure or a table: a text paragraph stands before and after on the same page.
+  $edges = @()
+  $pageOf = { param($position) $doc.Range($position, $position).Information(3) }
+  $n = 0
+  foreach ($shape in $doc.InlineShapes) {
+    $n++
+    $p = $shape.Range.Paragraphs(1)
+    $prev = $p.Previous(1)
+    if ($prev -and (& $pageOf ($prev.Range.End - 1)) -ne (& $pageOf $p.Range.Start)) { $edges += "figure $n starts a page" }
+    $caption = $p.Next(1)
+    $after = if ($caption) { $caption.Next(1) } else { $null }
+    if ($after -and (& $pageOf ($caption.Range.End - 1)) -ne (& $pageOf $after.Range.Start)) { $edges += "figure $n ends a page" }
+  }
+  $t = 0
+  foreach ($table in $doc.Tables) {
+    $t++
+    if ($t -eq 1) { continue }
+    $first = $table.Range.Paragraphs(1)
+    $caption = $first.Previous(1)
+    $before = if ($caption) { $caption.Previous(1) } else { $null }
+    if ($before -and (& $pageOf ($before.Range.End - 1)) -ne (& $pageOf $table.Range.Start)) { $edges += "table $($t - 1) starts a page" }
+    $next = $table.Range.Next(4, 1)
+    if ($next -and (& $pageOf ($table.Range.End - 1)) -ne (& $pageOf $next.Start)) { $edges += "table $($t - 1) ends a page" }
+  }
   $doc.Close($false)
-  $result = [ordered]@{ pages = @($pages); titles = @($titles); fill = @($fill) }
+  $result = [ordered]@{ pages = @($pages); titles = @($titles); fill = @($fill); edges = @($edges) }
   ConvertTo-Json -InputObject $result -Compress | Set-Content -Encoding utf8 -Path $Out
 }
 finally {

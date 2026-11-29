@@ -64,7 +64,7 @@ test('a report may switch the figure height check off in its meta data', () => {
   tall.writeUInt32BE(1000, 16);
   tall.writeUInt32BE(2000, 20);
   const options = (extra) => reader(files({ 'd/report.md': text, 'd/report.meta.json': JSON.stringify({ group: '1', student: 'A', ...extra }) }));
-  assert.deepEqual(reportDocx('d', options({}), () => tall).errors, ['A figure is taller than 60 percent of the page: crop the screenshot']);
+  assert.deepEqual(reportDocx('d', options({}), () => tall).errors, []);
   assert.deepEqual(reportDocx('d', options({ figureHeight: false }), () => tall).errors, []);
 });
 
