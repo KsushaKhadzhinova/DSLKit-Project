@@ -120,12 +120,12 @@ export const launch = async ({ windowed = false } = {}) => {
         };
         let measured = await measure();
         for (const zoom of [0.9, 0.8, 0.75, 0.67]) {
-          if (measured.need <= 940) break;
+          if (measured.need <= 710) break;
           await evaluate(`document.documentElement.style.zoom = '${zoom}'`);
           measured = await measure();
         }
         const { content } = measured;
-        const tall = height ?? Math.min(Math.max(measured.need, 300), 940);
+        const tall = height ?? Math.min(Math.max(measured.need, 300), 710);
         await send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal', left: 0, top: 0, width: bounds.width + width - inner[0], height: bounds.height + tall - inner[1] } });
         await send('Page.bringToFront');
         await pause(500);

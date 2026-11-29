@@ -52,7 +52,7 @@ try {
     await page.shot(png('detail'));
 
     await page.goto(`${ORIGIN}/add?auth=1`);
-    await page.shot(png('form-empty'), { until: '.form' });
+    await page.shot(png('form-empty'), { until: '.form', height: 560 });
 
     // The 403 page: the same form sent without its hidden token field.
     await page.evaluate("document.querySelector('input[name=_csrf]').remove()");
