@@ -9,7 +9,8 @@ export const createDriver = (env = process.env) => {
   const name = (env.BROWSER || 'edge').toLowerCase();
   const headless = env.HEADED !== '1';
   const size = '--window-size=1366,900';
-  const chromium = (options) => options.addArguments(size, '--lang=ru', ...(headless ? ['--headless=new'] : []));
+  const chromium = (options) =>
+    options.addArguments(size, '--lang=ru', '--disable-gpu', '--disable-extensions', '--no-first-run', ...(headless ? ['--headless=new'] : []));
   const builder = new Builder();
 
   if (name === 'edge') return builder.forBrowser(Browser.EDGE).setEdgeOptions(chromium(new edge.Options())).build();

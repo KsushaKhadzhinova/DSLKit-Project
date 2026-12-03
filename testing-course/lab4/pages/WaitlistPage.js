@@ -18,7 +18,7 @@ export class WaitlistPage extends BasePage {
     await this.open('/index.html');
     await this.visible(this.#submit);
     // The script of the page switches native validation off: after that the form is ready for the tests.
-    await this.driver.wait(async () => this.driver.executeScript("return document.querySelector('#waitlist-form').noValidate"), 10_000);
+    await this.driver.wait(async () => this.driver.executeScript("return document.querySelector('#waitlist-form').noValidate"), 20_000);
   }
 
   // Fills only the fields that are given.

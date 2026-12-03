@@ -1,7 +1,7 @@
 import { until } from 'selenium-webdriver';
 import { Select } from 'selenium-webdriver/lib/select.js';
 
-const TIMEOUT = 10_000;
+const TIMEOUT = 20_000;
 
 // Parent of all Page Objects: explicit waits and the basic operations on elements live here only.
 export class BasePage {

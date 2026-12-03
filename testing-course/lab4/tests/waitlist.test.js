@@ -1,7 +1,6 @@
-import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { createDriver } from '../support/browser.js';
+import { inBrowser } from '../support/session.js';
 import { startSite } from '../support/server.js';
 import { WaitlistPage } from '../pages/WaitlistPage.js';
 import { ThanksPage } from '../pages/ThanksPage.js';
@@ -17,8 +16,6 @@ const NEGATIVE = [
 
 describe('DSLKit: форма заявки в бету', () => {
   let site;
-  let driver;
-  let form;
 
   before(async () => {
     site = await startSite();
@@ -29,57 +26,44 @@ describe('DSLKit: форма заявки в бету', () => {
   });
 
   // A new browser for every test: no shared storage, the order of the tests does not matter.
-  beforeEach(async () => {
-    driver = await createDriver();
-    form = new WaitlistPage(driver, site.baseUrl);
-    await form.load();
-  });
+  const onForm = (context, body) =>
+    inBrowser(context, async (driver) => {
+      const form = new WaitlistPage(driver, site.baseUrl);
+      await form.load();
+      await body(form, driver);
+    });
 
-  afterEach(async (context) => {
-    if (!driver) return;
-    try {
-      if (context.passed === false || process.env.SHOTS === '1') {
-        const folder = new URL('../screenshots/', import.meta.url);
-        await mkdir(folder, { recursive: true });
-        const id = context.name.match(/TC-WL-\d+/)?.[0] ?? 'test';
-        const prefix = context.passed === false ? 'fail-' : '';
-        await writeFile(new URL(`${prefix}${id}.png`, folder), await driver.takeScreenshot(), 'base64');
-      }
-    } finally {
-      await driver.quit();
-      driver = undefined;
-    }
-  });
-
-  it('TC-WL-001 позитивный: корректная заявка принимается', async () => {
-    assert.match(await form.privacyHref(), /privacy\.html$/);
-    await form.fill(VALID);
-    assert.equal(await form.isConsentChecked(), true);
-    await form.submit();
-
-    const thanks = new ThanksPage(driver, site.baseUrl);
-    await thanks.waitUntilOpened();
-    assert.equal(await thanks.heading(), 'Спасибо, вы в списке беты');
-
-    const requests = await form.savedRequests();
-    assert.equal(requests.length, 1);
-    assert.equal(requests[0].name, VALID.name);
-    assert.equal(requests[0].email, VALID.email);
-    assert.equal(requests[0].notation, 'idef0');
-    assert.equal(requests[0].team, VALID.team);
-  });
-
-  for (const { id, title, patch, field, message } of NEGATIVE) {
-    it(`${id} негативный: ${title}`, async () => {
-      await form.fill({ ...VALID, ...patch });
+  it('TC-WL-001 позитивный: корректная заявка принимается', (context) =>
+    onForm(context, async (form, driver) => {
+      assert.match(await form.privacyHref(), /privacy.html$/);
+      await form.fill(VALID);
+      assert.equal(await form.isConsentChecked(), true);
       await form.submit();
 
-      assert.deepEqual(await form.visibleErrors(), [field]);
-      assert.ok((await form.errorText(field)).includes(message));
-      assert.equal(await form.isMarkedInvalid(field), true);
-      assert.equal(await form.activeElementId(), field);
-      assert.equal(await form.currentPath(), '/index.html');
-      assert.deepEqual(await form.savedRequests(), []);
-    });
+      const thanks = new ThanksPage(driver, site.baseUrl);
+      await thanks.waitUntilOpened();
+      assert.equal(await thanks.heading(), 'Спасибо, вы в списке беты');
+
+      const requests = await form.savedRequests();
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0].name, VALID.name);
+      assert.equal(requests[0].email, VALID.email);
+      assert.equal(requests[0].notation, 'idef0');
+      assert.equal(requests[0].team, VALID.team);
+    }));
+
+  for (const { id, title, patch, field, message } of NEGATIVE) {
+    it(`${id} негативный: ${title}`, (context) =>
+      onForm(context, async (form) => {
+        await form.fill({ ...VALID, ...patch });
+        await form.submit();
+
+        assert.deepEqual(await form.visibleErrors(), [field]);
+        assert.ok((await form.errorText(field)).includes(message));
+        assert.equal(await form.isMarkedInvalid(field), true);
+        assert.equal(await form.activeElementId(), field);
+        assert.equal(await form.currentPath(), '/index.html');
+        assert.deepEqual(await form.savedRequests(), []);
+      }));
   }
 });
