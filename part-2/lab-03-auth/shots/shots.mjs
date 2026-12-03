@@ -89,7 +89,7 @@ await shootHtml(page, consolePage({ title: 'Console of the server after the real
 server.stop();
 await server.exited;
 
-const tests = await runToEnd(lab, ['--test', '--experimental-test-coverage', '--test-coverage-include=src/**', 'tests/*.test.js', 'report.test.mjs']);
+const tests = await runToEnd(lab, ['--test', '--experimental-test-coverage', '--test-coverage-include=src/**', 'tests/*.test.js']);
 await shootHtml(page, consolePage({ title: 'Result of npm test', note: `Console output captured from node --test, the tail of the output (summary and coverage), exit code ${tests.code}.`, lines: ['> npm test', '...', ...testTail(tests.lines)] }), png('09-tests'), 1100);
 
 await browser.close();

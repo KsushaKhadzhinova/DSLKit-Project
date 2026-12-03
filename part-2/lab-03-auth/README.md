@@ -120,3 +120,10 @@ curl -s http://localhost:3000/profile -H "Authorization: Bearer <token>"
 - Роли и права лежат в базе: таблицы `Roles`, `RolePermissions`, внешний ключ `Users.roleId`. Роли `user`, `moderator`, `admin` создаются из модуля `src/permissions.js` (тест сравнивает базу с модулем), первый администратор берётся из `ADMIN_EMAIL` и `ADMIN_PASSWORD`. Нельзя выдать право, которого нет у вызывающего, удалить роль в использовании и снять роль с последнего администратора.
 - Не сделано: отправка настоящей почты (только консоль и файл), проверка пароля по большой базе утёкших паролей, привязка сессии к устройству.
 - Примеры: `curl -s -X POST http://localhost:3000/auth/refresh -H "Content-Type: application/json" -d '{"refreshToken":"<токен>"}'`, остальное в [`requests.http`](requests.http).
+
+## Дополнения T37
+
+- Основная база PostgreSQL (`docker compose up -d db`, `DATABASE_URL`). SQLite служит быстрым режимом тестов. Тесты на PostgreSQL: переменная `TEST_DATABASE_URL` с адресом сервера, где можно создавать базы.
+- `npm test` требует 100% покрытия. `npm run test:docx` проверяет оформление DOCX (пока не проходит, см. аудит `docs/audit/part2/lab-03-AUDIT.md`).
+- Журнал обязателен: при сбое записи ответ 500, действие не выполняется. Воспроизведение: `ALTER TABLE "AuditEvents" RENAME TO ae_off;` и регистрация; вернуть: `ALTER TABLE ae_off RENAME TO "AuditEvents";`.
+- Ошибки: поля `error`, `code`, `message`, `requestId`; браузер получает HTML-страницу.
