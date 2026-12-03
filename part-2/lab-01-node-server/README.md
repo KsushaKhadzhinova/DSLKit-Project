@@ -80,3 +80,7 @@ curl -i -X POST http://localhost:3000/diagrams \
 ## Проверка стиля
 
 `npm run lint` запускает ESLint (правила `recommended`, строгое сравнение, `const` вместо `let`, без неиспользуемых переменных). Конфигурация лежит в `eslint.config.js`.
+
+## Отчёт для сдачи
+
+Файл [`report.docx`](report.docx) (только русский), данные титульного листа в `report.meta.json`. Генератор DOCX пока лежит в ветке `wip/t38-pz1-screenshots` (`tools/docx-cli.js`), после слияния: `node tools/docx-cli.js part-2/lab-01-node-server`.

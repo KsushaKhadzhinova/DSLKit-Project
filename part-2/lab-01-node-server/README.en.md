@@ -80,3 +80,7 @@ Length limits (`title` 80, `owner` 60, `sourceCode` 10000) and the body size (`1
 ## 6 The real 500
 
 In this lab the store is an array in memory, so a real failure cannot come from a database. The 500 answer comes from a real failure of the store (a test replaces a store method with one that throws) and from an unexpected exception in a handler. The client then sees `{ "error": "Internal server error" }` and the details stay in the server console. From lab 2 on, the 500 is caused by a real database failure, see the README of lab 2.
+
+## Report for submission
+
+[`report.docx`](report.docx) (Russian only), title page data in `report.meta.json`. The DOCX generator is still on branch `wip/t38-pz1-screenshots` (`tools/docx-cli.js`); after the merge run `node tools/docx-cli.js part-2/lab-01-node-server`.

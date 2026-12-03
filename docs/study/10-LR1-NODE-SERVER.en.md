@@ -92,7 +92,7 @@ Every error becomes `{ "error": "..." }` with the right status. For 5xx the clie
 
 ## 5 Likely defence questions
 
-Numbering in the assignment: 9–11 (for variant 26 these are n−1, n, n+1 with n=10). Full answers are in the report, section 3.7; this is the short cheat sheet.
+Numbering in the assignment: 9–11 (for variant 26 these are n−1, n, n+1 with n=10). Full answers are in the report, section 4; this is the short cheat sheet.
 
 - **PUT vs PATCH.** PUT replaces the resource entirely and is idempotent; PATCH changes only the sent fields and need not be idempotent (for example "increase by 1"). Both are implemented.
 - **Why nodemon.** Restarts the server on file save; a development dependency, production uses `npm start`.
