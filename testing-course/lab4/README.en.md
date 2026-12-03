@@ -24,6 +24,12 @@ git fetch origin
 git switch wip/testing-lab4-selenium
 ```
 
+If `git switch` says the branch is already used by another working folder (`already used by worktree`), go to that folder (its path is in the message and in `git worktree list`) and continue with step 2:
+
+```powershell
+cd .claude/worktrees/lab4-assignment-df6bfc
+```
+
 2. Check Node.js (20 or newer):
 
 ```powershell
@@ -56,8 +62,11 @@ Expected output (about 30 seconds; test names are in Russian):
   ✔ TC-WL-002 негативный: имя из 1 символа (ниже границы)
   ✔ TC-WL-008 негативный: email без символа @
   ✔ TC-WL-021 негативный: согласие на обработку не дано
-ℹ tests 4
-ℹ pass 4
+✔ повтор: после сбоя браузера тест запускается заново
+✔ повтор: не больше трёх попыток
+✔ повтор: проваленная проверка не повторяется
+ℹ tests 7
+ℹ pass 7
 ℹ fail 0
 ```
 
@@ -110,23 +119,25 @@ The positive test also checks the address of the privacy policy hyperlink.
 
 ## Layout
 
-| File                     | Content                                                        |
-| ------------------------ | -------------------------------------------------------------- |
-| `pages/BasePage.js`      | abstract base class: open, explicit waits, type, click, select |
-| `pages/WaitlistPage.js`  | locators (private fields) and actions of the form              |
-| `pages/ThanksPage.js`    | the "thank you" page                                           |
-| `tests/waitlist.test.js` | the four tests, without a single locator                       |
-| `support/browser.js`     | driver creation from `BROWSER` and `HEADED`                    |
-| `support/server.js`      | starts the site on a free port, or uses `BASE_URL`             |
-| `screenshots/`           | Edge run: the page at the end of each test                     |
+| File                     | Content                                                                  |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `pages/BasePage.js`      | abstract base class: open, explicit waits, type, click, select           |
+| `pages/WaitlistPage.js`  | locators (private fields) and actions of the form                        |
+| `pages/ThanksPage.js`    | the "thank you" page                                                     |
+| `tests/waitlist.test.js` | the four tests, without a single locator                                 |
+| `support/browser.js`     | driver creation from `BROWSER` and `HEADED`                              |
+| `support/server.js`      | starts the site on a free port, or uses `BASE_URL`                       |
+| `support/session.js`     | a new browser per test, up to 3 attempts when the browser itself crashes |
+| `tests/session.test.js`  | three checks of the retry rule, no browser                               |
+| `screenshots/`           | Edge run: the page at the end of each test                               |
 
 A failed test saves `screenshots/fail-<ID>.png` (ignored by Git).
 
 ## Verified and not verified
 
-- 3 December 2026, Windows 11, Node.js 24: Edge 4 of 4, Firefox 4 of 4.
+- 3 December 2026, Windows 11, Node.js 24: five Edge runs in a row, one Firefox and one Chrome run, 7 of 7 each (4 scenarios and 3 retry checks).
+- Once, on a busy machine, TC-WL-002 failed in Edge because the browser stopped answering (`NoSuchSessionError`, `Unable to receive message from renderer`). Such a crash now restarts the test in a new browser (3 attempts at most, the output says so); a failed assertion is never retried. The crash itself could not be reproduced.
 - Check of the tests themselves: with validation deliberately weakened (one-letter name allowed, consent not required) TC-WL-002 and TC-WL-021 fail, and pass again once the code is restored.
-- Chrome was not tried (not installed on this computer).
 - The form has no radio buttons, so none are used. The other element types of the assignment are present: text fields, list, checkbox, button, link.
 - The English page `en/index.html` is not covered.
 - The tests are not part of the root `npm test` or CI: they need a browser and their own dependencies.
