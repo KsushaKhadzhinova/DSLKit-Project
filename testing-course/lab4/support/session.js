@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createDriver } from './browser.js';
 
+// Не более трех попыток
 const ATTEMPTS = 3;
 
 // Failures of the browser itself (a crashed or hung renderer on a busy machine), never of a check of the test.
@@ -9,6 +10,7 @@ const BROWSER_CRASH =
 
 export const isBrowserCrash = (error) => BROWSER_CRASH.test(`${error?.name}: ${error?.message}`);
 
+// Снимок окна браузера в файл
 const saveScreenshot = async (driver, file) => {
   const folder = new URL('../screenshots/', import.meta.url);
   await mkdir(folder, { recursive: true });

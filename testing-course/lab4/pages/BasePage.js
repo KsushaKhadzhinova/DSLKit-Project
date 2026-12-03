@@ -1,6 +1,7 @@
 import { until } from 'selenium-webdriver';
 import { Select } from 'selenium-webdriver/lib/select.js';
 
+// Предел явного ожидания, мс
 const TIMEOUT = 20_000;
 
 // Parent of all Page Objects: explicit waits and the basic operations on elements live here only.
@@ -8,6 +9,7 @@ export class BasePage {
   #driver;
   #baseUrl;
 
+  // Абстрактный класс: прямое создание запрещено
   constructor(driver, baseUrl) {
     if (new.target === BasePage) throw new TypeError('BasePage is abstract');
     this.#driver = driver;
@@ -18,14 +20,17 @@ export class BasePage {
     return this.#driver;
   }
 
+  // Открытие страницы по относительному пути
   async open(path) {
     await this.#driver.get(`${this.#baseUrl}${path}`);
   }
 
+  // Ждать появления элемента в DOM
   async find(locator) {
     return this.#driver.wait(until.elementLocated(locator), TIMEOUT);
   }
 
+  // Ждать видимости элемента
   async visible(locator) {
     const element = await this.find(locator);
     return this.#driver.wait(until.elementIsVisible(element), TIMEOUT);
@@ -39,16 +44,19 @@ export class BasePage {
     await element.click();
   }
 
+  // Очистить поле и ввести текст
   async type(locator, text) {
     const element = await this.visible(locator);
     await element.clear();
     await element.sendKeys(text);
   }
 
+  // Выбор в списке по видимому тексту
   async selectByText(locator, text) {
     await new Select(await this.visible(locator)).selectByVisibleText(text);
   }
 
+  // Клик только если состояние отличается
   async setChecked(locator, checked) {
     if ((await this.isSelected(locator)) !== checked) await this.click(locator);
   }
@@ -77,6 +85,7 @@ export class BasePage {
     return new URL(await this.#driver.getCurrentUrl()).pathname;
   }
 
+  // Идентификатор элемента в фокусе
   async activeElementId() {
     return this.#driver.switchTo().activeElement().getAttribute('id');
   }

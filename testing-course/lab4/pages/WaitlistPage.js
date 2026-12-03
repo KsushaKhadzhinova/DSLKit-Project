@@ -5,6 +5,7 @@ const FIELDS = ['name', 'email', 'notation', 'team', 'comment', 'consent'];
 
 // The beta sign-up form on the main page of DSLKit.
 export class WaitlistPage extends BasePage {
+  // Локаторы формы (приватные)
   #name = By.id('name');
   #email = By.id('email');
   #notation = By.id('notation');
@@ -14,6 +15,7 @@ export class WaitlistPage extends BasePage {
   #privacyLink = By.css('label[for="consent"] a');
   #submit = By.css('#waitlist-form button[type="submit"]');
 
+  // Открыть главную и дождаться готовности формы
   async load() {
     await this.open('/index.html');
     await this.visible(this.#submit);
@@ -31,6 +33,7 @@ export class WaitlistPage extends BasePage {
     if (consent !== undefined) await this.setChecked(this.#consent, consent);
   }
 
+  // Нажать кнопку отправки
   async submit() {
     await this.click(this.#submit);
   }
@@ -53,14 +56,17 @@ export class WaitlistPage extends BasePage {
     return errors;
   }
 
+  // Текст ошибки поля
   async errorText(field) {
     return this.text(By.id(`${field}-error`));
   }
 
+  // Помечено ли поле как неверное
   async isMarkedInvalid(field) {
     return (await this.attribute(By.id(field), 'aria-invalid')) === 'true';
   }
 
+  // Заявки из localStorage
   async savedRequests() {
     // The storage helper of the site keeps JSON under a prefixed or plain key, so every "waitlist" key is read.
     return this.driver.executeScript(`

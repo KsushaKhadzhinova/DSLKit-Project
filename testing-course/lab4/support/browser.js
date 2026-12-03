@@ -7,12 +7,14 @@ import firefox from 'selenium-webdriver/firefox.js';
 // Selenium Manager (built into selenium-webdriver) downloads the matching driver by itself.
 export const createDriver = (env = process.env) => {
   const name = (env.BROWSER || 'edge').toLowerCase();
+  // Без окна, пока HEADED не равен 1
   const headless = env.HEADED !== '1';
   const size = '--window-size=1366,900';
   const chromium = (options) =>
     options.addArguments(size, '--lang=ru', '--disable-gpu', '--disable-extensions', '--no-first-run', ...(headless ? ['--headless=new'] : []));
   const builder = new Builder();
 
+  // Выбор браузера по переменной BROWSER
   if (name === 'edge') return builder.forBrowser(Browser.EDGE).setEdgeOptions(chromium(new edge.Options())).build();
   if (name === 'chrome') return builder.forBrowser(Browser.CHROME).setChromeOptions(chromium(new chrome.Options())).build();
   if (name === 'firefox') {
