@@ -148,6 +148,7 @@ import { initEditorTools } from './components/editor-tools.js';
 import { initExport } from './components/export-menu.js';
 import { initImport } from './components/import-menu.js';
 import { initLangSwitch } from './components/lang-switch.js';
+import { initPricing } from './components/pricing.js';
 import { registerServiceWorker } from './components/pwa.js';
 import { initOrientation } from './components/orientation.js';
 import { initNativeValidation } from './components/native-validation.js';
@@ -174,6 +175,7 @@ export const COMPONENTS = [
   initAccordion,
   initNotationFilter,
   initWaitlistForm,
+  initPricing,
   initAuthForm,
   initNativeValidation,
   initDashboard,
