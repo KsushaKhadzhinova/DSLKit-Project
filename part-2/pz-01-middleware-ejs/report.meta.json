@@ -11,20 +11,20 @@
   "repository": "https://github.com/KsushaKhadzhinova/DSLKit-Project",
   "branch": "pz21",
   "figureCm": {
-    "list.png": 9.5,
-    "detail.png": 9.1,
-    "form-empty.png": 7.8,
-    "form-errors.png": 8.1,
-    "log.png": 8.2,
-    "not-found.png": 9.2,
-    "server-error.png": 9.1,
-    "added.png": 6.9,
-    "edit.png": 8.6,
+    "list.png": 9,
+    "detail.png": 9.5,
+    "form-empty.png": 10.3,
+    "form-errors.png": 11,
+    "log.png": 7.9,
+    "not-found.png": 9.8,
+    "server-error.png": 9.5,
+    "added.png": 8,
+    "edit.png": 8.5,
     "edited.png": 9.5,
-    "error-403.png": 9.1,
-    "error-429.png": 9.1,
+    "error-403.png": 11.1,
+    "error-429.png": 11.1,
     "db-tables.png": 9.2,
-    "console.png": 10.7,
-    "tests.png": 9.1
+    "console.png": 11.5,
+    "tests.png": 9.8
   }
 }

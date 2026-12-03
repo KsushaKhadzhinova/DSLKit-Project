@@ -50,19 +50,19 @@ try {
     // The light theme prints well: the same choice the theme switch of the site stores.
     await page.evaluate("localStorage.setItem('theme', 'light')");
     await page.goto(`${ORIGIN}/?lang=ru`);
-    await page.shot(png('list'));
+    await page.shot(png('list'), { tall: 740 });
     await page.goto(`${ORIGIN}/item/1`);
     await page.shot(png('detail'));
 
     await page.goto(`${ORIGIN}/add?auth=1`);
-    await page.shot(png('form-empty'), {});
+    await page.shot(png('form-empty'), { zoom: 0.75, card: '.form' });
 
     // The 403 page: the same form sent without its hidden token field.
     await page.evaluate("document.querySelector('input[name=_csrf]').remove()");
     await page.fill('#title', 'Без токена');
     await page.fill('#description', 'Форма отправлена без скрытого поля защиты');
     await page.submit('button[type=submit]');
-    await page.shot(png('error-403'));
+    await page.shot(png('error-403'), { zoom: 0.8, card: '.error' });
 
     // The form with wrong values: a title of spaces and a negative revision.
     await page.goto(`${ORIGIN}/add?auth=1`);
@@ -70,7 +70,7 @@ try {
     await page.fill('#description', 'Проверка на сервере');
     await page.fill('#revision', '-5');
     await page.submit('button[type=submit]');
-    await page.shot(png('form-errors'), { until: '#revision-error' });
+    await page.shot(png('form-errors'), { zoom: 0.75, card: '.form' });
 
     // The same form with correct values: the record appears in the list.
     await page.fill('#title', 'Схема оплаты');
@@ -86,15 +86,15 @@ try {
     await page.shot(png('edited'));
 
     await page.goto(`${ORIGIN}/nothing-here`);
-    await page.shot(png('not-found'));
+    await page.shot(png('not-found'), { zoom: 0.8, card: '.error' });
     await page.goto(`${ORIGIN}/log?auth=1`);
-    await page.shot(png('log'));
+    await page.shot(png('log'), { tall: 760 });
 
     // The 429 page: more requests in a minute than limits.json allows.
     const limits = JSON.parse((await import('node:fs')).readFileSync(path.join(work, 'limits.json'), 'utf8'));
     for (let i = 0; i < limits.rateLimit.all.max + 5; i += 1) await fetch(`${ORIGIN}/`);
     await page.goto(`${ORIGIN}/`);
-    await page.shot(png('error-429'));
+    await page.shot(png('error-429'), { zoom: 0.8, card: '.error' });
 
     server.child.kill();
     await server.exited;
@@ -105,7 +105,7 @@ try {
     const broken = start({ DB_FILE: path.join(blocker, 'requests.db') });
     await waitUp();
     await page.goto(`${ORIGIN}/?lang=ru`);
-    await page.shot(png('server-error'));
+    await page.shot(png('server-error'), { zoom: 0.8, card: '.error' });
     broken.child.kill();
     await broken.exited;
 

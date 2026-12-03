@@ -106,7 +106,7 @@ export const launch = async ({ windowed = false } = {}) => {
     },
     // Saves the page at the given width, as tall as its content (or down to the bottom of the element `until`) but not taller than maxHeight pixels.
     // 1380 pixels at 1280 wide is 60 percent of the page height when the picture is 16.5 cm wide.
-    async shot(file, { width = 1280, maxHeight = 1380, height, until, margin = 40 } = {}) {
+    async shot(file, { width = 1280, maxHeight = 1380, height, until, margin = 40, tall: wanted, zoom, card } = {}) {
       if (windowed) {
         // The window is as tall as the content (down to the element `until`), not taller than the screen allows.
         const { windowId } = await send('Browser.getWindowForTarget');
@@ -114,16 +114,32 @@ export const launch = async ({ windowed = false } = {}) => {
         const inner = await evaluate('[window.innerWidth, window.innerHeight]');
         // The window is narrow (900 px) so that the text stays readable in print, and always the same height. A page whose
         // important element (`until`) is lower than the window is scrolled so that the element ends at the bottom edge.
-        const wide = 900;
-        const tall = 540;
+        const wide = zoom && zoom < 1 ? 800 : 900;
+        // `tall` and `zoom` show a longer page whole (the browser zoom a person would choose); the screen allows 940.
+        let tall = wanted ?? 540;
+        if (zoom) await evaluate(`document.documentElement.style.zoom = '${zoom}'`);
         await send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal', left: 0, top: 0, width: bounds.width + wide - inner[0], height: bounds.height + tall - inner[1] } });
         await pause(300);
+        // `card` keeps the site header and shows exactly this block under it, whole, without the footer.
+        let under;
+        if (card) {
+          const box = await evaluate(`(() => { const r = document.querySelector(${JSON.stringify(card)}).getBoundingClientRect(); const h = document.querySelector('header'); return { top: r.top + window.scrollY, height: r.height, header: h ? h.getBoundingClientRect().height : 0 }; })()`);
+          tall = Math.min(940, Math.ceil(box.header + box.height + 56));
+          under = Math.max(0, box.top - box.header - 30);
+          // Measured at the final width; now the height is set to fit the block.
+          const now = await evaluate('[window.innerWidth, window.innerHeight]');
+          const after = await send('Browser.getWindowBounds', { windowId });
+          await send('Browser.setWindowBounds', { windowId, bounds: { width: after.bounds.width, height: after.bounds.height + tall - now[1] } });
+          await pause(300);
+        }
         const content = await evaluate('Math.ceil(document.documentElement.scrollHeight)');
-        if (until) await evaluate(`window.scrollTo({ top: Math.max(0, document.querySelector(${JSON.stringify(until)}).getBoundingClientRect().bottom + window.scrollY + ${margin} - window.innerHeight), behavior: 'instant' })`);
+        if (card) await evaluate(`window.scrollTo({ top: ${under}, behavior: 'instant' })`);
+        else if (until) await evaluate(`window.scrollTo({ top: Math.max(0, document.querySelector(${JSON.stringify(until)}).getBoundingClientRect().bottom + window.scrollY + ${margin} - window.innerHeight), behavior: 'instant' })`);
         else await evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
         await send('Page.bringToFront');
         await pause(1200);
         execFileSync('powershell', ['-NoProfile', '-File', fileURLToPath(new URL('./windows/capture-window.ps1', import.meta.url)), '-ProcId', String(child.pid), '-Out', file]);
+        await evaluate("document.documentElement.style.zoom = ''");
         console.log(path.basename(file), `window capture (content ${content})`);
         return { width, height: tall, content };
       }
