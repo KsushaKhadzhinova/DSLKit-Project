@@ -52,7 +52,7 @@ Routes, data validation, the error format and the response codes stay as in lab 
 
 ## 4 Checking
 
-`npm test` runs 128 tests on a temporary SQLite file (the fast mode) with a 100 % line, branch and function coverage threshold and checks the reports. The main scenarios on PostgreSQL: `PG_TEST_URL=postgres://… npm run test:pg` (use a throwaway database, the test undoes all migrations).
+`npm test` runs 129 tests on a temporary SQLite file (the fast mode) with a 100 % line, branch and function coverage threshold and checks the reports. The main scenarios on PostgreSQL: `PG_TEST_URL=postgres://… npm run test:pg` (use a throwaway database, the test undoes all migrations).
 
 Failure on PostgreSQL: `docker compose stop db` gives 503 on routes and `GET /health` and nothing is performed. A broken log (`docker compose exec db psql -U dslkit -c 'DROP TABLE "RequestLogs"'`) gives 500 on any request and the data does not change; restore with `npm run db:reset`.
 

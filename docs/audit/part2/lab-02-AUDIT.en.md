@@ -84,3 +84,10 @@ pgAdmin or DBeaver (connection to `dslkit`): structure of `Diagrams` with the `p
 - Not done by the tools (T38 branch, shared files untouched): italic Latin letters (rule of 28 Nov, the generator forbids italics); the "laboratory work" title wording came from patching a temporary copy of tools/docx.js, the stock generator writes "practical class"; pages 3–5, 14, 15 are not full.
 - Figures 14 and 15 were taken in SQLite mode (same answers), replace with Postman shots on PostgreSQL. figures-pg were made on 28 Oct by script and psql, not pgAdmin or Postman windows.
 - Above, the 120 tests and "no code change" refer to the first pass.
+
+## Third pass: DOCX generator
+
+- The generator of `wip/t38-pz2-report` (751fc9ff) is merged: italic Latin letters, "laboratory work" title page, reviewer from `report.meta.json` (`workType: lab`).
+- The DOCX check is part of `npm test` (`docxSuite`): up to date, contents, pages filled at least 85 %, no figure or table at a page edge. The title page, contents and the last pages before and inside appendices are exempt.
+- The report has 27 pages. Appendices are merged into six (A–F) so that titles fit one contents line.
+- The second pass remarks about italics, the title page and short pages are closed.
