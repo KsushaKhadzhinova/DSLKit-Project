@@ -89,7 +89,7 @@ The assignment allows the language of the project. The mapping:
 | JUnit 5                    | `node:test`                                        |
 | -------------------------- | -------------------------------------------------- |
 | `@Test`                    | `it()`                                             |
-| `@BeforeEach`              | `beforeEach()`                                     |
+| `@BeforeEach`              | `beforeEach()` (here the `onForm` wrapper)         |
 | `@AfterEach`               | `afterEach()`                                      |
 | `@BeforeAll` / `@AfterAll` | `before()` / `after()`                             |
 | `@ParameterizedTest`       | a `for` loop over the `NEGATIVE` array with `it()` |
@@ -131,6 +131,8 @@ A negative test checks the consequences as well as the message: the page did not
 **How does a WebDriver test differ from a unit test?** A unit test calls a function directly; WebDriver acts through the browser like a user and checks markup, scripts and their connection.
 
 **What is a flaky test?** One that passes and fails without code changes. Causes: sleeps instead of waits, dependent tests, animations, external services.
+
+**Does the retry hide defects?** No: only a test whose browser itself died is started again (`support/session.js`). A failed assertion fails the first time.
 
 **Why headless?** A browser without a window: faster, out of the way, suitable for CI.
 
