@@ -31,7 +31,7 @@ Statuses: **done** (existed and confirmed), **fixed** (found and corrected in th
 | 21 | Control questions n−1, n, n+1 | report section 4 answers 9, 10, 11 of 16 | condition has 16, 26 mod 16 = 10 | done; 16 questions confirmed by the owner |
 | 22 | README: what is done, how to run, branch | `README.md`, `README.en.md` | branch `lab21` stated, `npm audit` note corrected (`braces` → `minimatch`) | fixed |
 | 23 | Defence study doc | `docs/study/10-LR1-NODE-SERVER.md`, `.en.md` | sections 5–6; storage-options section added | fixed |
-| 24 | Run from scratch | `npm install`, `npm test`, `npm run lint` | Node 24.13.1: 87 of 87, lint clean | done in the work tree; not checked on a separate fresh copy or Node 22 |
+| 24 | Run from scratch | `npm install`, `npm test`, `npm run lint` | Node 24.13.1: 87 of 87, lint clean | done: fresh clone of 7c275b41, install, 87 of 87, lint, server on 3104 (GET 200, POST 201); not checked on Node 22 |
 | 25 | Submission branch `lab21` | none | created and pushed by the owner | owner only |
 
 Totals over 25 rows: done 21 (rows 17 and 24 with a caveat), fixed 2 (22, 23), owner only 2 (10, 25). Rows 12 and 13 are closed by the owner decision (array); only the question to the teacher stays open.
@@ -44,7 +44,7 @@ Totals over 25 rows: done 21 (rows 17 and 24 with a caveat), fixed 2 (22, 23), o
 | High | No real Postman screenshots | Owner (section 3) |
 | Medium | 16 Oct: "Lab 1 needs only whitespace and length checks, other validation is redundant". The code also has enum checks for `notation` and `priority`, control-character rejection, paging, sorting, search `q`, PATCH, security headers: beyond the condition | Owner decides: keep (all tested, must be explained at the defence) or remove. Not removed here to keep verified work |
 | Low | `npm audit`: moderate `minimatch` issue in `nodemon` (dev only) | Noted in README |
-| Low | Not checked on Node 22 or on a separate fresh copy | Reviewer |
+| Low | Not checked on Node 22 | Reviewer |
 
 ## 3 Owner only
 
