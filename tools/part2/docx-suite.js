@@ -17,6 +17,8 @@ export const docxSuite = (dir) => {
     // Every page is filled to at least FILL_MIN percent (measured by Word when the document was built), except the pages that may stay short.
     const { fill = [], exempt = [] } = JSON.parse(readFileSync(`${dir}/report.toc.json`, 'utf8'));
     assert.ok(fill.length > 0, 'report.toc.json has no page fill, run: node tools/docx-cli.js ' + dir + ' --repaginate');
+    const { edges = [] } = JSON.parse(readFileSync(`${dir}/report.toc.json`, 'utf8'));
+    assert.deepEqual(edges, [], 'a page starts or ends with a figure or a table (checked by Word)');
     const low = fill.map((f, k) => [k + 1, f]).filter(([page, f]) => f < FILL_MIN && !exempt.includes(page));
     assert.deepEqual(low, [], `pages filled less than ${FILL_MIN} percent (page, percent)`);
   });

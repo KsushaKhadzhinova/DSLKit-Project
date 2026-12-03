@@ -198,8 +198,8 @@ test('the unnumbered part is centred, the images are scaled into the text area',
   assert.match(xml, /<w:jc w:val="center"\/><\/w:pPr><w:r><w:rPr><\/w:rPr><w:t xml:space="preserve">ЗАКЛЮЧЕНИЕ/);
   const extents = [...xml.matchAll(/<wp:extent cx="(\d+)" cy="(\d+)"\/>/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.equal(extents.length, 2);
-  assert.ok(extents.every(([cx, cy]) => cx <= 5220000 && cy <= 6415200));
-  assert.deepEqual(extents[0], [3810000, 2857500]);
+  assert.ok(extents.every(([cx, cy]) => cx <= 5220000 && cy <= 2736000));
+  assert.deepEqual(extents[0], [3648000, 2736000]);
   assert.ok(xml.includes('keepNext'));
   assert.ok(xml.includes('cantSplit'));
 });
@@ -208,7 +208,8 @@ test('code lines keep their indent as ordinary spaces, long lines get a hanging 
   const xml = xmlOf(build(ru));
   assert.ok(xml.includes('  if (a) {'));
   assert.ok(!xml.includes(`${NBSP} `));
-  assert.ok(!/<w:rFonts w:ascii="Courier New"/.test(xml));
+  // the listing runs carry the font and the size themselves: one family for the comments and the code
+  assert.ok(/<w:pStyle w:val="Code"\/><\/w:pPr><w:r><w:rPr><w:rFonts w:ascii="Courier New"[^>]*\/><w:sz w:val="20"\/>/.test(xml));
   const long = `${' '.repeat(4)}${'x'.repeat(90)}`;
   assert.deepEqual(lintDocx(build(ru.replace('const a = 1;', 'const a = 1;\n\nconst b = 2;'))), []);
   const wrapped = xmlOf(build(ru.replace('const a = 1;', long)));
@@ -351,7 +352,8 @@ test('lintDocx reports every rule it knows', () => {
   );
   has(rezip(base, { 'word/document.xml': (x) => x.replace('</w:t></w:r></w:p>', `${NBSP}</w:t></w:r></w:p>`) }), 'Non-breaking spaces in the text');
   has(rezip(base, { 'word/document.xml': (x) => x.replace(/(<w:pStyle w:val="Code"\/>(?:(?!<\/w:p>)[^])*?<w:t xml:space="preserve">)/, `$1${'1'.repeat(90)}`) }), 'hanging indent');
-  has(build(ru.replace('![Большая](big.png)', '![Высокая](tall.png)')), 'taller than 60 percent');
+  // a tall figure is scaled by the height limit of a figure (7.6 cm), so it is never taller than 60 percent of the page
+  assert.deepEqual(lintDocx(build(ru.replace('![Большая](big.png)', '![Высокая](tall.png)'))), []);
   assert.deepEqual(lintDocx(build(ru.replace('![Большая](big.png)', '![Высокая](tall.png)')), { figureHeight: false }), []);
   assert.deepEqual(lintDocx(build(ru.replace('![Большая](big.png)', '![Широкая](a.png)'))), []);
   has(rezip(base, { 'word/document.xml': (x) => x.replace('Вторая строка', ' Вторая  строка') }), 'Spaces');

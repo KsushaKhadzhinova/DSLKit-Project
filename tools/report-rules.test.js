@@ -12,6 +12,8 @@ const ru = `## 1 Цель работы
 |---|---|
 | 1 | 2 |
 
+Данные разобраны.
+
 ## 2 Ход работы
 
 Результат показан на рисунке 1.
@@ -19,6 +21,8 @@ const ru = `## 1 Цель работы
 ![Схема](a.png)
 
 Рисунок 1 – Схема
+
+Схема описана.
 
 ## 3 Ответы на контрольные вопросы
 
@@ -58,6 +62,8 @@ Table 1 – Data
 |---|---|
 | 1 | 2 |
 
+The data are read.
+
 ## 2 Progress
 
 The result is shown in figure 1.
@@ -65,6 +71,8 @@ The result is shown in figure 1.
 ![Chart](a.png)
 
 Figure 1 – Chart
+
+The chart is described.
 
 ### 2.1 Answers to the Control Questions
 
@@ -152,7 +160,7 @@ test('tables: length, empty cells, reference and caption', () => {
   only(ru.replace('в таблице 1', 'ниже'), 'ru', 'Нет ссылки в тексте на таблицу 1');
   only(en.replace('in table 1', 'below'), 'en', 'No reference to the table in the text 1');
   assert.deepEqual(extraErrors(`${ru.trimEnd()}\n\n| a |\n|---|\n| b |`, 'ru').slice(0, 1), ['Нет ссылки в тексте на таблицу 2']);
-  assert.deepEqual(extraErrors('Данные в таблице 1.\n\n| a |\n|---|\n| 1 |', 'ru'), []);
+  assert.deepEqual(extraErrors(['Данные в таблице 1.', '', '| a |', '|---|', '| 1 |', '', 'Готово.'].join(String.fromCharCode(10)), 'ru'), []);
 });
 
 test('figures and headings', () => {

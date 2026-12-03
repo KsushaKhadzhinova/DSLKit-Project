@@ -28,6 +28,8 @@ const R = {
       yo: 'Буква «ё» не используется, нужна «е»',
       tocLong: 'Название слишком длинное для одной строки содержания, нужно сократить',
       noIntro: 'После заголовка раздела и до первого подраздела нужен абзац текста',
+      captionLong: 'Подпись длиннее рисунка или таблицы (больше 60 знаков для рисунка, 70 для таблицы), нужно сократить',
+      noTextAfter: 'После рисунка или таблицы нужен хотя бы один абзац текста',
       longDash: 'Длинное тире «—» не используется, нужно короткое «–»',
       softBreak: 'Ручной перенос строки не используется, нужен новый абзац',
       tableRows: `Таблица длиннее ${MAX_TABLE_ROWS} строк, её нужно сократить или перенести`,
@@ -67,6 +69,8 @@ const R = {
       yo: 'The letter ё is not used, write е',
       tocLong: 'A title is too long for one line of the contents, shorten it',
       noIntro: 'A paragraph of text is needed between a section title and its first subsection',
+      captionLong: 'A caption is longer than the figure or the table (over 60 characters for a figure, 70 for a table), shorten it',
+      noTextAfter: 'At least one paragraph of text is needed after a figure or a table',
       longDash: 'The long dash is not used, use the short dash',
       softBreak: 'A manual line break is not used, start a new paragraph',
       tableRows: `Table longer than ${MAX_TABLE_ROWS} rows, shorten or move it`,
@@ -169,6 +173,18 @@ export const extraErrors = (text, lang, { variant, questions, database, reposito
     }
     if (line.startsWith('![')) check(lines[i - 1]?.trim() !== '' || lines[i + 1]?.trim() !== '', m.figureGap);
     if (/^(?:Рисунок|Figure|Таблица|Table) \d+ – /.test(line)) check(/\.$/.test(line.trim()), m.captionDot);
+    // The width of a caption has to stay within the figure or the table: about 60 or 70 characters of one line.
+    if (/^(?:Рисунок|Figure) \d+ – /.test(line)) check(line.length > 60, m.captionLong + ': ' + line.slice(0, 20));
+    if (/^(?:Таблица|Table) \d+ – /.test(line)) check(line.length > 70, m.captionLong + ': ' + line.slice(0, 20));
+    // After a figure (its caption) and after a table there is a paragraph of text, not a heading, a figure, a table or another caption.
+    const afterFigure = /^(?:Рисунок|Figure) \d+ – /.test(line);
+    const endsTable = line.startsWith('|') && !lines[i + 1]?.startsWith('|');
+    if (afterFigure || endsTable) {
+      let k = i + 1;
+      while (k < lines.length && !lines[k].trim()) k += 1;
+      const next = lines[k] ?? '';
+      check(!next || /^(?:#|!\[|\||```|(?:Рисунок|Figure|Таблица|Table) \d+ – )/.test(next), m.noTextAfter + ': ' + line.slice(0, 20));
+    }
     if (/^#{1,6} /.test(line)) check(/\.$/.test(line.trim()), m.headingDot);
   });
   if (rows) endTable();

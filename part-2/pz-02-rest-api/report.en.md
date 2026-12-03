@@ -4,6 +4,12 @@
 
 The purpose of the work is the study of the principles of designing a RESTful API using the DSLKit project, a diagram-as-code web editor whose theme matches the SaaS direction and the future course project. To reach it, three linked resources are designed, CRUD and extra operations are implemented for them, and input validation, one error format and an API description are added. Variant 100 (number 26 in the group list) is even, so the request journal is kept in a database table, not in a file, and a request is recorded in it before the action. The data of the resources is kept in in-memory arrays, as the task requires. The source code is placed in the repository https://github.com/KsushaKhadzhinova/DSLKit-Project, branch pz22.
 
+To reach the purpose, the following tasks are solved: the resources of the subject area and the links between them are defined, the methods and addresses of the operations are chosen, the rules of input validation and one error format are described, roles with a real answer 403 are implemented, a request journal with a record before the action is organized, the API description in the OpenAPI format and a reference of the operations are prepared, and the requests are checked in Postman, from a browser and by automatic tests.
+
+The work is carried out on the Node.js platform of version 22 or newer with the Express 5 framework. The data of the resources is kept in memory, the request journal is placed in an SQLite database through the built-in module `node:sqlite`, so no extra packages for the database are needed. All limits of length, page size, body size and request rate are moved to the separate file `limits.json`.
+
+All examples of requests and answers are obtained on a running server and are not composed by hand. The results of the work are confirmed by automatic tests whose code coverage is 100 percent and by shots of the real windows of Postman, a browser and a console. The report consists of the brief theory, the course of the work, the answers to the control questions 25, 26 and 27, the conclusion and six appendices with listings. The DSLKit project is chosen because its theme, a diagram-as-code editor, matches the SaaS direction, and the resources of users, projects and diagrams form the base of the future course project.
+
 ## 2 Brief Theory
 
 **Resources and methods.** REST describes the subject area as a set of resources with plural addresses, for example `/api/diagrams`. Operations are expressed by HTTP methods: `GET` reads, `POST` creates, `PUT` replaces a record entirely, `PATCH` changes some fields, `DELETE` removes. The methods `GET`, `PUT` and `DELETE` are idempotent: repeating the request does not change the result.
@@ -13,6 +19,14 @@ The purpose of the work is the study of the principles of designing a RESTful AP
 **Data validation.** The server does not trust the client: required fields, types, length and allowed values are checked before writing, and an error answer has one format.
 
 **Request journal.** For an even variant the journal is kept in a database table. A record of the request is written before the action, so with an unavailable journal the action is not carried out and the answer 500 is returned to the client.
+
+**Constraints of the REST architecture.** The interaction is built without state on the server side: every request holds all the information needed to carry it out, and the uniform interface rests on the addresses of resources, the HTTP methods and the representation of data in the JSON format. Answers can be cached, for which the headers `ETag` and `If-Match` are used.
+
+**Lists.** For large collections pages, sorting, search and filters by fields are used. The parameters are passed in the query string, and the answer holds an array of records and data about the page, for example the total number of records.
+
+**Roles and rights.** The code 401 means the absence of a verified identity, and the code 403 a refusal of the right to act for a known identity. The order of the checks matters: first it is found out whether the record exists (404), then the rights (403), and only after that the request body is validated.
+
+**Consistency of data.** Concurrent requests can change the same records, so the result of conflicting operations has to be definite: one of the allowed codes (201, 404 or 409), and not a server failure and not a record without a parent.
 
 ## 3 Course of the Work
 
@@ -46,6 +60,8 @@ Table 2 – Files of the project of practical session No. 2
 | `src/errors.js`, `src/error-catalog.js`, `src/error-page.js` | The error class, error texts and the error page for a browser |
 | `src/openapi.js` | The OpenAPI 3.0 description built from the same schemas |
 | `limits.json` | All limits of length, page size, body size and request rate |
+
+The files are divided by purpose, so the resource schemas, the validation rules, the journal and the roles can be changed independently of each other.
 
 ### 3.2 Endpoints
 
@@ -115,39 +131,55 @@ The journal is kept in the table `request_log` of an SQLite database with the co
 
 Two groups of requests do not reach the journal: the health check `GET /health` and the requests rejected by the rate limit with code 429. The health check goes before the journal so that monitoring does not fill the table or use up the limit. Excess requests are rejected before the journal so that their flow does not fill the table. The journal write and the action on the data are not in one transaction, because the data of the resources is kept in an array, so the atomicity "no record, no action" is provided by the order of the steps: a journal failure cancels the action. A failure after the action, while the final code is written, does not change the answer to the client, the error is written to the server console. The listing is given in appendix F.
 
-A journal failure is reproduced while the server runs, not by a button. The server is started with `$env:JOURNAL_FILE='demo.sqlite'; npm start`, then in another window the journal table is dropped by the command `node tools/break-journal.mjs demo.sqlite`, after which every request received the answer 500. The table is restored by `node tools/break-journal.mjs demo.sqlite --restore`. The environment variable is removed by `Remove-Item Env:JOURNAL_FILE`. The journal table with real rows is shown in figure 1.
+The table `request_log` allows restoring by the request number which action is carried out and how it ends: until a row receives a status code the action is not finished, and after a failed write there is no row at all. Because of this the journal does not drift from the actions really carried out. The rows are created only for the requests that reach the journal, so the requests rejected by the rate limit and the health checks are not counted in the table.
+
+A journal failure is reproduced while the server runs, not by a button. The server is started with `$env:JOURNAL_FILE='demo.sqlite'; npm start`, then in another window the journal table is dropped by the command `node tools/break-journal.mjs demo.sqlite`, after which every request received the answer 500. The table is restored by `node tools/break-journal.mjs demo.sqlite --restore`. The environment variable is removed by `Remove-Item Env:JOURNAL_FILE`.
+
+The journal table with real rows is shown in figure 1.
 
 ![The request_log table](figures/journal-table.png)
 
-Figure 1 – The table request_log of the SQLite database printed in a PowerShell window: method, path, status code and request number
+Figure 1 – The request_log table in a PowerShell window
+
+The rows of the table show the method, the path and the final code of every request: successful requests are recorded with the codes 200 and 201, rejected ones with the codes 400, 403, 404 and 409, and the health check does not reach the table.
 
 ### 3.6 Error pages
 
 For a browser an arranged page is returned instead of JSON, with the code, a title, three blocks "What happened", "Likely cause" and "What to do", and the request number. The same number is given in the header `X-Request-Id`, in the error body, in the journal table and in the server console line, so the request is easy to find by it. The error texts are written in English, like the other API texts.
 
+The error pages are formed by one handler from the catalog of texts `src/error-catalog.js`. The form of the answer is chosen by the header `Accept`: if a browser asks for HTML, an arranged page is returned, otherwise JSON. For addresses outside `/api` the separate code `route_not_found` with its own text is used. Every page holds the code, a title, a short message, three explanation blocks and the request number, so a user and an administrator get the same data about the error.
+
 The 404 page for an unknown address is shown in figure 2.
 
 ![The 404 page](figures/error-404.png)
 
-Figure 2 – The 404 error page for an address that does not exist in the API, with the explanation blocks and the request number
+Figure 2 – The 404 error page with the request number
+
+The page is styled like the site and holds no service data about the server.
 
 The 429 page is returned when the limit of requests per minute set in `limits.json` is exceeded. For the shot the limit is lowered to three requests by the variable `RATE_LIMIT_MAX`. The page is shown in figure 3.
 
 ![The 429 page](figures/error-429.png)
 
-Figure 3 – The 429 error page after the request limit is exceeded, this request is not written to the journal
+Figure 3 – The 429 error page after the request limit
+
+The answer states the waiting time in seconds, and there is no row in the journal for this request.
 
 The 500 page for an unavailable journal is shown in figure 4. It comes from a real failure: the journal table is dropped under the running server, and the action is not carried out.
 
 ![The 500 page](figures/error-500.png)
 
-Figure 4 – The 500 error page for an unavailable request journal, the action is not carried out
+Figure 4 – The 500 error page for a journal failure
+
+The request number on the page matches the number in the server console, and the data are not changed.
 
 The 403 page is returned when an ordinary user tries to delete a project. The `X-User-Id` header and `DELETE` cannot be sent from the address bar of a browser, so the shot is taken in Postman and shown in figure 5.
 
 ![The answer 403](figures/postman-403.png)
 
-Figure 5 – The answer 403 to the request DELETE /api/projects/1 with the X-User-Id header of an ordinary user
+Figure 5 – The answer 403 to DELETE /api/projects/1
+
+The attempt is rejected and the data are not changed, and the answer holds the request number, by which the row with the code 403 is found in the journal.
 
 ### 3.7 API documentation
 
@@ -157,7 +189,9 @@ The description is opened in a browser window at `http://localhost:4230/api/open
 
 ![API description](figures/api-docs.png)
 
-Figure 6 – The API description in the OpenAPI format at GET /api/openapi.json in a browser window: paths, parameters, role headers and response codes
+Figure 6 – The OpenAPI description at /api/openapi.json
+
+The document is the source of the references `API.generated.ru.md` and `API.generated.en.md`, so the description and the code cannot drift apart.
 
 ### 3.8 Checking requests in Postman
 
@@ -167,43 +201,57 @@ Reading the list with `GET /api/users` is shown in figure 7.
 
 ![GET /api/users](figures/postman-get.png)
 
-Figure 7 – The request GET /api/users and the answer 200 with the list of users in Postman
+Figure 7 – GET /api/users, the answer 200 in Postman
+
+The body of the answer holds the array `data` with two users and the object `meta` with the total number of records.
 
 Creating a diagram with `POST /api/diagrams` and a JSON body is shown in figure 8.
 
 ![POST /api/diagrams](figures/postman-post.png)
 
-Figure 8 – The request POST /api/diagrams with a JSON body and the answer 201 in Postman
+Figure 8 – POST /api/diagrams, the answer 201 in Postman
+
+The new diagram received the number 4 and the status `draft`, and the creation time is set by the server.
 
 A full replacement with `PUT /api/users/2` is shown in figure 9.
 
 ![PUT /api/users/2](figures/postman-put.png)
 
-Figure 9 – The request PUT /api/users/2 with a full body and the answer 200 with new fields in Postman
+Figure 9 – PUT /api/users/2, the answer 200 in Postman
+
+All fields of the user are replaced by the sent values, the number and the creation time are not changed.
 
 A partial change with `PATCH /api/users/1` is shown in figure 10.
 
 ![PATCH /api/users/1](figures/postman-patch.png)
 
-Figure 10 – The request PATCH /api/users/1 with a one-field body and the answer 200 in Postman
+Figure 10 – PATCH /api/users/1, the answer 200 in Postman
+
+Only the field `role` is changed, the other fields of the user are kept.
 
 Deleting a diagram with `DELETE /api/diagrams/2` passes without a response body, as in figure 11.
 
 ![DELETE /api/diagrams/2](figures/postman-delete.png)
 
-Figure 11 – The request DELETE /api/diagrams/2 and the answer 204 without a body in Postman
+Figure 11 – DELETE /api/diagrams/2, answer 204 in Postman
+
+The body of the answer is empty, and a repeated request to the same address returns 404.
 
 Deleting a user who still owns projects is rejected with code 409, as in figure 12.
 
 ![DELETE /api/users/1](figures/postman-delete-409.png)
 
-Figure 12 – The request DELETE /api/users/1 and the answer 409 saying that the user owns projects, in Postman
+Figure 12 – DELETE /api/users/1, answer 409 in Postman
+
+The user is not deleted, because projects are still owned by this user.
 
 The request `POST /api/users` with an empty name and a wrong email is rejected, as in figure 13.
 
 ![POST /api/users with invalid data](figures/postman-validation.png)
 
-Figure 13 – The request POST /api/users with invalid data and the answer 400 with the list of field problems in Postman
+Figure 13 – POST /api/users with errors, answer 400
+
+The other requests to the same API are checked from a browser and are described in the next subsection.
 
 ### 3.9 Checking requests from a browser
 
@@ -213,37 +261,49 @@ The answer to `GET /api/users` at `http://localhost:4230/api/users` is shown in 
 
 ![List of users](figures/02-users-list.png)
 
-Figure 14 – The answer to GET /api/users in a browser window: an array of users and the meta object
+Figure 14 – The answer to GET /api/users in a browser
+
+The answer holds an array of users and the object `meta`.
 
 One record at `http://localhost:4230/api/users/1` is shown in figure 15.
 
 ![One user](figures/03-user-one.png)
 
-Figure 15 – The answer to GET /api/users/1 in a browser window: the object of one user
+Figure 15 – The answer to GET /api/users/1 in a browser
+
+The answer holds one user object with the fields `id`, `name`, `email` and `role`.
 
 Search, sorting and pages work through the address parameters `?q=billing&sort=-title&page=1&limit=10`, and the result is shown in figure 16.
 
 ![Search and sorting](figures/06-diagrams-search.png)
 
-Figure 16 – The answer to GET /api/diagrams with the q, sort, page and limit parameters in a browser window
+Figure 16 – GET /api/diagrams with search and sorting
+
+Only the records that contain the word of the query are left in the list, and the order is set by the parameter `sort`.
 
 The extra route `GET /api/users/1/projects` returns the projects of one user, as in figure 17.
 
 ![Projects of a user](figures/07-user-projects.png)
 
-Figure 17 – The answer to GET /api/users/1/projects in a browser window: the projects of the user
+Figure 17 – The answer to GET /api/users/1/projects
+
+The answer holds the projects of one user and the object `meta`.
 
 A request for a non-existent record at `http://localhost:4230/api/users/999` gives the error shown in figure 18.
 
 ![The answer 404](figures/04-user-404.png)
 
-Figure 18 – The answer to GET /api/users/999 in a browser window: the 404 error page with the request number
+Figure 18 – The 404 page for GET /api/users/999
+
+The record number 999 does not exist, so the code 404 is returned.
 
 A wrong number in the address `http://localhost:4230/api/users/abc` is rejected, as in figure 19.
 
 ![The answer 400](figures/05-user-400.png)
 
-Figure 19 – The answer to GET /api/users/abc in a browser window: the 400 error page with an explanation
+Figure 19 – The 400 page for GET /api/users/abc
+
+The error pages in a browser match the JSON answers of the API by the codes and the request numbers.
 
 Automatic tests are written that start the server on a free port and check every method, the status codes, filters, sorting, pages, validation errors, links between resources, extra operations, roles with the answer 403, the order "journal record before the action", a journal failure with the answer 500, the exclusion of `/health` and of the answer 429 from the journal, races when a parent is deleted, and the error pages. There are 176 server tests, 179 together with the report checks, and the coverage of lines, branches and functions is 100 percent. The command is `npm test` in the project folder.
 
@@ -251,13 +311,17 @@ The console message at server start is shown in figure 20.
 
 ![Server console](figures/console.png)
 
-Figure 20 – A PowerShell window with the server message after the start with npm start on port 4236
+Figure 20 – A PowerShell window after npm start
+
+After the start the server reports the address at which the API is available.
 
 The result of `npm test` with the number of tests and the code coverage is shown in figure 21.
 
 ![Test result](figures/tests.png)
 
-Figure 21 – The end of the npm test output: the number of passed tests and the coverage table
+Figure 21 – The end of npm test with 100 percent coverage
+
+The coverage is 100 percent of lines, branches and functions, and there are no uncovered lines in the table.
 
 ## 4 Answers to the Control Questions
 

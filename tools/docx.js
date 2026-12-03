@@ -9,6 +9,7 @@ import { zip, unzip } from './zip.js';
 const TEXT_WIDTH = 9355; // twips: 21 cm minus 3 cm and 1.5 cm
 const MAX_EMU_WIDTH = 5220000; // figure width limit
 const PAGE_EMU_HEIGHT = 10692000; // 29.7 cm
+const FIG_EMU_HEIGHT = 2736000; // 7.6 cm: two figures with their texts fit on one page
 const MAX_EMU_HEIGHT = Math.round(PAGE_EMU_HEIGHT * 0.6); // a figure may take 60 percent of the page height
 const CODE_CHAR = 120; // twips: one Courier New 10 pt character
 const CODE_MAX = 78; // characters of a listing line that fit in the text width
@@ -84,7 +85,8 @@ const T = {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Every Latin letter is set in italic (the rule of the teacher: a Word replace of [a-zA-Z] with italic), so a text is cut into
 // runs at the border of Latin and other characters. Non-breaking spaces never reach the file: they become plain spaces.
-const run = (text, { bold = false, size } = {}) =>
+const COURIER = '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New" w:eastAsia="Courier New"/>';
+const run = (text, { bold = false, size, mono = false } = {}) =>
   text
     .replace(/[\u00a0\u202f]/g, ' ')
     .replace(/ё/g, 'е')
@@ -93,7 +95,7 @@ const run = (text, { bold = false, size } = {}) =>
     .filter(Boolean)
     .map((part) => {
       const latin = /^[A-Za-z]/.test(part);
-      return `<w:r><w:rPr>${bold ? '<w:b/>' : ''}${latin ? '<w:i/><w:iCs/>' : ''}${size ? `<w:sz w:val="${size}"/>` : ''}</w:rPr><w:t xml:space="preserve">${esc(part)}</w:t></w:r>`;
+      return `<w:r><w:rPr>${mono ? COURIER : ''}${bold ? '<w:b/>' : ''}${latin ? '<w:i/><w:iCs/>' : ''}${size ? `<w:sz w:val="${size}"/>` : ''}</w:rPr><w:t xml:space="preserve">${esc(part)}</w:t></w:r>`;
     })
     .join('');
 
@@ -154,16 +156,16 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
   let letter = '';
   let gap = false; // the next paragraph follows a table and is set apart by spacing, not by an empty paragraph
 
-  const para = (style, content, { keepNext = false, jc = '', ind = '', pageBreak = false } = {}) => {
+  const para = (style, content, { keepNext = false, jc = '', ind = '', pageBreak = false, indent = false } = {}) => {
     const spacing = gap ? '<w:spacing w:before="240"/>' : '';
     gap = false;
-    return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${keepNext ? '<w:keepNext/>' : ''}${pageBreak ? '<w:pageBreakBefore/>' : ''}${spacing}${ind}${jc ? `<w:jc w:val="${jc}"/>` : ''}</w:pPr>${content}</w:p>`;
+    return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${keepNext ? '<w:keepNext/>' : ''}${pageBreak ? '<w:pageBreakBefore/>' : ''}${spacing}${indent ? '<w:ind w:firstLine="709"/>' : ''}${ind}${jc ? `<w:jc w:val="${jc}"/>` : ''}</w:pPr>${content}</w:p>`;
   };
 
   const image = (alt, src) => {
     const data = read(src);
     const { w, h } = pngSize(data);
-    const scale = Math.min(1, MAX_EMU_WIDTH / (w * 9525), MAX_EMU_HEIGHT / (h * 9525));
+    const scale = Math.min(1, MAX_EMU_WIDTH / (w * 9525), MAX_EMU_HEIGHT / (h * 9525), FIG_EMU_HEIGHT / (h * 9525));
     const cx = Math.round(w * 9525 * scale);
     const cy = Math.round(h * 9525 * scale);
     docPr += 1;
@@ -193,7 +195,7 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
           `<w:tr><w:trPr><w:cantSplit/>${i === 0 ? '<w:tblHeader/>' : ''}</w:trPr>${row
             .map(
               (c, j) =>
-                `<w:tc><w:tcPr><w:tcW w:w="${widths[j]}" w:type="dxa"/></w:tcPr>${para('TableText', inline(c, { bold: i === 0 }), { keepNext: i < cells.length - 1 })}</w:tc>`,
+                `<w:tc><w:tcPr><w:tcW w:w="${widths[j]}" w:type="dxa"/></w:tcPr>${para('TableText', inline(c, { bold: i === 0 }), { keepNext: i === 0 || i === cells.length - 1 })}</w:tc>`,
             )
             .join('')}</w:tr>`,
       )
@@ -205,14 +207,11 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
 
   // The titles of the sections stand in capital letters in the body, the contents keeps the normal case. Only the first section (after the
   // contents) and the appendices start a new page, the other sections follow on.
-  let firstSection = true;
   const h1 = (text, lines3, centered, entry = text) => {
     toc.push([1, lines3 ? entry : text]);
     // The three lines of an appendix title are three paragraphs (no manual line break): the first one is the heading of the contents.
-    if (lines3) return lines3.map((l, i) => para(i ? 'HeadingNext' : 'Heading1', run(l), { jc: 'center', pageBreak: i === 0 })).join('');
-    const first = firstSection;
-    firstSection = false;
-    return para('Heading1', run(text.toUpperCase()), { jc: centered ? 'center' : '', pageBreak: first });
+    if (lines3) return lines3.map((l, i) => para(i ? 'HeadingNext' : 'Heading1', run(i ? l : l.toUpperCase()), { jc: 'center', pageBreak: i === 0 })).join('');
+    return para('Heading1', run(text.toUpperCase()), { jc: centered ? 'center' : '', pageBreak: true, indent: !centered });
   };
 
   // One listing line: real spaces for the indent (a copy into an editor stays code), a hanging indent when the line wraps.
@@ -221,7 +220,7 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
     const indent = /^ */.exec(text)[0].length;
     const wrapped = text.length > CODE_MAX ? `<w:ind w:left="${(indent + 2) * CODE_CHAR}" w:hanging="${(indent + 2) * CODE_CHAR}"/>` : '';
     // A blank line of a listing is half a line high, so blank lines do not push a few lines onto an almost empty page.
-    return para('Code', text ? run(text) : '', { ind: text ? wrapped : '<w:spacing w:line="120" w:lineRule="exact"/>' });
+    return para('Code', text ? run(text, { mono: true, size: 20 }) : '', { ind: text ? wrapped : '<w:spacing w:line="120" w:lineRule="exact"/>' });
   };
 
   let title = '';
@@ -251,7 +250,7 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
       i += 1;
     } else if (line.startsWith('### ')) {
       toc.push([2, line.slice(4)]);
-      body.push(para('Heading2', run(line.slice(4).toUpperCase())));
+      body.push(para('Heading2', run(line.slice(4)), { indent: true }));
       i += 1;
     } else if (line.startsWith('```')) {
       const code = [];
@@ -289,7 +288,7 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
         // The sentence that introduces a figure stays on the page of the figure.
         let next = i;
         while (next < lines.length && !lines[next].trim()) next += 1;
-        body.push(para('Normal', inline(joined), { keepNext: Boolean(lines[next]?.startsWith('![')) }));
+        body.push(para('Normal', inline(joined), { keepNext: Boolean(lines[next]?.startsWith('![')) || (lines[next]?.startsWith(`${t.table} `) && /^[^ ]+ [0-9]+ – /.test(lines[next])) }));
       }
     }
   }
@@ -340,12 +339,12 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr>${font}<w:sz w:val="28"/><w:szCs w:val="28"/><w:lang w:val="${lang === 'ru' ? 'ru-RU' : 'en-US'}"/></w:rPr></w:rPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Plain"><w:name w:val="Plain"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal Text"/><w:basedOn w:val="Plain"/><w:qFormat/><w:pPr><w:spacing w:after="0" w:line="276" w:lineRule="auto"/><w:ind w:firstLine="709"/><w:jc w:val="both"/></w:pPr></w:style>
-${ps('Heading1', 'heading 1', '<w:keepNext/><w:spacing w:before="240" w:after="240" w:line="276" w:lineRule="auto"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="28"/>')}
+${ps('Heading1', 'heading 1', '<w:keepNext/><w:spacing w:before="0" w:after="240" w:line="276" w:lineRule="auto"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="28"/>')}
 ${ps('HeadingNext', 'Heading continued', '<w:keepNext/><w:spacing w:after="0" w:line="276" w:lineRule="auto"/>', '<w:b/><w:sz w:val="28"/>')}
-${ps('Heading2', 'heading 2', '<w:keepNext/><w:spacing w:before="240" w:after="240" w:line="276" w:lineRule="auto"/><w:outlineLvl w:val="1"/>', '<w:b/>')}
+${ps('Heading2', 'heading 2', '<w:keepNext/><w:spacing w:before="240" w:after="240" w:line="276" w:lineRule="auto"/><w:outlineLvl w:val="1"/>', '<w:b/><w:sz w:val="28"/>')}
 ${ps('Heading3', 'heading 3', '<w:keepNext/><w:spacing w:before="120" w:after="0" w:line="276" w:lineRule="auto"/><w:outlineLvl w:val="2"/>', '<w:b/>')}
-${ps('Figure', 'Figure', '<w:keepNext/><w:keepLines/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>')}
-${ps('Caption', 'caption', '<w:spacing w:before="120" w:after="240" w:line="276" w:lineRule="auto"/><w:jc w:val="center"/>')}
+${ps('Figure', 'Figure', '<w:keepNext/><w:keepLines/><w:spacing w:before="240" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>')}
+${ps('Caption', 'caption', '<w:keepNext/><w:spacing w:before="120" w:after="240" w:line="276" w:lineRule="auto"/><w:jc w:val="center"/>')}
 ${ps('TableCaption', 'Table caption', '<w:keepNext/><w:spacing w:before="240" w:after="120" w:line="276" w:lineRule="auto"/>')}
 ${ps('ListingCaption', 'Listing caption', '<w:keepNext/><w:spacing w:before="240" w:after="120" w:line="276" w:lineRule="auto"/>')}
 ${ps('Question', 'Question', '<w:keepNext/><w:spacing w:before="120" w:after="0" w:line="276" w:lineRule="auto"/><w:jc w:val="both"/>')}
@@ -434,10 +433,20 @@ export const lintDocx = (buf, { pages = true, figureHeight = true } = {}) => {
   check(/Calibri|Arial/.test(xml + styles), 'Fonts other than Times New Roman and Courier New');
   // The sections flow on: no forced page break in the style, only the first section and the appendices start a page.
   check(/w:styleId="Heading1">(?:(?!<\/w:style>)[\s\S])*?<w:pageBreakBefore\/>/.test(styles), 'Sections must not start a new page by their style');
-  const heads = all.filter((p) => /<w:pStyle w:val="Heading[12]"\/>/.test(p) && !/^(?:Приложение|Appendix) /i.test(textOf(p)));
+  // The titles of the sections (level 1) are in capital letters and each starts a page, the subsections (level 2) are not in capitals.
+  const level1 = all.filter((p) => style(p) === 'Heading1');
+  const level2 = all.filter((p) => style(p) === 'Heading2');
   check(
-    heads.some((p) => textOf(p) !== textOf(p).toUpperCase()),
-    'Titles of sections and subsections must be in capital letters in the body',
+    level1.some((p) => textOf(p) !== textOf(p).toUpperCase()),
+    'Titles of sections must be in capital letters in the body',
+  );
+  check(
+    level2.some((p) => /\p{L}/u.test(textOf(p)) && textOf(p) === textOf(p).toUpperCase() && /\p{Ll}/u.test(textOf(p).toLowerCase()) && textOf(p).length > 12),
+    'Titles of subsections must not be in capital letters',
+  );
+  check(
+    level1.some((p) => !p.includes('<w:pageBreakBefore/>')),
+    'Each section must start a new page',
   );
   check(/[ёЁ]/.test(xml), 'The letter ё must be written as е');
   check(
