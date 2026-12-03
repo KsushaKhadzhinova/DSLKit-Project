@@ -143,8 +143,7 @@
 .editor-tabs__tab,
 .problems__tab,
 .editor-segmented__button,
-.canvas__history-item,
-.button {
+.canvas__history-item {
   min-height: var(--target-size-small);
 }
 
@@ -152,15 +151,9 @@
 .app-topbar__search-button,
 .project-card__menu,
 .editor-activity__button,
-.editor-tabs__close,
-.button--icon {
+.editor-tabs__close {
   min-width: var(--target-size-small);
   min-height: var(--target-size-small);
-}
-
-.form__checkbox {
-  width: 1.5rem;
-  height: 1.5rem;
 }
 
 .app-topbar__logo {
@@ -176,4 +169,15 @@
 
 .template-card__link {
   min-width: var(--target-size-small);
+}
+
+/* Below 1024 px the header of the site takes two rows: a control scrolled into view must stop under it, not behind its links. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .page {
+    --header-height: 7.5rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 9rem;
+  }
 }

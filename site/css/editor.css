@@ -121,7 +121,7 @@
   position: relative;
   width: 2rem;
   height: 1.125rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-border-strong);
   transition: background-color 160ms ease;
 }
@@ -302,7 +302,7 @@
   margin: var(--space-2);
   padding: 0.25rem;
   border: 1px solid var(--color-border);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
 }
 
@@ -310,7 +310,7 @@
   flex: 1;
   min-height: var(--target-size-small);
   border: 0;
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-light);
   font-weight: 600;
@@ -638,7 +638,7 @@
   min-height: var(--target-size-small);
   padding: 0 var(--space-2);
   border: 1px solid transparent;
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-light);
   font-size: var(--text-small);
@@ -804,7 +804,7 @@
   width: min(92vw, 28rem);
   padding: var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
   box-shadow: var(--shadow-large);
 }
@@ -1357,14 +1357,15 @@
 .tour {
   position: fixed;
   right: var(--space-2);
-  bottom: var(--space-2);
+  /* above the zoom buttons of the canvas and the status bar */
+  bottom: calc(var(--control-compact) + var(--space-5));
   z-index: 50;
   width: min(92vw, 22rem);
   max-height: 34dvh;
   padding: var(--space-2) var(--space-3);
   overflow-y: auto;
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
   box-shadow: var(--shadow-large);
 }
@@ -2296,7 +2297,7 @@ html.js:not(.is-ready)
   inline-size: min(100%, 26rem);
   padding: var(--space-3);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-large);

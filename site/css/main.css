@@ -29,20 +29,6 @@
   padding-block: var(--space-5) var(--space-4);
 }
 
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0 -50vw;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse 55% 70% at 78% 18%, var(--color-glow), transparent 70%),
-    radial-gradient(ellipse 40% 50% at 8% 0%, var(--color-glow), transparent 70%), radial-gradient(circle, var(--color-border) 1.4px, transparent 1.6px);
-  background-size:
-    auto,
-    auto,
-    24px 24px;
-}
-
 .hero__content {
   display: grid;
   justify-items: start;
@@ -55,7 +41,7 @@
   gap: var(--space-1);
   padding: 0.25rem var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text-light);
   font-size: var(--text-small);
@@ -68,7 +54,6 @@
   height: 0.5rem;
   border-radius: 50%;
   background: var(--color-accent);
-  box-shadow: 0 0 0 4px var(--color-glow);
 }
 
 .hero__title {
