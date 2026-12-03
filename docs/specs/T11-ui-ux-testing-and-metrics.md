@@ -2,6 +2,10 @@
 
 Состав: один исполнитель (исправления) и четыре независимых агента, которые только читают, мерят и ищут ошибки, исправлений не делают: метрики дизайна, метрики тестирования, визуальная проверка и поиск ошибок, проверки адаптивности. Ветка исполнителя: `wip/ui-ux-fixes`, затем `feat/ui-ux-fixes` после приёмки.
 
+## Объём: весь проект (дополнение от 27.11.2026)
+
+Проверка по правилам дизайна и юзабилити охватывает **все интерфейсы проекта**, а не только редактор: сайт Части 1 и редактор (`site/`), страницы EJS ПЗ1 и страницы ошибок, клиенты ЛР4, ЛР5, ПЗ3, ПЗ4, чат ЛР7, веб-интерфейсы стека ЛР8 и курсового, страницы ошибок и пустые состояния всех работ, документацию API (Swagger UI в ПЗ2), отчёты (читаемость и оформление). Критерии: эвристики Нильсена (10), WCAG 2.2 AA (контраст, фокус, клавиатура, цели касания, подписи, `aria-live`, не только цвет), законы Фитса и Хика, согласованность токенов (`site/css/variables.css` для всей Части 2), состояния (загрузка, ошибка, пусто, офлайн, частичный сбой), обратная связь действий, предотвращение ошибок (подтверждение необратимого, отмена), тексты ошибок и подсказок (понятные, без технических деталей, с шагом «что делать»), иерархия и читаемость, адаптив (320–1920 px, ориентация, масштаб 200–400%), обе темы и оба языка, скорость отклика, единый стиль внутри и между работами. Результат по каждому интерфейсу: таблица находок (экран, эвристика или критерий, серьёзность, исправление) и оценки Нильсена 0–4; исправления делает исполнитель задачи T11, но для сдаваемых работ Части 2 (ЛР, ПЗ) правки интерфейса не должны менять требуемое условием поведение и согласуются с исполнителем соответствующей работы.
+
 ## RU
 
 ### Цель
@@ -31,6 +35,7 @@
 - Сценарные метрики (скриптами Playwright): число кликов и шагов, время выполнения ключевых задач (создать диаграмму, переименовать блок, экспортировать, сменить язык), доля успешных выполнений, число ошибок; закон Фитса и Хика: размер и расстояние главных целей, число пунктов в меню.
 - Согласованность: число уникальных цветов, шрифтов, отступов, радиусов вне токенов; размер CSS и бюджет бандла.
 - Пороги: любое ухудшение относительно базовой линии — замечание; цель по каждой метрике записана в отчёте.
+- **Объём и независимость (дополнение от 27.11.2026):** метрики дизайна собираются **по всему проекту**, по каждому интерфейсу отдельно (редактор и сайт, страницы ПЗ1 и страницы ошибок, клиенты ЛР4, ЛР5, ПЗ3, ПЗ4, чат ЛР7, стек ЛР8, документация API ПЗ2) и сводятся в таблицу «интерфейс × метрика» в `docs/metrics/design-<дата>/` (JSON и отчёт RU и EN). Сбор делают **два независимых агента по отдельности**, не видя результатов друг друга, затем ведущий чат сравнивает: расхождение больше допуска (5% для числовых, одна ступень для оценок) разбирается третьим измерением. Дополнительные метрики: распределение контраста по парам текст и фон, распределение размеров целей касания (доля меньше 24 и 44 px), соответствие шкалы кегля золотому сечению (из агента 6), доля значений вне токенов, число уникальных цветов, шрифтов и отступов, доля интерфейсов с обеими темами и языками без ошибок, оценки Нильсена по эвристикам, время выполнения ключевых задач и число шагов, CLS, LCP, INP.
 
 ### Агент 3. Метрики тестирования (независимый, только чтение, sonnet)
 
@@ -67,9 +72,22 @@
 - Изображения и диаграммы масштабируются, `srcset` и размеры, печать (`@media print`).
 - Эмуляция устройств (мобильный, планшет, ноутбук) и реальный телефон, если владелец подключит; что не проверено, указать.
 
+### Агент 6. Аудитор правил веб-дизайна и золотого сечения (независимый, только чтение, sonnet)
+
+Проверяет, что сайт и все интерфейсы **действительно** соответствуют правилам веб-дизайна и золотому сечению (в документах проекта заявлены «золотое сечение в токенах, 60-30-10, `rem`», минимализм), измеряет по вычисленным стилям (`getComputedStyle`) и снимкам, а не по словам. Отчёт `docs/audit/design-rules-<дата>/REPORT.md` и `.en.md`, таблица «правило → норма → измеренное значение → отклонение → токен или файл для исправления».
+
+- **Золотое сечение (φ = 1,618):** шкала кегля (отношение соседних ступеней, допуск ±5%), межстрочный интервал, шкала отступов и промежутков, ширины колонок и сайдбаров (основная : боковая ≈ 61,8 : 38,2), пропорции карточек, блоков, холста и панелей редактора, размер значков и кнопок; где золотое сечение заявлено в токенах `site/css/variables.css`, проверить, что оно применяется на страницах, а не только объявлено; список мест, где нарушено, с предложением округлить к ступени шкалы.
+- **Цвет:** правило 60-30-10 (доли основного, дополнительного и акцентного цвета по площади, измерение по снимкам), число цветов, контраст AA и AAA, цветовая гармония, семантические цвета (ошибка, успех, предупреждение, информация), поведение в тёмной теме, цвет не единственный носитель смысла.
+- **Типографика:** гарнитуры (не больше двух), длина строки 45–75 знаков, межстрочный 1,4–1,6 для текста, иерархия заголовков, кегль не меньше 16 px для основного текста, выключка, висячие строки, перенос, русские и английские тексты, моноширинный шрифт для кода.
+- **Сетка и композиция:** базовая сетка (кратность 4 или 8 px), выравнивание по осям, правило третей и визуальный баланс, поля и воздух (whitespace), группировка и близость (законы Гештальта: близость, сходство, замкнутость, непрерывность, фигура и фон), визуальная иерархия (что видно первым, путь взгляда F и Z), плотность информации.
+- **Согласованность:** одни и те же токены (цвета, радиусы, тени, отступы, кегль) везде и между работами Части 2, число уникальных значений вне токенов, стиль значков (Tabler outline), состояния элементов (hover, focus, active, disabled, loading, error) одинаковы.
+- **Адаптивное применение правил:** то же на 320, 768, 1024, 1440, 1920 px: не ломается ли шкала и сечение, сохраняется ли иерархия.
+- **Интерактивная составляющая (IxD):** микровзаимодействия, длительность и кривые анимаций (150–300 мс, `ease-out`), `prefers-reduced-motion`, обратная связь при наведении, нажатии и ошибках, drag-and-drop, фокус и порядок табуляции, поведение при загрузке и пустых состояниях.
+- Итог: оценка соответствия по каждой группе правил (0–100%) и список отклонений по важности; предложение исправлений идёт исполнителю T11 (меняет токены в одном месте `variables.css`, где возможно).
+
 ### Порядок и критерии готовности
 
-1. Сначала измерители и проверяющие агенты 2–5 снимают базовую линию (параллельно, только чтение, не больше одного браузера за раз: если браузер один, по очереди).
+1. Сначала измерители и проверяющие агенты 2–6 снимают базовую линию (параллельно, только чтение, не больше одного браузера за раз: если браузер один, по очереди).
 2. Исполнитель исправляет по приоритету (находки агентов 4 и 5, затем аудиты), не ухудшая метрики.
 3. Измерители и проверяющие агенты 2–5 повторяют замеры и проход, пишут разницу «до → после».
 4. Независимый проверяющий (отдельный от измерителей и исполнителя) принимает работу.
@@ -109,9 +127,13 @@ Walks the site and editor in real browsers (Edge, then Chromium and Firefox; one
 
 Checks all main pages and the editor at 320, 375, 414, 768, 1024, 1280, 1440 and 1920 px, portrait and landscape, with text zoom to 200% and page zoom to 400% (WCAG reflow), in both themes and languages. Report `docs/audit/responsive-<date>.md` (RU and EN) plus a page × width × result table. Checks: no horizontal scroll or clipping, touch targets at least 24 px (44 px recommended), bottom bars and the on-screen keyboard do not cover content, editor panels/palette/properties/export menu/dialogs/canvas usable on narrow screens, gestures and rotation, navigation and tab order, `viewport` and `safe-area`, hover never the only path, images and diagrams scale, print styles; device emulation and a real phone if the owner connects one; state what was not checked.
 
+### Agent 6. Web-design rules and golden-ratio auditor (independent, read-only, sonnet)
+
+Verifies from computed styles and screenshots (not from claims) that the site and every interface really follow web-design rules and the golden ratio the docs claim ("golden ratio in the tokens, 60-30-10, `rem`", minimalism). Report `docs/audit/design-rules-<date>/REPORT.md` and `.en.md`, a table "rule → norm → measured value → deviation → token or file to fix". Golden ratio (φ = 1.618): type scale steps (±5%), line height, spacing scale, column and sidebar widths (main : side ≈ 61.8 : 38.2), proportions of cards, canvas and editor panels, icon and button sizes; check that the ratio declared in `site/css/variables.css` is actually applied. Colour: 60-30-10 area shares from screenshots, palette size, AA and AAA contrast, harmony, semantic colours, dark theme, colour never the only carrier of meaning. Typography: at most two families, 45–75 characters per line, line height 1.4–1.6, heading hierarchy, body text at least 16 px, widows, Russian and English text, monospace for code. Grid and composition: 4 or 8 px base grid, alignment, rule of thirds and visual balance, whitespace, Gestalt laws, visual hierarchy and F/Z reading paths, information density. Consistency: same tokens everywhere and across Part 2 works, unique values outside tokens, icon style, element states. Responsive: the same at 320, 768, 1024, 1440, 1920 px. IxD: micro-interactions, animation duration and easing (150–300 ms, ease-out), `prefers-reduced-motion`, hover, press and error feedback, drag and drop, focus and tab order, loading and empty states. Result: conformity per rule group (0–100%) and a ranked deviation list; fixes go to the T11 fixer (tokens changed in one place where possible).
+
 ### Order and definition of done
 
-1. Agents 2–5 take a baseline first (parallel, read-only, one browser at a time: take turns if there is a single browser).
+1. Agents 2–6 take a baseline first (parallel, read-only, one browser at a time: take turns if there is a single browser).
 2. The fixer works by priority (findings of agents 4 and 5 first, then audits) without regressing metrics.
 3. Agents 2–5 repeat their runs and report before to after.
 4. An independent reviewer (different from measurers and fixer) accepts.
