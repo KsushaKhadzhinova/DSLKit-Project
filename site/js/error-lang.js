@@ -7,7 +7,7 @@ export const initErrorLanguage = ({ root = globalThis.document } = {}) => {
   const english = view.location.pathname.startsWith('/en/') || !/^(ru|be|uk|kk)/i.test(view.navigator.language);
   const language = english ? 'en' : 'ru';
   sections.forEach((section) => {
-    section.hidden = !section.matches(`[lang="${language}"]`);
+    section.toggleAttribute('hidden', !section.matches(`[lang="${language}"]`));
   });
   root.documentElement.setAttribute('lang', language);
   return language;
