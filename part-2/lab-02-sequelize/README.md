@@ -79,3 +79,5 @@ npm test                 # тесты
 ## Проверка стиля
 
 `npm run lint` запускает ESLint. Конфигурация лежит в `eslint.config.js`.
+
+Если `db:migrate` отвечает `password authentication failed`, остался том базы от прежнего запуска с другим паролем: верните прежний пароль или удалите том командой `docker compose down -v` (данные базы пропадут).
