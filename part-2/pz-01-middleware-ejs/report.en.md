@@ -20,7 +20,7 @@ The work consists of nine steps: the structure of the project is described, then
 
 The project lives in `part-2/pz-01-middleware-ejs` and runs on Express 5 with the EJS template engine. The structure is shown in table 1.
 
-Table 1 – Structure of the practical session 1 project
+Table 1 – Project structure
 
 | File | Purpose |
 |---|---|
@@ -55,7 +55,7 @@ The `fakeAuth` middleware checks the parameter `?auth=1`. When it is present, th
 
 The four routes from the task and three service routes are implemented, and Table 2 lists them. The code of the routes is given in appendix F.
 
-Table 2 – Application routes
+Table 2 – Routes of the application
 
 | Route | Result |
 |---|---|
@@ -83,7 +83,7 @@ The 500 page is shown when a request ends with a server error. The error handler
 
 The add form is validated on the server, and the same limits are passed to the markup as the attributes `maxlength`, `min` and `max`. Values are trimmed first, so a field of only spaces counts as empty. The rules are listed in table 3.
 
-Table 3 – Checks of the add form fields
+Table 3 – Form field checks
 
 | Field | Rule |
 |---|---|
@@ -105,43 +105,43 @@ The pages take their design from Part 1 of the project: the header with the logo
 
 ![Diagram list](figures/list.png)
 
-Figure 1 – Home page with diagram cards and creation times
+Figure 1 – List of diagrams
 
 The detail page of one record with its revision and code is shown in figure 2.
 
 ![Detail page](figures/detail.png)
 
-Figure 2 – Diagram page with the description, the revision and the source code
+Figure 2 – Diagram page
 
 The empty add form before any input is shown in figure 3.
 
 ![Empty add form](figures/form-empty.png)
 
-Figure 3 – Add form with no entered values and no error messages
+Figure 3 – Empty add form
 
 The form after sending a whitespace-only title and a negative revision is shown in figure 4. A message stands under every wrong field and the entered values are kept.
 
 ![Form with errors](figures/form-errors.png)
 
-Figure 4 – Add form with messages about the empty title and the negative revision
+Figure 4 – Form with an error message
 
 The request log table from the database is shown in figure 5.
 
 ![Request log](figures/log.png)
 
-Figure 5 – Log page with the latest rows of the request_log table
+Figure 5 – Request log
 
 The 404 page for an unknown address is shown in figure 6.
 
 ![404 page](figures/not-found.png)
 
-Figure 6 – The 404 error page in the site design
+Figure 6 – Error page 404
 
 The 500 page during a real failure is shown in figure 7. The server is started with a database file that cannot be created, so the log write failed.
 
 ![500 page](figures/server-error.png)
 
-Figure 7 – The 500 error page with an explanation about the unavailable log table
+Figure 7 – Error page 500
 
 The log can be exported to a text file and downloaded. The button "Export the log to a file" writes the rows of the table through a stream (`pipeline` with `createWriteStream`) into a temporary file and renames it to the final one only when the whole file is written, so a failure in the middle does not damage the earlier file. The code of the streams is in appendix O. The button "Download the file" sends the file through `createReadStream`. If the file is deleted, moved or unreadable, the person sees a page that explains what happened, why and how to fix it, not a cut connection and not an unnamed 500 error. A failure in the middle of the transfer closes the connection and is written to the console of the server, and the server goes on working. The texts of all error pages live in one catalogue, `src/errors.js`, and each page answers three questions: what it is, why it happened and how to fix it.
 
@@ -149,23 +149,23 @@ The same form with correct values saves the record, and the home page shows the 
 
 ![Record after adding](figures/added.png)
 
-Figure 8 – Home page after a diagram is added through the form
+Figure 8 – List after adding
 
 The «Edit» button on the detail page opens the edit form with the current field values, shown in figure 9.
 
 ![Edit form](figures/edit.png)
 
-Figure 9 – Edit form of the added diagram with the current values and a new revision
+Figure 9 – Edit form
 
 After the changes are saved the detail page opens with the new revision, and the creation time stays the same, as in figure 10.
 
 ![Record after editing](figures/edited.png)
 
-Figure 10 – Detail page of the diagram after editing with the new revision
+Figure 10 – Page after editing
 
 Besides the pages 404 and 500 the site shows styled pages for the codes 400, 403, 405, 413 and 429. Each page explains what happened, why and what to do, and all texts are kept in one catalogue, `src/errors.js`. The codes and the cases are listed in table 4.
 
-Table 4 – Error pages of the site
+Table 4 – Error pages
 
 | Code | Page heading | When it is shown |
 | --- | --- | --- |
@@ -181,19 +181,21 @@ The page 403 for a form without the protection token is shown in figure 11.
 
 ![Page 403](figures/error-403.png)
 
-Figure 11 – The error page 403 after a form is sent without the protection token
+Figure 11 – Error page 403
 
 The page 429 for too many requests is shown in figure 12.
 
 ![Page 429](figures/error-429.png)
 
-Figure 12 – The error page 429 after too frequent requests
+Figure 12 – Error page 429
 
 The log failure is checked by stopping the database: the request gets the page 500 with an explanation that the log database is unavailable, and a line about the error goes to the console. The database tables are shown in figure 13.
 
 ![Database tables](figures/db-tables.png)
 
-Figure 13 – Rows of the tables diagrams and request_log read with SELECT queries from the SQLite database file
+Figure 13 – Rows of the database tables
+
+The rows match what the pages of the application show.
 
 ### 3.9 Automatic verification
 
@@ -203,13 +205,15 @@ The console of the server started with `npm start` and after the requests is sho
 
 ![Server console](figures/console.png)
 
-Figure 14 – Console of the server: requests with the statuses 200, 404 and 403, then the error line 500 when the database file is unavailable (window capture)
+Figure 14 – Server console
 
 The result of the `npm test` command with the number of tests and the code coverage is shown in figure 15.
 
 ![Test result](figures/tests.png)
 
-Figure 15 – End of the npm test output: the number of passed tests and the coverage table (window capture)
+Figure 15 – Result of the npm test command
+
+All 212 tests pass and the coverage of the folder `src` is 100 %.
 
 ## 4 Answers to the Control Questions
 
@@ -828,12 +832,6 @@ const MAX_ITEMS = 5000;
 ## Appendix K (mandatory) diagrams.js, store
 
 ```js
-
-// The diagrams live in a table of the same SQLite database as the request log (variant 26 is even: the data are
-// kept in the database). The connection opens lazily, the schema is created on first use and the three sample
-// records are seeded into an empty table; a database that cannot be reached fails the request (the styled 500 page),
-// not the whole server. Without a file name the table is private to this store and lives in memory (tests).
-// Every record gets its own creation time: it is always later than the previous one, even within one millisecond.
 const CREATE_TABLE = `
   CREATE TABLE IF NOT EXISTS diagrams (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
