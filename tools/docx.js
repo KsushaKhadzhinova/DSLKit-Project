@@ -28,6 +28,7 @@ const T = {
     discipline: 'Дисциплина: Интернет-технологии и веб-программирование',
     report: 'ОТЧЕТ',
     on: (n) => `по практическому занятию № ${n}`,
+    onLab: (n) => `по лабораторной работе № ${n}`,
     variant: (v) => `Вариант № ${v}`,
     // The signature block follows the samples: the caption «Выполнила:» (or «Выполнил:») on the left, then «ст. гр. N» and the initials in the right column.
     done: (group, student, caption = 'Выполнила') => [`${caption}:`, `ст. гр. ${group || '________'}`, student || '______________________'],
@@ -58,6 +59,7 @@ const T = {
     discipline: 'Discipline: Internet Technologies and Web Programming',
     report: 'REPORT',
     on: (n) => `on practical work No. ${n}`,
+    onLab: (n) => `on laboratory work No. ${n}`,
     variant: (v) => `Variant No. ${v}`,
     done: (group, student, caption = 'Completed by') => [`${caption}:`, `group ${group || '________'}`, student || '______________________'],
     checked: (reviewer, caption = 'Checked by') => [`${caption}:`, reviewer || '______________________'],
@@ -307,6 +309,8 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
   }
 
   const n = t.number.exec(title)?.[1] ?? '1';
+  // The kind of the work: report.meta.json "workType" ('lab' or 'practical'); without it the title of the report decides.
+  const lab = meta.workType ? meta.workType === 'lab' : /^(?:Лабораторная|Laboratory|Lab )/i.test(title);
   const name = title.includes('. ') ? title.slice(title.indexOf('. ') + 2) : title;
   // The signature block of the samples (пз1.docx): a table without borders, the caption in the left column, the group and the name in the right one.
   const signatures = ([doneCaption, group, student], [checkedCaption, reviewer]) => {
@@ -323,11 +327,11 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
     left(t.department, { after: 240 }),
     left(t.discipline, { after: 1200 }),
     center(t.report, { bold: true, size: 32, after: 120 }),
-    center(t.on(n), { after: 240 }),
+    center(lab ? t.onLab(n) : t.on(n), { after: 240 }),
     center(`«${name}»`, { after: 480 }),
     // the signature block stands two lines lower than the plain gap (a line is about 320 twips)
     center(t.variant(meta.titleVariant ?? variant), { after: 1850 }),
-    signatures(t.done(meta.group, meta.student, meta.doneCaption), t.checked(meta.reviewer, meta.reviewerCaption)),
+    signatures(t.done(meta.group, meta.student, meta.doneCaption), t.checked(lab ? (meta.reviewerLab ?? meta.reviewer) : meta.reviewer, lab ? (meta.reviewerLabCaption ?? meta.reviewerCaption) : meta.reviewerCaption)),
     `<w:p><w:pPr><w:pStyle w:val="Plain"/><w:framePr w:w="${TEXT_WIDTH}" w:hRule="auto" w:wrap="around" w:vAnchor="margin" w:hAnchor="margin" w:xAlign="center" w:yAlign="bottom"/><w:jc w:val="center"/></w:pPr>${run(t.city)}</w:p>`,
   ].join('');
 
