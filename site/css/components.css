@@ -231,8 +231,6 @@
 
 .plan:last-child {
   border-color: var(--color-primary);
-  background: linear-gradient(180deg, var(--color-secondary), var(--color-surface) 60%);
-  box-shadow: var(--shadow-large);
 }
 
 .plan__title {
