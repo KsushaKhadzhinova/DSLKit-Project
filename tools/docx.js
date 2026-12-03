@@ -7,9 +7,9 @@ import { zip, unzip } from './zip.js';
 // captions under figures and above tables, listings in Courier New 10 with a hanging indent for long lines.
 // Headings are 14 pt (STP 2.1.1). Every Latin letter is italic (the rule of the teacher), no tab characters, no empty paragraphs, no non-breaking spaces, no manual line breaks, no long dashes.
 const TEXT_WIDTH = 9355; // twips: 21 cm minus 3 cm and 1.5 cm
-const MAX_EMU_WIDTH = 5220000; // figure width limit
+const MAX_EMU_WIDTH = 5940000; // figure width limit
 const PAGE_EMU_HEIGHT = 10692000; // 29.7 cm
-const FIG_EMU_HEIGHT = 2736000; // 7.6 cm: two figures with their texts fit on one page
+const FIG_EMU_HEIGHT = 2808000; // 7.8 cm: two figures with their texts fit on a page (larger figures leave pages half empty)
 const MAX_EMU_HEIGHT = Math.round(PAGE_EMU_HEIGHT * 0.6); // a figure may take 60 percent of the page height
 const CODE_CHAR = 120; // twips: one Courier New 10 pt character
 const CODE_MAX = 78; // characters of a listing line that fit in the text width
@@ -36,7 +36,7 @@ const T = {
     inSection: 'к разделу',
     appendixRef: (l) => new RegExp(`приложени\\S* ${l}(?![А-Яа-яЁё])`, 'i'),
     city: 'Минск 2026',
-    contents: 'Содержание',
+    contents: 'СОДЕРЖАНИЕ',
     unnumbered: /^(Заключение)$/,
     appendix: /^Приложение (\S) \(обязательное\) (.+)$/,
     appendixName: 'Приложение',
@@ -65,7 +65,7 @@ const T = {
     inSection: 'to section',
     appendixRef: (l) => new RegExp(`appendix ${l}\\b`, 'i'),
     city: 'Minsk 2026',
-    contents: 'Contents',
+    contents: 'CONTENTS',
     unnumbered: /^(Conclusion)$/,
     appendix: /^Appendix (\S) \(mandatory\) (.+)$/,
     appendixName: 'Appendix',
@@ -88,6 +88,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const COURIER = '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New" w:eastAsia="Courier New"/>';
 const run = (text, { bold = false, size, mono = false } = {}) =>
   text
+    .replace(/https?:\/\/\S+/g, (url) => url.replace(/\//g, '/\u200b'))
     .replace(/[\u00a0\u202f]/g, ' ')
     .replace(/ё/g, 'е')
     .replace(/Ё/g, 'Е')
@@ -135,11 +136,23 @@ const appendixPlace = (lines, letter, t) => {
 };
 
 // Column widths follow the length of the text in the column, but a short column keeps room for its heading.
+// A column is at least as wide as its longest unbreakable word (about 125 twips a character of 12 pt, plus the cell margins),
+// so no word is split in the middle; the rest of the width goes by the average length of the texts.
 const columnWidths = (cells) => {
+  const longest = cells[0].map((_, j) => Math.max(...cells.map((row) => Math.max(...row[j].replace(/[`*]/g, '').split(/\s+/).map((w) => w.length)))));
+  let least = longest.map((n) => n * 145 + 200);
+  const needed = least.reduce((x, y) => x + y, 0);
+  // when they do not fit, the short words keep their room and only the long addresses and examples give way
+  if (needed > TEXT_WIDTH) {
+    const short = least.reduce((x, w) => x + (w <= 1700 ? w : 0), 0);
+    const long = needed - short;
+    least = least.map((w) => (w <= 1700 ? w : Math.floor((w / long) * (TEXT_WIDTH - short))));
+  }
   const weights = cells[0].map((_, j) => Math.min(70, Math.max(10, cells.reduce((sum, row) => sum + row[j].length, 0) / cells.length)));
-  const total = weights.reduce((a, b) => a + b, 0);
-  const widths = weights.map((w) => Math.floor((w / total) * TEXT_WIDTH));
-  widths[widths.length - 1] += TEXT_WIDTH - widths.reduce((a, b) => a + b, 0);
+  const total = weights.reduce((x, y) => x + y, 0);
+  const spare = TEXT_WIDTH - least.reduce((x, y) => x + y, 0);
+  const widths = least.map((w, j) => w + Math.floor((weights[j] / total) * Math.max(0, spare)));
+  widths[widths.length - 1] += TEXT_WIDTH - widths.reduce((x, y) => x + y, 0);
   return widths;
 };
 
@@ -195,7 +208,7 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
           `<w:tr><w:trPr><w:cantSplit/>${i === 0 ? '<w:tblHeader/>' : ''}</w:trPr>${row
             .map(
               (c, j) =>
-                `<w:tc><w:tcPr><w:tcW w:w="${widths[j]}" w:type="dxa"/></w:tcPr>${para('TableText', inline(c, { bold: i === 0 }), { keepNext: i === 0 || i === cells.length - 1 })}</w:tc>`,
+                `<w:tc><w:tcPr><w:tcW w:w="${widths[j]}" w:type="dxa"/></w:tcPr>${para('TableText', inline(c, { bold: i === 0 }), { keepNext: true })}</w:tc>`,
             )
             .join('')}</w:tr>`,
       )
@@ -210,7 +223,7 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
   const h1 = (text, lines3, centered, entry = text) => {
     toc.push([1, lines3 ? entry : text]);
     // The three lines of an appendix title are three paragraphs (no manual line break): the first one is the heading of the contents.
-    if (lines3) return lines3.map((l, i) => para(i ? 'HeadingNext' : 'Heading1', run(i ? l : l.toUpperCase()), { jc: 'center', pageBreak: i === 0 })).join('');
+    if (lines3) return lines3.map((l, i) => para(i ? 'HeadingNext' : 'Heading1', run(i ? l : l.toUpperCase()), { jc: 'center', pageBreak: i === 0, ind: i ? '' : '<w:spacing w:after="0"/>' })).join('');
     return para('Heading1', run(text.toUpperCase()), { jc: centered ? 'center' : '', pageBreak: true, indent: !centered });
   };
 
@@ -348,7 +361,7 @@ ${ps('Caption', 'caption', '<w:keepNext/><w:spacing w:before="120" w:after="240"
 ${ps('TableCaption', 'Table caption', '<w:keepNext/><w:spacing w:before="240" w:after="120" w:line="276" w:lineRule="auto"/>')}
 ${ps('ListingCaption', 'Listing caption', '<w:keepNext/><w:spacing w:before="240" w:after="120" w:line="276" w:lineRule="auto"/>')}
 ${ps('Question', 'Question', '<w:keepNext/><w:spacing w:before="120" w:after="0" w:line="276" w:lineRule="auto"/><w:jc w:val="both"/>')}
-${ps('TableText', 'Table text', '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>', '<w:sz w:val="24"/>')}
+${ps('TableText', 'Table text', '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>', '<w:sz w:val="22"/>')}
 ${ps('Code', 'Code', '<w:spacing w:after="0" w:line="215" w:lineRule="exact"/>', '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/><w:sz w:val="20"/>')}
 ${ps('TOCHeading', 'TOC Heading', '<w:pageBreakBefore/><w:spacing w:after="360"/><w:jc w:val="center"/>', '<w:b/><w:sz w:val="28"/>')}
 ${ps('TOC1', 'toc 1', `${tab}<w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="709" w:right="567" w:hanging="709"/>`)}

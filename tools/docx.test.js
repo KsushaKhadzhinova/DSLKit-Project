@@ -198,8 +198,8 @@ test('the unnumbered part is centred, the images are scaled into the text area',
   assert.match(xml, /<w:jc w:val="center"\/><\/w:pPr><w:r><w:rPr><\/w:rPr><w:t xml:space="preserve">ЗАКЛЮЧЕНИЕ/);
   const extents = [...xml.matchAll(/<wp:extent cx="(\d+)" cy="(\d+)"\/>/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.equal(extents.length, 2);
-  assert.ok(extents.every(([cx, cy]) => cx <= 5220000 && cy <= 2736000));
-  assert.deepEqual(extents[0], [3648000, 2736000]);
+  assert.ok(extents.every(([cx, cy]) => cx <= 5940000 && cy <= 2808000));
+  assert.deepEqual(extents[0], [3744000, 2808000]);
   assert.ok(xml.includes('keepNext'));
   assert.ok(xml.includes('cantSplit'));
 });

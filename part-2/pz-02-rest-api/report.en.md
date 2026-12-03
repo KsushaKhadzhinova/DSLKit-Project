@@ -8,7 +8,7 @@ To reach the purpose, the following tasks are solved: the resources of the subje
 
 The work is carried out on the Node.js platform of version 22 or newer with the Express 5 framework. The data of the resources is kept in memory, the request journal is placed in an SQLite database through the built-in module `node:sqlite`, so no extra packages for the database are needed. All limits of length, page size, body size and request rate are moved to the separate file `limits.json`.
 
-All examples of requests and answers are obtained on a running server and are not composed by hand. The results of the work are confirmed by automatic tests whose code coverage is 100 percent and by shots of the real windows of Postman, a browser and a console. The report consists of the brief theory, the course of the work, the answers to the control questions 25, 26 and 27, the conclusion and six appendices with listings. The DSLKit project is chosen because its theme, a diagram-as-code editor, matches the SaaS direction, and the resources of users, projects and diagrams form the base of the future course project.
+The results of the work are confirmed by automatic tests whose code coverage is 100 percent and by the figures of the Postman, browser and console windows. The report consists of the brief theory, the course of the work, the answers to the control questions 25, 26 and 27, the conclusion and six appendices with listings. The DSLKit project is chosen because its theme, a diagram-as-code editor, matches the SaaS direction, and the resources of users, projects and diagrams form the base of the future course project.
 
 ## 2 Brief Theory
 
@@ -34,7 +34,9 @@ The work is carried out in the following order: the resources and endpoints are 
 
 ### 3.1 API design
 
-Three linked resources are chosen: users `users`, projects `projects` and diagrams `diagrams`. A user owns projects and a project contains diagrams. The fields and validation rules are collected in table 1.
+Three linked resources are chosen: users `users`, projects `projects` and diagrams `diagrams`. A user owns projects and a project contains diagrams.
+
+The fields and validation rules are collected in table 1.
 
 Table 1 – API resources and fields
 
@@ -44,7 +46,9 @@ Table 1 – API resources and fields
 | `projects` | `name`, `description`, `ownerId` |
 | `diagrams` | `title`, `notation`, `code`, `projectId`, `status` (`draft`, `published`) |
 
-Every record has the service fields `id` and `createdAt`, which a client cannot change. The data of the resources is kept in in-memory arrays, as the task requires, so after a server restart the initial records are restored: two users, two projects and three diagrams. The request journal is kept in the table `request_log` of an SQLite database. The files of the project and their purpose are listed in table 2.
+Every record has the service fields `id` and `createdAt`, which a client cannot change. The data of the resources is kept in in-memory arrays, as the task requires, so after a server restart the initial records are restored: two users, two projects and three diagrams. The request journal is kept in the table `request_log` of an SQLite database.
+
+The files of the project and their purpose are listed in table 2.
 
 Table 2 – Files of the project of practical session No. 2
 
@@ -65,34 +69,47 @@ The files are divided by purpose, so the resource schemas, the validation rules,
 
 ### 3.2 Endpoints
 
-For every resource six standard operations are implemented, and extra operations for diagrams and projects. All operations with the method, address, description, request body example and expected answer are given in table 3. The address `/api/users` is given as an example, the same operations are implemented for `projects` and `diagrams`. The application assembly is shown in appendix A, the routes and the error handler in appendix B, the common logic of resources in appendix C and the field validation in appendix D.
+For every resource six standard operations are implemented, and extra operations for diagrams and projects.
 
-Table 3 – API endpoints with request and response examples
+All operations with the method, address, description, request body example and expected answer are given in table 3. The address `/api/users` is given as an example, the same operations are implemented for `projects` and `diagrams`. The application assembly is shown in appendix A, the routes and the error handler in appendix B, the common logic of resources in appendix C and the field validation in appendix D.
+
+Table 3 – Basic operations of the API with examples
 
 | Method | URL | Description | Request body example | Expected answer |
 | --- | --- | --- | --- | --- |
-| `GET` | `/api/users` | List of users | none | 200, `{"data":[{…},{…}],"meta":{"page":1,"limit":20,"total":2}}` |
+| `GET` | `/api/users` | List of users | none | 200, `{"data": [{…}, {…}], "meta": {"page": 1, "limit": 20, "total": 2}}` |
 | `GET` | `/api/users/1` | One record | none | 200, the user object |
-| `POST` | `/api/users` | Create a user | `{"name":"Anna","email":"anna@example.com","role":"owner"}` | 201, a user with `id` and `createdAt` |
-| `PUT` | `/api/users/2` | Full replacement | `{"name":"Alan T","email":"alan@example.com","role":"editor"}` | 200, the user with new fields |
-| `PATCH` | `/api/users/1` | Partial change | `{"role":"editor"}` | 200, the user with `"role":"editor"` |
+| `POST` | `/api/users` | Create a user | `{"name": "Anna", "email": "anna@example.com", "role": "owner"}` | 201, a user with `id` and `createdAt` |
+| `PUT` | `/api/users/2` | Full replacement | `{"name": "Alan T", "email": "alan@example.com", "role": "editor"}` | 200, the user with new fields |
+| `PATCH` | `/api/users/1` | Partial change | `{"role": "editor"}` | 200, the user with `"role":"editor"` |
 | `DELETE` | `/api/users/1` | Delete a user | none | 409, the user still owns projects |
 | `DELETE` | `/api/diagrams/2` | Delete a diagram | none | 204, no body |
-| `GET` | `/api/diagrams?q=billing&sort=-title` | List with search and sorting | none | 200, a list with the `meta` object |
-| `POST` | `/api/diagrams` | Create a diagram | `{"title":"Billing schema","notation":"ERD","code":"invoice -> payment","projectId":1}` | 201, a diagram with `"status":"draft"` |
+| `GET` | `/api/diagrams` | List with `q=billing` and `sort=-title` | none | 200, a list with the `meta` object |
+| `POST` | `/api/diagrams` | Create a diagram | `{"title": "Billing schema", "notation": "ERD", "code": "invoice -> payment", "projectId": 1}` | 201, a diagram with `"status":"draft"` |
+
+The basic operations are implemented in the same way for all three resources by a common router, so the examples show the behaviour of each of them.
+
+The additional operations and a validation example are given in table 4.
+
+Table 4 – Additional operations of the API with examples
+
+| Method | URL | Description | Request body example | Expected answer |
+| --- | --- | --- | --- | --- |
 | `GET` | `/api/users/1/projects` | Projects of one user | none | 200, a list of projects with `meta` |
 | `GET` | `/api/projects/1/diagrams` | Diagrams of one project | none | 200, a list of diagrams with `meta` |
 | `POST` | `/api/diagrams/1/publish` | Publish, a repeat changes nothing | none | 200, a diagram with `"status":"published"` |
 | `POST` | `/api/diagrams/1/duplicate` | A copy of a diagram as a draft | none | 201, a copy with `"status":"draft"` |
-| `POST` | `/api/users` | Invalid data | `{"name":"","email":"x"}` | 400, `validation_failed` and the list of fields |
+| `POST` | `/api/users` | Invalid data | `{"name": "", "email": "x"}` | 400, `validation_failed` and the list of fields |
 
 The field `createdAt` is unique for every record: the clock is strictly increasing, so two records never match even within one millisecond. Lists accept the parameters `page` and `limit` for pages, `sort` for sorting (a minus sign means descending), `q` for search over text fields and a field name for an exact filter. A list answer holds the array `data` and the object `meta` with the total number of records. The route `GET /api/users/:id/projects` answers 404 for an unknown user. Detailed examples are collected in the file `API.md`.
 
 ### 3.3 Input validation and errors
 
-The schema of every resource sets the type, whether the field is required, the maximum length, the list of allowed values and the default value. The validation is implemented so that all problems found are returned at once, unknown fields and whitespace-only values are rejected, and the references `ownerId` and `projectId` are matched with existing records. For `PATCH` only the fields present in the request are validated. All limits are kept in the file `limits.json`. All errors, including invalid JSON, an unknown address and an unexpected failure, are returned in one format with the fields `code`, `message`, `title`, `description` and `requestId`. The error codes are collected in table 4.
+The schema of every resource sets the type, whether the field is required, the maximum length, the list of allowed values and the default value. The validation is implemented so that all problems found are returned at once, unknown fields and whitespace-only values are rejected, and the references `ownerId` and `projectId` are matched with existing records. For `PATCH` only the fields present in the request are validated. All limits are kept in the file `limits.json`. All errors, including invalid JSON, an unknown address and an unexpected failure, are returned in one format with the fields `code`, `message`, `title`, `description` and `requestId`.
 
-Table 4 – API error codes
+The error codes are collected in table 5.
+
+Table 5 – API error codes
 
 | Code | When it is returned |
 | --- | --- |
@@ -110,9 +127,11 @@ Deleting a user with projects or a project with diagrams is rejected with code 4
 
 ### 3.4 Roles and the answer 403
 
-Sign-in is not implemented in the work, the identity is set by headers. The header `X-User-Id` holds the number of a user, and `X-Role` is `user` by default or `admin`. A request without `X-User-Id` is anonymous and not restricted, as before the roles. The rules for a request with `X-User-Id` are collected in table 5.
+Sign-in is not implemented in the work, the identity is set by headers. The header `X-User-Id` holds the number of a user, and `X-Role` is `user` by default or `admin`. A request without `X-User-Id` is anonymous and not restricted, as before the roles.
 
-Table 5 – Rights of the roles
+The rules for a request with `X-User-Id` are collected in table 6.
+
+Table 6 – Rights of the roles
 
 | Action | Ordinary user | Administrator |
 | --- | --- | --- |
@@ -195,7 +214,7 @@ The document is the source of the references `API.generated.ru.md` and `API.gene
 
 ### 3.8 Checking requests in Postman
 
-The requests of every method are sent in Postman by hand, and the same set of requests is collected in the collection `postman_collection.json` for import and in the file `requests.http`. A separate window shot is obtained for every method: the request, the status code and the response body.
+The requests of every method are sent in Postman, and the same set of requests is collected in the collection `postman_collection.json` for import and in the file `requests.http`. For every method a shot of the request and answer area is given: the request, the status code and the response body.
 
 Reading the list with `GET /api/users` is shown in figure 7.
 
@@ -305,7 +324,7 @@ Figure 19 – The 400 page for GET /api/users/abc
 
 The error pages in a browser match the JSON answers of the API by the codes and the request numbers.
 
-Automatic tests are written that start the server on a free port and check every method, the status codes, filters, sorting, pages, validation errors, links between resources, extra operations, roles with the answer 403, the order "journal record before the action", a journal failure with the answer 500, the exclusion of `/health` and of the answer 429 from the journal, races when a parent is deleted, and the error pages. There are 176 server tests, 179 together with the report checks, and the coverage of lines, branches and functions is 100 percent. The command is `npm test` in the project folder.
+Automatic tests are written that start the server on a free port and check every method, the status codes, filters, sorting, pages, validation errors, links between resources, extra operations, roles with the answer 403, the order "journal record before the action", a journal failure with the answer 500, the exclusion of `/health` and of the answer 429 from the journal, races when a parent is deleted, and the error pages. There are 176 server tests, and the coverage of lines, branches and functions is 100 percent. The command is `npm test` in the project folder.
 
 The console message at server start is shown in figure 20.
 
