@@ -18,13 +18,13 @@
 
 ### 3.1 Модель пользователя и миграция
 
-Таблица `Users` создана третьей миграцией: `id`, `email` с уникальным индексом, `passwordHash`, `role` со значением по умолчанию `user` и служебные поля Sequelize. Модель `User` проверяет роль списком `user` и `admin` и имеет метод `toPublic`, который возвращает пользователя без хеша. Все ответы строятся через этот метод, поэтому хеш не может попасть в ответ по недосмотру. Пакеты `bcrypt` и `jsonwebtoken` установлены командой `npm install`.
+Таблица `Users` создана миграцией и дополнена полями второго фактора. Роли хранятся в таблицах `Roles` и `RolePermissions`, а пользователь ссылается на роль полем `roleId`. Метод `toPublic` модели `User` возвращает пользователя без хеша, и все ответы строятся через него. Пакеты `bcrypt` и `jsonwebtoken` установлены командой `npm install`.
 
 ### 3.2 Регистрация и вход
 
 Маршрут `POST /auth/register` приводит email к нижнему регистру, проверяет его формат и пароль, хеширует пароль вызовом `bcrypt.hash` и сохраняет пользователя. Ответ 201 содержит `id`, `email`, `role` и дату создания. Уникальность обеспечивает индекс базы: нарушение превращается в ответ 409, в том числе при одновременных запросах с одним email. Роль при регистрации всегда `user`, поле `role` из тела запроса игнорируется. Пароль должен содержать от 8 символов и не больше 72 байт, иначе bcrypt молча обрезал бы его.
 
-Маршрут `POST /auth/login` находит пользователя, сравнивает пароль с хешем и выдаёт токен, подписанный алгоритмом HS256, со сроком жизни из переменной `JWT_EXPIRES_IN`, по умолчанию один час. В нагрузку входят `id`, `email` и `role`. Для неверного пароля и для неизвестного email сервер возвращает одинаковый ответ 401, а при отсутствии пользователя сравнивает пароль с запасным хешем, чтобы время ответа не выдавало существование учётной записи. Секрет `JWT_SECRET` обязателен и должен содержать не меньше 32 символов, иначе сервер не запускается. В репозитории лежит только образец `.env.example`.
+Маршрут `POST /auth/login` находит пользователя, сравнивает пароль с хешем и выдаёт токен, подписанный алгоритмом HS256, со сроком жизни из переменной `JWT_EXPIRES_IN`, по умолчанию 15 минут. В нагрузку входят `id`, `email`, `role` и номер сессии. Вместе с токеном доступа выдаётся одноразовый токен обновления, а маршрут `POST /auth/refresh` меняет его на новую пару. Для неверного пароля и для неизвестного email сервер возвращает одинаковый ответ 401, а при отсутствии пользователя сравнивает пароль с запасным хешем, чтобы время ответа не выдавало существование учётной записи. Секрет `JWT_SECRET` обязателен и должен содержать не меньше 32 символов, иначе сервер не запускается. В репозитории лежит только образец `.env.example`.
 
 Миграции и сид выполнены командами `npm run db:migrate` и `npm run db:seed`, первый администратор взят из переменных окружения, созданных при запуске. Вывод показан на рисунке 1.
 
@@ -80,7 +80,7 @@
 
 ### 3.4 Дополнительный механизм: роли
 
-Выбрана ролевая модель, потому что в SaaS-редакторе нужны администратор и обычный пользователь. Middleware `requireRole('admin')` возвращает 403 всем, кроме администраторов. Администратору доступны три маршрута, перечисленные в таблице 2. Кроме того, диаграмму может менять и удалять только её владелец или администратор: владельцем становится вызывающий пользователь, а поле `ownerId` в теле запроса игнорируется. Читать диаграммы может любой вошедший пользователь.
+Выбрана ролевая модель, потому что в SaaS-редакторе нужны администратор и обычный пользователь. Каждый маршрут называет требуемое право, а набор прав роли читается из базы при каждом запросе. Кроме встроенных ролей `user`, `moderator` и `admin` администратор создаёт собственные. Нехватка права даёт 403. Права перечислены в таблице 2.
 
 Таблица 2 – Маршруты и права доступа
 
@@ -93,8 +93,9 @@
 | `GET /users`                                           | admin                 | 200, 401, 403              |
 | `PATCH /users/:id/role`                                | admin                 | 200, 400, 404              |
 | `DELETE /users/:id`                                    | admin                 | 204, 400, 404              |
+| `/admin/roles`, `/admin/permissions` | право role:read или role:manage | 200, 201, 204, 403, 409 |
 
-Администратор не может изменить собственную роль или удалить себя, чтобы система не осталась без администраторов. Первый администратор создаётся сидом из переменных `ADMIN_EMAIL` и `ADMIN_PASSWORD`, поэтому пароль не хранится в репозитории. Если переменные не заданы, сид пропускается.
+Администратор не может изменить собственную роль или удалить себя, а последнего администратора нельзя понизить или удалить. Первый администратор создаётся сидом из переменных `ADMIN_EMAIL` и `ADMIN_PASSWORD`, поэтому пароль не хранится в репозитории. Если переменные не заданы, сид пропускается.
 
 Создание диаграммы вошедшим пользователем, частичное изменение и отказ при пустом теле показаны на рисунке 7.
 
@@ -110,7 +111,7 @@
 
 ### 3.5 Проверка
 
-Работа проверена автоматическими тестами на временной базе SQLite с настоящими миграциями и настоящими HTTP-запросами. Тесты запускают сервер на свободном порту, а bcrypt использует четыре раунда для скорости. Покрыто следующее: регистрация с нормализацией email, отсутствие хеша в ответе и проверка, что в базе лежит хеш bcrypt, а не пароль, дубликаты email в любом регистре, ошибки проверки данных, вход и содержимое токена, одинаковый ответ на неверный пароль и неизвестный email, подделанные, неподписанные, просроченные и подписанные чужим ключом токены, удаление пользователя и смена роли при старом токене, права администратора, владельца и постороннего пользователя, миграции с откатом, сид администратора, демонстрационных пользователей и диаграмм. Выполнено 191 тест приложения (в том числе refresh-токены, двухфакторная защита, сброс пароля и роли в базе), включая частичное обновление `PATCH` и сбой базы. Отдельно 28 октября 2026 выполнен прогон на настоящем PostgreSQL 16 в контейнере: миграции, сид администратора, регистрация, вход, защищённый маршрут с токеном и без него и проверка ролей отработали так же, как на SQLite. Снимки лежат в папке `figures-pg`.
+Работа проверена автоматическими тестами на настоящем PostgreSQL 16 в контейнере и на временной базе SQLite с настоящими миграциями и настоящими HTTP-запросами. Тесты запускают сервер на свободном порту, а bcrypt использует четыре раунда для скорости. Покрыто следующее: регистрация с нормализацией email, отсутствие хеша в ответе и проверка, что в базе лежит хеш bcrypt, а не пароль, дубликаты email в любом регистре, ошибки проверки данных, вход и содержимое токена, одинаковый ответ на неверный пароль и неизвестный email, подделанные, неподписанные, просроченные и подписанные чужим ключом токены, удаление пользователя и смена роли при старом токене, права администратора, владельца и постороннего пользователя, миграции с откатом, сид администратора, демонстрационных пользователей и диаграмм. Выполнено 252 теста приложения, и все они пройдены на PostgreSQL 16. Покрытие строк, ветвей и функций равно 100 %, порог задан в команде `npm test`.
 
 Результат команды `npm test` с числом тестов и покрытием кода показан на рисунке 9.
 
@@ -120,7 +121,7 @@
 
 ### 3.6 Ограничения
 
-Выход из системы не отзывает токен: он действует до истечения срока, поэтому срок выбран коротким. Число попыток входа ограничено: не более 20 запросов входа с одного адреса за 15 минут, а после 5 неудачных попыток почта блокируется на 15 минут. Счётчики хранятся в памяти процесса. Токен хранится на стороне клиента, и выбор между localStorage и cookie с флагом httpOnly делается в клиентской лабораторной работе.
+Выход отзывает токены обновления сессии, и токен доступа этой сессии перестаёт приниматься. Число попыток входа ограничено значениями из файла `limits.json`. После 5 неудачных попыток пара из адреса и email блокируется на 15 минут. Счётчики хранятся в памяти процесса, поэтому для нескольких экземпляров сервера нужно общее хранилище.
 
 Листинг файла user.js приведён в приложении А. Листинг миграции создания таблицы Users приведён в приложении Б. Листинг файла auth.js приведён в приложении В. Листинг файла auth.controller.js приведён в приложении Г. Листинг файла validate-auth.js приведён в приложении Д. Листинг файла users.routes.js приведён в приложении Е. Листинг файла diagrams.controller.js приведён в приложении Ж. Листинг файла validate.js приведён в приложении К.
 
@@ -154,11 +155,17 @@
 
 Рисунок 12 – Консоль сервера после сбоя: ошибка отсутствия таблицы RequestLogs (вывод процесса, снятый как текст)
 
-### 3.10 Ответы на контрольные вопросы
+### 3.10 Журнал и страницы ошибок
+
+Журнал запросов хранится в таблице `RequestLogs`, а события безопасности в таблице `AuditEvents`. Запись журнала обязательна. Событие пишется в одной транзакции с действием, поэтому при отказе записи сервер отвечает 500, а регистрация, вход или смена роли не выполняются. Для проверки таблицу событий переименовывают командой `ALTER TABLE "AuditEvents" RENAME TO ae_off`, после чего регистрация получает 500, и новый пользователь в базе не появляется.
+
+Ответ об ошибке содержит поля `error`, `code`, `message` и `requestId`. Браузеру вместо JSON отдаётся оформленная страница с названием ошибки, причиной, советом и номером запроса. Стек, пути файлов и текст SQL остаются только в консоли сервера.
+
+### 3.11 Ответы на контрольные вопросы
 
 9. Как ограничить количество одновременно действующих сессий для одного пользователя?
 
-   JWT без состояния сервер не помнит, поэтому нужна таблица сессий. При входе в неё пишется строка с идентификатором пользователя и уникальным номером токена `jti`, а сам номер кладётся в токен. Если у пользователя уже три активные сессии, самая старая удаляется или вход отклоняется. Middleware проверки токена дополнительно ищет `jti` в таблице, а выход и смена пароля удаляют строки. Более простой вариант это счётчик `tokenVersion` у пользователя: он входит в токен, и его увеличение отзывает все токены сразу. В этой работе ограничение сессий не реализовано, токен действует до истечения срока, поэтому срок выбран коротким.
+   JWT без состояния сервер не запоминает, поэтому нужна таблица сессий. В работе при входе создаётся семейство токенов обновления, а его номер кладётся в токен доступа. Число действующих сессий пользователя ограничено значением из файла `limits.json`, и при превышении закрывается самая старая. Проверка токена убеждается, что сессия не отозвана. Другой подход заключается в счётчике `tokenVersion` у пользователя, увеличение которого отзывает все токены сразу.
 
 10. Как защититься от атак по подбору пароля (brute force) на уровне API?
 
@@ -166,9 +173,9 @@
 
 11. Что произойдёт, если скомпрометирован секретный ключ JWT?
 
-    Тот, кто знает ключ, подпишет токен с любым пользователем и любой ролью, в том числе администратора, и сервер примет его как настоящий. Токены нельзя отличить по подписи, поэтому единственное средство это смена ключа: все выданные токены сразу перестают проходить проверку, и пользователи входят заново. В работе ключ берётся из переменной окружения, не хранится в репозитории, а слишком короткий ключ отклоняется при запуске. Ущерб ограничивает короткий срок жизни токена, всего один час. Дополнительную защиту дают ключи с идентификатором `kid` для плавной смены и алгоритм RS256, где подписывает закрытый ключ, а проверяет открытый, поэтому служба, которая только проверяет, подделать токен не может.
+    Тот, кто знает ключ, подпишет токен с любым пользователем и любой ролью, в том числе администратора, и сервер примет его как настоящий. Токены нельзя отличить по подписи, поэтому единственное средство это смена ключа: все выданные токены сразу перестают проходить проверку, и пользователи входят заново. В работе ключ берётся из переменной окружения, не хранится в репозитории, а слишком короткий ключ отклоняется при запуске. Ущерб ограничивает короткий срок жизни токена доступа, всего 15 минут. Дополнительную защиту дают ключи с идентификатором `kid` для плавной смены и алгоритм RS256, где подписывает закрытый ключ, а проверяет открытый, поэтому служба, которая только проверяет, подделать токен не может.
 
-### 3.11 Архитектура и компромиссы
+### 3.12 Архитектура и компромиссы
 
 К слоям второй лабораторной добавлен слой безопасности: проверка токена, проверка роли и ограничители частоты стоят отдельными промежуточными обработчиками перед контроллерами. Контроллеры не знают, как проверяется токен, они получают готового пользователя в `req.user`. Это следует правилу зависимостей из «Чистой архитектуры» Мартина: детали, например библиотека JWT, лежат во внешнем слое, а бизнес-правило «менять запись может владелец или администратор» записано одной функцией `mayChange` и проверяется простым тестом.
 
@@ -176,13 +183,13 @@
 
 Источники: Мартин Р. Чистая архитектура. Искусство разработки программного обеспечения. СПб.: Питер, 2018. Фаулер М. Шаблоны корпоративных приложений. М.: Вильямс, 2016. Фаулер М. Рефакторинг. Улучшение существующего кода. 2-е изд. СПб.: Питер, 2019.
 
-### 3.12 База данных
+### 3.13 База данных
 
-Основной базой выбран PostgreSQL. Локальный сервер поднимается командой `docker compose up -d db`, строка подключения лежит в переменной `DATABASE_URL` файла `.env`. Файл SQLite нужен только автоматическим тестам. Миграции, сид и сервер проверены на настоящем PostgreSQL 16 в контейнере: регистрация, вход, создание диаграммы, фильтр по нотации и поиск по названию работают так же, как на SQLite, а чужому пользователю список пользователей отвечает 403.
+Основной базой выбран PostgreSQL. Локальный сервер поднимается командой `docker compose up -d db`, строка подключения лежит в переменной `DATABASE_URL` файла `.env`. Файл SQLite служит только быстрым режимом автоматических тестов. Миграции, сид и сервер проверены на настоящем PostgreSQL 16 в контейнере: регистрация, вход, создание диаграммы, фильтр по нотации и поиск по названию работают так же, как на SQLite, а чужому пользователю список пользователей отвечает 403.
 
 ## Заключение
 
-В проект DSLKit добавлены пользователи с паролями в виде хешей bcrypt, регистрация, вход с токеном JWT, промежуточный обработчик проверки токена и защищённые маршруты, включая профиль текущего пользователя. Дополнительный механизм ролевой модели разделяет права администратора, владельца диаграммы и постороннего пользователя. Тесты подтверждают как успешные сценарии, так и отказы на подделанных, просроченных и чужих токенах. К методам добавлен частичный `PATCH` с теми же правами, что у `PUT`. Остаётся проверка на настоящем PostgreSQL. Запросы подтверждены снимками браузера и записью обмена, снятой скриптом.
+В проект DSLKit добавлены пользователи с паролями в виде хешей bcrypt, регистрация, вход с токеном JWT, промежуточный обработчик проверки токена и защищённые маршруты, включая профиль текущего пользователя. Дополнительный механизм ролевой модели разделяет права администратора, владельца диаграммы и постороннего пользователя. Тесты подтверждают как успешные сценарии, так и отказы на подделанных, просроченных и чужих токенах. К методам добавлен частичный `PATCH` с теми же правами, что у `PUT`. Миграции, тесты и запуск с нуля проверены на PostgreSQL 16. Запросы подтверждены снимками браузера и записью обмена, снятой скриптом.
 
 ## Приложение А (обязательное) Листинг файла user.js
 
@@ -340,13 +347,13 @@ const { passwordProblem } = require('../security/password-policy');
 const LIMITS = require('../../limits.json');
 
 const MINUTE = 60 * 1000;
-const ctxOf = (req) => ({ ip: req.ip ?? 'unknown', userAgent: req.get('User-Agent'), label: typeof req.body?.deviceName === 'string' ? req.body.deviceName.slice(0, 80) : undefined });
+const ctxOf = (req) => ({ ip: req.ip, userAgent: req.get('User-Agent'), label: typeof req.body?.deviceName === 'string' ? req.body.deviceName.slice(0, 80) : undefined });
 
 // Keys of the failure counter: the login uses address and email; the other checks use the account id, so an administrator can lift them all.
 const loginKey = (req, email) => `${req.ip}|${email}`;
 const accountKey = (kind, req, user) => `${kind}|${req.ip}|u:${user.id}`;
 
-const createAuthController = (models, config, loginGuard, { tokens, secondFactor, audit, mailer }) => {
+const createAuthController = (models, config, loginGuard, { tokens, secondFactor, audit, mailer, atomic }) => {
   const { User, PasswordReset } = models;
   const { bcryptRounds } = config;
   // Compared when the email is unknown, so a missing account costs the same time as a wrong password.
@@ -362,10 +369,11 @@ const createAuthController = (models, config, loginGuard, { tokens, secondFactor
     sessionId: session.sessionId,
   });
 
-  const openSession = async (user, req, res, how) => {
+  // Called inside a transaction: without the journal row there is no session.
+  const openSession = async (user, req, how) => {
     const session = await tokens.startSession(user, ctxOf(req));
     await audit.record('login_success', { userId: user.id, actorId: user.id, ip: req.ip, detail: how });
-    return res.json(sessionAnswer(session));
+    return session;
   };
 
   // Checks the current password with the same failure counter as the login, so a stolen access token cannot be used to guess it.
@@ -385,8 +393,11 @@ const createAuthController = (models, config, loginGuard, { tokens, secondFactor
       const { email, password } = req.credentials;
       const passwordHash = await bcrypt.hash(password, bcryptRounds);
       try {
-        const user = await User.create({ email, passwordHash, passwordChangedAt: new Date() });
-        await audit.record('register', { userId: user.id, actorId: user.id, ip: req.ip });
+        const user = await atomic(async () => {
+          const created = await User.create({ email, passwordHash, passwordChangedAt: new Date() });
+          await audit.record('register', { userId: created.id, actorId: created.id, ip: req.ip });
+          return created;
+        });
         res.status(201).location('/profile').json(user.toPublic());
       } catch (error) {
         if (error.name !== 'SequelizeUniqueConstraintError') throw error;
@@ -413,7 +424,7 @@ const createAuthController = (models, config, loginGuard, { tokens, secondFactor
         await audit.record('login_2fa_challenge', { userId: user.id, ip: req.ip });
         return res.json({ twoFactorRequired: true, challengeToken: secondFactor.signChallenge(user), expiresIn: `${LIMITS.twoFactorChallengeMinutes}m` });
       }
-      return openSession(user, req, res, 'password');
+      return res.json(sessionAnswer(await atomic(() => openSession(user, req, 'password'))));
     },
 
     // Second step of a login with two-factor authentication: the challenge from the login plus a TOTP or a recovery code.
@@ -423,23 +434,31 @@ const createAuthController = (models, config, loginGuard, { tokens, secondFactor
       const key = accountKey('2fa', req, user);
       const wait = loginGuard.retryAfter(key);
       if (wait > 0) return next(tooManyRequests('Too many wrong codes, try again later', wait));
-      const kind = await secondFactor.check(user, req.code);
-      if (!kind) {
+      // The code is used up only together with the new session and its journal row.
+      const session = await atomic(async () => {
+        const kind = await secondFactor.check(user, req.code);
+        return kind && openSession(user, req, kind === 'recovery' ? '2fa recovery code' : '2fa');
+      });
+      if (!session) {
         const locked = loginGuard.fail(key);
         await audit.record(locked ? 'account_locked' : '2fa_failed', { userId: user.id, ip: req.ip, detail: 'login' });
         return next(unauthorized('Invalid code'));
       }
       loginGuard.succeed(key);
-      return openSession(user, req, res, kind === 'recovery' ? '2fa recovery code' : '2fa');
+      return res.json(sessionAnswer(session));
     },
 
     refresh: async (req, res, next) => {
-      const result = await tokens.rotate(req.refreshToken, ctxOf(req));
+      const result = await atomic(async () => {
+        const rotated = await tokens.rotate(req.refreshToken, ctxOf(req));
+        if (!rotated.reused) await audit.record('token_refreshed', { userId: rotated.user.id, ip: req.ip });
+        return rotated;
+      });
+      // The revocation of a copied token stays even if the journal fails afterwards: undoing it would help the thief.
       if (result.reused) {
         await audit.record('refresh_reuse', { userId: result.userId, ip: req.ip, detail: 'session family revoked' });
         return next(unauthorized('Invalid refresh token'));
       }
-      await audit.record('token_refreshed', { userId: result.user.id, ip: req.ip });
       return res.json(sessionAnswer(result));
     },
 
@@ -447,15 +466,19 @@ const createAuthController = (models, config, loginGuard, { tokens, secondFactor
     logout: async (req, res) => {
       const row = await tokens.familyOf(req.refreshToken);
       if (row) {
-        await tokens.revokeFamily(row.familyId);
-        await audit.record('logout', { userId: row.userId, ip: req.ip });
+        await atomic(async () => {
+          await tokens.revokeFamily(row.familyId);
+          await audit.record('logout', { userId: row.userId, ip: req.ip });
+        });
       }
       res.status(204).end();
     },
 
     logoutAll: async (req, res) => {
-      const count = await tokens.revokeAll(req.user.id);
-      await audit.record('logout_all', { userId: req.user.id, actorId: req.user.id, ip: req.ip, detail: `${count} tokens` });
+      await atomic(async () => {
+        const count = await tokens.revokeAll(req.user.id);
+        await audit.record('logout_all', { userId: req.user.id, actorId: req.user.id, ip: req.ip, detail: `${count} tokens` });
+      });
       res.status(204).end();
     },
 
@@ -463,9 +486,12 @@ const createAuthController = (models, config, loginGuard, { tokens, secondFactor
 
     // The id belongs to the caller or the session does not exist: another user's session id gets the same 404.
     revokeSession: async (req, res, next) => {
-      const count = await tokens.revokeFamily(req.params.id, req.user.id);
+      const count = await atomic(async () => {
+        const revoked = await tokens.revokeFamily(req.params.id, req.user.id);
+        if (revoked > 0) await audit.record('session_revoked', { userId: req.user.id, actorId: req.user.id, ip: req.ip });
+        return revoked;
+      });
       if (count === 0) return next(notFound('Session not found'));
-      await audit.record('session_revoked', { userId: req.user.id, actorId: req.user.id, ip: req.ip });
       return res.status(204).end();
     },
 
@@ -473,10 +499,12 @@ const createAuthController = (models, config, loginGuard, { tokens, secondFactor
       const user = await User.findByPk(req.user.id);
       await confirmPassword(req, user, req.body.currentPassword);
       const passwordHash = await bcrypt.hash(req.body.newPassword, bcryptRounds);
-      await user.update({ passwordHash, passwordChangedAt: new Date() });
-      // Every other device has to log in again with the new password; the session that made the change stays.
-      const count = await tokens.revokeAll(user.id, req.user.sessionId);
-      await audit.record('password_changed', { userId: user.id, actorId: user.id, ip: req.ip, detail: `${count} other tokens revoked` });
+      await atomic(async () => {
+        await user.update({ passwordHash, passwordChangedAt: new Date() });
+        // Every other device has to log in again with the new password; the session that made the change stays.
+        const count = await tokens.revokeAll(user.id, req.user.sessionId);
+        await audit.record('password_changed', { userId: user.id, actorId: user.id, ip: req.ip, detail: `${count} other tokens revoked` });
+      });
       return res.status(204).end();
     },
 
@@ -488,8 +516,10 @@ const createAuthController = (models, config, loginGuard, { tokens, secondFactor
       // An unknown address runs a query of the same shape, so the time is alike.
       const recent = user ? await PasswordReset.count({ where: { userId: user.id, usedAt: null, createdAt: { [Op.gt]: new Date(Date.now() - MINUTE) } } }) : await PasswordReset.count({ where: { id: 0 } });
       if (user && recent === 0) {
-        await PasswordReset.create({ userId: user.id, tokenHash, expiresAt: new Date(Date.now() + LIMITS.resetTokenMinutes * MINUTE) });
-        await audit.record('password_reset_requested', { userId: user.id, ip: req.ip });
+        await atomic(async () => {
+          await PasswordReset.create({ userId: user.id, tokenHash, expiresAt: new Date(Date.now() + LIMITS.resetTokenMinutes * MINUTE) });
+          await audit.record('password_reset_requested', { userId: user.id, ip: req.ip });
+        });
         // Not awaited: a slow mail server must not make a known address slower than an unknown one.
         Promise.resolve(
           mailer({
@@ -510,14 +540,19 @@ const createAuthController = (models, config, loginGuard, { tokens, secondFactor
       const user = await User.findByPk(row.userId);
       const problem = passwordProblem(req.newPassword, { email: user.email });
       if (problem) return next(badRequest('Invalid password', [{ field: 'newPassword', message: problem }]));
-      // The token is claimed first with one conditional update, so it works once even for two parallel requests.
-      const [claimed] = await PasswordReset.update({ usedAt: new Date() }, { where: { id: row.id, usedAt: null } });
-      if (claimed === 0) return next(badRequest('Invalid or expired reset token'));
-      await PasswordReset.update({ usedAt: new Date() }, { where: { userId: user.id, usedAt: null } });
-      await user.update({ passwordHash: await bcrypt.hash(req.newPassword, bcryptRounds), passwordChangedAt: new Date() });
-      await tokens.revokeAll(user.id);
+      const passwordHash = await bcrypt.hash(req.newPassword, bcryptRounds);
+      const done = await atomic(async () => {
+        // The token is claimed first with one conditional update, so it works once even for two parallel requests.
+        const [claimed] = await PasswordReset.update({ usedAt: new Date() }, { where: { id: row.id, usedAt: null } });
+        if (claimed === 0) return false;
+        await PasswordReset.update({ usedAt: new Date() }, { where: { userId: user.id, usedAt: null } });
+        await user.update({ passwordHash, passwordChangedAt: new Date() });
+        await tokens.revokeAll(user.id);
+        await audit.record('password_reset_done', { userId: user.id, ip: req.ip });
+        return true;
+      });
+      if (!done) return next(badRequest('Invalid or expired reset token'));
       loginGuard.clearWhere((name) => name.endsWith(`|${user.email}`));
-      await audit.record('password_reset_done', { userId: user.id, ip: req.ip });
       return res.status(204).end();
     },
 

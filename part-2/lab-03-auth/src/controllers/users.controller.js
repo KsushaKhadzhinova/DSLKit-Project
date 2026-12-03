@@ -3,15 +3,16 @@ const { ADMIN_ROLE } = require('../permissions');
 const LIMITS = require('../../limits.json');
 
 // A role may be given or taken away only by someone who holds every permission of it, so nobody can climb above their own rights.
-const missingPermissions = (callerPermissions, role) => (role?.RolePermissions ?? []).map((row) => row.permission).filter((permission) => !callerPermissions.includes(permission));
+const missingPermissions = (callerPermissions, role) => role.RolePermissions.map((row) => row.permission).filter((permission) => !callerPermissions.includes(permission));
 
-const createUsersController = ({ User, Role, RolePermission, AuditEvent }, loginGuard, audit) => {
+const createUsersController = ({ User, Role, RolePermission, AuditEvent }, loginGuard, audit, atomic) => {
   const withPermissions = (name) => Role.findOne({ where: { name }, include: [RolePermission] });
 
   // The last administrator can be neither demoted nor deleted, or nobody could manage the users any more.
   const protectLastAdmin = async (user, action) => {
     if (user.role !== ADMIN_ROLE) return undefined;
-    return (await User.count({ where: { roleId: user.roleId } })) <= 1 ? conflict(`The last administrator cannot be ${action}`) : undefined;
+    // distinct: the default scope joins the permissions of the role, and a plain count would count those rows, not users.
+    return (await User.count({ where: { roleId: user.roleId }, distinct: true, col: 'User.id' })) <= 1 ? conflict(`The last administrator cannot be ${action}`) : undefined;
   };
 
   return {
@@ -41,8 +42,10 @@ const createUsersController = ({ User, Role, RolePermission, AuditEvent }, login
         if (blocked) return next(blocked);
       }
       const before = user.role;
-      await user.update({ roleId: role.id });
-      await audit.record('role_changed', { userId: user.id, actorId: req.user.id, ip: req.ip, detail: `${before} -> ${role.name}` });
+      await atomic(async () => {
+        await user.update({ roleId: role.id });
+        await audit.record('role_changed', { userId: user.id, actorId: req.user.id, ip: req.ip, detail: `${before} -> ${role.name}` });
+      });
       return res.json(user.toPublic());
     },
 
@@ -50,8 +53,9 @@ const createUsersController = ({ User, Role, RolePermission, AuditEvent }, login
     unlock: async (req, res, next) => {
       const user = await User.findByPk(req.userId);
       if (!user) return next(notFound(`User ${req.userId} not found`));
+      // The counters live in memory, so the journal row is written first: without it the lock stays.
+      await audit.record('account_unlocked', { userId: user.id, actorId: req.user.id, ip: req.ip });
       const cleared = loginGuard.clearWhere((key) => key.endsWith(`|${user.email}`) || key.endsWith(`|u:${user.id}`));
-      await audit.record('account_unlocked', { userId: user.id, actorId: req.user.id, ip: req.ip, detail: `${cleared} counters cleared` });
       return res.json({ id: user.id, unlocked: true, cleared });
     },
 
@@ -62,9 +66,12 @@ const createUsersController = ({ User, Role, RolePermission, AuditEvent }, login
       const blocked = await protectLastAdmin(target, 'deleted');
       if (blocked) return next(blocked);
       try {
-        const removed = await User.destroy({ where: { id: req.userId } });
+        const removed = await atomic(async () => {
+          const count = await User.destroy({ where: { id: req.userId } });
+          if (count) await audit.record('user_deleted', { userId: req.userId, actorId: req.user.id, ip: req.ip });
+          return count;
+        });
         if (!removed) return next(notFound(`User ${req.userId} not found`));
-        await audit.record('user_deleted', { userId: req.userId, actorId: req.user.id, ip: req.ip });
         return res.status(204).end();
       } catch (error) {
         // The foreign key from Diagrams.ownerId is RESTRICT, so a user who still owns diagrams stays.

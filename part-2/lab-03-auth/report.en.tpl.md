@@ -18,13 +18,13 @@ To learn the mechanisms of authentication and authorization in web applications:
 
 ### 3.1 User model and migration
 
-The `Users` table is created by the third migration: `id`, `email` with a unique index, `passwordHash`, `role` with the default `user`, and the Sequelize service fields. The `User` model restricts the role to `user` and `admin` and has a `toPublic` method that returns the user without the hash. Every response is built through this method, so the hash cannot slip into a response by accident. The packages `bcrypt` and `jsonwebtoken` are installed with `npm install`.
+The `Users` table is created by a migration and extended with the second factor fields. Roles live in the `Roles` and `RolePermissions` tables, and a user refers to a role by `roleId`. The `toPublic` method of the `User` model returns a user without the hash, and every response is built with it. The `bcrypt` and `jsonwebtoken` packages are installed with `npm install`.
 
 ### 3.2 Registration and login
 
 The `POST /auth/register` route lowercases the email, checks its format and the password, hashes the password with `bcrypt.hash` and stores the user. The 201 response holds `id`, `email`, `role` and the creation date. Uniqueness is guaranteed by the database index: a violation turns into a 409 response, including for simultaneous requests with the same email. The role at registration is always `user`, and a `role` field in the body is ignored. A password must have at least 8 characters and at most 72 bytes, otherwise bcrypt would silently truncate it.
 
-The `POST /auth/login` route finds the user, compares the password with the hash and issues a token signed with HS256 and a lifetime from the `JWT_EXPIRES_IN` variable, one hour by default. The payload holds `id`, `email` and `role`. A wrong password and an unknown email get the same 401 response, and when the user does not exist the server compares the password with a spare hash, so the response time does not reveal whether an account exists. The `JWT_SECRET` secret is required and must have at least 32 characters, otherwise the server does not start. Only the `.env.example` template is committed.
+The `POST /auth/login` route finds the user, compares the password with the hash and issues a token signed with HS256 and a lifetime from the `JWT_EXPIRES_IN` variable, 15 minutes by default. The payload holds `id`, `email`, `role` and the session number. A single-use refresh token comes with it, and `POST /auth/refresh` exchanges it for a new pair. A wrong password and an unknown email get the same 401 response, and when the user does not exist the server compares the password with a spare hash, so the response time does not reveal whether an account exists. The `JWT_SECRET` secret is required and must have at least 32 characters, otherwise the server does not start. Only the `.env.example` template is committed.
 
 The migrations and the seed are run with `npm run db:migrate` and `npm run db:seed`, and the first administrator comes from environment variables made at start. The output is shown in figure 1.
 
@@ -80,7 +80,7 @@ Figure 6 – Answer to GET /profile in a browser window without a token: JSON sa
 
 ### 3.4 Additional mechanism: roles
 
-Role-based access control is chosen because a SaaS editor needs an administrator and an ordinary user. The `requireRole('admin')` middleware returns 403 to everyone except administrators. Administrators get the three routes listed in table 2. In addition, a diagram can be changed and deleted only by its owner or an administrator: the owner becomes the calling user, and an `ownerId` field in the request body is ignored. Any logged-in user can read diagrams.
+Role-based access control is chosen because a SaaS editor needs an administrator and an ordinary user. Every route names the permission it needs, and the permissions of the role are read from the database on every request. Besides the built-in `user`, `moderator` and `admin` roles an administrator can create custom ones. A missing permission gives 403. The rights are listed in table 2. In addition, a diagram can be changed and deleted only by its owner or an administrator: the owner becomes the calling user, and an `ownerId` field in the request body is ignored. Any logged-in user can read diagrams.
 
 Table 2 – Routes and access rights
 
@@ -93,6 +93,7 @@ Table 2 – Routes and access rights
 | `GET /users`                                           | admin           | 200, 401, 403             |
 | `PATCH /users/:id/role`                                | admin           | 200, 400, 404             |
 | `DELETE /users/:id`                                    | admin           | 204, 400, 404             |
+| `/admin/roles`, `/admin/permissions` | role:read or role:manage | 200, 201, 204, 403, 409 |
 
 An administrator cannot change their own role or delete themselves, so the system never ends up without administrators. The first administrator is created by a seed from the `ADMIN_EMAIL` and `ADMIN_PASSWORD` variables, so no password is stored in the repository. If the variables are not set, the seed is skipped.
 
@@ -110,7 +111,7 @@ Figure 8 – Answers 403 for an outsider and the answer 200 for the administrato
 
 ### 3.5 Verification
 
-The work is verified by automated tests on a temporary SQLite database with the real migrations and real HTTP requests. The tests start the server on a free port, and bcrypt uses four rounds for speed. They cover: registration with email normalization, no hash in the response and a check that the database holds a bcrypt hash rather than the password, duplicate emails in any letter case, data validation errors, login and the token contents, the same response for a wrong password and an unknown email, tampered, unsigned, expired and foreign-signed tokens, user deletion and a role change with an old token, the rights of an administrator, an owner and an outsider, migrations with rollback, the seeds of the administrator, the demo users and the demo diagrams. There are 191 application tests, including refresh tokens, two-factor authentication, password reset and the roles in the database, including the partial update with `PATCH` and a database failure. A separate run on a real PostgreSQL 16 in a container was made on 28 October 2026: the migrations, the admin seed, registration, login, the protected route with and without a token and the role checks worked the same as on SQLite. The screenshots are in the folder `figures-pg`.
+The work is verified by automated tests on a real PostgreSQL 16 in a container and on a temporary SQLite database, with the real migrations and real HTTP requests. The tests start the server on a free port, and bcrypt uses four rounds for speed. They cover: registration with email normalization, no hash in the response and a check that the database holds a bcrypt hash rather than the password, duplicate emails in any letter case, data validation errors, login and the token contents, the same response for a wrong password and an unknown email, tampered, unsigned, expired and foreign-signed tokens, user deletion and a role change with an old token, the rights of an administrator, an owner and an outsider, migrations with rollback, the seeds of the administrator, the demo users and the demo diagrams. All 252 application tests pass on PostgreSQL 16. Line, branch and function coverage is 100 %, and `npm test` enforces this threshold.
 
 The result of the `npm test` command with the number of tests and the code coverage is shown in figure 9.
 
@@ -120,7 +121,7 @@ Figure 9 – End of the npm test output: the number of passed tests and the cove
 
 ### 3.6 Limitations
 
-Logout does not revoke a token: it stays valid until it expires, which is why the lifetime is short. Login attempts are limited: at most 20 login requests per address in 15 minutes, and after 5 failed attempts the email is locked for 15 minutes. The counters are kept in process memory. The token is kept on the client side, and the choice between localStorage and an httpOnly cookie is made in the client lab.
+Logout revokes the refresh tokens of the session, and its access token stops being accepted. The login limits come from `limits.json`: after 5 failed attempts the pair of address and email is locked for 15 minutes. The counters are kept in process memory, so several instances need a shared store. The token is kept on the client side, and the choice between localStorage and an httpOnly cookie is made in the client lab.
 
 Listing of user.js is given in appendix A. Listing of the Users table migration is given in appendix B. Listing of auth.js is given in appendix C. Listing of auth.controller.js is given in appendix D. Listing of validate-auth.js is given in appendix E. Listing of users.routes.js is given in appendix F. Listing of diagrams.controller.js is given in appendix G. Listing of validate.js is given in appendix I.
 
@@ -154,11 +155,17 @@ The details of the failure stay only in the console of the server and are shown 
 
 Figure 12 – Console of the server after the failure: the error about the missing table RequestLogs (process output captured as text)
 
-### 3.10 Answers to the control questions
+### 3.10 Journal and error pages
+
+Requests are journaled in the `RequestLogs` table and security events in `AuditEvents`. The journal is mandatory. An event is written in one transaction with its action, so when the write fails the server answers 500 and the registration, login or role change does not happen. To reproduce it, rename the events table with `ALTER TABLE "AuditEvents" RENAME TO ae_off`: registration then gets 500 and no user appears in the database.
+
+An error answer holds `error`, `code`, `message` and `requestId`. A browser gets a designed page with the name of the error, the cause, an advice and the request number. Stack traces, file paths and SQL text stay in the server console.
+
+### 3.11 Answers to the control questions
 
 9. How do you limit the number of simultaneously active sessions of one user?
 
-   A JWT is stateless and the server does not remember it, so a session table is needed. At login a row is written with the user id and a unique token number `jti`, and the number is put into the token. If the user already has three active sessions, the oldest one is deleted or the login is refused. The token-checking middleware additionally looks the `jti` up in the table, and logout and a password change delete rows. A simpler variant is a `tokenVersion` counter on the user: it goes into the token, and increasing it revokes all tokens at once. In this work the session limit is not implemented, a token stays valid until it expires, which is why the lifetime is short.
+   A JWT is stateless and the server does not remember it, so a session table is needed. In this work a login creates a family of refresh tokens, and its number goes into the access token. The number of active sessions is limited by `limits.json`, and the oldest one is closed. The token check makes sure the session is not revoked. Another approach is a `tokenVersion` counter on the user, whose increase revokes every token at once.
 
 10. How do you protect against password guessing (brute force) at the API level?
 
@@ -166,9 +173,9 @@ Figure 12 – Console of the server after the failure: the error about the missi
 
 11. What happens if the JWT secret key is compromised?
 
-    Whoever knows the key can sign a token for any user and any role, an administrator included, and the server accepts it as genuine. Tokens cannot be told apart by signature, so the only remedy is to change the key: every issued token stops passing the check at once, and users log in again. In the work the key comes from an environment variable, is not stored in the repository, and a key that is too short is refused at startup. The damage is limited by the short token lifetime of one hour. Keys with a `kid` identifier for a smooth change and the RS256 algorithm add protection: the private key signs and the public key verifies, so a service that only verifies cannot forge a token.
+    Whoever knows the key can sign a token for any user and any role, an administrator included, and the server accepts it as genuine. Tokens cannot be told apart by signature, so the only remedy is to change the key: every issued token stops passing the check at once, and users log in again. In the work the key comes from an environment variable, is not stored in the repository, and a key that is too short is refused at startup. The damage is limited by the short access token lifetime of 15 minutes. Keys with a `kid` identifier for a smooth change and the RS256 algorithm add protection: the private key signs and the public key verifies, so a service that only verifies cannot forge a token.
 
-### 3.11 Architecture and trade-offs
+### 3.12 Architecture and trade-offs
 
 A security layer is added to the layers of the second lab: the token check, the role check and the rate limiters stand as separate middleware before the controllers. Controllers do not know how a token is checked, they receive a ready user in `req.user`. This follows the dependency rule from Martin's Clean Architecture: details such as the JWT library sit in the outer layer, while the business rule "a record can be changed by its owner or an admin" is written as one function `mayChange` and is checked by a simple test.
 
@@ -176,13 +183,13 @@ The main trade-off concerns state. A JWT is not stored on the server, which make
 
 Sources: Martin R. Clean Architecture: A Craftsman's Guide to Software Structure and Design. Prentice Hall, 2017. Fowler M. Patterns of Enterprise Application Architecture. Addison-Wesley, 2002. Fowler M. Refactoring: Improving the Design of Existing Code, 2nd ed. Addison-Wesley, 2018.
 
-### 3.12 Database
+### 3.13 Database
 
-PostgreSQL is the main database. A local server is started with `docker compose up -d db`, and the connection string lives in the variable `DATABASE_URL` of the `.env` file. A SQLite file is needed only by the automatic tests. The migrations, the seed and the server ran on a real PostgreSQL 16 in a container: registration, login, creating a diagram, the notation filter and the title search work the same as on SQLite, and the user list answers 403 to an ordinary user.
+PostgreSQL is the main database. A local server is started with `docker compose up -d db`, and the connection string lives in the variable `DATABASE_URL` of the `.env` file. A SQLite file is only the quick mode of the automatic tests. The migrations, the seed and the server ran on a real PostgreSQL 16 in a container: registration, login, creating a diagram, the notation filter and the title search work the same as on SQLite, and the user list answers 403 to an ordinary user.
 
 ## Conclusion
 
-DSLKit now has users with bcrypt password hashes, registration, login with a JWT token, a token-checking middleware and protected routes, including the profile of the current user. The additional role-based mechanism separates the rights of an administrator, a diagram owner and an outsider. The tests confirm both the successful scenarios and the rejections of tampered, expired and foreign tokens. A run on a real PostgreSQL is still to be done. The requests are confirmed by browser screenshots and by an exchange recorded with a script. The methods now include a partial `PATCH` with the same rights as `PUT`.
+DSLKit now has users with bcrypt password hashes, registration, login with a JWT token, a token-checking middleware and protected routes, including the profile of the current user. The additional role-based mechanism separates the rights of an administrator, a diagram owner and an outsider. The tests confirm both the successful scenarios and the rejections of tampered, expired and foreign tokens. The migrations, the tests and the run from scratch are verified on PostgreSQL 16. The requests are confirmed by browser screenshots and by an exchange recorded with a script. The methods now include a partial `PATCH` with the same rights as `PUT`.
 
 ## Appendix A (mandatory) Listing of user.js
 

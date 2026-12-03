@@ -57,7 +57,7 @@ test('the allowed origin can be changed in the settings, and * is refused', asyn
   assert.throws(() => createCors('*'), /one exact origin/);
 });
 
-test('GET /diagrams?search= keeps titles that contain the text, ignoring case in SQLite', async () => {
+test('GET /diagrams?search= keeps titles that contain the text, ignoring case', async () => {
   const { res, body } = await app.call('GET', '/diagrams?search=order', { token });
   assert.equal(res.status, 200);
   assert.deepEqual(titles(body), ['Order processing', 'ORDER archive']);
