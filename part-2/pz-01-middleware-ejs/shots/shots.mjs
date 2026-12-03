@@ -47,19 +47,22 @@ try {
 
     // Russian interface: the first visit with ?lang=ru sets the language cookie for the pages after it.
     await page.goto(`${ORIGIN}/?lang=ru`);
+    // The light theme prints well: the same choice the theme switch of the site stores.
+    await page.evaluate("localStorage.setItem('theme', 'light')");
+    await page.goto(`${ORIGIN}/?lang=ru`);
     await page.shot(png('list'));
     await page.goto(`${ORIGIN}/item/1`);
     await page.shot(png('detail'));
 
     await page.goto(`${ORIGIN}/add?auth=1`);
-    await page.shot(png('form-empty'), { until: '.form', height: 560 });
+    await page.shot(png('form-empty'), {});
 
     // The 403 page: the same form sent without its hidden token field.
     await page.evaluate("document.querySelector('input[name=_csrf]').remove()");
     await page.fill('#title', 'Без токена');
     await page.fill('#description', 'Форма отправлена без скрытого поля защиты');
     await page.submit('button[type=submit]');
-    await page.shot(png('error-403'), { until: '.error' });
+    await page.shot(png('error-403'));
 
     // The form with wrong values: a title of spaces and a negative revision.
     await page.goto(`${ORIGIN}/add?auth=1`);
@@ -73,17 +76,17 @@ try {
     await page.fill('#title', 'Схема оплаты');
     await page.fill('#revision', '2');
     await page.submit('button[type=submit]');
-    await page.shot(png('added'));
+    await page.shot(png('added'), { until: '.cards__item:last-child' });
 
     // The record that was just added (number 4): the seeded record 1 has multi-line code, and a real browser sends line breaks as CRLF, which the server refuses (see the list of code changes in SCREENSHOTS-TODO.md).
     await page.goto(`${ORIGIN}/item/4/edit?auth=1`);
     await page.fill('#revision', '7');
-    await page.shot(png('edit'), { until: '.form' });
+    await page.shot(png('edit'), { until: '#revision', margin: 120 });
     await page.submit('button[type=submit]');
     await page.shot(png('edited'));
 
     await page.goto(`${ORIGIN}/nothing-here`);
-    await page.shot(png('not-found'), { until: '.error' });
+    await page.shot(png('not-found'));
     await page.goto(`${ORIGIN}/log?auth=1`);
     await page.shot(png('log'));
 
@@ -91,7 +94,7 @@ try {
     const limits = JSON.parse((await import('node:fs')).readFileSync(path.join(work, 'limits.json'), 'utf8'));
     for (let i = 0; i < limits.rateLimit.all.max + 5; i += 1) await fetch(`${ORIGIN}/`);
     await page.goto(`${ORIGIN}/`);
-    await page.shot(png('error-429'), { until: '.error' });
+    await page.shot(png('error-429'));
 
     server.child.kill();
     await server.exited;
@@ -102,7 +105,7 @@ try {
     const broken = start({ DB_FILE: path.join(blocker, 'requests.db') });
     await waitUp();
     await page.goto(`${ORIGIN}/?lang=ru`);
-    await page.shot(png('server-error'), { until: '.error' });
+    await page.shot(png('server-error'));
     broken.child.kill();
     await broken.exited;
 

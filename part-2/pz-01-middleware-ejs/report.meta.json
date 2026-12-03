@@ -9,5 +9,22 @@
   "titleVariant": "100",
   "listNumber": "26",
   "repository": "https://github.com/KsushaKhadzhinova/DSLKit-Project",
-  "branch": "pz21"
+  "branch": "pz21",
+  "figureCm": {
+    "list.png": 9.5,
+    "detail.png": 9.1,
+    "form-empty.png": 7.8,
+    "form-errors.png": 8.1,
+    "log.png": 8.2,
+    "not-found.png": 9.2,
+    "server-error.png": 9.1,
+    "added.png": 6.9,
+    "edit.png": 8.6,
+    "edited.png": 9.5,
+    "error-403.png": 9.1,
+    "error-429.png": 9.1,
+    "db-tables.png": 9.2,
+    "console.png": 10.7,
+    "tests.png": 9.1
+  }
 }

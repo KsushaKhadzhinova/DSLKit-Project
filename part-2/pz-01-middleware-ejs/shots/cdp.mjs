@@ -22,7 +22,7 @@ export const launch = async ({ windowed = false } = {}) => {
   const executable = browsers.find((p) => existsSync(p));
   if (!executable) throw new Error('No Edge or Chrome found, set CHROME_PATH');
   const profile = mkdtempSync(path.join(tmpdir(), 'pz-shots-'));
-  const shown = ['--lang=ru', '--window-position=0,0', '--window-size=1296,1032', '--blink-settings=preferredColorScheme=0', '--no-default-browser-check', '--disable-sync', '--disable-extensions'];
+  const shown = ['--lang=ru', '--window-position=0,0', '--window-size=1296,1032', '--blink-settings=preferredColorScheme=0', '--no-default-browser-check', '--disable-sync', '--disable-extensions', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'];
   const args = windowed ? shown : ['--headless=new', '--disable-gpu', '--hide-scrollbars'];
   const child = spawn(executable, [...args, '--no-first-run', '--force-device-scale-factor=1', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
   let port;
@@ -112,25 +112,18 @@ export const launch = async ({ windowed = false } = {}) => {
         const { windowId } = await send('Browser.getWindowForTarget');
         const { bounds } = await send('Browser.getWindowBounds', { windowId });
         const inner = await evaluate('[window.innerWidth, window.innerHeight]');
-        // A page taller than the window is shown at the next browser zoom step (90, 80, 75, 67 percent) until it fits.
-        const measure = async () => {
-          const content = await evaluate('Math.ceil(document.documentElement.getBoundingClientRect().height)');
-          const bottom = until ? await evaluate(`Math.ceil(document.querySelector(${JSON.stringify(until)}).getBoundingClientRect().bottom + window.scrollY)`) : content;
-          return { content, need: Math.min(content, bottom + (until ? margin : 0)) };
-        };
-        let measured = await measure();
-        for (const zoom of [0.9, 0.8, 0.75, 0.67]) {
-          if (measured.need <= 710) break;
-          await evaluate(`document.documentElement.style.zoom = '${zoom}'`);
-          measured = await measure();
-        }
-        const { content } = measured;
-        const tall = height ?? Math.min(Math.max(measured.need, 300), 710);
-        await send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal', left: 0, top: 0, width: bounds.width + width - inner[0], height: bounds.height + tall - inner[1] } });
+        // The window is narrow (900 px) so that the text stays readable in print, and always the same height. A page whose
+        // important element (`until`) is lower than the window is scrolled so that the element ends at the bottom edge.
+        const wide = 900;
+        const tall = 540;
+        await send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal', left: 0, top: 0, width: bounds.width + wide - inner[0], height: bounds.height + tall - inner[1] } });
+        await pause(300);
+        const content = await evaluate('Math.ceil(document.documentElement.scrollHeight)');
+        if (until) await evaluate(`window.scrollTo({ top: Math.max(0, document.querySelector(${JSON.stringify(until)}).getBoundingClientRect().bottom + window.scrollY + ${margin} - window.innerHeight), behavior: 'instant' })`);
+        else await evaluate("window.scrollTo({ top: 0, behavior: 'instant' })");
         await send('Page.bringToFront');
-        await pause(500);
+        await pause(1200);
         execFileSync('powershell', ['-NoProfile', '-File', fileURLToPath(new URL('./windows/capture-window.ps1', import.meta.url)), '-ProcId', String(child.pid), '-Out', file]);
-        await evaluate("document.documentElement.style.zoom = ''");
         console.log(path.basename(file), `window capture (content ${content})`);
         return { width, height: tall, content };
       }
