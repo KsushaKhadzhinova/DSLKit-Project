@@ -57,6 +57,12 @@ npm install
 npm run dev
 ```
 
+Файл `.env` сервер без Docker сам не читает: переменные задаются в окне терминала до `npm run db:migrate`. Пример для проверки на SQLite (PowerShell):
+
+```powershell
+$env:SQLITE_STORAGE = "dev.sqlite"; $env:JWT_SECRET = -join ((1..48) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
+```
+
 Клиент работает на `http://localhost:5178`, сервер на порту 3000. Для сервера нужна база: `DATABASE_URL` (PostgreSQL) или `SQLITE_STORAGE` (файл SQLite для проверки).
 
 ## Тесты
@@ -75,4 +81,4 @@ cd course-project/app/client && npm test
 cd course-project/app/docker && node --test docker.test.mjs hardening.test.mjs
 ```
 
-Результат на 24.10.2026: сервер 226 тестов (в полном прогоне на занятой машине нагрузочный тест `load: 600 authenticated reads` мог превысить порог 3 с, отдельно он проходит), клиент 237, Docker 21.
+Результат на 03.12.2026: сервер 226 из 226, клиент 237 из 237, Docker 21 из 21.

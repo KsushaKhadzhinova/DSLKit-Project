@@ -118,19 +118,19 @@ Requirements NFR1 to NFR5 are confirmed by the automated server tests, requireme
 
 **Logical architecture.** The actors of the system are shown in Figure 1. A guest can only register and log in. A user works with their own diagrams and profile. An administrator inherits the rights of a user and additionally manages records and accounts of other people. The source text of the diagram is given in appendix E.
 
-![Use case diagram](diagrams/usecase.svg)
+![Use case diagram](diagrams/usecase.png)
 
 Figure 1 – Use case diagram of DSLKit for a guest, a user and an administrator
 
 **Physical architecture.** The system is described with the C4 model at two levels. The system context is shown in Figure 2: two kinds of people work with one system, and a cloud PostgreSQL database can be connected on request instead of the container.
 
-![System context](diagrams/c4-context.svg)
+![System context](diagrams/c4-context.png)
 
 Figure 2 – C4 level 1 diagram: the context of the DSLKit system
 
 The internal structure is shown in Figure 3. The browser talks to a single address, to Nginx on port 8080. Nginx serves the built React files and forwards requests with the `/api/` prefix to the Express server. Only the server talks to the PostgreSQL database. The database sits in an internal Docker network with no access from outside.
 
-![System containers](diagrams/c4-containers.svg)
+![System containers](diagrams/c4-containers.png)
 
 Figure 3 – C4 level 2 diagram: containers of DSLKit and the protocols between them
 
@@ -170,7 +170,7 @@ An example request body for creating a diagram is `{"title":"Order","notation":"
 
 The database has five entities and one link table, `DiagramTags`. The ER diagram is shown in Figure 4, its source text is in appendix E.
 
-![ER diagram](diagrams/er.svg)
+![ER diagram](diagrams/er.png)
 
 Figure 4 – ER diagram of the database: users, diagrams, comments, tags and the request log
 
