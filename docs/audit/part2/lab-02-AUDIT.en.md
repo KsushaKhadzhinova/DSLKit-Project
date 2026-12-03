@@ -74,3 +74,13 @@ pgAdmin or DBeaver (connection to `dslkit`): structure of `Diagrams` with the `p
 2. Log failure: with the DB stopped the answer is really 500 or 503, not a silent success; with `RequestLogs` rolled back under a running server, 500.
 3. Report section 3.11: questions 5, 6, 7 for variant 26 of 10.
 4. Run from scratch by the README in a fresh copy, `.env` made from `.env.example`.
+
+## Second pass (3 Dec 2026)
+
+- Fixed: the project seed failed on PostgreSQL (`relation "diagrams" does not exist`); names are quoted, regression in `tests/pg/postgres.pg.js`.
+- `npm test`: 128 of 128, coverage 100 / 100 / 100 (threshold in package.json). `npm run test:pg` on PostgreSQL 16 in Docker passes. Container stopped: 503; after start 200 without a server restart.
+- Failed log write: 500, and POST, PUT, PATCH, DELETE are not performed (`tests/failures.test.js`). Instead of one shared transaction, the log row is committed first and the action runs after.
+- The report is rewritten around PostgreSQL and `report.docx` is built (29 pages). The linter of branch wip/t38-pz-reports passes.
+- Not done by the tools (T38 branch, shared files untouched): italic Latin letters (rule of 28 Nov, the generator forbids italics); the "laboratory work" title wording came from patching a temporary copy of tools/docx.js, the stock generator writes "practical class"; pages 3–5, 14, 15 are not full.
+- Figures 14 and 15 were taken in SQLite mode (same answers), replace with Postman shots on PostgreSQL. figures-pg were made on 28 Oct by script and psql, not pgAdmin or Postman windows.
+- Above, the 120 tests and "no code change" refer to the first pass.

@@ -120,3 +120,12 @@ npm start
 ```
 
 Requests from `requests.http` or `postman_collection.json`: a list and the page `?limit=2&offset=2`, POST a project, repeat the same name (409), a diagram with a missing `projectId` (400), `GET /projects/1/diagrams`, PATCH, DELETE a project and check that the diagrams stayed. Postman and database-structure screenshots (pgAdmin or DBeaver) for the report are taken on your machine.
+
+## Write it in front of me: a new request log field for the administrator
+
+1. A new migration: `up` calls `addColumn('RequestLogs', 'userAgent', { type: Sequelize.STRING(200) })`, `down` calls `removeColumn`.
+2. Add the field to `src/models/request-log.js`.
+3. In `src/middleware/request-log.js` add `userAgent: clean(req.get('User-Agent') ?? '', 200)` to `RequestLog.create`. It is written before the route, so a failed write gives 500 and the action is not performed.
+4. `npm run db:migrate`, check `SELECT * FROM "RequestLogs"`; `tests/failures.test.js` must still pass.
+
+"Why not one transaction": the log row is committed before the action, so an unlogged action is impossible, and the record of a failed action is kept.
