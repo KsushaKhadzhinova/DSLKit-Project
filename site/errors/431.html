@@ -23,19 +23,27 @@
       <section class="error" lang="ru" aria-labelledby="error-title-ru">
         <img class="error__mascot" src="/images/mascot.svg" alt="" width="120" height="120" />
         <h1 class="error__title" id="error-title-ru">Ошибка 431: заголовки запроса слишком велики</h1>
-        <p class="error__text">
-          Сервер отказался принять запрос, потому что его заголовки (адрес, cookie или другие поля) оказались длиннее допустимого. Обычно это слишком длинный
-          адрес с параметрами или устаревшие данные в хранилище браузера.
-        </p>
+        <ul class="error__list">
+          <li><strong>Что не так:</strong> Запрос слишком велик для сервера.</li>
+          <li><strong>Причина:</strong> Заголовки запроса, обычно из-за накопившихся cookie.</li>
+          <li><strong>Как починить:</strong> Удалите cookie этого сайта в настройках браузера.</li>
+          <li><strong>Как обойти:</strong> Откройте сайт в приватном окне.</li>
+          <li><strong>Когда повторить:</strong> Сразу после удаления cookie.</li>
+          <li><strong>Кому написать:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
+        </ul>
         <a class="button button--primary" href="/">На главную</a>
       </section>
 
       <section class="error" lang="en" aria-labelledby="error-title-en">
         <h2 class="error__title" id="error-title-en">Error 431: request header fields too large</h2>
-        <p class="error__text">
-          The server refused the request because its headers (the address, cookies or other fields) were longer than it allows. This is usually a very long
-          address with extra parameters, or stale data in the browser's storage.
-        </p>
+        <ul class="error__list">
+          <li><strong>What is wrong:</strong> The request is too large for the server.</li>
+          <li><strong>Cause:</strong> The request headers, usually because of piled up cookies.</li>
+          <li><strong>How to fix:</strong> Delete the cookies of this site in the browser settings.</li>
+          <li><strong>Workaround:</strong> Open the site in a private window.</li>
+          <li><strong>When to retry:</strong> Right after the cookies are deleted.</li>
+          <li><strong>Contact:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
+        </ul>
         <a class="button button--primary" href="/en/">Back to home</a>
       </section>
     </main>
@@ -57,5 +65,6 @@
         </p>
       </div>
     </footer>
+    <script type="module" src="/js/error-lang.js"></script>
   </body>
 </html>
