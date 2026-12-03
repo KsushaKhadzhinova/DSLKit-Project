@@ -83,4 +83,4 @@ In this lab the store is an array in memory, so a real failure cannot come from 
 
 ## Report for submission
 
-[`report.docx`](report.docx) (Russian only), title page data in `report.meta.json`. The DOCX generator is still on branch `wip/t38-pz1-screenshots` (`tools/docx-cli.js`); after the merge run `node tools/docx-cli.js part-2/lab-01-node-server`.
+[`report.docx`](report.docx) (Russian only), title page data in `report.meta.json`. Rebuild from the repository root: `node tools/build.js part-2/lab-01-node-server`, then `node tools/docx-cli.js part-2/lab-01-node-server` (Microsoft Word is needed). `npm test` checks that the DOCX is current and follows the layout rules.

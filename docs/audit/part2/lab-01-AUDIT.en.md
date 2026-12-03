@@ -16,8 +16,8 @@ Statuses: **done** (existed and confirmed), **fixed** (found and corrected in th
 | 6 | 400 on bad data | `validate.js`, `list-query.js` | `negative.test.js`, `control-chars.test.js`, `paging.test.js` | done |
 | 7 | Global error handler | `error-handler.js` | test "unexpected failure answers 500 without the internal message" | done |
 | 8 | `routes/`, `controllers/`, `models/` layout | `src/…` | folder tree | done |
-| 9 | Testing with Postman, REST Client, curl | `requests.http`, `postman_collection.json`, `npm test` | 87 tests, coverage 100 / 100 / 100 | done |
-| 10 | Screenshots from Postman or browser | `figures/01…09`, `shots/shots.mjs` | figures 6–8 are script output, not a Postman window | owner only (section 3) |
+| 9 | Testing with Postman, REST Client, curl | `requests.http`, `postman_collection.json`, `npm test` | 88 tests, coverage 100 / 100 / 100 | done |
+| 10 | Screenshots from Postman or browser | `figures/01…13`, `shots/shots.mjs` | figures 6–12 are script output, not a Postman window | owner only (section 3) |
 | 11 | Report content | `report.tpl.md`, `report.en.tpl.md` | `npm test` runs the report linter; RU and EN built, `node tools/build.js` leaves no diff | done |
 | 12 | Teacher rule of 16 Oct: even variant keeps Lab 1 data in a DB | currently an array | the condition says "array", owner decision "array" | decided by the owner: array; question to the teacher |
 | 13 | 500 page from a real failure, not a button | API returns a JSON 500 with no internal text; no real failure in array mode, no HTML pages in Lab 1 | tests replace the store with one that throws | decided: JSON 500 per the condition; no real failure in array mode |
@@ -31,7 +31,7 @@ Statuses: **done** (existed and confirmed), **fixed** (found and corrected in th
 | 21 | Control questions n−1, n, n+1 | report section 4 answers 9, 10, 11 of 16 | condition has 16, 26 mod 16 = 10 | done; 16 questions confirmed by the owner |
 | 22 | README: what is done, how to run, branch | `README.md`, `README.en.md` | branch `lab21` stated, `npm audit` note corrected (`braces` → `minimatch`) | fixed |
 | 23 | Defence study doc | `docs/study/10-LR1-NODE-SERVER.md`, `.en.md` | sections 5–6; storage-options section added | fixed |
-| 24 | Run from scratch | `npm install`, `npm test`, `npm run lint` | Node 24.13.1: 87 of 87, lint clean | done: fresh clone of 7c275b41, install, 87 of 87, lint, server on 3104 (GET 200, POST 201); not checked on Node 22 |
+| 24 | Run from scratch | `npm install`, `npm test`, `npm run lint` | Node 24.13.1: 87 of 87 (at that commit), lint clean | done: fresh clone of 7c275b41, install, 87 of 87 (at that commit), lint, server on 3104 (GET 200, POST 201); not checked on Node 22 |
 | 25 | Submission branch `lab21` | none | created and pushed by the owner | owner only |
 
 Totals over 25 rows: done 21 (rows 17 and 24 with a caveat), fixed 2 (22, 23), owner only 2 (10, 25). Rows 12 and 13 are closed by the owner decision (array); only the question to the teacher stays open.
@@ -57,7 +57,7 @@ Totals over 25 rows: done 21 (rows 17 and 24 with a caveat), fixed 2 (22, 23), o
 7. `PATCH http://localhost:3000/diagrams/1` with body `{"priority":"high"}`: 200.
 8. `GET http://localhost:3000/diagrams/99`: 404.
 9. `DELETE http://localhost:3000/diagrams/2`: 204, then repeat: 404.
-10. Every shot shows method, URL, request body and status. Replace figures 6–8 in `figures/` and rebuild with `node tools/build.js part-2/lab-01-node-server`.
+10. Every shot shows method, URL, request body and status. Replace figures 6–12 in `figures/` and rebuild with `node tools/build.js part-2/lab-01-node-server`.
 11. Create and push the `lab21` branch with the folder content (name from the condition).
 
 ## 4 Owner decisions and the question to the teacher
@@ -71,13 +71,14 @@ Totals over 25 rows: done 21 (rows 17 and 24 with a caveat), fixed 2 (22, 23), o
 ## 5 For the independent reviewer
 
 - `npm test` from a clean install is green and coverage stays at 100 / 100 / 100.
-- "Looks required but does not work": figures 6–8 are script-made, not Postman; the 500 in tests comes from a mocked store, not a real failure; a 500 in array mode is verified only by a mocked store.
+- "Looks required but does not work": figures 6–12 are script-made, not Postman; the 500 in tests comes from a mocked store, not a real failure; a 500 in array mode is verified only by a mocked store.
 - Run on Node 22 and on a separate fresh copy, README commands.
 
 ## 6 DOCX report (2026-12-03)
 
-- `part-2/lab-01-node-server/report.docx` (Russian only) was built with the generator of `wip/t38-pz1-screenshots` in a temporary copy; no shared tools were changed here. The strict linter of that branch reports nothing.
-- The DOCX check and the strict linter are **not** part of `npm test` on this branch: the T38 tools are not in `main` yet.
-- The owner rule of pages filled at least 85 % is not met: by Word, pages 3, 4, 5, 8, 9, 10 are filled 34, 44, 78, 81, 73, 73 %.
-- Figures were taken by a script in a headless browser; the text inside figures 1 and 6–9 is English.
-- Owner only: open the DOCX in Word and look through all pages, replace figures 6–8 with Postman shots, check the title page.
+- The generator of `wip/t38-pz2-report` (751fc9ff) is merged into `wip/t37-lab1`. `part-2/lab-01-node-server/report.docx` is Russian only, 28 pages.
+- The work's `npm test` now checks the strict report rules, that the DOCX is current, that pages are filled at least 85 % and that no page starts or ends with a figure or a table.
+- Only the pages the generator allows stay short: title, contents, the end of a part before an appendix, and the last one.
+- Pages were looked through in the PDF exported by Word. Latin letters are italic, the title page says laboratory work No. 1, the reviewer is Н. В. Хаджинова.
+- Remarks: the text inside screenshots is English, they are taken by a script in a headless browser. Appendices D, E and H take two pages with a short tail.
+- Owner only: open the DOCX in Word, replace figures 6–12 with Postman shots.
