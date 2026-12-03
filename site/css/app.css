@@ -343,7 +343,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
-  box-shadow: var(--shadow-small);
   transition: border-color 200ms ease;
 }
 
@@ -525,7 +524,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
-  box-shadow: var(--shadow-small);
   transition: border-color 200ms ease;
 }
 
@@ -607,7 +605,6 @@
   border-radius: var(--radius-small);
   background: var(--color-surface);
   color: var(--color-text-light);
-  box-shadow: var(--shadow-small);
 }
 
 .project-card__menu:hover {
@@ -711,7 +708,6 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
-  box-shadow: var(--shadow-small);
 }
 
 .settings-group__title {

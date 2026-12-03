@@ -27,6 +27,14 @@
 }
 
 @media (min-width: 768px) {
+  .page {
+    --header-height: 7.5rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 9rem;
+  }
+
   .header__lang,
   .header__cta {
     display: inline-flex;
@@ -84,6 +92,14 @@
 }
 
 @media (min-width: 1024px) {
+  .page {
+    --header-height: 4rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 6rem;
+  }
+
   .header__inner {
     gap: var(--space-3);
   }
@@ -172,15 +188,6 @@
 }
 
 /* Below 1024 px the header of the site takes two rows: a control scrolled into view must stop under it, not behind its links. */
-@media (min-width: 768px) and (max-width: 1023px) {
-  .page {
-    --header-height: 7.5rem;
-  }
-
-  html:has(.page) {
-    scroll-padding-top: 9rem;
-  }
-}
 
 /* A group of settings is already a panel: a form inside it has no second frame. */
 .settings-group .form {
