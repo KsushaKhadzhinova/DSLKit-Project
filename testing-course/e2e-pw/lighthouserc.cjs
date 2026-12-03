@@ -8,6 +8,8 @@ module.exports = {
         (p) => `http://localhost:5189${p}`,
       ),
       numberOfRuns: 1,
+      // Headless: a covered or background window gives no first paint on Windows (NO_NAVSTART).
+      settings: { chromeFlags: '--headless=new' },
     },
     upload: { target: 'filesystem', outputDir: 'reports/lighthouse' },
   },
