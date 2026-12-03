@@ -180,7 +180,12 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
   const image = (alt, src) => {
     const data = read(src);
     const { w, h } = pngSize(data);
-    const scale = Math.min(1, MAX_EMU_WIDTH / (w * 9525), MAX_EMU_HEIGHT / (h * 9525), FIG_EMU_HEIGHT / (h * 9525));
+    // report.meta.json may set the height of single figures ("figureCm": {"file.png": 9.5}), so that the pages fill; a set figure may
+    // also be enlarged a little above its pixel size.
+    const own = meta.figureCm?.[src.split('/').pop()];
+    const scale = own
+      ? Math.min(MAX_EMU_WIDTH / (w * 9525), MAX_EMU_HEIGHT / (h * 9525), (own * 360000) / (h * 9525))
+      : Math.min(1, MAX_EMU_WIDTH / (w * 9525), MAX_EMU_HEIGHT / (h * 9525), FIG_EMU_HEIGHT / (h * 9525));
     const cx = Math.round(w * 9525 * scale);
     const cy = Math.round(h * 9525 * scale);
     docPr += 1;

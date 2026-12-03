@@ -8,7 +8,9 @@ To reach the purpose, the following tasks are solved: the resources of the subje
 
 The work is carried out on the Node.js platform of version 22 or newer with the Express 5 framework. The data of the resources is kept in memory, the request journal is placed in an SQLite database through the built-in module `node:sqlite`, so no extra packages for the database are needed. All limits of length, page size, body size and request rate are moved to the separate file `limits.json`.
 
-The results of the work are confirmed by automatic tests whose code coverage is 100 percent and by the figures of the Postman, browser and console windows. The report consists of the brief theory, the course of the work, the answers to the control questions 25, 26 and 27, the conclusion and six appendices with listings. The DSLKit project is chosen because its theme, a diagram-as-code editor, matches the SaaS direction, and the resources of users, projects and diagrams form the base of the future course project.
+The results of the work are confirmed by automatic tests whose code coverage is 100 percent and by the figures of the Postman, browser and console windows. The report consists of the brief theory, the course of the work, the answers to the control questions 25, 26 and 27, the conclusion and six appendices with listings. Each of these tasks is checked by a separate group of tests. The DSLKit project is chosen because its theme, a diagram-as-code editor, matches the SaaS direction, and the resources of users, projects and diagrams form the base of the future course project.
+
+The order of the sections of the report follows the order of the work.
 
 ## 2 Brief Theory
 
@@ -54,16 +56,16 @@ Table 2 – Files of the project of practical session No. 2
 
 | File | Purpose |
 | --- | --- |
-| `src/app.js` | Resource schemas, middleware order, routes and the single error handler |
-| `src/resource.js` | Common routes of a resource and parsing of list parameters |
-| `src/validation.js` | Request body validation against a schema |
+| `src/app.js` | Schemas, middleware, routes, errors |
+| `src/resource.js` | Common resource routes and lists |
+| `src/validation.js` | Body validation by a schema |
 | `src/store.js` | Array storage and the initial records |
-| `src/server.js`, `src/start.js` | Server start: reading the environment settings, the port, the graceful stop and the time limits for slow clients |
-| `src/journal.js` | The table `request_log` and the journal middleware |
-| `src/security.js` | Security headers, rate limit, roles, console output without line breaks |
-| `src/errors.js`, `src/error-catalog.js`, `src/error-page.js` | The error class, error texts and the error page for a browser |
-| `src/openapi.js` | The OpenAPI 3.0 description built from the same schemas |
-| `limits.json` | All limits of length, page size, body size and request rate |
+| `src/server.js`, `src/start.js` | Start and graceful stop of the server |
+| `src/journal.js` | The journal table and its handler |
+| `src/security.js` | Headers, rate limit, roles |
+| `src/errors.js`, `src/error-catalog.js`, `src/error-page.js` | Errors, their texts and the page |
+| `src/openapi.js` | OpenAPI built from the same schemas |
+| `limits.json` | All limits |
 
 The files are divided by purpose, so the resource schemas, the validation rules, the journal and the roles can be changed independently of each other.
 
@@ -87,7 +89,7 @@ Table 3 – Basic operations of the API with examples
 | `GET` | `/api/diagrams` | List with `q=billing` and `sort=-title` | none | 200, a list with the `meta` object |
 | `POST` | `/api/diagrams` | Create a diagram | `{"title": "Billing schema", "notation": "ERD", "code": "invoice -> payment", "projectId": 1}` | 201, a diagram with `"status":"draft"` |
 
-The basic operations are implemented in the same way for all three resources by a common router, so the examples show the behaviour of each of them.
+The basic operations are implemented in the same way for all three resources by a common router, so the examples show the behaviour of each of them. The number of a record and its creation time are assigned by the server and are not changed by a client.
 
 The additional operations and a validation example are given in table 4.
 
@@ -106,6 +108,8 @@ The field `createdAt` is unique for every record: the clock is strictly increasi
 ### 3.3 Input validation and errors
 
 The schema of every resource sets the type, whether the field is required, the maximum length, the list of allowed values and the default value. The validation is implemented so that all problems found are returned at once, unknown fields and whitespace-only values are rejected, and the references `ownerId` and `projectId` are matched with existing records. For `PATCH` only the fields present in the request are validated. All limits are kept in the file `limits.json`. All errors, including invalid JSON, an unknown address and an unexpected failure, are returned in one format with the fields `code`, `message`, `title`, `description` and `requestId`.
+
+The validation is carried out before the data are changed: with a wrong field the record is neither created nor changed, and the field `details` lists all problems found. Spaces at the ends of strings are removed, control and invisible characters are rejected, and an email address is brought to one form before the check for uniqueness. The number of records in every collection is limited, and exceeding the limit leads to the error 409.
 
 The error codes are collected in table 5.
 
@@ -128,6 +132,8 @@ Deleting a user with projects or a project with diagrams is rejected with code 4
 ### 3.4 Roles and the answer 403
 
 Sign-in is not implemented in the work, the identity is set by headers. The header `X-User-Id` holds the number of a user, and `X-Role` is `user` by default or `admin`. A request without `X-User-Id` is anonymous and not restricted, as before the roles.
+
+The answer 403 differs from 404 in that the record exists and the action is forbidden. So the record is found first, then the rights are checked and only after that the request body is read, and a user without rights learns nothing about the validation rules of the body. An administrator passes the same checks, but the limits by the owner of a record do not apply.
 
 The rules for a request with `X-User-Id` are collected in table 6.
 
@@ -176,6 +182,8 @@ Figure 2 – The 404 error page with the request number
 
 The page is styled like the site and holds no service data about the server.
 
+The texts for all codes are gathered in one catalog, so the wording of the errors is changed in one place without changes to the routes. The page holds no scripts and no external resources, which agrees with the content security policy.
+
 The 429 page is returned when the limit of requests per minute set in `limits.json` is exceeded. For the shot the limit is lowered to three requests by the variable `RATE_LIMIT_MAX`. The page is shown in figure 3.
 
 ![The 429 page](figures/error-429.png)
@@ -204,6 +212,8 @@ The attempt is rejected and the data are not changed, and the answer holds the r
 
 The route `GET /api/openapi.json` returns the API description in the OpenAPI 3.0 format. It is built from the same schemas that validate requests, so field lengths, lists of allowed values and required fields in the document match the code. The document is suitable for opening in Swagger UI and for import into Postman. The reference of operations is generated from the same document by the script `tools/gen-api-md.mjs` into the files `API.generated.ru.md` and `API.generated.en.md`. A test compares them with the server answer, so they do not drift from the code. The possible error codes are listed in the reference for every operation.
 
+The field `requestId` is described in the error schema, so a client knows beforehand by which value a request is searched for in the journal. The role headers are listed only for the operations that can answer with the code 403.
+
 The description is opened in a browser window at `http://localhost:4230/api/openapi.json`, and a fragment is shown in figure 6. In it the change and delete operations have the headers `X-User-Id` and `X-Role` and the answer 403.
 
 ![API description](figures/api-docs.png)
@@ -215,6 +225,8 @@ The document is the source of the references `API.generated.ru.md` and `API.gene
 ### 3.8 Checking requests in Postman
 
 The requests of every method are sent in Postman, and the same set of requests is collected in the collection `postman_collection.json` for import and in the file `requests.http`. For every method a shot of the request and answer area is given: the request, the status code and the response body.
+
+The requests are carried out in the order of reading, creation, full replacement, partial change and deletion, so every next figure shows the state of the data after the previous requests. The status codes match tables 3 and 4: 200 for reading and changing, 201 for creation, 204 for deletion without a body, 409 for a conflict and 400 for invalid data. The request bodies are passed in the JSON format with the header `Content-Type: application/json`, and the answers come in the same format together with the header `X-Request-Id`.
 
 Reading the list with `GET /api/users` is shown in figure 7.
 
@@ -307,6 +319,8 @@ The extra route `GET /api/users/1/projects` returns the projects of one user, as
 Figure 17 – The answer to GET /api/users/1/projects
 
 The answer holds the projects of one user and the object `meta`.
+
+These requests confirm that the list parameters are handled in the same way for a main list and for a nested route, and an unknown or repeated parameter leads to the error 400. The page number and the page size are checked as strictly as the fields of a request body.
 
 A request for a non-existent record at `http://localhost:4230/api/users/999` gives the error shown in figure 18.
 
