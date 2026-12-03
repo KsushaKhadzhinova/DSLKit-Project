@@ -44,6 +44,7 @@ try {
   foreach ($table in $doc.Tables) {
     $t++
     if ($t -eq 1) { continue }
+    if ((& $pageOf $table.Range.Start) -ne (& $pageOf ($table.Range.End - 1))) { $edges += "table $($t - 1) is split between pages" }
     $first = $table.Range.Paragraphs(1)
     $caption = $first.Previous(1)
     $before = if ($caption) { $caption.Previous(1) } else { $null }

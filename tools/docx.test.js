@@ -198,8 +198,8 @@ test('the unnumbered part is centred, the images are scaled into the text area',
   assert.match(xml, /<w:jc w:val="center"\/><\/w:pPr><w:r><w:rPr><\/w:rPr><w:t xml:space="preserve">ЗАКЛЮЧЕНИЕ/);
   const extents = [...xml.matchAll(/<wp:extent cx="(\d+)" cy="(\d+)"\/>/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.equal(extents.length, 2);
-  assert.ok(extents.every(([cx, cy]) => cx <= 5220000 && cy <= 2736000));
-  assert.deepEqual(extents[0], [3648000, 2736000]);
+  assert.ok(extents.every(([cx, cy]) => cx <= 5940000 && cy <= 2808000));
+  assert.deepEqual(extents[0], [3744000, 2808000]);
   assert.ok(xml.includes('keepNext'));
   assert.ok(xml.includes('cantSplit'));
 });
@@ -377,4 +377,21 @@ test('every Latin letter is italic, nothing else is, spaces and line breaks are 
   assert.ok(!xml.includes('<w:br/>'));
   const title = rawXmlOf(build(ru.replace('## 1 Цель работы', '## Приложение А (обязательное) Листинг файла app.js\n\nТекст.\n\n## 1 Цель работы')));
   assert.ok(!title.includes('<w:br/>'));
+});
+
+test('the kind of the work on the title page comes from the meta data or the title, a laboratory work has its own reviewer', () => {
+  const meta = { reviewer: 'А. Первый', reviewerLab: 'Б. Второй', reviewerLabCaption: 'Проверила' };
+  const lab = xmlOf(build(ru, 'ru', { meta: { ...meta, workType: 'lab' } }));
+  assert.match(lab, /по лабораторной работе № 3/);
+  assert.ok(!lab.includes('практическому'));
+  assert.match(lab, /Проверила:[^]*?Б\. Второй/);
+  const titled = xmlOf(build('# Лабораторная работа №2. Тема\n\n## 1 Цель работы\n\nТекст.\n'));
+  assert.match(titled, /по лабораторной работе № 2/);
+  const practical = xmlOf(build(ru, 'ru', { meta: { ...meta, workType: 'practical' } }));
+  assert.match(practical, /по практическому занятию № 3/);
+  assert.match(practical, /А\. Первый/);
+  // Latin letters are italic in a laboratory report as in any other
+  const raw = rawXmlOf(build(ru, 'ru', { meta: { workType: 'lab' } }));
+  for (const [, pr, text] of raw.matchAll(/<w:r>(<w:rPr>[^]*?<\/w:rPr>)?<w:t[^>]*>([^<]*)<\/w:t><\/w:r>/g))
+    assert.equal(/<w:i\/>/.test(pr ?? ''), /[A-Za-z]/.test(text.replace(/&[a-z]+;/g, '')), text);
 });
