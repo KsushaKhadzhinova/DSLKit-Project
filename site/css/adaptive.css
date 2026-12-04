@@ -1,6 +1,18 @@
 /* Mobile first: the base styles describe a phone, wider screens add to them.
    Breakpoints: 576, 768 and 1024 px. */
 @media (min-width: 576px) {
+  .plans--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .error {
+    margin-inline: auto;
+  }
+
+  .error .button {
+    justify-self: start;
+  }
+
   .hero__actions .button {
     flex: 0 0 auto;
   }
@@ -8,9 +20,7 @@
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-@media (min-width: 576px) {
   .burger__label {
     position: static;
     width: auto;
@@ -18,14 +28,17 @@
     overflow: visible;
     clip-path: none;
   }
-
-  .theme__button {
-    padding: 0 var(--space-2);
-    font-size: var(--step--1);
-  }
 }
 
 @media (min-width: 768px) {
+  .page {
+    --header-height: 7.5rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 9rem;
+  }
+
   .header__lang,
   .header__cta {
     display: inline-flex;
@@ -41,28 +54,28 @@
   }
 
   .header__tools {
-    grid-column: auto;
-    grid-row: auto;
+    grid-column: 3;
+    grid-row: 1;
   }
 
   .nav {
     display: block;
-    grid-column: auto;
-    grid-row: auto;
-    padding-bottom: 0;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-bottom: var(--space-1);
   }
 
   .nav__list {
     flex-flow: row wrap;
     gap: 0;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
   }
 
   .nav__link {
     min-height: var(--target-size-small);
     padding: 0 var(--space-1);
-    font-size: var(--step--1);
+    font-size: var(--text-small);
   }
 
   .hero__facts {
@@ -83,12 +96,27 @@
 }
 
 @media (min-width: 1024px) {
+  .page {
+    --header-height: 4rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 6rem;
+  }
+
   .header__inner {
     gap: var(--space-3);
   }
 
+  .nav {
+    grid-column: auto;
+    grid-row: auto;
+    padding-bottom: 0;
+  }
+
   .nav__list {
     gap: var(--space-1);
+    justify-content: center;
   }
 
   .nav__link {
@@ -105,7 +133,92 @@
     grid-template-columns: var(--columns-golden);
   }
 
+  .plans--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+/* Touch targets: every control is at least 44 x 44 px (WCAG 2.5.8 asks 24 px, the interface rules of the project ask 44 px). */
+.header__logo,
+.nav__link,
+.footer__link,
+.card__link,
+.template-card__link,
+.project-card__link,
+.app-topbar__logo,
+.editor-toolbar__logo,
+.canvas__engine-link,
+.problems__location,
+.review__location {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-size-small);
+}
+
+.filter__chip,
+.app-topbar__new,
+.app-topbar__search-input,
+.sort__select,
+.settings-row__select,
+.editor-tabs__tab,
+.problems__tab,
+.editor-segmented__button,
+.canvas__history-item {
+  min-height: var(--target-size-small);
+}
+
+.app-topbar__avatar,
+.app-topbar__search-button,
+.project-card__menu,
+.editor-activity__button,
+.editor-tabs__close {
+  min-width: var(--target-size-small);
+  min-height: var(--target-size-small);
+}
+
+.app-topbar__logo {
+  min-width: var(--target-size-small);
+  justify-content: center;
+}
+
+.problems__location {
+  align-self: center;
+  min-width: var(--target-size-small);
+  justify-content: center;
+}
+
+.template-card__link {
+  min-width: var(--target-size-small);
+}
+
+/* Below 1024 px the header of the site takes two rows: a control scrolled into view must stop under it, not behind its links. */
+
+/* A group of settings is already a panel: a form inside it has no second frame. */
+.settings-group .form {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.docs__article {
+  padding-block: var(--space-2) var(--space-4);
+}
+
+.settings-row__select {
+  max-width: 100%;
+  min-width: min(14rem, 100%);
+}
+
+.decision__head,
+.decision__row-head {
+  overflow-wrap: anywhere;
+}
+
+/* Titles of inner pages are calmer than the first screen, so long words do not break. */
+.page h1.section__title {
+  font-size: var(--step-3);
 }
