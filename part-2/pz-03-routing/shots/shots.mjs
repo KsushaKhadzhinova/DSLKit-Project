@@ -17,7 +17,7 @@ const browsers = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Appli
 const executablePath = browsers.find((p) => existsSync(p));
 if (!executablePath) throw new Error('No Chrome or Edge found, set CHROME_PATH');
 
-const PORT = 5186;
+const PORT = 5176;
 const APP = `http://localhost:${PORT}`;
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cwd: lab, shell: true, stdio: 'ignore' });
 const pause = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -45,6 +45,8 @@ await go('/catalog');
 await shot('02-catalog');
 await go('/catalog/2');
 await shot('03-catalog-item');
+await go('/about');
+await shot('14-about');
 await go('/catalog/999');
 await shot('04-not-found-id');
 await go('/no/such/page');
@@ -58,6 +60,10 @@ await page.type('input[autocomplete=username]', 'Ксения');
 await page.click('button[type=submit]');
 await pause(400);
 await shot('08-dashboard-after-login');
+await go('/catalog?q=UML&sort=title');
+await shot('12-catalog-filter');
+await go('/admin');
+await shot('13-forbidden');
 await page.setViewport({ width: 375, height: 812, isMobile: true });
 await go('/catalog');
 await shot('09-catalog-mobile');

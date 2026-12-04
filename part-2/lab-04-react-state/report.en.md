@@ -26,7 +26,9 @@ The functions `filterDiagrams`, `sortDiagrams` and `getStats` are pure and live 
 
 ### 3.4 Additional Effects
 
-The tab title is updated by an effect and shows the number of diagrams. The `useAutosaveStatus` hook shows "Saving…" after a change and "Saved" after 500 ms of quiet. This is a debounce: every new change clears the previous timer with the effect cleanup function.
+The tab title is updated by an effect and shows the number of diagrams. The `useAutosaveStatus` hook shows "Saving…" after a change and "Saved" after 500 ms of quiet. This is a debounce for the label only: the data is written by `useLocalStorage` immediately on every change, not after 500 ms, so it is not real autosave. Every new change clears the previous timer with the effect cleanup function.
+
+The third effect simulates loading from a server. The `useServerLoad` hook turns a loading flag on at start, turns it off with a timer after 1 second and clears the timer when the page is closed. While the flag is on, the message "Загрузка диаграмм…" is shown instead of the list.
 
 ### 3.5 Input Validation
 
@@ -34,7 +36,7 @@ The form and the edit mode check the diagram title before saving. A value made o
 
 ### 3.6 Resistance to Foreign Data
 
-The content of `localStorage` can be edited by hand or left over from an older version. The `isDiagramList` function accepts only a list in which every record has a valid title, a known notation, a boolean status and correct dates, and the identifiers are unique. On any rejection the initial set is used. Titles are rendered as text, so markup inside a title is never executed. The identifier is created with `crypto.randomUUID`, and a fallback is used on an address without a secure context. The `ErrorBoundary` component shows the 500 page in the site style instead of a blank screen when rendering fails.
+The content of `localStorage` can be edited by hand or left over from an older version. The `isDiagramList` function accepts only a list in which every record has a valid title, a known notation, a boolean status and correct dates, and the identifiers are unique. If the whole list does not fit, the `repairDiagramList` function keeps only the good records, drops damaged and repeated ones and cuts the list to the cap. If no record is usable, the initial set is used. Titles are rendered as text, so markup inside a title is never executed. The title field is limited by the `maxLength` attribute and by the same check in code. The list can be filtered by notation. The card is wrapped in `memo` and the handlers in `useCallback`, so a card is redrawn only when its record changes. The identifier is created with `crypto.randomUUID`, and a fallback is used on an address without a secure context. The `ErrorBoundary` component shows the 500 page in the site style instead of a blank screen when rendering fails.
 
 ### 3.7 Appearance
 
@@ -60,19 +62,93 @@ The new diagram appears first in the list, and the statistics line shows the rec
 
 Figure 3 – Diagram list with the new record and the statistics line
 
-After the page is reloaded the list stays the same, as figure 4 shows.
+Right after a record is added, the statistics line shows "Сохранение…", as in figure 4. After 500 ms of quiet the text changes to "Сохранено".
+
+![Autosave status](figures/09-autosave-saving.png)
+
+Figure 4 – Statistics line with the saving mark right after a change
+
+The status filter keeps only published diagrams in the list, as figure 5 shows.
+
+![Status filter](figures/04-filter-published.png)
+
+Figure 5 – List after choosing the status "Опубликованные"
+
+Choosing the sort by title puts the cards in alphabetical order, as in figure 6.
+
+![Sort by title](figures/10-sort-title.png)
+
+Figure 6 – Diagram list with the sort "По названию"
+
+The search by a part of the title keeps the matching records, and the result is visible in figure 7.
+
+![Search by title](figures/11-search.png)
+
+Figure 7 – Diagram list after the word "схема" is typed into the search field
+
+The "Изменить" button turns the title into an input and the "Сохранить" button replaces it, as in figure 8.
+
+![Edit mode](figures/12-edit-mode.png)
+
+Figure 8 – Diagram card in the title edit mode
+
+If the title is erased and Enter is pressed, a message appears under the field and the record stays unchanged, as figure 9 shows. The Esc key cancels the edit.
+
+![Edit error](figures/13-edit-error.png)
+
+Figure 9 – Error message under the edit field for an empty title
+
+After "Удалить" is pressed, the record disappears from the list and from the statistics, and figure 10 shows the result.
+
+![List after delete](figures/14-after-delete.png)
+
+Figure 10 – Diagram list after one record is deleted
+
+After the page is reloaded the list stays the same, as figure 11 shows.
 
 ![List after reload](figures/05-after-reload.png)
 
-Figure 4 – Diagram list after a page reload
+Figure 11 – Diagram list after a page reload
+
+If the list has no records, a message is shown instead of cards, as in figure 12.
+
+![Empty list](figures/15-empty-list.png)
+
+Figure 12 – The message "Диаграммы не найдены" for an empty list
+
+On a phone width of 375 pixels the layout turns into one column, as in figure 13.
+
+![Page on a phone](figures/06-list-mobile.png)
+
+Figure 13 – Application page on a screen 375 pixels wide
+
+The phone menu opens with the three bar button and is shown in figure 14.
+
+![Menu on a phone](figures/07-menu-mobile.png)
+
+Figure 14 – Opened menu on a screen 375 pixels wide
+
+The dark theme is switched on with the moon icon in the header and is shown in figure 15.
+
+![Dark theme](figures/08-list-dark.png)
+
+Figure 15 – Application page in the dark theme
 
 ### 3.9 Testing
 
-Fifty-five automated tests check the pure functions, both hooks and the application behaviour: adding, deleting, editing with Enter and Esc, status switching, filters, sorting, list restoring, whitespace and huge values, unique creation time, broken storage data, markup rendered as text, the theme switch and the 500 page. The manual check is described in `README.md`, the content of `localStorage` is viewed in the Application tab of the developer tools.
+This work has no server and no routes, so the pages 401, 403 and 404 are not needed, and for the errors of the application itself there are two pages built from the catalogue of texts `src/shell/errorCatalog.js`. The 500 page is shown when an unexpected error occurs while rendering, and the "No connection to the server" page with a retry button is shown when a part of the code could not be downloaded. Each answers three questions: what the error is, why it happened and how to solve it. The technical text of the error goes to the console only and never reaches the page.
+
+104 automated tests check the pure functions, both hooks and the application behaviour: adding, deleting, editing with Enter and Esc, status switching, filters, sorting, list restoring, whitespace and huge values, unique creation time, broken storage data, markup rendered as text, the theme switch and the 500 page, and the 1-second simulated load with the indicator on fake timers. The manual check is described in `README.md`, the content of `localStorage` is viewed in the Application tab of the developer tools.
 
 ## Conclusion
 
-The Vite application implements adding, deleting and editing diagrams, filtering and sorting, saving to `localStorage` and two additional effects, the page title and autosave with debounce. The storage logic is extracted into a custom hook, which will simplify replacing `localStorage` with a REST API in laboratory work No. 5.
+The Vite application implements adding, deleting and editing diagrams, filtering and sorting, saving to `localStorage` and three additional effects, the page title, a save indicator with debounce (a label only, the storage write is immediate) and a simulated server load of 1 second. The storage logic is extracted into a custom hook, which will simplify replacing `localStorage` with a REST API in laboratory work No. 5.
+
+## Answers to Control Questions
+
+9. **How to save an object or an array to `localStorage`?** Serialize it with `JSON.stringify` and read it with `JSON.parse` inside `try/catch` with a check of the data shape.
+10. **What happens if the state is changed right after `setState`?** The value in the current call does not change, because updates are batched and applied at the next render. For a chain, the functional form is used.
+11. **How to imitate loading from a server?** Start a `setTimeout` in `useEffect` that writes the data to the state after a second, and call `clearTimeout` in the cleanup.
 
 ## Appendix A (mandatory) Key Code Fragments
 
@@ -94,6 +170,15 @@ useEffect(() => {
   const timer = setTimeout(() => setStatus('saved'), AUTOSAVE_DELAY);
   return () => clearTimeout(timer);
 }, [value]);
+```
+
+```jsx
+// hooks/useServerLoad.js: simulated server load, 1 second
+useEffect(() => {
+  if (!loading) return undefined;
+  const timer = setTimeout(() => setLoading(false), loadConfig.delay);
+  return () => clearTimeout(timer);
+}, [loading]);
 ```
 
 ```jsx

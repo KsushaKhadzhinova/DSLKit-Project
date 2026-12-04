@@ -4,7 +4,7 @@
 
 ## Версия React Router
 
-В условии указан React Router v6 с пометкой «v6?». Выбран **`react-router-dom` 7.18.4**. Причины: API из условия (`BrowserRouter`, `Routes`, `Route`, `Link`, `NavLink`, `Outlet`, `Navigate`, `useParams`, `useNavigate`, `useLocation`) в версии 7 работает без изменений (режим библиотеки), v7 является текущей линейкой с обновлениями, она совместима с React 19 и уже стоит в `react-app` из части 1. Версия 6.x подошла бы так же (код не меняется), версия 8 требует Node 22.22 и выходит за рамки условия. Если преподаватель требует строго v6, достаточно `npm i react-router-dom@6`.
+Текст условия называет React Router v6 (цель работы: «Освоение библиотеки React Router v6»). Владелец 20.11.2026 утвердил переход на **React Router v7** (`react-router-dom` 7.18): в линии 6.x нет исправления для двух находок `npm audit`. Используется тот же декларативный API (`BrowserRouter`, `Routes`, `Route`, `Link`, `NavLink`, `Navigate`, `useNavigate`), он совместим с v6. Решение: [`docs/agent-reports/router-decision.md`](../../docs/agent-reports/router-decision.md).
 
 ## Что сделано
 
@@ -23,7 +23,7 @@
 cd part-2/pz-03-routing
 npm install
 npm run dev      # http://localhost:5176
-npm test         # Vitest, React Testing Library и MemoryRouter, 40 тестов
+npm test         # Vitest, React Testing Library и MemoryRouter (164 теста)
 npm run build
 ```
 
@@ -45,3 +45,8 @@ npm run build
 ## Не сделано, ждёт владельца
 
 PDF для СЭО, титульный лист. Для хостинга не в корне сервера нужен `basename` у `BrowserRouter`, в работе он не используется.
+
+
+## Ветка
+
+Работа лежит в ветке `pz23`.

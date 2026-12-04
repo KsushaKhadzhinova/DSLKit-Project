@@ -235,6 +235,16 @@ select.form__input {
   list-style: disc;
 }
 
+.error__heading {
+  margin-top: var(--space-2);
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
+.error__list--steps {
+  list-style: decimal;
+}
+
 .error__list li::marker {
   color: var(--color-primary);
 }
@@ -330,5 +340,18 @@ select.form__input {
 
   .cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The filter row has four fields: two columns on a tablet, four on a desktop. */
+@media (min-width: 640px) {
+  .form__row--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .form__row--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
