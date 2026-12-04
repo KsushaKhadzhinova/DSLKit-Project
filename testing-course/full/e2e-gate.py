@@ -4,7 +4,7 @@ import sys
 from e2e_env import OUT
 
 bad = []
-for name in sys.argv[1:] or ["editor", "palette", "extra", "critical-path", "auth", "scenarios"]:
+for name in sys.argv[1:] or ["editor", "palette", "extra", "critical-path", "auth", "scenarios", "fonts"]:
     f = OUT / f"{name}-e2e.json"
     if not f.exists():
         bad.append(f"{name}: no result file {f}")

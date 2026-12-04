@@ -12,6 +12,7 @@ import { initDashboard } from './components/dashboard.js';
 import { initDecision } from './components/decision.js';
 import { initDocs } from './components/docs.js';
 import { initExpert } from './components/expert.js';
+import { initFonts } from './components/fonts.js';
 import { initDiagramRunner } from './components/diagram-runner.js';
 import { initEditor } from './components/editor.js';
 import { initCodeInput } from './components/code-input.js';
@@ -61,6 +62,7 @@ export const COMPONENTS = [
   initDecision,
   initAppSearch,
   initSettings,
+  initFonts,
   initSecurity,
   initAccountTransfer,
   initEditor,
