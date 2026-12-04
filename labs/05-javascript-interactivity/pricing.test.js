@@ -44,7 +44,7 @@ test('both pages carry the written prices and offer every country that has a rat
     const root = load(page);
     assert.deepEqual(
       texts(root, '[data-price]'),
-      [0, 40, 8, 15].map((usd) => plain(formatPrice(usd, 'usd', lang))),
+      [0, 36, 5, 12].map((usd) => plain(formatPrice(usd, 'usd', lang))),
       page,
     );
     const offered = [...root.querySelectorAll('#checkout-country option')].map((option) => option.value);
@@ -63,29 +63,29 @@ test('the buttons change every price, announce the prices and remember the choic
   press(page, 'byn');
   assert.equal(storage.get(CURRENCY_KEY), 'byn');
   assert.equal(pressed(page), 'byn');
-  assert.equal(texts(page, '[data-price]')[1], '119,77 BYN');
-  assert.match(plain(page.querySelector('[data-price-status]').textContent), /^Цены пересчитаны\. Free: 0 BYN; Pro: 119,77 BYN;/);
+  assert.equal(texts(page, '[data-price]')[1], '107,79 BYN');
+  assert.match(plain(page.querySelector('[data-price-status]').textContent), /^Цены пересчитаны\. Free: 0 BYN; Pro: 107,79 BYN;/);
 
   const again = load('en/pricing.html');
   initPricing({ root: again, storage });
   assert.equal(pressed(again), 'byn');
-  assert.equal(texts(again, '[data-price]')[2], 'BYN 23.95');
+  assert.equal(texts(again, '[data-price]')[2], 'BYN 14.97');
 });
 
 test('the checkout summary shows the price, the tax and the total for the chosen plan, country and currency', () => {
   const page = load('en/pricing.html');
   initPricing({ root: page, storage: createStorage(createMemoryBackend()) });
-  assert.deepEqual(sums(page), ['USD 40', '—', '—']);
+  assert.deepEqual(sums(page), ['USD 36', '—', '—']);
   choose(page, '#checkout-country', 'BY');
-  assert.deepEqual(sums(page), ['USD 40', 'USD 8 (20%)', 'USD 48']);
+  assert.deepEqual(sums(page), ['USD 36', 'USD 7.20 (20%)', 'USD 43.20']);
   page.querySelector('[data-choose="team"]').click();
   assert.equal(page.querySelector('#checkout-plan').value, 'team');
-  assert.deepEqual(sums(page), ['USD 8', 'USD 1.60 (20%)', 'USD 9.60']);
+  assert.deepEqual(sums(page), ['USD 5', 'USD 1 (20%)', 'USD 6']);
   choose(page, '#checkout-plan', 'enterprise');
   press(page, 'eur');
-  assert.deepEqual(sums(page), ['EUR 13.65', 'EUR 2.73 (20%)', 'EUR 16.38']);
+  assert.deepEqual(sums(page), ['EUR 10.92', 'EUR 2.18 (20%)', 'EUR 13.10']);
   choose(page, '#checkout-country', 'other');
-  assert.deepEqual(sums(page), ['EUR 13.65', 'calculated by the payment provider', 'calculated by the payment provider']);
+  assert.deepEqual(sums(page), ['EUR 10.92', 'calculated by the payment provider', 'calculated by the payment provider']);
 });
 
 test('a damaged or unknown saved currency gives US dollars, a page without the switch is left alone', () => {
@@ -95,7 +95,7 @@ test('a damaged or unknown saved currency gives US dollars, a page without the s
     const root = load('en/pricing.html');
     initPricing({ root, storage: createStorage(backend) });
     assert.equal(pressed(root), 'usd', raw);
-    assert.equal(texts(root, '[data-price]')[1], 'USD 40', raw);
+    assert.equal(texts(root, '[data-price]')[1], 'USD 36', raw);
   }
   assert.equal(initPricing({ root: load('privacy.html') }), null);
 });
