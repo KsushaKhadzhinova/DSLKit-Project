@@ -8,6 +8,7 @@ const SOURCE_KEY = 'editor-source';
 const TEXTS = {
   full: { ru: 'Не сохранено: хранилище браузера переполнено', en: 'Not saved: the browser storage is full' },
   saved: { ru: 'Сохранено', en: 'Saved' },
+  unsaved: { ru: 'Есть несохранённые изменения', en: 'Unsaved changes' },
 };
 
 // Saves the code of the editor one second after the last change, when the autosave switch is on.
@@ -38,7 +39,11 @@ export const initSourceAutosave = ({
   // The Save button and Ctrl+S save at once, whatever the switch says; the timer saves only when the switch is on.
   const save = ({ force = false } = {}) => {
     timer = null;
-    if (!force && switchButton && switchButton.getAttribute('aria-checked') !== 'true') return false;
+    if (!force && switchButton && switchButton.getAttribute('aria-checked') !== 'true') {
+      // The earlier "Saved 12:00" would contradict the code on the screen.
+      if (note) note.textContent = pick(TEXTS.unsaved, lang);
+      return false;
+    }
     // A full browser storage refuses the write: the page says so instead of claiming the code is saved.
     if (!storage.set(SOURCE_KEY, readCode(codeLines))) {
       const full = pick(TEXTS.full, lang);
