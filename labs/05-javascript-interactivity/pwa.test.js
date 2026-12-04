@@ -80,8 +80,8 @@ test('the worker installs the shell of the site, one missing file does not stop 
   worker.dispatch('install');
   await worker.settle();
   const names = [...worker.caches.stores.keys()];
-  assert.deepEqual(names, ['dslkit-v5']);
-  const saved = [...worker.caches.stores.get('dslkit-v5').keys()];
+  assert.deepEqual(names, ['dslkit-v6']);
+  const saved = [...worker.caches.stores.get('dslkit-v6').keys()];
   assert.ok(saved.includes(`${ORIGIN}/app/editor.html`));
   assert.ok(saved.includes(`${ORIGIN}/js/script.js`));
   assert.ok(!saved.includes(`${ORIGIN}/app/welcome.html`), 'the failing file is skipped');
@@ -91,10 +91,10 @@ test('the worker installs the shell of the site, one missing file does not stop 
 test('on activation the caches of older versions are deleted and the open pages are claimed', async () => {
   const worker = load();
   worker.caches.stores.set('dslkit-v0', new Map());
-  worker.caches.stores.set('dslkit-v5', new Map());
+  worker.caches.stores.set('dslkit-v6', new Map());
   worker.dispatch('activate');
   await worker.settle();
-  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v5']);
+  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v6']);
   assert.equal(worker.calls.claim, 1);
 });
 
@@ -119,13 +119,15 @@ test('without a network a page comes from the kept copy, else a short message wi
   const online = load();
   await online.dispatch('fetch', { request: request('app/editor.html?x=1', { mode: 'navigate' }) }).answer;
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v5', new Map(online.caches.stores.get('dslkit-v5')));
+  worker.caches.stores.set('dslkit-v6', new Map(online.caches.stores.get('dslkit-v6')));
   const again = await worker.dispatch('fetch', { request: request('app/editor.html?x=2', { mode: 'navigate' }) }).answer;
   assert.equal(await textOf(again), `fresh ${ORIGIN}/app/editor.html?x=1`);
   const none = await worker.dispatch('fetch', { request: request('app/unknown.html', { mode: 'navigate' }) }).answer;
   assert.equal(none.status, 503);
   assert.match(await textOf(none), /Нет соединения/);
   assert.equal(none.headers.get('content-type'), 'text/plain; charset=utf-8');
+  const english = await worker.dispatch('fetch', { request: request('en/app/unknown.html', { mode: 'navigate' }) }).answer;
+  assert.equal(await textOf(english), 'No network connection.');
 });
 
 test('a file comes from the kept copy at once and is renewed in the background', async () => {
@@ -144,7 +146,7 @@ test('a kept file still works when the network is gone, a file that was never ke
   const online = load();
   await online.dispatch('fetch', { request: request('js/script.js') }).answer;
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v5', new Map(online.caches.stores.get('dslkit-v5')));
+  worker.caches.stores.set('dslkit-v6', new Map(online.caches.stores.get('dslkit-v6')));
   const kept = await worker.dispatch('fetch', { request: request('js/script.js') }).answer;
   assert.equal(await textOf(kept), `fresh ${ORIGIN}/js/script.js`);
   await assert.rejects(worker.dispatch('fetch', { request: request('js/other.js') }).answer, TypeError);
@@ -173,6 +175,10 @@ test('the manifest names the app, starts at the dashboard and points to icons th
   assert.equal(manifest.display, 'standalone');
   assert.ok(existsSync(resolve('site', manifest.start_url)));
   assert.equal(manifest.theme_color, '#2563eb');
+  const english = JSON.parse(readFileSync('site/en/manifest.webmanifest', 'utf8'));
+  assert.equal(english.lang, 'en');
+  assert.ok(existsSync(resolve('site/en', english.start_url)));
+  english.icons.forEach((icon) => assert.ok(existsSync(resolve('site/en', icon.src)), icon.src));
   const sizes = manifest.icons.filter((icon) => icon.type === 'image/png').map((icon) => icon.sizes);
   assert.ok(sizes.includes('192x192') && sizes.includes('512x512'));
   assert.ok(manifest.icons.some((icon) => icon.purpose === 'maskable'));

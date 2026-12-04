@@ -2,13 +2,17 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NOTATION_KEYS, formatProblem, parseDiagram } from '../site/js/notations/index.js';
+import { handleClarify } from './ai-questions.js';
+import { PROVIDERS, checkBaseUrl, createAsk } from './ai-provider.js';
+import { reviewWithAi } from './ai-review.js';
 import { listNotations } from './render-api.js';
+import { VISION_SIGNATURES, VISION_TASK, VISION_TYPES, retryMessage, visionBlock, visionIssues } from './ai-vision.js';
 
-// The AI endpoints of DSLKit: a description, a piece of code in another language or a picture becomes DSLKit code through the Claude API.
-// The key is read only from the environment of the server (ANTHROPIC_API_KEY). It is never written to a file, a log or an answer.
+// The AI endpoints of DSLKit: a description, a piece of code in another language or a picture becomes DSLKit code through an AI provider (AI_PROVIDER: anthropic by default, or openai for any OpenAI-compatible API).
+// The key is read only from the environment of the server (ANTHROPIC_API_KEY, or AI_API_KEY for the provider openai). It is never written to a file, a log or an answer.
 // Every result is checked by parseDiagram; a result with errors goes back to the model with the list of problems, at most twice.
-export const MODES = ['idea', 'code', 'image'];
-export const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpeg', 'image/webp': 'webp', 'image/gif': 'gif' };
+export const MODES = ['idea', 'code', 'image', 'review'];
+export const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpeg', 'image/webp': 'webp', 'image/gif': 'gif', ...VISION_TYPES };
 export const MAX_TEXT = 20_000;
 export const MAX_RETRIES = 2;
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -16,10 +20,6 @@ const DEFAULT_DAILY = 200;
 const DEFAULT_IMAGE_MB = 5;
 const RATE_LIMIT = 6;
 const RATE_WINDOW_MS = 60_000;
-const API_URL = 'https://api.anthropic.com/v1/messages';
-const API_VERSION = '2023-06-01';
-const TIMEOUT_MS = 60_000;
-const MAX_TOKENS = 4096;
 const LANGS = ['ru', 'en'];
 const REFERENCE_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'DSL-REFERENCE.en.md');
 const MAX_REFERENCE = 40_000;
@@ -30,6 +30,7 @@ const SIGNATURES = {
   'image/jpeg': (bytes) => bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff,
   'image/webp': (bytes) => bytes.length > 12 && bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WEBP',
   'image/gif': (bytes) => bytes.length > 6 && /^GIF8[79]a$/.test(bytes.subarray(0, 6).toString('latin1')),
+  ...VISION_SIGNATURES,
 };
 
 const positive = (value, fallback) => {
@@ -40,7 +41,7 @@ const positive = (value, fallback) => {
 const TASKS = {
   idea: 'Turn the description of the user into a diagram. Choose the most fitting notation unless one is named.',
   code: 'Convert the given code (Mermaid, PlantUML, Graphviz DOT, or plain text) into DSLKit code. Keep every element and link that DSLKit can express.',
-  image: 'Read the picture of a diagram (or a sketch) and rebuild it as DSLKit code. Keep the labels as they are written in the picture.',
+  image: VISION_TASK,
 };
 
 export const buildSystemPrompt = (reference, lang) => {
@@ -97,12 +98,23 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
   const hits = new Map();
   const day = { key: '', count: 0 };
   const reference = readReference ?? (() => readFileSync(REFERENCE_FILE, 'utf8'));
-  const settings = () => ({
-    key: typeof env.ANTHROPIC_API_KEY === 'string' ? env.ANTHROPIC_API_KEY.trim() : '',
-    model: (typeof env.AI_MODEL === 'string' && env.AI_MODEL.trim()) || DEFAULT_MODEL,
-    daily: positive(env.AI_DAILY_LIMIT, DEFAULT_DAILY),
-    imageBytes: positive(env.AI_MAX_IMAGE_MB, DEFAULT_IMAGE_MB) * 1024 * 1024,
-  });
+  const clean = (value) => (typeof value === 'string' ? value.trim() : '');
+  const settings = () => {
+    const provider = clean(env.AI_PROVIDER).toLowerCase() || 'anthropic';
+    const openai = provider === 'openai';
+    const key = clean(openai ? env.AI_API_KEY : env.ANTHROPIC_API_KEY);
+    const baseUrl = clean(env.AI_BASE_URL);
+    const model = clean(env.AI_MODEL) || (openai ? '' : DEFAULT_MODEL);
+    const ready = PROVIDERS.includes(provider) && key !== '' && model !== '' && (!openai || checkBaseUrl(baseUrl));
+    return {
+      provider,
+      key: ready ? key : '',
+      baseUrl,
+      model,
+      daily: positive(env.AI_DAILY_LIMIT, DEFAULT_DAILY),
+      imageBytes: positive(env.AI_MAX_IMAGE_MB, DEFAULT_IMAGE_MB) * 1024 * 1024,
+    };
+  };
 
   // A sliding window per address: the times of the latest requests are kept, the old ones are forgotten.
   const rateLimited = (ip) => {
@@ -123,23 +135,11 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
     return false;
   };
 
-  const ask = async ({ key, model }, system, messages) => {
-    const answer = await fetchImpl(API_URL, {
-      method: 'POST',
-      headers: { 'x-api-key': key, 'anthropic-version': API_VERSION, 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: MAX_TOKENS, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!answer.ok) throw new Error('upstream status');
-    const body = await answer.json();
-    const text = (body.content ?? []).find((block) => block.type === 'text')?.text;
-    if (typeof text !== 'string' || text.trim() === '') throw new Error('upstream empty');
-    return text;
-  };
+  const ask = (config, system, messages) => createAsk({ ...config, fetchImpl })(system, messages);
 
   const firstMessage = ({ mode, text, notation, image, mediaType }) => {
     const parts = [];
-    if (mode === 'image') parts.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data: image } });
+    if (mode === 'image') parts.push(visionBlock(mediaType, image));
     const wanted = notation ? `Notation: ${notation}.\n` : '';
     parts.push({ type: 'text', text: `${TASKS[mode]}\n${wanted}${text ? `\nInput:\n${text}` : ''}` });
     return { role: 'user', content: parts };
@@ -153,12 +153,16 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       const text = await ask(settingsNow, system, messages);
       const code = extractCode(text);
       result = { code, attempts: attempt, ...problemsOf(code, lang) };
+      visionIssues(result, input.mode).forEach((item) => {
+        result.problems.push(item);
+        result.errors.push(item);
+      });
       if (result.errors.length === 0) return result;
       messages.push(
         { role: 'assistant', content: text },
         {
           role: 'user',
-          content: `The code has errors. Fix them and answer with the whole corrected DSLKit code only.\n${result.errors.map((item) => `line ${item.line}: ${item.message}`).join('\n')}`,
+          content: retryMessage(result.errors, input.mode),
         },
       );
     }
@@ -203,11 +207,15 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       const config = settings();
       if (pathname === '/api/ai/status') {
         if (req.method !== 'GET') return fail(res, 405, 'method', 'Use GET', {}, { Allow: 'GET' });
-        return json(res, 200, { available: config.key !== '', model: config.model, maxImageMb: config.imageBytes / 1024 / 1024 });
+        return json(res, 200, { available: config.key !== '', provider: config.provider, model: config.model, maxImageMb: config.imageBytes / 1024 / 1024 });
+      }
+      if (pathname === '/api/ai/clarify') {
+        const system = (lang) => buildSystemPrompt(safeReference(), lang);
+        return handleClarify({ req, res, config, ask, system, readBody, json, fail, rateLimited, dayExhausted });
       }
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
-      if (config.key === '') return fail(res, 503, 'no-key', 'The AI is not connected: the server has no key');
+      if (config.key === '') return fail(res, 503, 'no-key', 'The AI is not connected: the server has no AI provider key');
       let body;
       try {
         body = JSON.parse(await readBody(req, Math.ceil(config.imageBytes * 1.4) + MAX_TEXT * 4 + 4096));
@@ -222,8 +230,17 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       if (dayExhausted(config.daily)) return fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up');
       let result;
       try {
+        if (checked.input.mode === 'review') {
+          const ask1 = (system, messages) => ask(config, system, messages);
+          return json(
+            res,
+            200,
+            await reviewWithAi({ code: checked.input.text, lang: body.lang ?? 'ru', ask: ask1, reference: safeReference(), model: config.model }),
+          );
+        }
         result = await generate(config, checked.input, body.lang ?? 'ru');
-      } catch {
+      } catch (error) {
+        if (error.code === 'pdf-provider') return fail(res, 415, 'pdf-provider', error.message);
         return fail(res, 502, 'upstream', 'The AI service failed, try again later');
       }
       if (result.errors.length > 0) {

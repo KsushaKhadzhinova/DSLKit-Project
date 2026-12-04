@@ -39,6 +39,24 @@ python testing-course/screenshots.py   # скрины сайта и консол
 python testing-course/build-docs.py    # документы в documents/ (PDF делается из DOCX через Word)
 ```
 
+### Сквозные проверки в браузере (`full/*-e2e.py`) и CI
+
+```bash
+npm start                                  # сервер сайта на :5173, в отдельном терминале
+pip install playwright && playwright install chromium
+npm run e2e                                # editor, palette, extra, critical-path, auth, scenarios, затем e2e-gate.py
+```
+
+Скрипты читают окружение (общий помощник `full/e2e_env.py`): `E2E_BROWSER` (`msedge` по умолчанию, `chromium` в CI), `E2E_OUT` (папка для `*-e2e.json`, по умолчанию `full/`, то есть закоммиченные результаты), `E2E_SHOTS` (папка для скриншотов, по умолчанию `screens/`). `full/e2e-gate.py` завершается с кодом 1, если хоть один результат не `Passed`. В GitHub Actions задача `e2e` (`.github/workflows/ci.yml`) запускает всё это с `E2E_BROWSER=chromium` и временными папками, чтобы не менять закоммиченные JSON, и выкладывает результаты и скриншоты провалов артефактом `e2e-results`. `click-everything.py` в CI и в `npm run e2e` не входит (запускается вручную).
+
+English: `npm run e2e` runs the Playwright scripts of `full/` in order and then the gate `full/e2e-gate.py`; set `E2E_BROWSER=chromium` (default `msedge`), `E2E_OUT` and `E2E_SHOTS` to choose the browser and keep the committed JSON files clean. The `e2e` job in `.github/workflows/ci.yml` does exactly that and uploads the `e2e-results` artifact.
+
+### Проверки под разными аккаунтами (`accounts/*.py`)
+
+`npm run e2e:accounts` запускает в Edge и Firefox (по процессу на браузер) сценарии `isolation.py` (изоляция данных, квоты, вкладки, ссылка «поделиться»), `roles_projects.py` (роли, импорт, шаблоны, корзина, версии), `storage_states.py` (перезагрузка, очистка данных сайта, повреждённое, переполненное и отключённое хранилище, смена языка), `ai_offline_mobile.py` (ИИ без ключа и с поддельным локальным сервером, офлайн через service worker, телефон 390 px), `course_app.py` (приложение курсового проекта: два пользователя и администратор), затем `accounts-gate.py` (код 1, если хоть одна строка не `Passed`). Сайт и сервер поднимаются самими скриптами. Окружение: `ACC_BROWSERS` (`msedge,firefox`, для CI `chromium`), `E2E_OUT` (папка `accounts-*.json`), `E2E_SHOTS` (скриншоты провалов, по умолчанию `docs/evidence/accounts-2026-11/screens`). Роли developer и admin записываются в запись аккаунта тестового профиля: настоящие коды не используются. Протокол: `docs/evidence/accounts-2026-11/README.md`.
+
+English: `npm run e2e:accounts` runs the account scenarios of `accounts/` in Edge and Firefox (one process per browser) and then `accounts-gate.py`, which exits 1 if any row is not `Passed`. The scripts start the site and the course-app server themselves. Variables: `ACC_BROWSERS`, `E2E_OUT`, `E2E_SHOTS`. The roles developer and admin are written into the account record of the test profile, the real codes are never used. Protocol: `docs/evidence/accounts-2026-11/README.en.md`.
+
 ### Пересборка отчётов
 
 Отчёты собирает [report-gen](https://github.com/KsushaKhadzhinova/report-gen) (нужен Python 3.10+; для PDF нужен XeLaTeX).
@@ -78,6 +96,12 @@ npm run tc:reports   # прогон лаб 3 и 2, затем сборка DOCX,
 - Лаб. 2: 22 тест-кейса, 22 Passed, дефектов нет.
 - Лаб. 3: 44 проверки (8 дымовых, 36 критического пути), 44 Passed, покрытие R1–R9 100 %, плотность дефектов 0.
 - Честная оговорка: при отладке падала проверка SM-06 из-за моей ошибки в синтаксисе тестовых данных DSL (нужны `diagram`, `box … {`, `arrow`). Это ошибка теста, не продукта. Тесты не проверяют отрисовку в браузере и сервис Kroki.
+
+## Лабораторная 4: автотесты (Selenium WebDriver, Page Object)
+
+1 позитивный и 3 негативных сценария формы заявки через браузер. Запуск и теория: [`lab4/README.md`](lab4/README.md), [`lab4/THEORY.md`](lab4/THEORY.md).
+
+English: UI tests of the waitlist form, see [`lab4/README.en.md`](lab4/README.en.md) and [`lab4/THEORY.en.md`](lab4/THEORY.en.md).
 
 ## Как расширить
 

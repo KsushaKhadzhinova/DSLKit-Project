@@ -4,6 +4,7 @@ import { mock, test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { ApiError } from '../../site/js/api/apiService.js';
 import { initDiagramRunner } from '../../site/js/components/diagram-runner.js';
+import { formatDateTime } from '../../site/js/utils/lang.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
 const html = readFileSync('site/app/editor.html', 'utf8');
@@ -64,13 +65,13 @@ test('a run sends DOT built from the editor code and shows a sanitized SVG', asy
   assert.match(dot, /^digraph diagram/);
   assert.match(dot, /A0 Process order/);
   assert.equal($('.canvas__remote').hidden, false);
-  assert.equal($('.canvas__remote svg').getAttribute('role'), 'img');
+  assert.equal($('.canvas__remote svg').getAttribute('role'), 'group');
   assert.equal($('.canvas__remote script'), null);
   assert.equal($('.canvas__diagram').hasAttribute('hidden'), true);
   assert.match($('.canvas__status').textContent, /Диаграмма готова/);
   assert.equal($('.canvas').getAttribute('aria-busy'), 'false');
   assert.equal(document.querySelectorAll('.canvas__history-item').length, 1);
-  assert.match($('.canvas__history-item').textContent, /Order process · 2023-11-14 22:13/);
+  assert.equal($('.canvas__history-item').textContent, `Order process · ${formatDateTime(1_700_000_000_000, 'ru')}`);
 });
 
 test('the loader is shown while the request is running', async () => {
@@ -98,7 +99,7 @@ test('a second run with the same code uses the saved copy and the refresh button
 });
 
 test('an expired copy is requested again', async () => {
-  const { window, api, $, clock } = setup();
+  const { window, api, clock } = setup();
   run(window);
   await flush();
   clock.time += 25 * 60 * 60 * 1000;
@@ -141,7 +142,7 @@ test('without a saved copy each failure shows its own message and is logged', as
 });
 
 test('an error without a status is logged with an empty status', async () => {
-  const { window, $, logger } = setup({
+  const { window, logger } = setup({
     api: {
       renderDiagram: async () => {
         throw new ApiError('x', { kind: 'network' });
@@ -169,7 +170,7 @@ test('offline with a saved copy shows it labelled as cached data', async () => {
   const second = setup({ storage, online: false });
   click(second.window, second.$('.canvas__refresh'));
   await flush();
-  assert.match(second.$('.canvas__status').textContent, /Кэшированные данные от 2023-11-14 22:13\. Нет соединения/);
+  assert.equal(second.$('.canvas__status').textContent.startsWith(`Кэшированные данные от ${formatDateTime(1_700_000_000_000, 'ru')}. Нет соединения`), true);
   assert.equal(second.$('.canvas__remote').hidden, false);
 });
 
@@ -274,7 +275,7 @@ test('a newer run cancels the previous request and the cancelled one stays silen
 });
 
 test('a history item shows its saved copy and an unknown item does nothing', async () => {
-  const { window, $, document, clock } = setup();
+  const { window, $, clock } = setup();
   run(window);
   await flush();
   $('.canvas__remote').replaceChildren();
@@ -361,7 +362,7 @@ test('each Kroki engine sends its own text type to its own endpoint', async () =
   ]) {
     const storage = memory();
     useEngine(storage, engine);
-    const { window, api, $ } = setup({ storage });
+    const { window, api } = setup({ storage });
     run(window);
     await flush();
     const [source, options] = api.renderDiagram.mock.calls[0].arguments;
@@ -396,7 +397,7 @@ test('the own engine draws live SVG in the browser without any request, even off
 });
 
 test('the engine is read from the settings on every run', async () => {
-  const { window, api, $, storage } = setup();
+  const { window, api, storage } = setup();
   run(window);
   await flush();
   useEngine(storage, 'mermaid');
@@ -419,7 +420,7 @@ test('an unknown or broken engine setting falls back to the own engine', async (
 });
 
 test('the same code is cached separately for every engine', async () => {
-  const { window, api, $, storage } = setup();
+  const { window, api, storage } = setup();
   run(window);
   await flush();
   useEngine(storage, 'mermaid');

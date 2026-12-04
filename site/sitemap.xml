@@ -28,4 +28,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://dslkit.io/privacy.html" />
     <lastmod>2026-10-13</lastmod>
   </url>
+  <url>
+    <loc>https://dslkit.io/pricing.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dslkit.io/pricing.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dslkit.io/en/pricing.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dslkit.io/pricing.html" />
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://dslkit.io/en/pricing.html</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://dslkit.io/pricing.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://dslkit.io/en/pricing.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dslkit.io/pricing.html" />
+    <lastmod>2026-12-03</lastmod>
+  </url>
 </urlset>

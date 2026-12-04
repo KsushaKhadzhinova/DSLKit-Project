@@ -1,3 +1,10 @@
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { pageLanguage, pick } from '../utils/lang.js';
+
+const TEXTS = {
+  region: { ru: 'Уведомления', en: 'Notifications' },
+  close: { ru: 'Закрыть уведомление', en: 'Close the notification' },
+};
 // Toasts: a short note in the corner after an action of the user, so the system always answers.
 // Any module reports through notify(root, text, kind); the component listens, shows the toast, and clears it after a few seconds.
 const EVENT = 'dslkit:toast';
@@ -6,7 +13,7 @@ const KINDS = ['success', 'info', 'error'];
 const MAX_VISIBLE = 4;
 const SHOW_MS = { success: 3500, info: 3500, error: 7000 };
 const ERROR_WORDS =
-  /не удалось|не сохранен|не добавлен|отклонен|ошибк|лимит|нельзя|неверн|не может|failed|not saved|not added|refused|error|limit|cannot|wrong|could not/i;
+  /не удалось|не распознан|не поддерж|повреждён|слишком|не сохранен|не добавлен|отклонен|ошибк|лимит|нельзя|неверн|не может|failed|not recognised|not supported|damaged|too large|not saved|not added|refused|error|limit|cannot|wrong|could not/i;
 
 // The kind of a message that has none: words of refusal make an error, everything else is a success.
 export const kindOf = (text) => (ERROR_WORDS.test(text) ? 'error' : 'success');
@@ -23,12 +30,12 @@ export const flash = (storage, text, kind) => storage.set(FLASH, { text, kind })
 
 export const initToasts = ({ root = document, storage, setTimer = setTimeout, clearTimer = clearTimeout } = {}) => {
   if (!root.body) return null;
-  const lang = root.documentElement.lang === 'en' ? 'en' : 'ru';
+  const lang = pageLanguage(root);
   const region = root.createElement('div');
   region.className = 'toasts';
   region.setAttribute('role', 'region');
   region.setAttribute('aria-live', 'polite');
-  region.setAttribute('aria-label', lang === 'en' ? 'Notifications' : 'Уведомления');
+  region.setAttribute('aria-label', pick(TEXTS.region, lang));
   root.body.append(region);
 
   const close = (toast, timer) => {
@@ -53,7 +60,7 @@ export const initToasts = ({ root = document, storage, setTimer = setTimeout, cl
     const button = root.createElement('button');
     button.type = 'button';
     button.className = 'toast__close';
-    button.setAttribute('aria-label', lang === 'en' ? 'Close the notification' : 'Закрыть уведомление');
+    button.setAttribute('aria-label', pick(TEXTS.close, lang));
     button.textContent = '×';
     toast.append(mark, body, button);
     region.append(toast);

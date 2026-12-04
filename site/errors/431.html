@@ -2,15 +2,15 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#2563eb" />
-    <title>Ошибка 431: заголовки запроса слишком велики — DSLKit</title>
+    <title>Ошибка 431: заголовки запроса слишком велики / Error 431: request header fields too large – DSLKit</title>
     <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/style.css" />
   </head>
   <body class="page">
-    <a class="skip-link" href="#main">Перейти к основному содержимому</a>
+    <a class="skip-link" href="#main">Перейти к основному содержимому <span lang="en">/ Skip to the main content</span></a>
     <header class="header">
       <div class="header__inner">
         <a class="header__logo" href="/">
@@ -22,38 +22,34 @@
     <main class="main" id="main">
       <section class="error" lang="ru" aria-labelledby="error-title-ru">
         <img class="error__mascot" src="/images/mascot.svg" alt="" width="120" height="120" />
-        <p class="error__code">Код ошибки: 431</p>
         <h1 class="error__title" id="error-title-ru">Ошибка 431: заголовки запроса слишком велики</h1>
-        <p class="error__text">
-          Сервер отказался принять запрос, потому что его заголовки (адрес, cookie или другие поля) оказались длиннее допустимого. Обычно это слишком длинный
-          адрес с параметрами или устаревшие данные в хранилище браузера.
-        </p>
-        <a class="button button--primary" href="/">На главную</a>
-        <p class="error__text">Что можно сделать:</p>
         <ul class="error__list">
-          <li>Сократите адрес, убрав лишние параметры после знака «?».</li>
-          <li>Очистите cookie и кэш для dslkit.io и попробуйте снова.</li>
+          <li><strong>Что не так:</strong> Запрос слишком велик для сервера.</li>
+          <li><strong>Причина:</strong> Заголовки запроса, обычно из-за накопившихся cookie.</li>
+          <li><strong>Как починить:</strong> Удалите cookie этого сайта в настройках браузера.</li>
+          <li><strong>Как обойти:</strong> Откройте сайт в приватном окне.</li>
+          <li><strong>Когда повторить:</strong> Сразу после удаления cookie.</li>
+          <li><strong>Кому написать:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
         </ul>
+        <a class="button button--primary" href="/">На главную</a>
       </section>
 
       <section class="error" lang="en" aria-labelledby="error-title-en">
-        <p class="error__code">Error code: 431</p>
         <h2 class="error__title" id="error-title-en">Error 431: request header fields too large</h2>
-        <p class="error__text">
-          The server refused the request because its headers (the address, cookies or other fields) were longer than it allows. This is usually a very long
-          address with extra parameters, or stale data in the browser's storage.
-        </p>
-        <a class="button button--primary" href="/en/">Back to home</a>
-        <p class="error__text">What you can do:</p>
         <ul class="error__list">
-          <li>Shorten the address by removing extra parameters after the «?».</li>
-          <li>Clear the cookies and cache for dslkit.io and try again.</li>
+          <li><strong>What is wrong:</strong> The request is too large for the server.</li>
+          <li><strong>Cause:</strong> The request headers, usually because of piled up cookies.</li>
+          <li><strong>How to fix:</strong> Delete the cookies of this site in the browser settings.</li>
+          <li><strong>Workaround:</strong> Open the site in a private window.</li>
+          <li><strong>When to retry:</strong> Right after the cookies are deleted.</li>
+          <li><strong>Contact:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
         </ul>
+        <a class="button button--primary" href="/en/">Back to home</a>
       </section>
     </main>
     <footer class="footer">
       <div class="footer__inner">
-        <nav class="footer__nav" aria-label="Нижняя навигация">
+        <nav class="footer__nav" aria-label="Нижняя навигация / Footer navigation">
           <ul class="footer__list">
             <li class="footer__item"><a class="footer__link" href="/#notations">Нотации</a></li>
             <li class="footer__item"><a class="footer__link" href="/#pricing">Тарифы</a></li>
@@ -61,9 +57,14 @@
             <li class="footer__item"><a class="footer__link" href="/en/" hreflang="en" lang="en">English version</a></li>
           </ul>
         </nav>
-        <address class="footer__address">Контакты: <a class="footer__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></address>
-        <p class="footer__copy"><small>© 2026 DSLKit. Дипломный проект БГУИР.</small></p>
+        <address class="footer__address">
+          Контакты / <span lang="en">Contacts</span>: <a class="footer__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a>
+        </address>
+        <p class="footer__copy">
+          <small>© 2026 DSLKit. Дипломный проект БГУИР. <span lang="en">BSUIR diploma project.</span></small>
+        </p>
       </div>
     </footer>
+    <script type="module" src="/js/error-lang.js"></script>
   </body>
 </html>

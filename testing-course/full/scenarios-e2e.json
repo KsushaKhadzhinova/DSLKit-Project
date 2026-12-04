@@ -32,31 +32,31 @@
         },
         {
           "title": "Соединяет блок A3 с блоком A4 стрелкой в режиме «Соединить»",
-          "status": "Failed",
-          "note": "Locator.click: Timeout 8000ms exceeded. Call log:   - waiting for locator(\".notation__node[data-id=\\\"A4\\\"]\")     - locator resolved to <g data-id=\"A4\" tabindex=\"0\" role=\"button\" data-cx=\"465.5\" data-cy=\"312.7\" aria-label=\"A4\" class=\"local-engine__box notation__node\">…</g>"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Перетаскивает блок A1 мышью, положение пишется в код",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Нажимает «Сохранить»: проект получает имя и адрес",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Запоминает адрес проекта и уходит на панель проектов",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Находит проект первым в «Мои проекты» и открывает его",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         }
       ],
-      "status": "Failed"
+      "status": "Passed"
     },
     {
       "id": "S2",
@@ -443,26 +443,26 @@
         },
         {
           "title": "Ошибка в коде показана с номером строки, щелчок по ней ставит курсор на эту строку",
-          "status": "Failed",
-          "note": "ошибка не ушла после правки"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Нажимает на блок «Archive» на доске и удаляет его клавишей Delete: блок и его связь исчезли из кода и с доски",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Выбирает процесс и удаляет кнопкой «Удалить выбранный»; «Отменить» возвращает всё как было",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Без выбранного блока кнопка «Удалить выбранный» объясняет, что делать",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         }
       ],
-      "status": "Failed"
+      "status": "Passed"
     },
     {
       "id": "S14",

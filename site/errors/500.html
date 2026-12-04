@@ -2,15 +2,15 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#2563eb" />
-    <title>Ошибка 500: внутренняя ошибка сервера — DSLKit</title>
+    <title>Ошибка 500: внутренняя ошибка сервера / Error 500: internal server error – DSLKit</title>
     <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/style.css" />
   </head>
   <body class="page">
-    <a class="skip-link" href="#main">Перейти к основному содержимому</a>
+    <a class="skip-link" href="#main">Перейти к основному содержимому <span lang="en">/ Skip to the main content</span></a>
     <header class="header">
       <div class="header__inner">
         <a class="header__logo" href="/">
@@ -22,46 +22,34 @@
     <main class="main" id="main">
       <section class="error" lang="ru" aria-labelledby="error-title-ru">
         <img class="error__mascot" src="/images/mascot.svg" alt="" width="120" height="120" />
-        <p class="error__code">Код ошибки: 500</p>
         <h1 class="error__title" id="error-title-ru">Ошибка 500: внутренняя ошибка сервера</h1>
-        <p class="error__text">
-          Сервер столкнулся с внутренней проблемой и не смог выполнить запрос. Причина на нашей стороне, ваш запрос, скорее всего, корректен. Такие сбои обычно
-          временные: перезапуск, перегрузка или ошибка в настройках.
-        </p>
-        <a class="button button--primary" href="/">На главную</a>
-        <p class="error__text">Что можно сделать:</p>
         <ul class="error__list">
-          <li>Обновите страницу через несколько минут.</li>
-          <li>Вернитесь на главную и откройте нужный раздел заново.</li>
-          <li>
-            Если ошибка повторяется, напишите на <a class="error__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a> и укажите адрес страницы, время и
-            действия, которые привели к ошибке.
-          </li>
+          <li><strong>Что не так:</strong> Сервер не смог выполнить запрос.</li>
+          <li><strong>Причина:</strong> Внутренний сбой на стороне сервера.</li>
+          <li><strong>Как починить:</strong> С вашей стороны чинить нечего.</li>
+          <li><strong>Как обойти:</strong> Вернитесь на главную страницу.</li>
+          <li><strong>Когда повторить:</strong> Обновите страницу позже; точный срок неизвестен.</li>
+          <li><strong>Кому написать:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
         </ul>
+        <a class="button button--primary" href="/">На главную</a>
       </section>
 
       <section class="error" lang="en" aria-labelledby="error-title-en">
-        <p class="error__code">Error code: 500</p>
         <h2 class="error__title" id="error-title-en">Error 500: internal server error</h2>
-        <p class="error__text">
-          The server ran into an internal problem and could not complete the request. The cause is on our side, and your request is most likely valid. Such
-          failures are usually temporary: a restart, overload, or a configuration error.
-        </p>
-        <a class="button button--primary" href="/en/">Back to home</a>
-        <p class="error__text">What you can do:</p>
         <ul class="error__list">
-          <li>Reload the page in a few minutes.</li>
-          <li>Return to the home page and open the section you need again.</li>
-          <li>
-            If the error persists, email <a class="error__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a> with the page address, the time, and the steps
-            that led to the error.
-          </li>
+          <li><strong>What is wrong:</strong> The server could not complete the request.</li>
+          <li><strong>Cause:</strong> An internal failure on the server side.</li>
+          <li><strong>How to fix:</strong> There is nothing to fix on your side.</li>
+          <li><strong>Workaround:</strong> Go back to the home page.</li>
+          <li><strong>When to retry:</strong> Reload later; the exact time is unknown.</li>
+          <li><strong>Contact:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
         </ul>
+        <a class="button button--primary" href="/en/">Back to home</a>
       </section>
     </main>
     <footer class="footer">
       <div class="footer__inner">
-        <nav class="footer__nav" aria-label="Нижняя навигация">
+        <nav class="footer__nav" aria-label="Нижняя навигация / Footer navigation">
           <ul class="footer__list">
             <li class="footer__item"><a class="footer__link" href="/#notations">Нотации</a></li>
             <li class="footer__item"><a class="footer__link" href="/#pricing">Тарифы</a></li>
@@ -69,9 +57,14 @@
             <li class="footer__item"><a class="footer__link" href="/en/" hreflang="en" lang="en">English version</a></li>
           </ul>
         </nav>
-        <address class="footer__address">Контакты: <a class="footer__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></address>
-        <p class="footer__copy"><small>© 2026 DSLKit. Дипломный проект БГУИР.</small></p>
+        <address class="footer__address">
+          Контакты / <span lang="en">Contacts</span>: <a class="footer__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a>
+        </address>
+        <p class="footer__copy">
+          <small>© 2026 DSLKit. Дипломный проект БГУИР. <span lang="en">BSUIR diploma project.</span></small>
+        </p>
       </div>
     </footer>
+    <script type="module" src="/js/error-lang.js"></script>
   </body>
 </html>

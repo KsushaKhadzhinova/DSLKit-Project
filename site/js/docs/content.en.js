@@ -56,9 +56,23 @@ Each screen is described in detail in the next sections.`,
 
 - Sign-up asks for a name, an email, a password and its confirmation. The email is lower-cased and must be unique in this browser.
 - The password is never stored. Only a PBKDF2-SHA-256 hash (100,000 iterations) with a random salt is saved. At sign-in the password is hashed again and compared in constant time.
-- The session is the id of the signed-in account. The Sign out button removes it, and signing in in another tab is seen in this one at once.
+- The session is a random token: a record in the list of sessions and a pointer in this browser. It lives up to 7 days with "Remember me" and up to 12 hours without it, and ends after 30 minutes without activity (the numbers are in \`site/js/config/auth.js\`). The Sign out button removes it, and signing in in another tab is seen in this one at once. Old sessions of the form \`{ userId }\` are upgraded when first read.
 - A wrong email and a wrong password give the same message, so nobody can learn which addresses are registered.
 - Hashing needs a secure context: open the site over https or on localhost.
+
+## Password, lockout and the second factor
+
+- Password rules: 8 to 128 characters, not in the small bundled list of common passwords (digits and signs around a word do not help), not a repeat of one or two characters, not equal to the email, the part before "@" or the name. The strength bar shows a level from 0 to 4.
+- After 5 wrong sign-ins in a row the address is locked for 30 seconds; every next failure doubles the pause (15 minutes at most), and a countdown is shown. The counter is kept for unregistered addresses too, so the answer does not reveal whether an account exists.
+- Changing the password needs the old one and ends every other session. Deleting the account is confirmed with the password.
+- The settings ("Account and security") list the sessions: device, time of sign-in and of the last activity, with "Revoke" and "Revoke all other sessions".
+- Two-factor authentication (optional): one-time TOTP codes of RFC 6238 (SHA-1, 30 seconds, 6 digits), one step of tolerance, a code cannot be used twice. Instead of a QR code the secret and an \`otpauth://\` link are shown. Eight recovery codes are shown once and kept only as hashes. Once it is on, a code is needed at every sign-in.
+- Rights come from one table (\`site/js/auth/permissions.js\`): \`diagram.create\`, \`diagram.unlimited\`, \`docs.developer\`, \`admin.users\`. An admin sees the accounts of this browser and changes roles; the last admin cannot be demoted.
+- The security log in the settings: sign-in, failure, lockout, password change, second-factor change, role change, revoked session.
+
+## The honest limits
+
+This is a study model of accounts in a browser, not server-grade protection: everything is in localStorage, and whoever opens the browser profile or the console can read and change accounts, sessions, roles and the log. The lockout and the session times are checked by the browser itself. What a server must do is written in \`docs/agent-reports/feature-auth.en.md\`.
 
 ## What this means for security
 
@@ -244,7 +258,7 @@ Light, dark or auto (follows the system). The theme can also be switched quickly
 
 ## Language
 
-The Russian and English versions are different pages: the "English" link (and "Русский" back) in the top bar. In the editor the link keeps the open project.
+The Russian and English versions are different pages: the "English" link (and "Русский" back) in the top bar. The link keeps the open page, section and project.
 
 ## Rendering engine
 
@@ -361,7 +375,7 @@ The preview of the code, the check (errors and warnings with lines), the review 
 
 ## How to turn the AI on
 
-Put the key in the .env file on the server (the names of the variables are in .env.example: ANTHROPIC_API_KEY, AI_MODEL, AI_DAILY_LIMIT, AI_MAX_IMAGE_MB) and start the server with \`npm run start:ai\`. The key is read only from the environment of the server and never reaches the page, the logs or the answers.`,
+Put the settings in the .env file on the server (the names of the variables are in .env.example: AI_PROVIDER, ANTHROPIC_API_KEY for Anthropic, AI_API_KEY and AI_BASE_URL for free OpenAI-compatible providers: Google Gemini, Groq, OpenRouter, Mistral; AI_MODEL, AI_DAILY_LIMIT, AI_MAX_IMAGE_MB) and start the server with \`npm run start:ai\`. An example for the free Gemini: AI_PROVIDER=openai, AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/, AI_MODEL=gemini-3.1-flash-lite. PDF is read only by the Anthropic provider. The key is read only from the environment of the server and never reaches the page, the logs or the answers.`,
     },
     {
       id: 'expert-system',
@@ -436,7 +450,7 @@ On the Russian page the "Element" button adds blocks with Russian names: "Про
 
 ## Typical mistakes
 
-- A space in an identifier: \`entity Заказ клиента\` gives the error "Unrecognized line". Write \`Заказ_клиента\` and put the nice name in quotes.
+- A space in an identifier: \`entity Заказ клиента\` gives the error "Unrecognized line". Write \`Заказ_клиента\` or \`ЗаказКлиента\` and put the nice name in quotes.
 - Write an identifier the same way everywhere: \`Клиент\` and \`клиент\` are different elements for the editor.
 - Escape quotes inside a quoted label with a backslash.`,
     },
@@ -799,24 +813,24 @@ Draw the algorithm of the sum of numbers 1…n by GOST 19.701-90.
 ## Steps
 
 1. Symbols: \`start\`/\`end\` (terminator), \`io\` (input-output), \`preparation\`, \`process\`, \`decision\`. There are also \`predefined\`, \`manual\`, \`document\`, \`connector\`, \`offpage\`, \`storage\`.
-2. Two labelled branches leave a decision: "Yes" and "No" (the template has them in Russian).
+2. Two labelled branches leave a decision: "Yes" and "No".
 3. A loop is a flow back to the decision.
 
 \`\`\`
-diagram gost "Сумма чисел"
-start s "Начало"
-io in "Ввод n"
+diagram gost "Sum of numbers"
+start s "Start"
+io in "Input n"
 preparation p "i = 1, sum = 0"
 decision d "i <= n?"
 process a "sum = sum + i, i = i + 1"
-io out "Вывод sum"
-end e "Конец"
+io out "Output sum"
+end e "End"
 flow s -> in
 flow in -> p
 flow p -> d
-flow d -> a "Да"
+flow d -> a "Yes"
 flow a -> d
-flow d -> out "Нет"
+flow d -> out "No"
 flow out -> e
 \`\`\`
 
@@ -1265,7 +1279,7 @@ diagram_cache, run_history   SVG cache (20 entries, TTL 24 h) and the last 5 run
 
 ## accounts.js
 
-\`createAccountStore({ storage, crypto, now })\`: \`register, login, logout, current\`. The hash is PBKDF2-SHA-256, \`ITERATIONS = 100000\`, a 16-byte salt; the comparison takes constant time (\`same\`); for an unknown email the hash is computed with a fixed salt so the response time does not reveal whether an account exists. \`currentUser(storage)\` only reads the session. Every method returns \`{ ok, ... }\` and throws nothing for wrong data.
+\`createAccountStore({ storage, crypto, now, userAgent, config })\`: \`register, login, logout, current, changePassword, deleteAccount, sessions, revoke, revokeOthers, beginTotp, enableTotp, disableTotp, totpStatus, listAccounts, setRole, audit\`. The rules live in \`site/js/auth\` (permissions, password-policy, lockout, sessions, totp, audit), the numbers in \`site/js/config/auth.js\`. The hash is PBKDF2-SHA-256, \`ITERATIONS = 100000\`, a 16-byte salt; the comparison takes constant time (\`same\`); for an unknown email the hash is computed with a fixed salt so the response time does not reveal whether an account exists. \`currentUser(storage)\` only reads the session. Every method returns \`{ ok, ... }\` and throws nothing for wrong data.
 
 ## seeds.js
 
@@ -1431,12 +1445,12 @@ The command writes docs/DSL-REFERENCE.md and DSL-REFERENCE.en.md: the parsing pi
 There are two languages now: Russian (the source) and English. For a third one:
 
 1. Create the page tree site/<code>/ on the model of site/en/ and set \`lang="<code>"\` on \`<html>\`. Add \`hreflang\` links to the switches.
-2. Components choose the language with \`root.documentElement.lang === 'en' ? 'en' : 'ru'\` and \`{ ru, en }\` dictionaries. Extend them with a third key and the language function, for example move it to a shared \`langOf(root)\`.
+2. Add the code to \`LANGUAGES\` in utils/lang.js: components choose the language with \`pageLanguage(root)\` and every dictionary \`{ ru, en }\` needs the new key. The test labs/06-async-api-storage/i18n-parity.test.js lists what is missing.
 3. Add the translation to \`MESSAGES\` (notations/messages.js), the palette (\`NAMES\` in utils/palette.js), the notation names (\`entry\` in index.js) and the rules of utils/i18n.js.
 4. The texts of this documentation are site/js/docs/content.<code>.js with the same section \`id\`s.
 5. Add the language to the API (\`LANGS\` in tools/render-api.js).
 
-The dictionary completeness test must check that every key has all the languages.`,
+The dictionary completeness test checks that every key has all the languages of \`LANGUAGES\`.`,
     },
     {
       id: 'security',
@@ -1463,7 +1477,7 @@ Any SVG passes \`sanitizeSvg\` before insertion (see "Rendering"): no scripts, e
 
 ## Passwords and the session
 
-PBKDF2-SHA-256, 100,000 iterations, a random 16-byte salt, constant-time comparison, the same error for a wrong email and a wrong password, time equalisation for a nonexistent account. The password is written neither to storage nor to a log. As the data lives in the browser, the hash protects against reading the password directly, but not against a person with access to the browser profile.
+PBKDF2-SHA-256, 100,000 iterations, a random 16-byte salt, constant-time comparison, the same error for a wrong email and a wrong password, time equalisation for a nonexistent account. The password is written neither to storage nor to a log; the lockout after failures, the session token and times, TOTP and the permission table are described in "Account and data storage in the browser". As the data lives in the browser, the hash protects against reading the password directly, but not against a person with access to the browser profile.
 
 ## User input
 
@@ -1484,7 +1498,7 @@ For more on the policy see SECURITY.md in the repository root.`,
 - site/js/automation/describe.js: reading a description (steps, conditions, loops, entities, relations, messages).
 - site/js/automation/builders.js: the builders of BPMN, GOST, ERD, DFD and the sequence diagram.
 - site/js/automation/build.js: \`buildFromDescription\`, \`buildFromCode\`, \`check\` (a result always passes \`parseDiagram\`).
-- tools/ai-api.js: \`POST /api/ai/generate\` (body: mode — idea, code or image; text; image and mediaType; notation; lang) and \`GET /api/ai/status\`. Answers: 200 with the code, 503 no key, 429 limit, 422 no correct DSL was obtained, 502 failure of the API. The key is read from \`process.env.ANTHROPIC_API_KEY\`, the model from AI_MODEL (claude-sonnet-5-5 by default), the daily ceiling from AI_DAILY_LIMIT, the size of a picture from AI_MAX_IMAGE_MB.
+- tools/ai-api.js: \`POST /api/ai/generate\` (body: mode — idea, code or image; text; image and mediaType; notation; lang) and \`GET /api/ai/status\`. Answers: 200 with the code, 503 no key, 429 limit, 422 no correct DSL was obtained, 502 failure of the API. The provider is chosen by AI_PROVIDER (anthropic by default, or openai: any Chat Completions API, code in tools/ai-provider.js); \`GET /api/ai/status\` shows provider and model, never the key. The key is read from \`process.env.ANTHROPIC_API_KEY\` (or AI_API_KEY and AI_BASE_URL for openai, https only), the model from AI_MODEL (claude-sonnet-5-5 by default for anthropic), the daily ceiling from AI_DAILY_LIMIT, the size of a picture from AI_MAX_IMAGE_MB.
 
 ## Expert system
 
