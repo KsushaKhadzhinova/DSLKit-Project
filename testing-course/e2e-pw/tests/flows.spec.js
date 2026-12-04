@@ -89,7 +89,7 @@ for (const [lang, root] of [
         await page.locator('.editor-menu__summary:visible').click();
         await page.locator('.editor-menu__subsummary').click();
         const [download] = await Promise.all([page.waitForEvent('download'), page.locator(`[data-export="${format}"]`).click()]);
-        expect(download.suggestedFilename()).toMatch(new RegExp(`\.${format}$`));
+        expect(download.suggestedFilename()).toMatch(new RegExp(`\\.${format}$`));
         const data = await readFile(await download.path());
         expect(check(data)).toBe(true);
       });
