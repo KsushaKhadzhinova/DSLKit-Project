@@ -4,9 +4,10 @@ import json
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from e2e_env import OUT, SHOTS, launch, answer
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
-out = Path(__file__).parent
+out = OUT
 results = []
 errors = []
 PAGE = [None]
@@ -18,8 +19,8 @@ def check(id_, title, fn):
         results.append({"id": id_, "kind": "critical", "title": title, "status": "Passed", "note": ""})
     except Exception as e:  # noqa: BLE001
         try:
-            (out.parent / "screens").mkdir(exist_ok=True)
-            PAGE[0].screenshot(path=str(out.parent / "screens" / f"fail-{id_}.png"))
+            SHOTS.mkdir(exist_ok=True)
+            PAGE[0].screenshot(path=str(SHOTS / f"fail-{id_}.png"))
         except Exception:  # noqa: BLE001
             pass
         results.append({"id": id_, "kind": "critical", "title": title, "status": "Failed", "note": " ".join(str(e).splitlines()[:8])[:600]})
@@ -36,8 +37,13 @@ def yes(v, msg):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="msedge")
+    b = launch(p)
     ctx = b.new_context(viewport={"width": 1366, "height": 800}, accept_downloads=True)
+    # Pages of the application are for signed-in users; the starter projects are marked as already added.
+    ctx.add_init_script("(" + """() => { try { if (localStorage.getItem('dslkit.accounts') === null) {
+        localStorage.setItem('dslkit.accounts', JSON.stringify([{ id: 'e2e0000000000001', name: 'Test User', email: 'e2e@example.com', salt: '00', hash: '00', iterations: 1, role: 'user' }]));
+        localStorage.setItem('dslkit.session', JSON.stringify({ userId: 'e2e0000000000001' }));
+        localStorage.setItem('dslkit.seeded.e2e0000000000001', 'true'); } } catch (e) { /* storage unavailable */ } }""" + ")()")
     page = ctx.new_page()
     PAGE[0] = page
     page.set_default_timeout(8000)
@@ -53,7 +59,7 @@ with sync_playwright() as p:
         page.wait_for_url("**/app/editor.html**")
         page.wait_for_timeout(700)
         if page.locator(".tour").count() and page.locator(".tour").first.is_visible():
-            page.click("text=Пропустить")
+            page.click(".tour >> text=Пропустить")
 
     check("CP-01", "Главная: кнопка «Создать диаграмму» ведёт в редактор", home)
 
@@ -75,6 +81,8 @@ with sync_playwright() as p:
     check("CP-03", "Шаблоны IDEF0, DFD, ERD подставляют код и рисуют диаграмму", templates)
 
     def notation_select():
+        # The list of templates sits in the "Templates" panel of the activity bar, so the panel is opened first.
+        page.click('[data-panel="templates"]')
         sel = page.locator("[data-notation-select]")
         n = sel.locator("option").count()
         yes(n >= 20, f"в списке шаблонов {n}")
@@ -126,7 +134,7 @@ with sync_playwright() as p:
         page.click('[data-action="save"]')
         page.wait_for_timeout(400)
         yes("Сохранено" in page.inner_text(".editor-status__saved"), page.inner_text(".editor-status__saved"))
-        yes("?p=" in page.url, page.url)
+        yes(("?p=" in page.url or "&p=" in page.url), page.url)
         eq(page.inner_text(".editor-topbar__title"), "мой-заказ.dsl")
         state["url"] = page.url
         state["saved_code"] = code()
@@ -137,7 +145,7 @@ with sync_playwright() as p:
         page.reload()
         page.wait_for_timeout(800)
         if page.locator(".tour").count() and page.locator(".tour").first.is_visible():
-            page.click("text=Пропустить")
+            page.click(".tour >> text=Пропустить")
         eq(code(), state["saved_code"], "после перезагрузки:")
 
     check("CP-09", "После перезагрузки открывается сохранённый проект с теми же положениями блоков", reload_restores)
@@ -170,10 +178,10 @@ with sync_playwright() as p:
 
     def open_saved():
         page.locator(".project-list__item").first.locator(".project-card__link").click()
-        page.wait_for_url("**/editor.html?p=*")
+        page.wait_for_url("**/editor.html?*p=*")
         page.wait_for_timeout(800)
         if page.locator(".tour").count() and page.locator(".tour").first.is_visible():
-            page.click("text=Пропустить")
+            page.click(".tour >> text=Пропустить")
         yes("Мой заказ" in code(), code()[:60])
         yes(page.locator(".canvas__remote svg").count() == 1, "нет диаграммы")
 
@@ -192,13 +200,13 @@ with sync_playwright() as p:
     check("CP-13", "Список проектов: поиск и сортировка работают с сохранёнными", search_dashboard)
 
     def rename_delete():
-        page.once("dialog", lambda d: d.accept("Переименованный"))
+        answer(page, "Переименованный")
         item = page.locator(".project-list__item[data-project]").first
         item.locator(".project-card__menu").click()
         item.locator('[data-act="rename"]').click()
         page.wait_for_timeout(300)
         eq(page.locator(".project-list__item[data-project] .project-card__link").first.inner_text(), "Переименованный")
-        page.once("dialog", lambda d: d.accept())
+        answer(page, True)
         page.locator(".project-list__item[data-project] .project-card__menu").first.click()
         page.locator('.project-list__item[data-project] [data-act="remove"]').first.click()
         page.wait_for_timeout(300)
@@ -209,7 +217,7 @@ with sync_playwright() as p:
         page.locator("[data-act=restore]:visible").first.click()
         page.locator("[data-section=mine]").click()
         eq(page.locator(".project-list__item[data-project]:visible").count(), 1, "после восстановления:")
-        page.once("dialog", lambda d: d.accept())
+        answer(page, True)
         page.locator(".project-list__item[data-project]:visible .project-card__menu").first.click()
         page.locator("[data-act=remove]:visible").first.click()
         page.wait_for_timeout(300)
@@ -225,7 +233,7 @@ with sync_playwright() as p:
         page.locator("[data-section=mine]").click()
         eq(page.locator(".project-list__item[data-project]:visible").count(), 1)
         page.locator(".project-list__item[data-project]:visible .project-card__link").first.click()
-        page.wait_for_url("**/editor.html?p=*")
+        page.wait_for_url("**/editor.html?*p=*")
         page.wait_for_timeout(600)
         yes(code().startswith("diagram "), code()[:30])
 
@@ -253,10 +261,10 @@ with sync_playwright() as p:
     check("CP-17", "Страница «Создать»: карточка шаблона открывает редактор с этим шаблоном", welcome)
 
     def strict_self_loop():
-        page.goto(base + "/app/editor.html?template=dfd")
+        page.goto(base + "/app/editor.html?template=dfd&tl=en")
         page.wait_for_timeout(700)
         if page.locator(".tour").count() and page.locator(".tour").first.is_visible():
-            page.click("text=Пропустить")
+            page.click(".tour >> text=Пропустить")
         page.evaluate("""() => {
           const ol = document.querySelector('.code__lines');
           const li = document.createElement('li'); li.className='code__line';
@@ -271,10 +279,10 @@ with sync_playwright() as p:
     check("CP-18", "Строгая проверка нотации: связь элемента с самим собой показывается как ошибка", strict_self_loop)
 
     def export_download():
-        page.goto(base + "/app/editor.html?template=idef0")
+        page.goto(base + "/app/editor.html?template=idef0&tl=en")
         page.wait_for_timeout(700)
         if page.locator(".tour").count() and page.locator(".tour").first.is_visible():
-            page.click("text=Пропустить")
+            page.click(".tour >> text=Пропустить")
         with page.expect_download() as dl:
             page.locator("text=Экспорт SVG").first.evaluate("e => e.click()")
         yes(dl.value.suggested_filename.endswith(".svg"), dl.value.suggested_filename)

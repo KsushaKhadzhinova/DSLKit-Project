@@ -17,7 +17,7 @@
   margin: var(--space-5) auto 0;
   padding: var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
   box-shadow: var(--shadow-small);
 }
@@ -38,7 +38,7 @@
 .error__code {
   justify-self: start;
   padding: 0.125rem var(--space-2);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-secondary);
   color: var(--color-link);
   font-family: var(--font-mono);

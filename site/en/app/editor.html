@@ -2,13 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <script src="../../js/early.js"></script>
     <meta name="robots" content="noindex" />
     <meta name="description" content="DSLKit editor: diagram code on the left, result on the right." />
-    <title>Editor order.dsl — DSLKit</title>
+    <title>Editor order.dsl – DSLKit</title>
     <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="../../manifest.webmanifest" />
+    <link rel="manifest" href="../manifest.webmanifest" />
     <meta name="theme-color" content="#2563eb" />
     <link rel="stylesheet" href="../../css/style.css" />
   </head>
@@ -93,6 +93,8 @@
             <div class="editor-menu__group" role="group" aria-label="Automation">
               <p class="editor-menu__title" aria-hidden="true">Automation</p>
               <button type="button" class="button button--quiet" data-auto-open>Automatic build</button>
+              <button type="button" class="button button--quiet" data-clarify-open>Clarify and complete</button>
+              <button type="button" class="button button--quiet" data-review-open>Check and fix</button>
               <a class="button button--quiet" href="expert.html">Expert system</a>
               <a class="button button--quiet" href="decision.html">Decision support</a>
             </div>
@@ -103,6 +105,13 @@
               <button type="button" class="button button--quiet" data-export="jpeg">Export JPEG</button>
               <button type="button" class="button button--quiet" data-export="drawio">Export draw.io</button>
               <button type="button" class="button button--quiet" data-export="html">Export HTML</button>
+              <button type="button" class="button button--quiet" data-export="puml" aria-disabled="false" aria-describedby="export-text-note">
+                Export PlantUML (.puml)
+              </button>
+              <button type="button" class="button button--quiet" data-export="mmd" aria-disabled="false" aria-describedby="export-text-note">
+                Export Mermaid (.mmd)
+              </button>
+              <p class="editor-menu__note" id="export-text-note" data-export-note></p>
             </details>
             <div class="editor-menu__group" role="group" aria-label="View and help">
               <p class="editor-menu__title" aria-hidden="true">View and help</p>

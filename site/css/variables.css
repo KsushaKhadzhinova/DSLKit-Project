@@ -34,12 +34,17 @@
 
   --step--1: calc(1rem / var(--phi-root));
   --step-0: 1rem;
-  --step-1: calc(1rem * var(--phi-root));
-  --step-2: calc(1rem * var(--phi));
-  --step-3: calc(1rem * var(--phi) * var(--phi-root));
-  --step-4: calc(1rem * var(--phi) * var(--phi));
-  --step-5: calc(1rem * var(--phi) * var(--phi) * var(--phi-root));
-  --step-6: calc(1rem * var(--phi) * var(--phi) * var(--phi));
+  /* step-1 and up grow fast (√φ, φ, φ√φ...), so on a narrow phone their fixed size reads as
+     oversized relative to the viewport. Each is now fluid: unchanged from 1280px up (the desktop
+     value equals the old fixed calc()), scaled down to about 70% of that at 320px and below, and
+     interpolated by viewport width in between. The formula (min, preferred, max) follows the
+     standard fluid-type construction: preferred = yIntersection + slope * 1vw. */
+  --step-1: clamp(0.89rem, 0.763rem + 0.636vw, calc(1rem * var(--phi-root)));
+  --step-2: clamp(1.133rem, 0.971rem + 0.809vw, calc(1rem * var(--phi)));
+  --step-3: clamp(1.441rem, 1.235rem + 1.029vw, calc(1rem * var(--phi) * var(--phi-root)));
+  --step-4: clamp(1.833rem, 1.571rem + 1.309vw, calc(1rem * var(--phi) * var(--phi)));
+  --step-5: clamp(2.331rem, 1.998rem + 1.665vw, calc(1rem * var(--phi) * var(--phi) * var(--phi-root)));
+  --step-6: clamp(2.965rem, 2.542rem + 2.118vw, calc(1rem * var(--phi) * var(--phi) * var(--phi)));
 
   --columns-golden: 1fr 1.618fr;
   --columns-golden-reverse: 1.618fr 1fr;
@@ -65,6 +70,14 @@
   --header-height: 4rem;
   --target-size: max(3rem, 48px);
   --target-size-small: max(2.75rem, 44px);
+  /* One scale of control heights: compact (application and editor), regular (site buttons and fields), large (first screen). */
+  --control-compact: var(--target-size-small);
+  --control-regular: max(3.25rem, 48px);
+  --control-large: max(4rem, 60px);
+  /* One radius per kind of surface: controls, panels (cards, forms, dialogs), pills. */
+  --radius-control: var(--radius-small);
+  --radius-panel: var(--radius-medium);
+  --radius-pill: 62.4375rem;
   --focus-ring: 0 0 0 3px var(--color-background), 0 0 0 5px var(--color-primary);
 
   --breakpoint-small: 576px;

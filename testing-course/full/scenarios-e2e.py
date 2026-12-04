@@ -6,9 +6,10 @@ import sys
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from e2e_env import OUT, SHOTS, launch, answer, allow_clipboard
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
-out = Path(__file__).parent
+out = OUT
 scenarios = []
 errors = []
 
@@ -32,6 +33,13 @@ class Scenario:
         scenarios.append({"id": self.sid, "persona": self.persona, "goal": self.goal, "steps": self.steps, "status": "Failed" if self.failed else "Passed"})
 
 
+def pal(pg, **kw):
+    """The shapes of the palette sit in the menu of the "Element" button of the toolbar: open it, then return the items."""
+    if pg.locator(".board-tools__pop").is_hidden():
+        pg.click(".board-tools__add")
+    return pg.locator(".palette__item", **kw)
+
+
 def yes(v, msg):
     if not v:
         raise AssertionError(msg)
@@ -43,11 +51,21 @@ def eq(a, b, msg=""):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="msedge")
+    b = launch(p)
 
-    def new_user(width=1366, height=900, lang="ru-RU"):
+    # Pages of the application are for signed-in users, so a test account and its session are put in place before the page loads.
+    # The starter projects are marked as already added, so the scenarios start from an empty list as they were written.
+    # signed_in=False gives a guest for the scenarios about the public site.
+    SIGN_IN = """() => { try { if (localStorage.getItem('dslkit.accounts') === null) {
+        localStorage.setItem('dslkit.accounts', JSON.stringify([{ id: 'e2e0000000000001', name: 'Test User', email: 'e2e@example.com', salt: '00', hash: '00', iterations: 1, role: 'user' }]));
+        localStorage.setItem('dslkit.session', JSON.stringify({ userId: 'e2e0000000000001' }));
+        localStorage.setItem('dslkit.seeded.e2e0000000000001', 'true'); } } catch (e) { /* storage unavailable */ } }"""
+
+    def new_user(width=1366, height=900, lang="ru-RU", signed_in=True):
         ctx = b.new_context(viewport={"width": width, "height": height}, accept_downloads=True, locale=lang)
-        ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
+        if signed_in:
+            ctx.add_init_script("(" + SIGN_IN + ")()")
+        allow_clipboard(ctx, base)
         pg = ctx.new_page()
         pg.set_default_timeout(8000)
         pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -60,7 +78,7 @@ with sync_playwright() as p:
     def tour(pg):
         pg.wait_for_timeout(500)
         if pg.locator(".tour").count() and pg.locator(".tour").first.is_visible():
-            pg.click("text=Пропустить")
+            pg.click(".tour >> text=Пропустить")
 
     def problems(pg):
         return pg.inner_text(".problems__status")
@@ -87,20 +105,20 @@ with sync_playwright() as p:
 
     s.step("Печатает с клавиатуры новое название диаграммы «Заказ в магазине»: диаграмма перерисовывается сама", lambda: (retitle(pg, "Заказ в магазине"), yes("Заказ в магазине" in pg.inner_text(".canvas__remote"), "название не на диаграмме"), yes("Заказ в магазине" in code(pg), code(pg)[:60])))
     s.step("Печатает руками новый блок: автоотступ после «{», «}» возвращается на край, блок появляется на диаграмме", lambda: (pg.click(".code__input", position={"x": 300, "y": 12}), pg.keyboard.press("Control+End"), pg.keyboard.press("Enter"), pg.keyboard.type('box A9 "Ручной блок" {'), pg.keyboard.press("Enter"), pg.keyboard.type("input: In"), pg.keyboard.press("Enter"), pg.keyboard.type("control: Rule"), pg.keyboard.press("Enter"), pg.keyboard.type("output: Out"), pg.keyboard.press("Enter"), pg.keyboard.type("}"), pg.wait_for_timeout(1000), yes(code(pg).endswith('box A9 "Ручной блок" {' + chr(10) + "  input: In" + chr(10) + "  control: Rule" + chr(10) + "  output: Out" + chr(10) + "}"), code(pg)[-90:]), yes(pg.locator(".canvas__remote .notation__node").count() == 4, "блок не появился на диаграмме")))
-    s.step("Добавляет блок из палитры перетаскиванием на доску", lambda: (lambda item, svg: (pg.mouse.move(item["x"] + 10, item["y"] + 10), pg.mouse.down(), pg.mouse.move(svg["x"] + svg["width"] * 0.55, svg["y"] + svg["height"] * 0.75, steps=10), pg.mouse.up(), pg.wait_for_timeout(600), yes(pg.locator(".canvas__remote .notation__node").count() == 5, "нового блока нет"), yes("box A4" in code(pg), "блок не в коде")))(pg.locator(".palette__item").first.bounding_box(), pg.locator(".canvas__remote svg").bounding_box()))
+    s.step("Добавляет блок из палитры перетаскиванием на доску", lambda: (lambda item, svg: (pg.mouse.move(item["x"] + 10, item["y"] + 10), pg.mouse.down(), pg.mouse.move(svg["x"] + svg["width"] * 0.55, svg["y"] + svg["height"] * 0.75, steps=10), pg.mouse.up(), pg.wait_for_timeout(600), yes(pg.locator(".canvas__remote .notation__node").count() == 5, "нового блока нет"), yes("box A4" in code(pg), "блок не в коде")))(pal(pg).first.bounding_box(), pg.locator(".canvas__remote svg").bounding_box()))
     s.step("Соединяет блок A3 с блоком A4 стрелкой в режиме «Соединить»", lambda: (pg.click(".palette__mode"), pg.locator('.notation__node[data-id="A3"]').click(), pg.locator('.notation__node[data-id="A4"]').click(), pg.wait_for_timeout(500), yes("arrow A3.output -> A4.input" in code(pg), "стрелки нет в коде")))
     s.step("Перетаскивает блок A1 мышью, положение пишется в код", lambda: (pg.keyboard.press("Escape"), (lambda box: (pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2), pg.mouse.down(), pg.mouse.move(box["x"] + box["width"] / 2 + 50, box["y"] + box["height"] / 2 + 40, steps=8), pg.mouse.up()))(pg.locator('.notation__node[data-id="A1"]').bounding_box()), pg.wait_for_timeout(500), yes(re.search(r"box A1 [^\n]*pos=", code(pg)), "pos= не записан")))
-    s.step("Нажимает «Сохранить»: проект получает имя и адрес", lambda: (pg.click('[data-action="save"]'), pg.wait_for_timeout(400), yes("?p=" in pg.url, pg.url), eq(pg.inner_text(".editor-topbar__title"), "заказ-в-магазине.dsl")))
+    s.step("Нажимает «Сохранить»: проект получает имя и адрес", lambda: (pg.click('[data-action="save"]'), pg.wait_for_timeout(400), yes(("?p=" in pg.url or "&p=" in pg.url), pg.url), eq(pg.inner_text(".editor-topbar__title"), "заказ-в-магазине.dsl")))
     saved_url = {}
     s.step("Запоминает адрес проекта и уходит на панель проектов", lambda: (saved_url.update(u=pg.url), pg.click(".editor-toolbar__logo"), pg.wait_for_url("**/dashboard.html")))
-    s.step("Находит проект первым в «Мои проекты» и открывает его", lambda: (eq(pg.locator(".project-list__item").first.locator(".project-card__link").inner_text(), "Заказ в магазине"), pg.locator(".project-list__item").first.locator(".project-card__link").click(), pg.wait_for_url("**/editor.html?p=*"), tour(pg), yes("arrow A3.output -> A4.input" in code(pg) and "pos=" in code(pg), "проект открылся не со всем содержимым"), yes(pg.locator(".canvas__remote .notation__node").count() == 4, "диаграмма не нарисована")))
+    s.step("Находит проект первым в «Мои проекты» и открывает его", lambda: (eq(pg.locator(".project-list__item").first.locator(".project-card__link").inner_text(), "Заказ в магазине"), pg.locator(".project-list__item").first.locator(".project-card__link").click(), pg.wait_for_url("**/editor.html?*p=*"), tour(pg), pg.wait_for_timeout(1000), yes("arrow A3.output -> A4.input" in code(pg) and "pos=" in code(pg), "проект открылся не со всем содержимым"), yes(pg.locator(".canvas__remote .notation__node").count() == 5, f"диаграмма не нарисована: узлов {pg.locator('.canvas__remote .notation__node').count()}")))
     ctx.close()
     s.done()
 
     # ---------------------------------------------------------------- S1b export files
     s = Scenario("S2", "Студентка выгружает результат", "Получить диаграмму в SVG, PNG, JPEG, draw.io и HTML и убедиться, что файлы настоящие")
     ctx, pg = new_user()
-    pg.goto(base + "/app/editor.html?template=idef0")
+    pg.goto(base + "/app/editor.html?template=idef0&tl=en")
     tour(pg)
     pg.wait_for_timeout(500)
 
@@ -123,11 +141,11 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- S3
     s = Scenario("S3", "Аналитик рисует потоки данных (DFD)", "Построить DFD по правилам нотации, не нарушив их")
     ctx, pg = new_user()
-    pg.goto(base + "/app/editor.html?template=dfd")
+    pg.goto(base + "/app/editor.html?template=dfd&tl=en")
     tour(pg)
     pg.wait_for_timeout(600)
     s.step("Шаблон DFD открыт без ошибок", lambda: yes(code(pg).startswith("diagram dfd") and pg.locator(".canvas__remote svg").count() == 1, code(pg)[:30]))
-    s.step("Добавляет хранилище кликом по палитре", lambda: (pg.locator(".palette__item", has_text="Хранилище").click(), pg.wait_for_timeout(400), yes("store S1" in code(pg), "хранилища нет")))
+    s.step("Добавляет хранилище кликом по палитре", lambda: (pal(pg, has_text="Хранилище").click(), pg.wait_for_timeout(400), yes("store S1" in code(pg), "хранилища нет")))
     s.step("Соединяет процесс 2 с новым хранилищем: связь допустима", lambda: (pg.click(".palette__mode"), pg.locator('.notation__node[data-id="2"]').click(), pg.locator('.notation__node[data-id="S1"]').click(), pg.wait_for_timeout(400), yes("flow 2 -> S1" in code(pg), "связи нет")))
     s.step("Пытается соединить клиента с хранилищем напрямую: система отказывает и объясняет почему", lambda: (pg.locator('.notation__node[data-id="Customer"]').click(), pg.locator('.notation__node[data-id="S1"]').click(), pg.wait_for_timeout(400), yes("не касается процесса" in pg.inner_text(".palette__message"), pg.inner_text(".palette__message")), yes("flow Customer -> S1" not in code(pg), "запрещённая связь попала в код")))
     s.step("Пишет связь клиента с хранилищем руками: редактор показывает ошибку и блокирует запуск", lambda: (set_code(pg, code(pg) + "\nflow Customer -> S1 \"прямо\""), yes("не касается процесса" in pg.inner_text(".problems__list"), "ошибка не показана"), eq(pg.locator(".button--run").first.get_attribute("aria-disabled"), "true")))
@@ -138,7 +156,7 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- S4
     s = Scenario("S4", "Разработчик переносит схему из Mermaid и PlantUML", "Импортировать готовые диаграммы, не печатая их заново")
     ctx, pg = new_user()
-    pg.goto(base + "/app/editor.html?template=idef0")
+    pg.goto(base + "/app/editor.html?template=idef0&tl=en")
     tour(pg)
     pg.wait_for_timeout(500)
     mermaid = "flowchart TD\n  A[Начало] --> B{Проверка}\n  B -->|да| C[Готово]\n  B -->|нет| A"
@@ -162,7 +180,7 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- S5
     s = Scenario("S5", "Новичок ошибается в коде и исправляет с подсказкой", "Понять ошибку, исправить с помощью помощника и вернуться к рабочей диаграмме")
     ctx, pg = new_user()
-    pg.goto(base + "/app/editor.html?template=idef0")
+    pg.goto(base + "/app/editor.html?template=idef0&tl=en")
     tour(pg)
     pg.wait_for_timeout(500)
     s.step("Опечатка в слове control: показана ошибка со строкой, «Запустить» заблокирована", lambda: (set_code(pg, code(pg).replace(" control: Sales policy", " contro: Sales policy")), yes("order.dsl:" in pg.inner_text(".problems__list") or ".dsl:" in pg.inner_text(".problems__list"), "строка ошибки не указана"), eq(pg.locator(".button--run").first.get_attribute("aria-disabled"), "true")))
@@ -176,7 +194,7 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- S6
     s = Scenario("S6", "Тимлид ведёт историю версий и переименовывает по всему коду", "Безопасно переименовать блок и при необходимости вернуть старую версию")
     ctx, pg = new_user()
-    pg.goto(base + "/app/editor.html?template=idef0")
+    pg.goto(base + "/app/editor.html?template=idef0&tl=en")
     tour(pg)
     pg.wait_for_timeout(500)
     first = {}
@@ -195,7 +213,7 @@ with sync_playwright() as p:
     names = {"idef0": "Заказ", "dfd": "Платежи", "erd": "Магазин"}
 
     def make(tpl, title):
-        pg.goto(f"{base}/app/editor.html?template={tpl}")
+        pg.goto(f"{base}/app/editor.html?template={tpl}&tl=en")
         tour(pg)
         pg.wait_for_timeout(400)
         src = code(pg)
@@ -211,9 +229,9 @@ with sync_playwright() as p:
     s.step("Фильтр ERD оставляет только проект «Магазин»", lambda: (pg.click('.filter__chip[data-filter="erd"]'), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible .project-card__link").all_inner_texts(), ["Магазин"]), pg.click('.filter__chip[data-filter="all"]')))
     s.step("Поиск «плат» находит только «Платежи»", lambda: (pg.fill(".app-topbar__search-input", "плат"), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible .project-card__link").all_inner_texts(), ["Платежи"]), pg.fill(".app-topbar__search-input", "")))
     s.step("Сортировка по названию ставит «Заказ» раньше «Магазин»", lambda: (pg.select_option("#project-sort", "name"), pg.wait_for_timeout(300), (lambda t: yes(t.index("Заказ") < t.index("Магазин"), str(t)))(pg.locator(".project-list__item:visible .project-card__link").all_inner_texts()), pg.select_option("#project-sort", "newest")))
-    s.step("Переименовывает «Платежи» в «Оплата»", lambda: (pg.once("dialog", lambda d: d.accept("Оплата")), pg.locator(".project-list__item", has_text="Платежи").locator(".project-card__menu").click(), pg.locator(".project-list__item", has_text="Платежи").locator('[data-act="rename"]').click(), pg.wait_for_timeout(400), yes("Оплата" in pg.inner_text("#project-list"), "не переименовано")))
-    s.step("Удаляет «Заказ» с подтверждением", lambda: (pg.once("dialog", lambda d: d.accept()), pg.locator(".project-list__item:visible", has_text="Заказ").locator(".project-card__menu").first.click(), pg.locator(".project-list__item:visible", has_text="Заказ").locator('[data-act="remove"]').click(), pg.wait_for_timeout(400), eq(pg.locator(".project-list__item:visible").count(), 2)))
-    s.step("Отказ в диалоге удаления ничего не удаляет", lambda: (pg.once("dialog", lambda d: d.dismiss()), pg.locator(".project-list__item:visible").first.locator(".project-card__menu").click(), pg.locator(".project-list__item:visible").first.locator('[data-act="remove"]').click(), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible").count(), 2)))
+    s.step("Переименовывает «Платежи» в «Оплата»", lambda: (answer(pg, "Оплата"), pg.locator(".project-list__item", has_text="Платежи").locator(".project-card__menu").click(), pg.locator(".project-list__item", has_text="Платежи").locator('[data-act="rename"]').click(), pg.wait_for_timeout(400), yes("Оплата" in pg.inner_text("#project-list"), "не переименовано")))
+    s.step("Удаляет «Заказ» с подтверждением", lambda: (answer(pg, True), pg.locator(".project-list__item:visible", has_text="Заказ").locator(".project-card__menu").first.click(), pg.locator(".project-list__item:visible", has_text="Заказ").locator('[data-act="remove"]').click(), pg.wait_for_timeout(400), eq(pg.locator(".project-list__item:visible").count(), 2)))
+    s.step("Отказ в диалоге удаления ничего не удаляет", lambda: (answer(pg, False), pg.locator(".project-list__item:visible").first.locator(".project-card__menu").click(), pg.locator(".project-list__item:visible").first.locator('[data-act="remove"]').click(), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible").count(), 2)))
     s.step("После перезагрузки остались «Магазин» и «Оплата»", lambda: (pg.reload(), pg.wait_for_timeout(500), (lambda t: yes("Магазин" in t and "Оплата" in t and "Заказ" not in " ".join(pg.locator(".project-list__item:visible .project-card__link").all_inner_texts()), t))(pg.inner_text("#project-list"))))
     ctx.close()
     s.done()
@@ -221,10 +239,10 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- S8
     s = Scenario("S8", "Пользователь телефона (390 px)", "Создать диаграмму на телефоне и сохранить её")
     ctx, pg = new_user(390, 800)
-    s.step("Открывает главную и редактор, горизонтальной прокрутки нет", lambda: (pg.goto(base + "/app/editor.html?template=idef0"), tour(pg), pg.wait_for_timeout(500), yes(pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 1, "есть прокрутка вбок")))
+    s.step("Открывает главную и редактор, горизонтальной прокрутки нет", lambda: (pg.goto(base + "/app/editor.html?template=idef0&tl=en"), tour(pg), pg.wait_for_timeout(500), yes(pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 1, "есть прокрутка вбок")))
     s.step("Нижняя навигация переключает «Код» и «Холст»", lambda: (pg.click('.editor-bottom-nav [data-view="code"]'), pg.wait_for_timeout(300), yes(pg.locator("#editor-panel").is_visible(), "код не виден"), pg.click('.editor-bottom-nav [data-view="canvas"]'), pg.wait_for_timeout(300), yes(pg.locator(".canvas__remote svg").is_visible(), "холст не виден")))
-    s.step("Кнопка «Меню» открывает проводник с шаблонами и палитрой", lambda: (pg.click('.editor-bottom-nav [data-action="sidebar"]'), pg.wait_for_timeout(300), yes(pg.locator(".palette__item").first.is_visible(), "палитра не видна")))
-    s.step("Нажимает элемент палитры: блок добавлен, затем сохраняет", lambda: (pg.locator(".palette__item").first.click(), pg.wait_for_timeout(500), yes("box A4" in code(pg), "блок не добавлен"), pg.click('[data-action="save"]'), pg.wait_for_timeout(400), yes("?p=" in pg.url, pg.url)))
+    s.step("Кнопка «Меню» открывает проводник с шаблонами и палитрой", lambda: (pg.click('.editor-bottom-nav [data-action="sidebar"]'), pg.wait_for_timeout(300), yes(pal(pg).first.is_visible(), "палитра не видна")))
+    s.step("Нажимает элемент палитры: блок добавлен, затем сохраняет", lambda: (pal(pg).first.click(), pg.wait_for_timeout(500), yes("box A4" in code(pg), "блок не добавлен"), pg.click('[data-action="save"]'), pg.wait_for_timeout(400), yes(("?p=" in pg.url or "&p=" in pg.url), pg.url)))
     ctx.close()
     s.done()
 
@@ -241,25 +259,25 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- S10
     s = Scenario("S10", "Пользователь закрыл вкладку, не сохранив", "Не потерять работу: автосохранение сохранённого проекта и восстановление")
     ctx, pg = new_user()
-    pg.goto(base + "/app/editor.html?template=bpmn")
+    pg.goto(base + "/app/editor.html?template=bpmn&tl=en")
     tour(pg)
     pg.wait_for_timeout(500)
     st = {}
     s.step("Сохраняет проект и затем продолжает править", lambda: (pg.click('[data-action="save"]'), pg.wait_for_timeout(400), st.update(url=pg.url), set_code(pg, code(pg).replace("diagram bpmn", "// правка без сохранения\ndiagram bpmn", 1))))
-    s.step("Через две секунды автосохранение записало правку", lambda: (pg.wait_for_timeout(2200), yes("правка без сохранения" in pg.evaluate("JSON.parse(localStorage.getItem('dslkit.projects'))[0].source"), "правка не записана")))
+    s.step("Через две секунды автосохранение записало правку", lambda: (pg.wait_for_timeout(2200), yes("правка без сохранения" in pg.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /^dslkit\.projects/.test(k) && !k.includes('trash'))))[0].source"), "правка не записана")))
     s.step("Закрывает вкладку и открывает проект по адресу: правка на месте", lambda: (pg.goto("about:blank"), pg.goto(st["url"]), tour(pg), pg.wait_for_timeout(500), yes("правка без сохранения" in code(pg), "правка потеряна")))
-    s.step("Выключает автосохранение: новая правка уже не записывается", lambda: (open_menu(pg), pg.locator(".editor-toolbar__switch").evaluate("e => e.click()"), set_code(pg, code(pg) + "\n// не сохранится"), pg.wait_for_timeout(2200), yes("не сохранится" not in pg.evaluate("JSON.parse(localStorage.getItem('dslkit.projects'))[0].source"), "записалась при выключенном автосохранении")))
+    s.step("Выключает автосохранение: новая правка уже не записывается", lambda: (open_menu(pg), pg.locator(".editor-toolbar__switch").evaluate("e => e.click()"), set_code(pg, code(pg) + "\n// не сохранится"), pg.wait_for_timeout(2200), yes("не сохранится" not in pg.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /^dslkit\.projects/.test(k) && !k.includes('trash'))))[0].source"), "записалась при выключенном автосохранении")))
     ctx.close()
     s.done()
 
     # ---------------------------------------------------------------- S11
     s = Scenario("S11", "Пользователь в плохой сети", "Работать без интернета и при недоступном сервисе Kroki")
     ctx, pg = new_user()
-    pg.goto(base + "/app/editor.html?template=idef0")
+    pg.goto(base + "/app/editor.html?template=idef0&tl=en")
     tour(pg)
     pg.wait_for_timeout(1500)
     s.step("Собственный движок рисует без сети: интернет отключён, диаграмма перерисовывается", lambda: (ctx.set_offline(True), set_code(pg, code(pg).replace('"Order process"', '"Офлайн"')), yes("Офлайн" in pg.inner_text(".canvas__remote"), "не нарисовано без сети")))
-    s.step("Выбирает движок Kroki в настройках: без сети получает понятное сообщение, а не белый экран", lambda: (ctx.set_offline(False), pg.goto(base + "/app/settings.html"), pg.select_option("#diagram-engine", "graphviz"), ctx.set_offline(True), pg.goto(base + "/app/editor.html?template=idef0"), tour(pg), pg.wait_for_timeout(1500), yes(any(w in pg.inner_text(".canvas__status") for w in ("Нет соединения", "недоступен", "Сервер")), pg.inner_text(".canvas__status")), yes(pg.locator("body").inner_text() != "", "пустая страница")))
+    s.step("Выбирает движок Kroki в настройках: без сети получает понятное сообщение, а не белый экран", lambda: (ctx.set_offline(False), pg.goto(base + "/app/settings.html"), pg.select_option("#diagram-engine", "graphviz"), ctx.set_offline(True), pg.goto(base + "/app/editor.html?template=idef0&tl=en"), tour(pg), pg.wait_for_timeout(1500), yes(any(w in pg.inner_text(".canvas__status") for w in ("Нет соединения", "недоступен", "Сервер")), pg.inner_text(".canvas__status")), yes(pg.locator("body").inner_text() != "", "пустая страница")))
     s.step("Страница редактора открывается из кэша без сети", lambda: (pg.goto(base + "/app/dashboard.html"), yes("Мои проекты" in pg.title(), pg.title())))
     ctx.close()
     s.done()
@@ -276,15 +294,15 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- S13
     s = Scenario("S13", "Автор правит диаграмму руками и убирает лишнее с доски", "Печатать код, добавлять и удалять блоки, не ломая диаграмму")
     ctx, pg = new_user()
-    pg.goto(base + "/app/editor.html?template=dfd")
+    pg.goto(base + "/app/editor.html?template=dfd&tl=en")
     tour(pg)
     pg.wait_for_timeout(700)
     s.step("Печатает с клавиатуры новое хранилище и поток: диаграмма обновляется без нажатия «Запустить»", lambda: (pg.click(".code__input", position={"x": 300, "y": 40}), pg.keyboard.press("Control+End"), pg.keyboard.press("Enter"), pg.keyboard.type('store D2 "Archive"'), pg.keyboard.press("Enter"), pg.keyboard.type('flow 2 -> D2 "copy"'), pg.wait_for_timeout(1200), yes('store D2 "Archive"' in code(pg), code(pg)[-60:]), yes("Archive" in pg.inner_text(".canvas__remote"), "хранилища нет на диаграмме"), yes(pg.locator(".canvas__remote .notation__node").count() == 6, "узлов не шесть")))
     s.step("Tab в коде вставляет отступ и не уводит фокус из поля", lambda: (pg.keyboard.press("Tab"), yes(pg.evaluate("document.activeElement.className") == "code__input", pg.evaluate("document.activeElement.className"))))
-    s.step("Ошибка в коде показана с номером строки, щелчок по ней ставит курсор на эту строку", lambda: (pg.click(".code__input", position={"x": 300, "y": 12}), pg.keyboard.press("Control+End"), pg.keyboard.press("Enter"), pg.keyboard.type("flow Customer -> Bank"), pg.wait_for_timeout(1000), yes("не касается процесса" in pg.inner_text(".problems__list"), pg.inner_text(".problems__list")[:80]), pg.locator(".problems__location").first.click(), pg.wait_for_timeout(200), yes(pg.evaluate("document.activeElement.className") == "code__input", "курсор не в коде"), pg.keyboard.press("Shift+End"), pg.keyboard.press("Delete"), pg.keyboard.press("Backspace"), pg.wait_for_timeout(900), yes("не касается процесса" not in pg.inner_text(".problems__list"), "ошибка не ушла после правки")))
+    s.step("Ошибка в коде показана с номером строки, щелчок по ней ставит курсор на эту строку", lambda: (pg.click(".code__input", position={"x": 300, "y": 12}), pg.keyboard.press("Control+End"), pg.keyboard.press("Enter"), pg.keyboard.type("flow Customer -> Bank"), pg.wait_for_timeout(1000), yes("не касается процесса" in pg.inner_text(".problems__list"), pg.inner_text(".problems__list")[:80]), pg.locator(".problems__list li", has_text="не касается процесса").first.locator(".problems__location").click(), pg.wait_for_timeout(200), yes(pg.evaluate("document.activeElement.className") == "code__input", "курсор не в коде"), pg.keyboard.press("Shift+End"), pg.keyboard.press("Delete"), pg.keyboard.press("Backspace"), pg.wait_for_timeout(900), yes("не касается процесса" not in pg.inner_text(".problems__list"), "ошибка не ушла после правки")))
     s.step("Нажимает на блок «Archive» на доске и удаляет его клавишей Delete: блок и его связь исчезли из кода и с доски", lambda: (pg.locator('.notation__node[data-id="D2"]').click(), pg.wait_for_timeout(200), yes(pg.locator(".notation__node--picked").count() == 1, "блок не выбран"), pg.keyboard.press("Delete"), pg.wait_for_timeout(700), yes("D2" not in code(pg), "блок остался в коде"), yes("Archive" not in pg.inner_text(".canvas__remote"), "блок остался на доске"), yes("удалено" in pg.inner_text(".palette__message").lower(), pg.inner_text(".palette__message"))))
     s.step("Выбирает процесс и удаляет кнопкой «Удалить выбранный»; «Отменить» возвращает всё как было", lambda: (lambda before: (pg.locator('.notation__node[data-id="1"]').click(), pg.click(".palette__remove"), pg.wait_for_timeout(600), yes("process 1" not in code(pg), "процесс остался"), pg.click('[data-action="undo"]'), pg.wait_for_timeout(600), eq(code(pg), before)))(code(pg)))
-    s.step("Без выбранного блока кнопка «Удалить выбранный» объясняет, что делать", lambda: (pg.click(".canvas__remote svg", position={"x": 5, "y": 5}), pg.click(".palette__remove"), yes("нажмите на блок" in pg.inner_text(".palette__message").lower(), pg.inner_text(".palette__message"))))
+    s.step("Без выбранного блока кнопка «Удалить выбранный» объясняет, что делать", lambda: (pg.click(".canvas__remote svg", position={"x": 5, "y": 5}), pg.click(".palette__remove", force=True), yes("нажмите на блок" in pg.inner_text(".palette__message").lower(), pg.inner_text(".palette__message"))))
     ctx.close()
     s.done()
 
@@ -293,7 +311,7 @@ with sync_playwright() as p:
     ctx, pg = new_user()
     s.step("В «Общие примеры» есть пример для каждой из 33 нотаций", lambda: (pg.goto(base + "/app/dashboard.html"), pg.wait_for_timeout(500), pg.click("[data-section=shared]"), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible").count(), 33)))
     s.step("Список «Другие нотации» содержит остальные 29, выбор «UML · Состояния» оставляет один пример", lambda: (eq(pg.locator("#notation-filter option").count(), 30), pg.select_option("#notation-filter", "uml-state"), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible").count(), 1)))
-    s.step("Открывает пример: в редакторе нужная нотация, диаграмма нарисована, ошибок нет", lambda: (pg.locator(".project-list__item:visible .project-card__link").click(), pg.wait_for_url("**/editor.html?template=uml-state"), tour(pg), pg.wait_for_timeout(600), yes(code(pg).startswith("diagram uml state"), code(pg)[:30]), yes(pg.locator(".canvas__remote svg").count() == 1, "нет диаграммы"), eq(pg.locator(".button--run").first.get_attribute("aria-disabled"), "false")))
+    s.step("Открывает пример: в редакторе нужная нотация, диаграмма нарисована, ошибок нет", lambda: (pg.locator(".project-list__item:visible .project-card__link").click(), pg.wait_for_url("**/editor.html?template=uml-state*"), tour(pg), pg.wait_for_timeout(600), yes(code(pg).startswith("diagram uml state"), code(pg)[:30]), yes(pg.locator(".canvas__remote svg").count() == 1, "нет диаграммы"), eq(pg.locator(".button--run").first.get_attribute("aria-disabled"), "false")))
     s.step("Сохраняет копию и находит её в «Мои проекты» с тегом нотации", lambda: (pg.click('[data-action="save"]'), pg.wait_for_timeout(400), pg.goto(base + "/app/dashboard.html"), pg.wait_for_timeout(500), eq(pg.locator(".project-list__item:visible").count(), 1), yes("UML" in pg.locator(".project-list__item:visible .project-card__tag").inner_text(), "тега нет")))
     s.step("Счётчик беты показывает одну созданную сегодня диаграмму", lambda: yes("создано 1 из 5" in pg.inner_text(".app-nav__quota-text"), pg.inner_text(".app-nav__quota-text")))
     s.step("Поиск в верхней строке с другой страницы открывает список с запросом", lambda: (pg.goto(base + "/app/welcome.html"), pg.fill(".app-topbar__search-input", "state"), pg.keyboard.press("Enter"), pg.wait_for_url("**/dashboard.html?q=state"), pg.wait_for_timeout(400), yes(pg.input_value(".app-topbar__search-input") == "state", "запрос не подставлен")))

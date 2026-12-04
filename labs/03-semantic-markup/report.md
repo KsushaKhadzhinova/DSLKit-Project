@@ -126,14 +126,24 @@ Google Rich Results Test не запускался: сайт не опублик
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>DSLKit: диаграммы как код. UML, BPMN, ERD, DFD, IDEF0</title>
     <meta
       name="description"
-      content="DSLKit — веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Запишитесь в закрытую бета-версию."
+      content="DSLKit – веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Запишитесь в закрытую бета-версию."
     />
     <meta name="theme-color" content="#2563eb" />
     <link rel="canonical" href="https://dslkit.io/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DSLKit" />
+    <meta property="og:title" content="DSLKit: диаграммы как код. UML, BPMN, ERD, DFD, IDEF0" />
+    <meta
+      property="og:description"
+      content="DSLKit – веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Запишитесь в закрытую бета-версию."
+    />
+    <meta property="og:url" content="https://dslkit.io/" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:locale:alternate" content="en_US" />
     <link rel="alternate" hreflang="ru" href="https://dslkit.io/" />
     <link rel="alternate" hreflang="en" href="https://dslkit.io/en/" />
     <link rel="alternate" hreflang="x-default" href="https://dslkit.io/" />
@@ -159,7 +169,6 @@ Google Rich Results Test не запускался: сайт не опублик
           <ul class="nav__list">
             <li class="nav__item"><a class="nav__link" href="#notations">Нотации</a></li>
             <li class="nav__item"><a class="nav__link" href="#how">Как это работает</a></li>
-            <li class="nav__item"><a class="nav__link" href="#audience">Для кого</a></li>
             <li class="nav__item"><a class="nav__link" href="#pricing">Тарифы</a></li>
             <li class="nav__item"><a class="nav__link" href="#faq">FAQ</a></li>
             <li class="nav__item nav__item--auth">
@@ -207,8 +216,7 @@ Google Rich Results Test не запускался: сайт не опублик
         <meta itemprop="operatingSystem" content="Web" />
         <meta itemprop="url" content="https://dslkit.io/" />
         <div class="hero__content">
-          <p class="hero__badge">Скоро: закрытая бета</p>
-          <h1 class="hero__title" id="hero-title">Пишите код — получайте диаграмму</h1>
+          <h1 class="hero__title" id="hero-title">Пишите код – получайте диаграмму</h1>
           <p class="hero__lead" itemprop="description">
             Веб-редактор диаграмм как кода: опишите схему текстом на DSL, а DSLKit проверит её по правилам нотации и нарисует.
           </p>
@@ -217,8 +225,7 @@ Google Rich Results Test не запускался: сайт не опублик
             <p class="hero__cta-note">Откроется редактор: слева код, справа диаграмма</p>
           </div>
           <p class="hero__actions">
-            <a class="button" href="#waitlist">Записаться в бету</a>
-            <a class="button" href="#how">Как это работает</a>
+            <a class="link" href="#waitlist">Записаться в бету</a>
           </p>
           <p class="hero__note" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
             <meta itemprop="price" content="0" />
@@ -227,11 +234,6 @@ Google Rich Results Test не запускался: сайт не опублик
             <link itemprop="url" href="https://dslkit.io/#waitlist" />
             Бесплатно в бета-версии: до 5 диаграмм в день.
           </p>
-          <ul class="hero__facts">
-            <li class="hero__fact"><strong class="hero__fact-value">6</strong> <span class="hero__fact-label">нотаций в одном редакторе</span></li>
-            <li class="hero__fact"><strong class="hero__fact-value">3</strong> <span class="hero__fact-label">нотации в первой бете</span></li>
-            <li class="hero__fact"><strong class="hero__fact-value">5</strong> <span class="hero__fact-label">диаграмм в день бесплатно в бете</span></li>
-          </ul>
         </div>
         <figure class="hero__figure">
           <img
@@ -325,30 +327,6 @@ Google Rich Results Test не запускался: сайт не опублик
         </ol>
       </section>
 
-      <section class="section" id="audience" aria-labelledby="audience-title">
-        <h2 class="section__title" id="audience-title">Для кого</h2>
-        <ul class="cards">
-          <li class="cards__item">
-            <article class="card">
-              <h3 class="card__title">Студентам</h3>
-              <p class="card__text">Лабораторные работы, курсовые и дипломы с диаграммами, которые легко править.</p>
-            </article>
-          </li>
-          <li class="cards__item">
-            <article class="card">
-              <h3 class="card__title">Разработчикам</h3>
-              <p class="card__text">Схемы лежат рядом с кодом и попадают в историю Git.</p>
-            </article>
-          </li>
-          <li class="cards__item">
-            <article class="card">
-              <h3 class="card__title">Аналитикам</h3>
-              <p class="card__text">Процессы и данные описываются текстом без ручного рисования.</p>
-            </article>
-          </li>
-        </ul>
-      </section>
-
       <section class="section" id="pricing" aria-labelledby="pricing-title">
         <h2 class="section__title" id="pricing-title">Тарифы</h2>
         <div class="plans">
@@ -365,12 +343,12 @@ Google Rich Results Test не запускался: сайт не опублик
             <ul class="plan__list">
               <li>Без дневного лимита</li>
               <li>История версий</li>
-              <li>Совместная работа и API</li>
             </ul>
           </article>
         </div>
         <aside class="note" aria-label="Примечание к тарифам">
           <p class="note__text">Условия тарифов могут измениться после бета-версии. Обновлено <time datetime="2026-10-11">11 октября 2026</time>.</p>
+          <p class="note__text"><a class="form__link" href="pricing.html">Все тарифы и цены в USD, EUR и BYN</a></p>
         </aside>
       </section>
 
@@ -380,7 +358,7 @@ Google Rich Results Test не запускался: сайт не опублик
           <summary class="faq__question" itemprop="name">Что такое DSLKit?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
             <p itemprop="text">
-              DSLKit — веб-редактор диаграмм как кода. Вы описываете схему текстом на DSL, а редактор проверяет её по правилам нотации и рисует диаграмму.
+              DSLKit – веб-редактор диаграмм как кода. Вы описываете схему текстом на DSL, а редактор проверяет её по правилам нотации и рисует диаграмму.
             </p>
           </div>
         </details>
@@ -735,6 +713,8 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/index.html',
     'thanks.html',
     'privacy.html',
+    'pricing.html',
+    'en/pricing.html',
     'errors/404.html',
     'app/editor.html',
     'en/app/editor.html',
@@ -757,7 +737,7 @@ test('the site has the landing pages in both languages, error pages and applicat
   ])
     assert.ok(names.includes(page), page);
   // 431.html joined the other error pages (400, 403, 404, 405, 500) when the header-overflow response got its own page.
-  assert.equal(names.length, 30);
+  assert.equal(names.length, 32);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);
@@ -800,6 +780,7 @@ test('the Russian and English versions have the same element structure', () => {
     ['index.html', 'en/index.html'],
     ['thanks.html', 'en/thanks.html'],
     ['privacy.html', 'en/privacy.html'],
+    ['pricing.html', 'en/pricing.html'],
     ['app/dashboard.html', 'en/app/dashboard.html'],
     ['app/settings.html', 'en/app/settings.html'],
     ['app/welcome.html', 'en/app/welcome.html'],

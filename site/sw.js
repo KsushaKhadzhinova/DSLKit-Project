@@ -1,10 +1,12 @@
 // DSLKit service worker: the pages and files of the site work without a network after the first visit.
 // Only files of this site are cached. Requests to other servers, such as the Kroki diagram service, always go to the network.
-const VERSION = 'dslkit-v5';
+const VERSION = 'dslkit-v6';
 const SHELL = [
   './',
   'index.html',
   'en/index.html',
+  'pricing.html',
+  'en/pricing.html',
   'app/dashboard.html',
   'app/editor.html',
   'app/settings.html',
@@ -36,6 +38,7 @@ const SHELL = [
   'images/loader.svg',
   'images/mascot.svg',
   'manifest.webmanifest',
+  'en/manifest.webmanifest',
 ];
 
 const precache = async () => {
@@ -60,7 +63,9 @@ const page = async (request) => {
     return await keep(request, await fetch(request));
   } catch {
     const saved = await caches.match(request, { ignoreSearch: true });
-    return saved ?? new Response('Нет соединения с сетью. No network connection.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    // The message is in the language of the page that was asked for: the English pages live under /en/.
+    const message = new URL(request.url).pathname.includes('/en/') ? 'No network connection.' : 'Нет соединения с сетью.';
+    return saved ?? new Response(message, { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
 };
 

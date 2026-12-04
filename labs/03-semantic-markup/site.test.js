@@ -44,6 +44,8 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/index.html',
     'thanks.html',
     'privacy.html',
+    'pricing.html',
+    'en/pricing.html',
     'errors/404.html',
     'app/editor.html',
     'en/app/editor.html',
@@ -66,7 +68,7 @@ test('the site has the landing pages in both languages, error pages and applicat
   ])
     assert.ok(names.includes(page), page);
   // 431.html joined the other error pages (400, 403, 404, 405, 500) when the header-overflow response got its own page.
-  assert.equal(names.length, 30);
+  assert.equal(names.length, 32);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);
@@ -109,6 +111,7 @@ test('the Russian and English versions have the same element structure', () => {
     ['index.html', 'en/index.html'],
     ['thanks.html', 'en/thanks.html'],
     ['privacy.html', 'en/privacy.html'],
+    ['pricing.html', 'en/pricing.html'],
     ['app/dashboard.html', 'en/app/dashboard.html'],
     ['app/settings.html', 'en/app/settings.html'],
     ['app/welcome.html', 'en/app/welcome.html'],

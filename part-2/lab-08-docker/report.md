@@ -75,7 +75,7 @@
 
 ### 3.6 Проверка работы
 
-Структура файлов Docker проверена двадцатью одним автоматическим тестом, которые работают без запущенного Docker. Они проверяют двухэтапную сборку клиента, установку только рабочих зависимостей, пользователя `node`, условия `service_healthy`, том базы, закрытую сеть, отсутствие значений секретов в образце и прокси Nginx. Двенадцать из них проверяют защиту: версии образов без тега `latest`, отсутствие паролей в образах, закрытые порты и сети, снятые права контейнеров и заголовки Nginx. Сервер проверен 137 тестами, включая два теста маршрута `/health`. Запуск описан в `README.md`. Ветка репозитория: 28.
+Структура файлов Docker проверена двадцатью двумя автоматическими тестами, которые работают без запущенного Docker. Они проверяют двухэтапную сборку клиента, установку только рабочих зависимостей, пользователя `node`, условия `service_healthy`, том базы, закрытую сеть, отсутствие значений секретов в образце и прокси Nginx. Двенадцать из них проверяют защиту: версии образов без тега `latest`, отсутствие паролей в образах, закрытые порты и сети, снятые права контейнеров и заголовки Nginx. Сервер проверен 137 тестами, включая два теста маршрута `/health`. Запуск описан в `README.md`. Ветка репозитория: 28.
 
 ## Заключение
 
@@ -98,7 +98,9 @@ ARG REGISTRY=
 FROM ${REGISTRY}library/node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# sequelize-cli is a development dependency of lab 3, but the container runs the migrations and the seeder at the start:
+# it is installed here on purpose, pinned to the version of the lockfile, otherwise npx tries to download it into a read-only file system.
+RUN npm ci --omit=dev && npm install --no-save --no-package-lock --ignore-scripts sequelize-cli@6.6.5 && npm cache clean --force
 
 # Stage 2: small runtime image without npm cache, tests and reports (see Dockerfile.dockerignore).
 FROM ${REGISTRY}library/node:22-alpine
@@ -296,8 +298,14 @@ server {
   add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" always;
 
   # Reverse proxy: /api/health becomes /health on the backend service, found by its name in the compose network.
+  # A plain proxy_pass with a host name is resolved once at start, so a recreated backend container (new address) would give 502
+  # until Nginx is reloaded. With a variable Nginx asks the Docker DNS (127.0.0.11) again every 10 seconds.
+  # A variable also stops Nginx from cutting the /api/ prefix itself, so the rewrite does it.
   location /api/ {
-    proxy_pass http://backend:3000/;
+    resolver 127.0.0.11 valid=10s;
+    set $backend_upstream http://backend:3000;
+    rewrite ^/api/(.*)$ /$1 break;
+    proxy_pass $backend_upstream;
     limit_req zone=api burst=20 nodelay;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -363,6 +371,12 @@ PGADMIN_PORT=5050
 ```js
 const express = require('express');
 const { createAuthenticate } = require('./middleware/auth');
+const { createTokenService, refreshSettings } = require('./services/tokens');
+const { createSecondFactor } = require('./services/second-factor');
+const { createTwoFactorController } = require('./controllers/twofactor.controller');
+const { createAudit } = require('./audit');
+const { createMailer } = require('./mailer');
+const { createRolesController } = require('./controllers/roles.controller');
 const { createAuthController } = require('./controllers/auth.controller');
 const { createUsersController } = require('./controllers/users.controller');
 const { createDiagramsController } = require('./controllers/diagrams.controller');
@@ -374,35 +388,57 @@ const { createRequestLogger } = require('./middleware/request-log');
 const { createRateLimiter, createLoginGuard } = require('./middleware/rate-limit');
 const { routeNotFound, errorHandler } = require('./middleware/error-handler');
 const { createCors } = require('./middleware/cors');
-const { checkJwtSettings } = require('./settings');
+const { checkJwtSettings, checkTwoFactorKey } = require('./settings');
 const LIMITS = require('../limits.json');
 
 const MINUTE = 60 * 1000;
 const DEFAULTS = {
-  jwtExpiresIn: '1h',
+  // Short on purpose: the refresh token (7 days, see limits.json) renews it, and a revoked session ends it at once.
+  jwtExpiresIn: '15m',
   bcryptRounds: 10,
   // Origin of the React client of lab 5 that may call the API.
   corsOrigin: 'http://localhost:5178',
   // Failed logins per email before it is locked, and for how long.
   loginMaxAttempts: LIMITS.loginMaxAttempts,
   loginLockMs: LIMITS.loginLockMinutes * MINUTE,
+  // Requests per client address in a window, for every route except /health. It runs before the request log.
+  generalRateMax: LIMITS.generalRateMax,
+  generalRateWindowMs: LIMITS.generalRateWindowMinutes * MINUTE,
   // Requests per client address in a window: login and registration are limited separately.
   loginRateMax: LIMITS.loginRateMax,
   loginRateWindowMs: LIMITS.loginRateWindowMinutes * MINUTE,
   registerRateMax: LIMITS.registerRateMax,
   registerRateWindowMs: LIMITS.registerRateWindowMinutes * MINUTE,
+  refreshRateMax: LIMITS.refreshRateMax,
+  refreshRateWindowMs: LIMITS.refreshRateWindowMinutes * MINUTE,
+  resetRateMax: LIMITS.resetRateMax,
+  resetRateWindowMs: LIMITS.resetRateWindowMinutes * MINUTE,
+  twoFactorChallengeMs: LIMITS.twoFactorChallengeMinutes * MINUTE,
 };
 
-// settings: { jwtSecret, jwtExpiresIn?, bcryptRounds?, login*/register* limits?, trustProxy?, corsOrigin? }
+// settings: { jwtSecret, jwtExpiresIn?, bcryptRounds?, login*/register* limits?, trustProxy?, twoFactorKey?, mailer? }
 const createApp = (models, settings) => {
   const config = { ...DEFAULTS, ...settings };
   checkJwtSettings(config);
-  const authenticate = createAuthenticate(models, config);
+  checkTwoFactorKey(config.twoFactorKey);
+  const tokens = createTokenService(models, { ...config, ...refreshSettings() });
+  const secondFactor = createSecondFactor(models, config);
+  const audit = createAudit(models);
+  const mailer = config.mailer || createMailer({ outboxFile: config.mailOutboxFile, production: process.env.NODE_ENV === 'production' });
+  const authenticate = createAuthenticate(models, tokens);
   const loginGuard = createLoginGuard({ maxAttempts: config.loginMaxAttempts, lockMs: config.loginLockMs });
   const limiters = {
     loginLimiter: createRateLimiter({ windowMs: config.loginRateWindowMs, max: config.loginRateMax }),
     registerLimiter: createRateLimiter({ windowMs: config.registerRateWindowMs, max: config.registerRateMax }),
+    refreshLimiter: createRateLimiter({ windowMs: config.refreshRateWindowMs, max: config.refreshRateMax }),
+    resetLimiter: createRateLimiter({ windowMs: config.resetRateWindowMs, max: config.resetRateMax }),
   };
+  const generalLimiter = createRateLimiter({
+    windowMs: config.generalRateWindowMs,
+    max: config.generalRateMax,
+    // One console line per address and window, nothing is written to the database.
+    onLimited: (req, key) => console.warn(`Rate limit reached by ${String(key).replace(/[^ -~]/g, '?').slice(0, 64)}: further requests in this window are refused and not logged`),
+  });
   const app = express();
   app.disable('x-powered-by');
   app.use(createCors(config.corsOrigin));
@@ -418,13 +454,16 @@ const createApp = (models, settings) => {
       res.status(503).json({ status: 'unavailable' });
     }
   });
+  // Refused requests never reach the request log, so a flood from one address cannot grow the RequestLogs table.
+  app.use(generalLimiter);
   app.use(createRequestLogger(models));
   // The limit is set explicitly (limits.json), so it does not change with the library default.
   app.use(express.json({ limit: LIMITS.bodyBytes }));
   app.use(requireJson);
-  app.use('/auth', createAuthRouter(createAuthController(models, config, loginGuard), limiters));
+  const services = { tokens, secondFactor, audit, mailer };
+  app.use('/auth', createAuthRouter(createAuthController(models, config, loginGuard, services), createTwoFactorController(models, loginGuard, services), limiters, authenticate));
   app.use('/diagrams', createDiagramsRouter(createDiagramsController(models), authenticate));
-  app.use(createUsersRouter(createUsersController(models), authenticate));
+  app.use(createUsersRouter(createUsersController(models, loginGuard, audit), authenticate, createRolesController(models, audit)));
   app.use(routeNotFound);
   app.use(errorHandler);
   return app;

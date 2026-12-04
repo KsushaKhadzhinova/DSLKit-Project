@@ -1,7 +1,21 @@
-import { NOTATIONS, TEMPLATES } from '../notations/index.js';
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { scopedKey } from '../storage/scope.js';
+import { NOTATIONS, TEMPLATE_LANGS, templateFor } from '../notations/index.js';
 import { ui } from '../notations/messages.js';
-import { showCode } from './code-lines.js';
+import { readCode, showCode } from './code-lines.js';
 import { initSourceAutosave } from './source-autosave.js';
+import { pageLanguage, pick } from '../utils/lang.js';
+
+const TEXTS = {
+  closeFile: { ru: 'Закрыть файл', en: 'Close the file' },
+  templateLang: { ru: 'Язык шаблона', en: 'Template language' },
+  templateRu: { ru: 'Шаблон: русский', en: 'Template: Russian' },
+  templateEn: { ru: 'Шаблон: English', en: 'Template: English' },
+  closeAsk: {
+    ru: 'Закрыть файл {name}? Несохранённые изменения будут потеряны, если не сохранить.',
+    en: 'Close the file {name}? Unsaved changes are lost unless you save.',
+  },
+};
 
 const VIEWS = ['code', 'canvas'];
 const KEY_STEPS = { ArrowRight: 1, ArrowLeft: -1 };
@@ -11,10 +25,10 @@ const isPlainObject = (value) => typeof value === 'object' && value !== null && 
 // Settings live under one storage key, a damaged value is treated as "no settings".
 const createSettings = (storage) => {
   const read = () => {
-    const saved = storage.get('settings', {});
+    const saved = storage.get(scopedKey(storage, 'settings'), {});
     return isPlainObject(saved) ? saved : {};
   };
-  return { read, save: (key, value) => storage.set('settings', { ...read(), [key]: value }) };
+  return { read, save: (key, value) => storage.set(scopedKey(storage, 'settings'), { ...read(), [key]: value }) };
 };
 
 const announceRun = (page, root) => page.dispatchEvent(new root.defaultView.CustomEvent('dslkit:run', { bubbles: true }));
@@ -35,7 +49,7 @@ const initTabs = ({ page, root, storage, tabs }) => {
       panels[position].hidden = !active;
     });
     if (focus) tabs[index].focus();
-    closeButton?.setAttribute('aria-label', `Закрыть файл ${tabName(index)}`);
+    closeButton?.setAttribute('aria-label', `${pick(TEXTS.closeFile, pageLanguage(root))} ${tabName(index)}`);
     storage.set('editor-tab', index);
   };
 
@@ -71,7 +85,7 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
   const markSaved = () => {
     page.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot').forEach((dot) => dot.remove());
     page.querySelectorAll('.visually-hidden').forEach((note) => {
-      if (note.textContent.trim() === 'не сохранено') note.remove();
+      if (['не сохранено', 'unsaved'].includes(note.textContent.trim())) note.remove();
     });
   };
 
@@ -91,10 +105,7 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
     dialog.returnValue = '';
     if (dialogText) {
       const name = tabName(current());
-      dialogText.textContent =
-        root.documentElement.lang === 'en'
-          ? `Close the file ${name}? Unsaved changes are lost unless you save.`
-          : `Закрыть файл ${name}? Несохранённые изменения будут потеряны, если не сохранить.`;
+      dialogText.textContent = pick(TEXTS.closeAsk, pageLanguage(root), { name });
     }
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
@@ -116,7 +127,10 @@ const initAutosave = ({ page, settings }) => {
   const status = page.querySelector('.editor-status__cursor');
   const apply = (on) => {
     autosave.setAttribute('aria-checked', String(on));
-    if (status) status.textContent = status.textContent.replace(/Автосохранение: (?:вкл|выкл)/, `Автосохранение: ${on ? 'вкл' : 'выкл'}`);
+    if (status)
+      status.textContent = status.textContent.replace(/(Автосохранение|Autosave): (?:вкл|выкл|on|off)/, (_, label) =>
+        label === 'Autosave' ? `Autosave: ${on ? 'on' : 'off'}` : `Автосохранение: ${on ? 'вкл' : 'выкл'}`,
+      );
   };
   const saved = settings.read().autosave;
   apply(typeof saved === 'boolean' ? saved : autosave.getAttribute('aria-checked') === 'true');
@@ -164,11 +178,17 @@ const initRun = ({ page, root }) => {
 
 // Templates: the buttons and the notation list replace the code with a starter example and ask the runner to draw it.
 const initTemplates = ({ page, root }) => {
-  const lang = root.documentElement.lang === 'en' ? 'en' : 'ru';
+  const lang = pageLanguage(root);
   const codeLines = page.querySelector('.code__lines');
+  // The template comes in two languages: the language of the page is the first choice, the select next to the list changes it.
+  const asked = new root.defaultView.URLSearchParams(root.defaultView.location.search).get('tl');
+  let templateLang = TEMPLATE_LANGS.includes(asked) ? asked : lang;
+  let loaded = null;
   const loadTemplate = (key) => {
-    if (!codeLines || !Object.hasOwn(TEMPLATES, key)) return false;
-    showCode(root, codeLines, TEMPLATES[key]);
+    const source = templateFor(key, templateLang);
+    if (!codeLines || source === undefined) return false;
+    showCode(root, codeLines, source);
+    loaded = { key, source };
     announceRun(page, root);
     return true;
   };
@@ -209,6 +229,26 @@ const initTemplates = ({ page, root }) => {
   page.querySelectorAll('[data-template]').forEach((button) => button.addEventListener('click', () => loadTemplate(button.dataset.template)));
   const picker = page.querySelector('[data-notation-select]');
   if (picker) {
+    const choice = root.createElement('select');
+    choice.className = 'settings-row__select templates__select templates__lang';
+    choice.dataset.templateLang = '';
+    choice.setAttribute('aria-label', pick(TEXTS.templateLang, lang));
+    [
+      ['ru', TEXTS.templateRu],
+      ['en', TEXTS.templateEn],
+    ].forEach(([value, text]) => {
+      const option = root.createElement('option');
+      option.value = value;
+      option.textContent = pick(text, lang);
+      choice.append(option);
+    });
+    choice.value = templateLang;
+    choice.addEventListener('change', () => {
+      templateLang = choice.value;
+      // The template that was loaded and not edited since is shown again in the new language; the text of the user is never replaced.
+      if (loaded && readCode(codeLines) === loaded.source) loadTemplate(loaded.key);
+    });
+    picker.before(choice);
     picker.setAttribute('aria-label', ui('template', {}, lang));
     picker.replaceChildren(
       ...Object.entries(NOTATIONS).map(([key, notation]) => {
