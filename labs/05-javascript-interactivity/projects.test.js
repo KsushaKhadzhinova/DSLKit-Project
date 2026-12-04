@@ -236,7 +236,7 @@ test('an empty list of projects says so, the shared examples and the trash are t
   assert.equal(document.querySelector('#project-count').textContent, 'Проектов не найдено');
   press(document.querySelector('[data-section="shared"]'));
   assert.equal(api.section(), 'shared');
-  assert.equal(visible().length, 33);
+  assert.equal(visible().length, 34);
   assert.equal(document.querySelector('.dashboard__title').textContent, 'Общие примеры');
   assert.equal(document.querySelector('[data-section="shared"]').getAttribute('aria-current'), 'page');
   assert.equal(document.querySelector('[data-section="mine"]').hasAttribute('aria-current'), false);
@@ -313,7 +313,7 @@ test('a shared example can be copied to the saved projects and opens its own sta
   const [copy] = createProjectStore({ storage }).list();
   assert.equal(copy.title, 'Обработка заказа');
   assert.equal(copy.source, TEMPLATES_RU.idef0);
-  assert.equal(visible().length, 33);
+  assert.equal(visible().length, 34);
   press(document.querySelector('[data-section="mine"]'));
   assert.deepEqual(visible(), ['Обработка заказа']);
 });

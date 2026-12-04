@@ -11,7 +11,7 @@ const keys = Object.keys(NOTATIONS);
 const xml = (svg) => new JSDOM(svg, { contentType: 'image/svg+xml' }).window.document;
 
 test('every notation has a starter template and every template is valid', () => {
-  assert.equal(keys.length, 33);
+  assert.equal(keys.length, 34);
   keys.forEach((key) => {
     assert.ok(TEMPLATES[key], `${key}: no template`);
     const errors = parseDiagram(TEMPLATES[key]).problems.filter((item) => item.severity === 'error');

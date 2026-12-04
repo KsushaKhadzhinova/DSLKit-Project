@@ -1452,3 +1452,52 @@ flow e3 -> f3
 flow f2 -> e4
 flow f3 -> e5
 ```
+
+### Диаграмма Ганта
+
+- Заголовок: `diagram gantt`
+- Элементы: `task`, `milestone`, `group`
+- Связи: `depends`
+- Экспорт: plantuml, mermaid
+
+`task id "Название"` задаёт задачу. Начало: `start=3` (номер дня) или `start=2026-03-02`. Длительность: `days=5`; вместо неё можно задать конец `end=`. Дата в `end` это последний день работы, число это точка на оси, где задача заканчивается. Без `start` задача начинается после самой поздней задачи, от которой зависит.
+
+`done=40` показывает готовность в процентах, `color=#rrggbb` задаёт цвет, `milestone id` это веха без длительности.
+
+`group id "Название"` задаёт заголовок группы, задача входит в неё через `group=id`. `depends a -> b`: b выполняется после a.
+
+Ошибки с номером строки: цикл зависимостей, конец раньше начала, неизвестная задача или группа, зависимость от группы.
+
+Шкала показывает дни, а если в коде есть даты, то даты. Критический путь выделен цветом. Лист диаграммы белый в обеих темах, как у остальных нотаций.
+
+Пример:
+
+```
+diagram gantt "План выпуска"
+group prep "Подготовка"
+task design "Проектирование" days=5 done=100 group=prep
+task build "Разработка" days=10 done=40 group=prep
+task test "Тестирование" days=6
+task docs "Документация" start=4 days=7
+milestone release "Выпуск"
+depends design -> build
+depends build -> test
+depends test -> release
+depends docs -> release
+```
+
+Тот же пример на английском:
+
+```
+diagram gantt "Release plan"
+group prep "Preparation"
+task design "Design" days=5 done=100 group=prep
+task build "Build" days=10 done=40 group=prep
+task test "Test" days=6
+task docs "Write docs" start=4 days=7
+milestone release "Release"
+depends design -> build
+depends build -> test
+depends test -> release
+depends docs -> release
+```

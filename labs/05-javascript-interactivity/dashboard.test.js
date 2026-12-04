@@ -28,11 +28,11 @@ test('without the project list nothing is built', () => {
 test('the dashboard shows an example of every notation and a Russian count at the start', () => {
   const { document } = load();
   initDashboard({ root: document, storage: memory() });
-  assert.equal(titles(document).length, 33);
-  assert.equal(document.querySelector('#project-count').textContent, 'Найдено проектов: 33');
+  assert.equal(titles(document).length, 34);
+  assert.equal(document.querySelector('#project-count').textContent, 'Найдено проектов: 34');
   assert.equal(chip(document, 'all').getAttribute('aria-pressed'), 'true');
   const tags = [...document.querySelectorAll('.project-card__tag')].map((node) => node.textContent);
-  assert.equal(new Set(tags).size, 33);
+  assert.equal(new Set(tags).size, 34);
 });
 
 test('a filter chip shows only projects of that notation and is saved', () => {
@@ -53,7 +53,7 @@ test('every other notation can be chosen from the list, and the list follows the
   initDashboard({ root: document, storage: memory() });
   const others = document.querySelector('#notation-filter');
   const values = [...others.options].map((option) => option.value).filter(Boolean);
-  assert.equal(values.length, 29);
+  assert.equal(values.length, 30);
   assert.ok(!values.includes('erd') && values.includes('uml-class') && values.includes('petri'));
   others.value = 'uml-class';
   others.dispatchEvent(new window.Event('change', { bubbles: true }));
@@ -64,7 +64,7 @@ test('every other notation can be chosen from the list, and the list follows the
   assert.equal(others.value, '');
   others.value = '';
   others.dispatchEvent(new window.Event('change', { bubbles: true }));
-  assert.equal(titles(document).length, 33);
+  assert.equal(titles(document).length, 34);
 });
 
 test('a click on the group but not on a chip changes nothing', () => {
@@ -72,7 +72,7 @@ test('a click on the group but not on a chip changes nothing', () => {
   const { document } = window;
   initDashboard({ root: document, storage: memory() });
   document.querySelector('.filter').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  assert.equal(titles(document).length, 33);
+  assert.equal(titles(document).length, 34);
 });
 
 test('the search box filters by title ignoring case and shows an empty message', () => {

@@ -420,4 +420,15 @@ flow e2 -> f2
 flow e3 -> f3
 flow f2 -> e4
 flow f3 -> e5`,
+  gantt: `diagram gantt "План выпуска"
+group prep "Подготовка"
+task design "Проектирование" days=5 done=100 group=prep
+task build "Разработка" days=10 done=40 group=prep
+task test "Тестирование" days=6
+task docs "Документация" start=4 days=7
+milestone release "Выпуск"
+depends design -> build
+depends build -> test
+depends test -> release
+depends docs -> release`,
 };

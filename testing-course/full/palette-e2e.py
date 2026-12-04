@@ -37,7 +37,7 @@ def yes(v, msg):
 
 NOTATIONS = ["idef0", "idef1", "idef1x", "idef3", "idef4", "idef5", "dfd", "erd", "bpmn", "petri", "gost", "graph", "dag", "uml-class", "uml-object",
              "uml-component", "uml-composite", "uml-deployment", "uml-package", "uml-profile", "uml-usecase", "uml-activity", "uml-state", "uml-sequence",
-             "uml-communication", "uml-timing", "uml-overview", "mindmap", "orgchart", "c4", "network", "decision", "epc"]
+             "uml-communication", "uml-timing", "uml-overview", "mindmap", "orgchart", "c4", "network", "decision", "epc", "gantt"]
 
 with sync_playwright() as p:
     b = launch(p)
@@ -199,7 +199,7 @@ with sync_playwright() as p:
                 bad.append(f"{key}: синтаксическая ошибка после добавления")
         eq(bad, [], "нотации:")
 
-    check("PL-10", "Во всех 33 нотациях элементы палитры добавляются без синтаксических ошибок", all_notations)
+    check("PL-10", "Во всех 34 нотациях элементы палитры добавляются без синтаксических ошибок", all_notations)
 
     def strict_codes():
         load("dfd")
@@ -214,6 +214,17 @@ with sync_playwright() as p:
 
     check("PL-11", "Строгая проверка кода: неверный формат положения pos= показан как ошибка", strict_codes)
 
+    def gantt():
+        load("gantt")
+        eq(page.locator(".canvas__remote .notation__edge").count(), 4, "стрелки зависимостей:")
+        yes(page.locator(".canvas__remote .notation__node").count() >= 6, "нет полос, вех или группы")
+        for theme in ["light", "dark"]:
+            page.evaluate("t => document.documentElement.dataset.theme = t", theme)
+            page.wait_for_timeout(200)
+            SHOTS.mkdir(exist_ok=True)
+            page.screenshot(path=str(SHOTS / f"gantt-{theme}.png"))
+
+    check("PL-13", "Диаграмма Ганта рисуется по шаблону в обеих темах", gantt)
     check("PL-12", "В консоли нет ошибок", lambda: eq(errors, []))
     b.close()
 

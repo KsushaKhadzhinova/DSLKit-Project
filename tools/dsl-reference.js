@@ -24,6 +24,15 @@ const TEXT = {
     example: 'Пример',
     exampleOther: 'Тот же пример на английском',
     none: 'пишутся в коде, см. пример',
+    notes: {
+      gantt: [
+        '`task id "Название"` задаёт задачу. Начало: `start=3` (номер дня) или `start=2026-03-02`. Длительность: `days=5`; вместо неё можно задать конец `end=`. Дата в `end` это последний день работы, число это точка на оси, где задача заканчивается. Без `start` задача начинается после самой поздней задачи, от которой зависит.',
+        '`done=40` показывает готовность в процентах, `color=#rrggbb` задаёт цвет, `milestone id` это веха без длительности.',
+        '`group id "Название"` задаёт заголовок группы, задача входит в неё через `group=id`. `depends a -> b`: b выполняется после a.',
+        'Ошибки с номером строки: цикл зависимостей, конец раньше начала, неизвестная задача или группа, зависимость от группы.',
+        'Шкала показывает дни, а если в коде есть даты, то даты. Критический путь выделен цветом. Лист диаграммы белый в обеих темах, как у остальных нотаций.',
+      ],
+    },
     imports: 'Импорт файлов и картинок',
     importsIntro:
       'Мастер «Автоматическое построение» принимает файлы до 10 МБ. Формат определяется по содержимому, затем по расширению. Структурные форматы читает детерминированный импортёр без ключа ИИ (site/js/utils/diagram-file-import.js), картинки и PDF читает только ИИ сервера.',
@@ -60,6 +69,15 @@ const TEXT = {
     example: 'Example',
     exampleOther: 'The same example in Russian',
     none: 'written in the code, see the example',
+    notes: {
+      gantt: [
+        '`task id "Name"` declares a task. Its start is `start=3` (a day number) or `start=2026-03-02`. Its length is `days=5`, or give the end with `end=`. A date in `end` is the last day of work, a number is the point on the axis where the task stops. Without `start` a task follows the latest task it depends on.',
+        '`done=40` shows progress in percent, `color=#rrggbb` sets the colour, `milestone id` is a point without length.',
+        '`group id "Name"` is a group heading, a task joins it with `group=id`. `depends a -> b`: b comes after a.',
+        'Errors with line numbers: a loop of dependencies, an end before the start, an unknown task or group, a dependency on a group.',
+        'The axis shows days, or dates when the code has dates. The critical path is highlighted. The paper of the diagram is white in both themes, as for the other notations.',
+      ],
+    },
     imports: 'Importing files and pictures',
     importsIntro:
       'The wizard "Automatic build" takes files up to 10 MB. The format is found by the content first, then by the extension. Structured formats are read by the deterministic importer without an AI key (site/js/utils/diagram-file-import.js); pictures and PDF are read only by the AI of the server.',
@@ -141,6 +159,7 @@ export const buildReference = (lang = 'ru') => {
       `- ${t.formats}: ${item.formats.join(', ')}`,
       '',
     );
+    if (Object.hasOwn(t.notes, item.id)) lines.push(...t.notes[item.id].flatMap((note) => [note, '']));
     const key = item.id;
     const [own, other] = lang === 'en' ? [TEMPLATES, TEMPLATES_RU] : [TEMPLATES_RU, TEMPLATES];
     if (own[key]) lines.push(`${t.example}:`, '', '```', own[key], '```', '', `${t.exampleOther}:`, '', '```', other[key], '```', '');

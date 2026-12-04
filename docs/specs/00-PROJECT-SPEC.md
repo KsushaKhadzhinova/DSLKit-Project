@@ -8,7 +8,7 @@
 
 ### 1 Продукт
 
-DSLKit: веб-редактор диаграмм «как код» (33 нотации, 4 движка отрисовки, RU/EN, светлая и тёмная темы, офлайн-кэш). Сайт в `site/`, лабораторные Части 1 в `labs/`, работы Части 2 в `part-2/`, курсовой в ветке `course-project`. `main` защищён правилом `main protection` (17 обязательных проверок).
+DSLKit: веб-редактор диаграмм «как код» (34 нотации, 4 движка отрисовки, RU/EN, светлая и тёмная темы, офлайн-кэш). Сайт в `site/`, лабораторные Части 1 в `labs/`, работы Части 2 в `part-2/`, курсовой в ветке `course-project`. `main` защищён правилом `main protection` (17 обязательных проверок).
 
 ### 2 Роли
 
@@ -98,7 +98,7 @@ DSLKit: веб-редактор диаграмм «как код» (33 нота�
 
 ### 1 Product
 
-DSLKit is a web diagram-as-code editor (33 notations, 4 render engines, RU/EN, light/dark themes, offline cache). Site in `site/`, Part 1 labs in `labs/`, Part 2 work in `part-2/`, coursework on branch `course-project`. `main` is protected by the `main protection` ruleset (17 required checks).
+DSLKit is a web diagram-as-code editor (34 notations, 4 render engines, RU/EN, light/dark themes, offline cache). Site in `site/`, Part 1 labs in `labs/`, Part 2 work in `part-2/`, coursework on branch `course-project`. `main` is protected by the `main protection` ruleset (17 required checks).
 
 ### 2 Roles
 
