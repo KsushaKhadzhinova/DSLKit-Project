@@ -1,0 +1,25 @@
+{
+  "name": "dslkit-pz-02-rest-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DSLKit, practical 2: REST API",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --experimental-test-coverage \"test/*.test.js\" report.test.mjs",
+    "test:leaks": "node --expose-gc --test --test-concurrency=1 \"test/leaks/*.leak.js\"",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.13.0"
+  }
+}

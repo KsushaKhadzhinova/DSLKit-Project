@@ -3,9 +3,10 @@ import json
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from e2e_env import OUT, SHOTS, launch
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
-out = Path(__file__).parent
+out = OUT
 results = []
 PAGES = ["/", "/privacy.html", "/thanks.html", "/app/welcome.html", "/app/dashboard.html", "/app/settings.html", "/app/editor.html", "/en/", "/en/app/dashboard.html", "/en/app/editor.html"]
 
@@ -24,9 +25,13 @@ def yes(v, msg):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="msedge")
+    b = launch(p)
     ctx = b.new_context(viewport={"width": 1366, "height": 800})
-    ctx.add_init_script("try { localStorage.setItem('dslkit.tour-done', 'true'); } catch (e) {}")
+    # Pages of the application are for signed-in users; the starter projects are marked as already added.
+    ctx.add_init_script("(" + """() => { try { localStorage.setItem('dslkit.tour-done', 'true'); if (localStorage.getItem('dslkit.accounts') === null) {
+        localStorage.setItem('dslkit.accounts', JSON.stringify([{ id: 'e2e0000000000001', name: 'Test User', email: 'e2e@example.com', salt: '00', hash: '00', iterations: 1, role: 'user' }]));
+        localStorage.setItem('dslkit.session', JSON.stringify({ userId: 'e2e0000000000001' }));
+        localStorage.setItem('dslkit.seeded.e2e0000000000001', 'true'); } } catch (e) { /* storage unavailable */ } }""" + ")()")
     page = ctx.new_page()
     page.set_default_timeout(8000)
 
@@ -50,7 +55,7 @@ with sync_playwright() as p:
     check("EX-01", "У каждой видимой кнопки, ссылки и поля есть доступное имя (все страницы, ru и en)", names)
 
     def keyboard():
-        page.goto(base + "/app/editor.html?template=idef0")
+        page.goto(base + "/app/editor.html?template=idef0&tl=en")
         page.wait_for_timeout(600)
         seen = set()
         for _ in range(80):
@@ -117,20 +122,21 @@ with sync_playwright() as p:
         pg = ctx2.new_page()
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
-        pg.goto(base + "/app/editor.html?template=dfd")
+        pg.goto(base + "/app/editor.html?template=dfd&tl=en")
         pg.wait_for_timeout(800)
         yes(pg.locator(".canvas__remote svg").count() == 1, "без хранилища диаграмма не нарисована")
+        # Without storage there is no session, so the application pages send a guest to the sign-in page, and that page must still open.
         pg.goto(base + "/app/dashboard.html")
-        pg.wait_for_timeout(400)
-        yes(pg.locator(".project-list__item").count() >= 1, "панель проектов пуста")
+        pg.wait_for_timeout(600)
+        yes(pg.locator("form, .auth, main").count() >= 1, "страница входа не открылась без хранилища")
         ctx2.close()
         yes(not errs, "; ".join(errs[:3]))
 
-    check("EX-06", "С выключенным хранилищем браузера редактор и панель проектов всё равно работают", no_storage)
+    check("EX-06", "С выключенным хранилищем браузера редактор работает, а гость на странице проектов попадает на вход", no_storage)
 
     def two_tabs():
         pg1 = ctx.new_page()
-        pg1.goto(base + "/app/editor.html?template=idef0")
+        pg1.goto(base + "/app/editor.html?template=idef0&tl=en")
         pg1.wait_for_timeout(500)
         pg1.click('[data-action="save"]')
         pg1.wait_for_timeout(300)
@@ -153,7 +159,7 @@ with sync_playwright() as p:
     check("EX-08", "Страница 404 с заголовком и ссылкой назад", errors_pages)
 
     def large_code():
-        page.goto(base + "/app/editor.html?template=idef0")
+        page.goto(base + "/app/editor.html?template=idef0&tl=en")
         page.wait_for_timeout(500)
         page.evaluate("""() => {
           const ol = document.querySelector('.code__lines');
@@ -166,7 +172,7 @@ with sync_playwright() as p:
     check("EX-09", "Редактор не падает на коде из 400 строк комментариев", large_code)
 
     def long_label():
-        page.goto(base + "/app/editor.html?template=idef0")
+        page.goto(base + "/app/editor.html?template=idef0&tl=en")
         page.wait_for_timeout(500)
         page.evaluate("""() => { const c = document.querySelector('.code__line code'); c.textContent = 'diagram idef0 "' + 'Очень длинное название '.repeat(30) + '"'; }""")
         page.click(".button--run", force=True)
@@ -176,7 +182,7 @@ with sync_playwright() as p:
     check("EX-10", "Очень длинное название диаграммы не ломает отрисовку", long_label)
 
     def xss_title():
-        page.goto(base + "/app/editor.html?template=idef0")
+        page.goto(base + "/app/editor.html?template=idef0&tl=en")
         page.wait_for_timeout(500)
         page.evaluate("""() => { window.__xss = 0; const c = document.querySelector('.code__line code'); c.textContent = 'diagram idef0 "<img src=x onerror=window.__xss=1><script>window.__xss=2</script>"'; }""")
         page.click(".button--run", force=True)

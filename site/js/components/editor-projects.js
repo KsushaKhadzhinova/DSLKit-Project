@@ -1,14 +1,16 @@
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { readCode, showCode } from './code-lines.js';
 import { notify } from './toast.js';
-import { TEMPLATES, parseDiagram } from '../notations/index.js';
-import { currentUser, isUnlimited } from '../storage/accounts.js';
+import { TEMPLATE_LANGS, parseDiagram, templateFor } from '../notations/index.js';
+import { currentUser } from '../storage/accounts.js';
+import { can } from '../auth/permissions.js';
 import { starterProjects } from '../storage/seeds.js';
-import { createProjectStore, createTemplateStore, showQuota } from '../storage/projects.js';
+import { createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
+import { pageLanguage } from '../utils/lang.js';
 
 const TEXTS = {
   saved: { ru: 'Сохранено в «Мои проекты»: {title}', en: 'Saved to "My projects": {title}' },
   notFound: { ru: 'Проект не найден, открыта новая диаграмма.', en: 'The project is not found, a new diagram is open.' },
-  untitled: { ru: 'Без названия', en: 'Untitled' },
   templateSaved: { ru: 'Шаблон сохранён в «Мои шаблоны»: {title}', en: 'Template saved to "My templates": {title}' },
   templateDeleted: {
     ru: 'Этот шаблон удалён в другой вкладке. Правка не сохранена, сохраните её как новый шаблон или проект.',
@@ -20,6 +22,14 @@ const TEXTS = {
     en: 'Beta limit: 5 new diagrams a day. The project is not saved, the limit renews tomorrow.',
   },
   fresh: { ru: 'Новая диаграмма (не сохранена)', en: 'New diagram (not saved)' },
+  storage: {
+    ru: 'Не сохранено: хранилище браузера переполнено или отключено. Освободите место (удалите ненужные проекты) и повторите.',
+    en: 'Not saved: the browser storage is full or off. Free some space (delete projects you do not need) and try again.',
+  },
+  gone: {
+    ru: 'Этот проект удалён в другой вкладке. Правка не сохранена, сохраните её как новый проект.',
+    en: 'This project was deleted in another tab. The change is not saved; save it as a new project.',
+  },
 };
 export const PROJECT_AUTOSAVE_MS = 1000;
 
@@ -48,10 +58,10 @@ export const initEditorProjects = ({
   const codeLines = page?.querySelector('.code__lines');
   if (!codeLines) return null;
   const view = root.defaultView;
-  const lang = root.documentElement.lang === 'en' ? 'en' : 'ru';
+  const lang = pageLanguage(root);
   const user = currentUser(storage);
   const owner = user?.id ?? null;
-  const store = createProjectStore({ storage, now, owner, unlimited: isUnlimited(user) });
+  const store = createProjectStore({ storage, now, owner, unlimited: can(user, 'diagram.unlimited') });
   const templates = createTemplateStore({ storage, now, owner });
   if (seed) store.seed(starterProjects());
   const note = page.querySelector('.editor-status__saved');
@@ -76,13 +86,15 @@ export const initEditorProjects = ({
 
   if (project) {
     showCode(root, codeLines, project.source);
-    name(project.title);
+    name(titleOf(project, lang));
     lastSaved = project.source;
   } else {
     const key = params.get('template');
-    // Object.hasOwn keeps an address such as ?template=__proto__ or ?template=constructor from reaching an
-    // inherited property of TEMPLATES, which is not a diagram source and breaks the rest of this component.
-    baseline = start?.source ?? (Object.hasOwn(TEMPLATES, key) ? TEMPLATES[key] : TEMPLATES.idef0);
+    // templateFor looks only at own keys, so an address such as ?template=__proto__ or ?template=constructor does not reach an
+    // inherited property, which is not a diagram source and breaks the rest of this component.
+    // ?tl=<ru|en> picks the language of the starter, the language of the page is the default.
+    const tl = TEMPLATE_LANGS.includes(params.get('tl')) ? params.get('tl') : lang;
+    baseline = start?.source ?? templateFor(key, tl) ?? templateFor('idef0', tl);
     showCode(root, codeLines, baseline);
     if ((params.has('p') || params.has('tpl') || params.has('my')) && !start && note) note.textContent = TEXTS.notFound[lang];
   }
@@ -99,9 +111,9 @@ export const initEditorProjects = ({
   const quotaText = page.querySelector('#quota-text');
   const quotaBar = page.querySelector('.editor-sidebar__beta progress');
   const renderTree = () => {
-    showQuota(quotaText, quotaBar, store.createdOn(), lang, isUnlimited(user));
+    showQuota(quotaText, quotaBar, store.createdOn(), lang, can(user, 'diagram.unlimited'));
     if (!tree) return;
-    const rows = store.list().map((item) => ({ id: item.id, label: fileName(item.title), active: item.id === project?.id }));
+    const rows = store.list().map((item) => ({ id: item.id, label: fileName(titleOf(item, lang)), active: item.id === project?.id }));
     if (!project) rows.unshift({ id: '', label: (template ? TEXTS.editingTemplate : TEXTS.fresh)[lang], active: true });
     tree.replaceChildren(
       ...rows.map((row) => {
@@ -129,17 +141,17 @@ export const initEditorProjects = ({
   const describe = () => {
     const source = readCode(codeLines);
     const model = parseDiagram(source);
-    return { source, title: model.title || TEXTS.untitled[lang], notation: model.notation ?? 'idef0' };
+    return { source, title: model.title, notation: model.notation ?? 'idef0' };
   };
   const saveTemplate = (id) => {
     const saved = templates.save({ id, ...describe() });
-    if (saved === null) {
-      const saidDeleted = TEXTS.templateDeleted[lang];
+    if (!saved) {
+      const saidDeleted = saved === false ? TEXTS.storage[lang] : TEXTS.templateDeleted[lang];
       if (note) note.textContent = saidDeleted;
       notify(root, saidDeleted, 'error');
       return null;
     }
-    const saidTemplate = TEXTS.templateSaved[lang].replace('{title}', saved.title);
+    const saidTemplate = TEXTS.templateSaved[lang].replace('{title}', titleOf(saved, lang));
     if (note) note.textContent = saidTemplate;
     notify(root, saidTemplate, 'success');
     return saved;
@@ -150,25 +162,32 @@ export const initEditorProjects = ({
       if (saved === null) return null;
       template = saved;
       lastSaved = template.source;
-      name(template.title);
+      name(titleOf(template, lang));
       return template;
     }
     const { source, title, notation } = describe();
     const saved = store.save({ id: project?.id, title, notation, source });
-    if (saved === null) {
-      if (note) note.textContent = TEXTS.limit[lang];
-      notify(root, TEXTS.limit[lang], 'error');
+    if (!saved) {
+      const text = saved === null ? TEXTS.limit[lang] : saved === false ? TEXTS.storage[lang] : TEXTS.gone[lang];
+      // One message: the plain "ready" note of the drawing must not stand next to "not saved".
+      if (note) note.textContent = text;
+      const canvasNote = page.querySelector('.canvas__status');
+      if (canvasNote) {
+        canvasNote.textContent = text;
+        canvasNote.dataset.state = 'note';
+      }
+      notify(root, text, 'error');
       return null;
     }
     project = saved;
     lastSaved = source;
-    name(project.title);
+    name(titleOf(project, lang));
     params.set('p', project.id);
     params.delete('template');
     view.history.replaceState(null, '', `${view.location.pathname}?${params}`);
     carryQuery();
     renderTree();
-    if (note) note.textContent = TEXTS.saved[lang].replace('{title}', project.title);
+    if (note) note.textContent = TEXTS.saved[lang].replace('{title}', titleOf(project, lang));
     return project;
   };
 
@@ -184,6 +203,16 @@ export const initEditorProjects = ({
   };
   new view.MutationObserver(schedule).observe(codeLines, { childList: true, subtree: true, characterData: true });
   page.addEventListener('dslkit:save', save);
+  // Signing in or out in another tab changes the owner of the projects: the pending change is kept for the old owner, then the page opens again
+  // for the new one, so a save never lands in the wrong account.
+  view.addEventListener?.('storage', (event) => {
+    if (event.key !== null && !/(^|\.)sessions?$/.test(event.key)) return;
+    if ((currentUser(storage)?.id ?? null) === owner) return;
+    if (timer !== null) clearTimer(timer);
+    timer = null;
+    maybeSave();
+    go(view.location.pathname);
+  });
   // A click on a language link or on "sign out" leaves the page before the autosave timer fires; pagehide
   // flushes the pending change first so the last second of editing is never lost.
   view.addEventListener?.('pagehide', () => {

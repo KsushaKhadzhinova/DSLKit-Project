@@ -18,11 +18,12 @@
   overflow: visible;
   font-size: var(--text-small);
   display: block;
-  padding-bottom: calc(var(--bottom-nav-height) + var(--target-size) + var(--space-3));
+  padding-bottom: calc(var(--bottom-nav-height) + var(--target-size) + var(--space-3) + env(safe-area-inset-bottom, 0px));
 }
 
 /* Toolbar */
 .editor-toolbar {
+  position: relative;
   grid-area: toolbar;
   z-index: 10;
   border-bottom: 1px solid var(--color-border);
@@ -40,6 +41,7 @@
 
 .editor-toolbar__logo {
   display: none;
+  min-inline-size: var(--target-size-small);
   margin-right: var(--space-1);
   color: var(--color-text);
   font-size: var(--step-0);
@@ -119,7 +121,7 @@
   position: relative;
   width: 2rem;
   height: 1.125rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-border-strong);
   transition: background-color 160ms ease;
 }
@@ -186,8 +188,8 @@
 .editor-activity__button {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--target-size-small);
+  height: var(--target-size-small);
   border: 0;
   border-radius: var(--radius-small);
   background: transparent;
@@ -300,15 +302,15 @@
   margin: var(--space-2);
   padding: 0.25rem;
   border: 1px solid var(--color-border);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
 }
 
 .editor-segmented__button {
   flex: 1;
-  min-height: 2.25rem;
+  min-height: var(--target-size-small);
   border: 0;
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-light);
   font-weight: 600;
@@ -350,7 +352,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 2.5rem;
+  min-height: var(--target-size-small);
   padding: 0 var(--space-2);
   border: 0;
   border-bottom: 2px solid transparent;
@@ -636,7 +638,7 @@
   min-height: var(--target-size-small);
   padding: 0 var(--space-2);
   border: 1px solid transparent;
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-light);
   font-size: var(--text-small);
@@ -716,7 +718,7 @@
   font-weight: 600;
   position: fixed;
   right: var(--space-2);
-  bottom: calc(var(--bottom-nav-height) + var(--space-1));
+  bottom: calc(var(--bottom-nav-height) + var(--space-1) + env(safe-area-inset-bottom, 0px));
   left: var(--space-2);
   z-index: 30;
 }
@@ -735,7 +737,9 @@
   bottom: 0;
   left: 0;
   z-index: 40;
-  height: var(--bottom-nav-height);
+  height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
 .editor-bottom-nav__item {
@@ -800,7 +804,7 @@
   width: min(92vw, 28rem);
   padding: var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
   box-shadow: var(--shadow-large);
 }
@@ -836,6 +840,13 @@
   display: none;
 }
 
+/* U1: on a phone the board tools take their own line under undo, redo, save and the menu, so the toolbar is two lines and not three */
+.editor-toolbar__row .board-tools {
+  order: 10;
+  flex: 1 1 100%;
+  justify-content: space-between;
+}
+
 @media (min-width: 768px) {
   .editor-main[data-view='code'] .canvas {
     display: grid;
@@ -858,6 +869,12 @@
     top: auto;
   }
 
+  .editor-toolbar__row .board-tools {
+    order: 0;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+  }
+
   .editor-toolbar__row {
     display: flex;
     flex-wrap: wrap;
@@ -868,6 +885,18 @@
 
   .editor-toolbar__logo {
     display: revert;
+  }
+
+  .editor-toolbar .editor-menu {
+    position: relative;
+  }
+
+  .editor-toolbar .editor-menu__panel {
+    top: calc(100% + 0.5rem);
+    right: 0;
+    left: auto;
+    min-width: 15rem;
+    max-height: calc(100dvh - var(--toolbar-height) - var(--space-3));
   }
 
   .editor-toolbar__run {
@@ -935,6 +964,23 @@
     z-index: auto;
     height: auto;
   }
+
+  .board-tools__text {
+    display: inline;
+  }
+  .docs {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    align-items: start;
+  }
+  .docs__editor,
+  .docs__edit,
+  .docs__role,
+  .docs__status {
+    grid-column: 2;
+  }
+  .editor-toolbar__row {
+    flex-wrap: nowrap;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -968,7 +1014,8 @@
   .editor-toolbar__row .button,
   .problems__tab,
   .file-tree__item,
-  .templates__item {
+  .templates__item,
+  .docs__link {
     min-height: var(--target-size);
   }
 
@@ -1009,7 +1056,7 @@
 }
 
 .editor-menu {
-  position: relative;
+  position: static;
 }
 
 .editor-menu__summary {
@@ -1023,13 +1070,14 @@
 
 .editor-menu__panel {
   position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
+  top: calc(100% + 0.25rem);
+  right: var(--space-1);
+  left: var(--space-1);
   z-index: 20;
   display: grid;
   gap: 0.25rem;
-  min-width: 15rem;
-  max-height: calc(100dvh - var(--toolbar-height) - var(--space-3));
+  min-width: 0;
+  max-height: calc(100dvh - var(--toolbar-height) * 5);
   overflow-y: auto;
   padding: var(--space-1);
   border: 1px solid var(--color-border);
@@ -1305,30 +1353,35 @@
 }
 
 /* Tour of the editor: a card in the corner and an outline around the part it talks about */
+/* U2: the card stays small (at most a third of the screen, it scrolls inside) so it does not hide the panels under it; a press outside closes the tour */
 .tour {
   position: fixed;
   right: var(--space-2);
-  bottom: var(--space-2);
+  /* above the zoom buttons of the canvas and the status bar */
+  bottom: calc(var(--control-compact) + var(--space-5));
   z-index: 50;
   width: min(92vw, 22rem);
-  padding: var(--space-4);
+  max-height: 34dvh;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-panel);
   background: var(--color-surface);
   box-shadow: var(--shadow-large);
 }
 
 .tour__title {
-  margin: 0 0 var(--space-2);
-  font-size: 1.15rem;
+  margin: 0 0 var(--space-1);
+  font-size: 1rem;
 }
 
 .tour__text {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-small);
 }
 
 .tour__count {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-2);
   color: var(--color-text-light);
   font-size: var(--text-small);
 }
@@ -1675,6 +1728,99 @@
   background: var(--color-surface);
   font: inherit;
 }
+/* The properties panel of the selected block sits on the canvas, in the top corner; on a narrow or a short screen it spans the width */
+.props {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: 3rem;
+  inset-inline-end: 0.5rem;
+  box-sizing: border-box;
+  inline-size: min(18rem, calc(100% - 1rem));
+  max-block-size: calc(100% - 4rem);
+  overflow: auto;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-large);
+}
+.props[hidden] {
+  display: none;
+}
+.props__heading {
+  margin: 0;
+  font-size: 1rem;
+}
+.props__field {
+  display: grid;
+  gap: 0.25rem;
+}
+.props__field[hidden] {
+  display: none;
+}
+.props__label {
+  font-size: 0.8125rem;
+  color: var(--color-text-light);
+}
+.props__id {
+  font-family: ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.props__input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--target-size-small);
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+}
+.props__color {
+  padding: 0.125rem;
+  cursor: pointer;
+}
+.props__input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.props__hint,
+.props__message {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-light);
+}
+.props__message:empty {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .props {
+    inset-block-start: 0.5rem;
+    max-block-size: calc(100% - 1rem);
+    inline-size: min(16rem, calc(100% - 1rem));
+  }
+  .props__hint {
+    display: none;
+  }
+}
+.editor-menu__note {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  max-inline-size: 16rem;
+  font-size: 0.8125rem;
+  color: var(--color-text-light);
+}
+.editor-menu__note:empty {
+  display: none;
+}
+.editor-menu [data-export][aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .canvas {
   position: relative;
 }
@@ -1695,12 +1841,6 @@
 }
 .canvas > .palette__message:empty {
   display: none;
-}
-
-@media (min-width: 64rem) {
-  .board-tools__text {
-    display: inline;
-  }
 }
 
 /* The panel under the code is small while the code has no problems, and tall again for the assistant, the output and the versions */
@@ -1735,7 +1875,7 @@
 .problems .editor-tools__view .editor-tools__input {
   grid-column: 1;
   min-width: 0;
-  block-size: 2.25rem;
+  block-size: var(--target-size-small);
   padding-block: 0;
 }
 .problems .editor-tools__view .button {
@@ -1770,13 +1910,13 @@
 .editor-toolbar__row .button {
   flex: 0 0 auto;
   inline-size: auto;
-  min-block-size: clamp(2.75rem, 2.5rem + 0.4vw, 3rem);
+  min-block-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
   padding-inline: clamp(0.5rem, 0.25rem + 0.9vw, 1rem);
   font-size: clamp(0.75rem, 0.68rem + 0.3vw, 0.9375rem);
   white-space: nowrap;
 }
 .editor-toolbar__row .button--icon {
-  min-inline-size: clamp(2.75rem, 2.5rem + 0.4vw, 3rem);
+  min-inline-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
   padding-inline: 0;
 }
 .editor-toolbar__row .board-tools__add {
@@ -1788,8 +1928,9 @@
 }
 .board-tools .palette__link {
   inline-size: auto;
-  max-inline-size: clamp(5rem, 3rem + 6vw, 9rem);
-  min-block-size: clamp(2.75rem, 2.5rem + 0.4vw, 3rem);
+  min-inline-size: 9.5rem;
+  max-inline-size: clamp(9.5rem, 3rem + 6vw, 12rem);
+  min-block-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
   font-size: clamp(0.75rem, 0.68rem + 0.3vw, 0.9375rem);
 }
 .board-tools .icon,
@@ -1800,31 +1941,13 @@
 .app-topbar__theme {
   display: inline-grid;
   place-items: center;
-  inline-size: clamp(2.75rem, 2.5rem + 0.4vw, 3rem);
-  block-size: clamp(2.75rem, 2.5rem + 0.4vw, 3rem);
+  inline-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
+  block-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
   border: 1px solid var(--color-border);
   border-radius: 50%;
   color: var(--color-text);
   background: transparent;
   cursor: pointer;
-}
-@media (min-width: 48rem) {
-  .board-tools__text {
-    display: inline;
-  }
-  .docs {
-    grid-template-columns: 16rem minmax(0, 1fr);
-    align-items: start;
-  }
-  .docs__editor,
-  .docs__edit,
-  .docs__role,
-  .docs__status {
-    grid-column: 2;
-  }
-  .editor-toolbar__row {
-    flex-wrap: nowrap;
-  }
 }
 
 /* The menu is split into groups with a title and a divider; the export formats fold into a sub-menu */
@@ -1979,6 +2102,8 @@ html.js:not(.is-ready)
   margin: 0;
 }
 .docs__role-input {
+  min-inline-size: 0;
+  max-inline-size: 100%;
   min-block-size: var(--target-size-small);
   padding: 0 var(--space-2);
   color: var(--color-text);
@@ -2044,7 +2169,7 @@ html.js:not(.is-ready)
 .editor-toolbar__row .editor-toolbar__avatar::after {
   content: '';
   position: absolute;
-  inset: -0.25rem;
+  inset: calc((100% - var(--target-size-small)) / 2);
 }
 .app-topbar .app-topbar__avatar .icon,
 .app-topbar .app-topbar__theme .icon,
@@ -2138,6 +2263,7 @@ html.js:not(.is-ready)
   overflow-wrap: anywhere;
 }
 .toast__close {
+  position: relative;
   flex: none;
   inline-size: 1.5rem;
   block-size: 1.5rem;
@@ -2148,4 +2274,63 @@ html.js:not(.is-ready)
   font-size: 1.125rem;
   line-height: 1;
   cursor: pointer;
+}
+/* The cross is small, the touch area around it is 44 px */
+.toast__close::after {
+  content: '';
+  position: absolute;
+  inset: calc((100% - var(--target-size-small)) / 2);
+}
+
+/* F5: the own dialogs (rename, move to the trash, delete) */
+.dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--space-2);
+  background: rgb(0 0 0 / 0.45);
+}
+
+.dialog__box {
+  inline-size: min(100%, 26rem);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-large);
+}
+
+.dialog__message {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+
+.dialog__form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dialog__input {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.dialog__input:focus-visible {
+  border-color: var(--color-primary);
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
