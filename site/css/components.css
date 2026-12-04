@@ -260,6 +260,84 @@
   transform: rotate(-45deg);
 }
 
+/* The pricing page: the currency buttons, four equal plans with the action at the bottom of each card and the checkout summary */
+.currency {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.currency__button[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.plans--four .plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.plans--four .plan:last-child {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.plans--four .plan__title {
+  margin-bottom: 0;
+}
+
+.plan__price {
+  overflow-wrap: anywhere;
+}
+
+.plan__amount {
+  display: block;
+  font-size: var(--step-3);
+  font-weight: 800;
+}
+
+.plan__period {
+  color: var(--color-text-light);
+  font-size: var(--text-small);
+}
+
+.plan__action {
+  margin-top: auto;
+}
+
+.checkout {
+  max-width: 32rem;
+}
+
+.checkout__summary {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.checkout__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  justify-content: space-between;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.checkout__term {
+  color: var(--color-text-light);
+}
+
+.checkout__value {
+  font-weight: 700;
+}
+
 .note {
   margin-top: var(--space-3);
   padding: var(--space-2) var(--space-3);
@@ -427,6 +505,11 @@ textarea.form__input,
 
 /* Windows high contrast removes colors, so the active state needs a border and the focus ring an outline. */
 @media (forced-colors: active) {
+  .currency__button[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+
   .filter__chip[aria-pressed='true'],
   .editor-segmented__button[aria-pressed='true'],
   .problems__tab[aria-pressed='true'],

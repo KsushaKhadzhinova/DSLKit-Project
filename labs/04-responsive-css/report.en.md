@@ -1125,6 +1125,10 @@ label > span {
 /* Mobile first: the base styles describe a phone, wider screens add to them.
    Breakpoints: 576, 768 and 1024 px. */
 @media (min-width: 576px) {
+  .plans--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .error {
     margin-inline: auto;
   }
@@ -1251,6 +1255,10 @@ label > span {
 
   .plans {
     grid-template-columns: var(--columns-golden);
+  }
+
+  .plans--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .cards {

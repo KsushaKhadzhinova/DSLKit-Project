@@ -347,7 +347,7 @@ test('the language of every page is declared and the other-language links lead t
 });
 
 test('the indexed pages describe themselves in their language: title, description, canonical, hreflang and Open Graph', () => {
-  for (const name of ['index.html', 'privacy.html']) {
+  for (const name of ['index.html', 'privacy.html', 'pricing.html']) {
     const pair = [documents.get(name), documents.get(`en/${name}`)];
     assert.notEqual(pair[0].title, pair[1].title, name);
     pair.forEach((document, index) => {
@@ -378,7 +378,7 @@ test('the error pages carry both languages in the title, the skip link and the f
 
 test('the sitemap lists both versions of every indexed page with the hreflang links, and the manifests match the languages', () => {
   const sitemap = readFileSync(join(SITE, 'sitemap.xml'), 'utf8');
-  for (const name of ['', 'privacy.html']) {
+  for (const name of ['', 'privacy.html', 'pricing.html']) {
     assert.ok(sitemap.includes(`<loc>https://dslkit.io/${name}</loc>`), name);
     assert.ok(sitemap.includes(`<loc>https://dslkit.io/en/${name}</loc>`), name);
   }
