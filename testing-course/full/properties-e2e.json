@@ -64,6 +64,34 @@
       "note": ""
     },
     {
+      "id": "PP-11",
+      "kind": "properties",
+      "title": "Choosing a colour writes color=#rrggbb, paints the block with readable text",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "PP-12",
+      "kind": "properties",
+      "title": "The colour goes to the Mermaid file; Clear colour removes it from the code",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "PP-13",
+      "kind": "properties",
+      "title": "A notation without colours says so in the panel",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "PP-14",
+      "kind": "properties",
+      "title": "Russian page, dark theme: the colour field works",
+      "status": "Passed",
+      "note": ""
+    },
+    {
       "id": "PP-10",
       "kind": "properties",
       "title": "No errors in the browser console",

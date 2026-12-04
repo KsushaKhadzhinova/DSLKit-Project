@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#2563eb" />
-    <title>Ошибка 403: доступ запрещён / Error 403: access denied — DSLKit</title>
+    <title>Ошибка 403: доступ запрещён / Error 403: access denied – DSLKit</title>
     <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/style.css" />
   </head>
@@ -22,41 +22,29 @@
     <main class="main" id="main">
       <section class="error" lang="ru" aria-labelledby="error-title-ru">
         <img class="error__mascot" src="/images/mascot.svg" alt="" width="120" height="120" />
-        <p class="error__code">Код ошибки: 403</p>
         <h1 class="error__title" id="error-title-ru">Ошибка 403: доступ запрещён</h1>
-        <p class="error__text">
-          Сервер получил запрос, но не разрешает открыть этот ресурс. Обычно так происходит, когда адрес указывает на служебный каталог, закрытый раздел или
-          файл, доступ к которому ограничен настройками сервера. Список файлов каталогов DSLKit не публикуется.
-        </p>
-        <a class="button button--primary" href="/">На главную</a>
-        <p class="error__text">Что можно сделать:</p>
         <ul class="error__list">
-          <li>Вернитесь на главную и откройте нужный раздел через меню или нижнюю навигацию.</li>
-          <li>Проверьте, что адрес указывает на страницу, а не на папку, и не содержит служебных путей.</li>
-          <li>
-            Если доступ должен быть открыт, напишите на <a class="error__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a> и укажите полный адрес и время
-            ошибки.
-          </li>
+          <li><strong>Что не так:</strong> Доступ к этой странице закрыт.</li>
+          <li><strong>Причина:</strong> У этого адреса нет разрешения на просмотр.</li>
+          <li><strong>Как починить:</strong> Проверьте адрес; если нужна учётная запись, войдите в неё.</li>
+          <li><strong>Как обойти:</strong> Найдите нужный раздел с главной страницы.</li>
+          <li><strong>Когда повторить:</strong> Повтор без изменения прав не поможет.</li>
+          <li><strong>Кому написать:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
         </ul>
+        <a class="button button--primary" href="/">На главную</a>
       </section>
 
       <section class="error" lang="en" aria-labelledby="error-title-en">
-        <p class="error__code">Error code: 403</p>
         <h2 class="error__title" id="error-title-en">Error 403: access denied</h2>
-        <p class="error__text">
-          The server understood the request but refuses to show this resource. This usually means the address points to a service directory, a restricted
-          section, or a file whose access is limited by server settings. DSLKit does not publish directory listings.
-        </p>
-        <a class="button button--primary" href="/en/">Back to home</a>
-        <p class="error__text">What you can do:</p>
         <ul class="error__list">
-          <li>Return to the home page and open the section you need from the navigation.</li>
-          <li>Check that the address points to a page, not to a folder or a service path.</li>
-          <li>
-            If you believe access should be granted, email <a class="error__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a> with the full address and
-            the time of the error.
-          </li>
+          <li><strong>What is wrong:</strong> Access to this page is denied.</li>
+          <li><strong>Cause:</strong> This address is not open for viewing.</li>
+          <li><strong>How to fix:</strong> Check the address; if an account is needed, sign in.</li>
+          <li><strong>Workaround:</strong> Find the section from the home page.</li>
+          <li><strong>When to retry:</strong> Retrying without new access will not help.</li>
+          <li><strong>Contact:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
         </ul>
+        <a class="button button--primary" href="/en/">Back to home</a>
       </section>
     </main>
     <footer class="footer">
@@ -77,5 +65,6 @@
         </p>
       </div>
     </footer>
+    <script type="module" src="/js/error-lang.js"></script>
   </body>
 </html>
