@@ -341,7 +341,6 @@ Google Rich Results Test не запускался: сайт не опублик
             <ul class="plan__list">
               <li>Без дневного лимита</li>
               <li>История версий</li>
-              <li>Совместная работа и API</li>
             </ul>
           </article>
         </div>

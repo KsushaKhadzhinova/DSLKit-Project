@@ -341,7 +341,6 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             <ul class="plan__list">
               <li>Без дневного лимита</li>
               <li>История версий</li>
-              <li>Совместная работа и API</li>
             </ul>
           </article>
         </div>
