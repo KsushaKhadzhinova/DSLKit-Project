@@ -123,8 +123,8 @@ def run_variant(p, tag, root, lang, viewport):
         page.wait_for_timeout(400)
         yes(page.locator("[data-auth-logout]:visible").count() == 1, "нет кнопки выхода в шапке приложения")
         yes(page.locator("[data-auth-guest]:visible").count() == 0, "у вошедшего видны гостевые ссылки")
-        # One starter diagram per notation (33 in total, see site/js/storage/seeds.js).
-        eq(page.locator("[data-project]").count(), 33, "стартовые диаграммы нового пользователя:")
+        # One starter diagram per notation (34 in total, see site/js/storage/seeds.js).
+        eq(page.locator("[data-project]").count(), 34, "стартовые диаграммы нового пользователя:")
         yes("0" in page.inner_text(".app-nav__quota-text"), page.inner_text(".app-nav__quota-text"))
         page.goto(prefix + "/")
         open_menu()

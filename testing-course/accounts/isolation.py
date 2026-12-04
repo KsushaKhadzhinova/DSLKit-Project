@@ -46,7 +46,7 @@ def scenarios(name, b, base):
         eq(t.titles("templates"), [], "templates of B:")
         eq(t.titles("trash"), [], "trash of B:")
 
-    S.check("03", "User B in the same profile: no projects, templates or trash of A, own 33 starter projects", b_clean)
+    S.check("03", "User B in the same profile: no projects, templates or trash of A, own 34 starter projects", b_clean)
 
     def b_quota():
         t.dashboard()
