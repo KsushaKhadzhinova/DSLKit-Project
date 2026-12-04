@@ -15,7 +15,8 @@ const makeRoom = (map) => {
 };
 
 // Fixed window counter per client address. The state is in memory, so it is per process (see AUDIT.md).
-const createRateLimiter = ({ windowMs, max, now = Date.now }) => {
+// onLimited(req, key) is called once per client and window, at the first refused request, so a flood is reported once and not row by row.
+const createRateLimiter = ({ windowMs, max, now = Date.now, onLimited }) => {
   const clients = new Map();
   return (req, _res, next) => {
     const time = now();
@@ -28,7 +29,10 @@ const createRateLimiter = ({ windowMs, max, now = Date.now }) => {
       clients.set(key, entry);
     }
     entry.count += 1;
-    if (entry.count > max) return next(tooManyRequests('Too many requests, try again later', Math.ceil((entry.resetAt - time) / 1000)));
+    if (entry.count > max) {
+      if (entry.count === max + 1 && onLimited) onLimited(req, key);
+      return next(tooManyRequests('Too many requests, try again later', Math.ceil((entry.resetAt - time) / 1000)));
+    }
     return next();
   };
 };
@@ -52,10 +56,24 @@ const createLoginGuard = ({ maxAttempts, lockMs, now = Date.now }) => {
       const fresh = !entry || expiry(entry) <= time;
       if (!entry) makeRoom(failures);
       const count = fresh ? 1 : entry.count + 1;
-      failures.set(key(email), { count, lastFailure: time, lockedUntil: count >= maxAttempts ? time + lockMs : undefined });
+      const locked = count >= maxAttempts;
+      failures.set(key(email), { count, lastFailure: time, lockedUntil: locked ? time + lockMs : undefined });
+      // True when this failure locked the key, so the caller can write one audit event for it.
+      return locked && (fresh || !entry.lockedUntil);
     },
     succeed(email) {
       failures.delete(key(email));
+    },
+    // Forgets every counter whose key matches (an administrator unlock, a finished password reset). Returns how many were removed.
+    clearWhere(matches) {
+      let removed = 0;
+      for (const name of [...failures.keys()]) {
+        if (matches(name)) {
+          failures.delete(name);
+          removed += 1;
+        }
+      }
+      return removed;
     },
   };
 };
