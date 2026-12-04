@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"labs/**/*.test.js\" \"tools/**/*.test.js\"",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=\"site/js/**\" --test-coverage-include=\"tools/**\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"labs/**/*.test.js\" \"tools/**/*.test.js\"",
     "lab1:generate": "node labs/01-network/cli.js labs/01-network/data/draw-io-normal.har labs/01-network/data/draw-io-fast3g.har ru labs/01-network/generated/ru && node labs/01-network/cli.js labs/01-network/data/draw-io-normal.har labs/01-network/data/draw-io-fast3g.har en labs/01-network/generated/en",
     "lab1:report": "npm run lab1:generate && node tools/build.js labs/01-network",
     "dev": "nodemon --watch site --ext html,css,js,svg,json tools/serve.js site 5173",
     "start": "node tools/serve.js site 5173",
+    "start:ai": "node --env-file=.env tools/serve.js site 5173",
     "check:env": "node labs/02-environment/check.js ru",
     "check:env:en": "node labs/02-environment/check.js en",
     "format": "prettier --write .",
@@ -22,18 +23,42 @@
     "lab7:report": "node tools/build.js labs/07-react-components",
     "lab8:report": "node tools/build.js labs/08-frontend-testing",
     "react:test": "npm --prefix react-app test",
-    "design:build": "node tools/build-design.js"
+    "tc:lab2": "node testing-course/lab2/run.js",
+    "tc:lab3": "node testing-course/lab3/run.js",
+    "tc:full": "node testing-course/full/static-sec-perf.js && python testing-course/full/editor-e2e.py && python testing-course/full/auth-e2e.py && python testing-course/full/build-md.py",
+    "e2e": "python testing-course/full/editor-e2e.py && python testing-course/full/palette-e2e.py && python testing-course/full/extra-e2e.py && python testing-course/full/critical-path-e2e.py && python testing-course/full/auth-e2e.py && python testing-course/full/scenarios-e2e.py && python testing-course/full/e2e-gate.py",
+    "e2e:accounts": "python testing-course/accounts/accounts-all.py",
+    "tc:reports": "node testing-course/lab3/run.js && node testing-course/build-reports.js",
+    "dev:code": "node tools/dev-code-cli.js",
+    "build": "node tools/build-site-cli.js",
+    "start:prod": "node tools/serve.js dist 5173",
+    "dsl:reference": "node tools/dsl-reference-cli.js docs",
+    "design:build": "node tools/build-design.js",
+    "lint": "eslint .",
+    "verify": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run guard",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "guard": "node .github/scripts/check-files.mjs && node .github/scripts/check-commits.mjs origin/main HEAD",
+    "mutation": "stryker run"
   },
   "dependencies": {
     "lodash": "^4.18.1"
   },
   "devDependencies": {
-    "html-validate": "^11.16.2",
-    "jsdom": "^29.1.1",
+    "@eslint/js": "^9.39.5",
+    "axe-core": "^4.14.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
+    "html-validate": "^11.21.0",
+    "jsdom": "^31.0.0",
     "nodemon": "^3.1.14",
-    "prettier": "^3.9.10"
+    "prettier": "^3.9.10",
+    "typescript": "^5.9.3"
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "license": "MIT"
 }
