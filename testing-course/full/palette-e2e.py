@@ -41,7 +41,7 @@ NOTATIONS = ["idef0", "idef1", "idef1x", "idef3", "idef4", "idef5", "dfd", "erd"
 
 with sync_playwright() as p:
     b = launch(p)
-    ctx = b.new_context(viewport={"width": 1366, "height": 900})
+    ctx = b.new_context(viewport={"width": 1366, "height": 900}, accept_downloads=True)
     # Pages of the application are for signed-in users; the starter projects are marked as already added.
     ctx.add_init_script("(" + """() => { try { localStorage.setItem('dslkit.tour-done', 'true'); if (localStorage.getItem('dslkit.accounts') === null) {
         localStorage.setItem('dslkit.accounts', JSON.stringify([{ id: 'e2e0000000000001', name: 'Test User', email: 'e2e@example.com', salt: '00', hash: '00', iterations: 1, role: 'user' }]));
@@ -223,6 +223,10 @@ with sync_playwright() as p:
             page.wait_for_timeout(200)
             SHOTS.mkdir(exist_ok=True)
             page.screenshot(path=str(SHOTS / f"gantt-{theme}.png"))
+        for kind in ["svg", "png"]:
+            with page.expect_download() as got:
+                page.locator(f"[data-export='{kind}']").evaluate("e => e.click()")
+            yes(got.value.suggested_filename.endswith(f".{kind}"), f"экспорт {kind}: {got.value.suggested_filename}")
 
     check("PL-13", "Диаграмма Ганта рисуется по шаблону в обеих темах", gantt)
     check("PL-12", "В консоли нет ошибок", lambda: eq(errors, []))

@@ -1467,7 +1467,7 @@ flow f3 -> e5
 
 Errors with line numbers: a loop of dependencies, an end before the start, an unknown task or group, a dependency on a group.
 
-The axis shows days, or dates when the code has dates. The critical path is highlighted. The paper of the diagram is white in both themes, as for the other notations.
+The axis shows days, or dates when the code has dates. The critical path is highlighted. In the dark theme the canvas adapts the colours, as for the other notations; an export has white paper.
 
 Example:
 
