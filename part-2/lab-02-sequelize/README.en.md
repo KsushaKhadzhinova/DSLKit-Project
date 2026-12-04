@@ -2,16 +2,17 @@
 
 The DSLKit project (diagrams as code, SaaS). Assignment: `materials/text/part-2/Модуль 01…/37. Лабораторная работа 2…`. The work continues [lab 1](../lab-01-node-server): the same `/diagrams` routes, but the data is kept by a database through Sequelize instead of an in-memory array. Reports: [`report.md`](report.md) in Russian, [`report.en.md`](report.en.md) in English (templates `report.tpl.md`, `report.en.tpl.md`; built with `node tools/build.js part-2/lab-02-sequelize` from the repository root). The Russian version of this file is [`README.md`](README.md).
 
-## 1 Database: SQLite or PostgreSQL
+## 1 Database: PostgreSQL
 
-PostgreSQL is not installed on this machine, so by default the work uses **SQLite** (the file `dev.sqlite`, nothing to install). The code is the same: Sequelize picks the driver from the settings in `config/config.js`.
+The work uses **PostgreSQL**. The code is the same for any database: Sequelize picks the driver from the settings. SQLite remains only for the tests, so they need no server.
 
-| Mode                       | How to switch it on                                                                                                                                                                                                                          |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SQLite (default)           | Do nothing; the file is set by `SQLITE_STORAGE` (`./dev.sqlite` by default)                                                                                                                                                                  |
-| PostgreSQL, Neon, Supabase | Set `DATABASE_URL=postgres://user:password@host:5432/dslkit` in `.env`; for Neon and Supabase add `DATABASE_SSL=true` (the server certificate is verified; the check can be switched off only with `DATABASE_SSL_REJECT_UNAUTHORIZED=false`) |
+| Mode | How to turn it on |
+| --- | --- |
+| A local PostgreSQL in a container (main) | `docker compose up -d db`, then set the password `POSTGRES_PASSWORD` and the line `DATABASE_URL=postgres://dslkit:<password>@localhost:5432/dslkit` in `.env` |
+| Neon, Supabase, another PostgreSQL | Set `DATABASE_URL` in `.env`; for Neon and Supabase add `DATABASE_SSL=true` (the certificate is verified, the check can only be turned off by `DATABASE_SSL_REJECT_UNAUTHORIZED=false`, better give the certificate authority in `DATABASE_SSL_CA`) |
+| SQLite (tests and a quick check) | Set `SQLITE_STORAGE=./dev.sqlite` and leave `DATABASE_URL` unset; the tests do this themselves with a temporary file |
 
-An example for a local PostgreSQL: create a database and a user (`createdb dslkit`), put the connection string into `.env` (the file does not go into the repository) and run the same `npm run db:migrate` and `npm run db:seed`. Work with a real PostgreSQL **was not checked**: SQLite and the building of the PostgreSQL settings were checked. To move to PostgreSQL or Neon it is enough to set `DATABASE_URL` and run `npm run db:migrate`; the code does not change.
+Without `DATABASE_URL` and `SQLITE_STORAGE` the server and the migration commands say what must be set. Keep the password and the connection string only in `.env` (the file is not committed).
 
 ## 2 Running
 
@@ -22,12 +23,14 @@ cd part-2/lab-02-sequelize
 npm install
 cp .env.example .env     # optional
 npm run db:migrate       # create the tables, add priority, revision, projectId
-npm run db:seed          # three demo diagrams
+npm run db:seed          # 32 demo diagrams and 4 projects
 npm run dev              # nodemon; npm start for a plain start
 npm test                 # tests
 ```
 
 Database commands: `db:migrate:undo` rolls back the last migration, `db:seed:undo` removes the demo data, `db:reset` recreates everything from scratch.
+
+**Demo data.** The seed has two files. `…-demo-diagrams.js` adds 32 diagrams owned by `demo` over six notations (BPMN, ERD, UML, DFD, IDEF0, Petri) and five awkward rows (Unicode, markup, SQL-like text, maximum length). `…-demo-projects.js` creates four `Demo: …` projects and links the diagrams to them by notation (one-to-many); the awkward diagrams stay without a project. Running it again duplicates nothing: an existing row is left alone, a deleted one comes back, a diagram the user moved to another project stays there. The undo (`db:seed:undo`) removes only the demo rows. This lab has no passwords, so the seed needs no environment variables.
 
 ## 3 What changed compared with lab 1
 
@@ -39,7 +42,7 @@ Database commands: `db:migrate:undo` rolls back the last migration, `db:seed:und
 | `migrations/…-add-revision-to-diagrams.js`      | A numeric `revision` column with a `CHECK` from 0 to 100000                                                  |
 | `migrations/…-create-projects.js`               | The `Projects` table with a unique name and the foreign key `Diagrams.projectId`                             |
 | `src/models/project.js`                         | The project model, the one-to-many link is set in `src/models/index.js`                                      |
-| `seeders/…-demo-diagrams.js`                    | Initial data                                                                                                 |
+| `seeders/…-demo-diagrams.js`, `…-demo-projects.js` | Initial data: diagrams and projects (the data is in `seed-data/`)                                         |
 | `src/models/diagram.js`, `diagram.constants.js` | The Sequelize model and the allowed field values                                                             |
 | `src/models/index.js`                           | `createModels(config)`: creates the connection and the models                                                |
 | `src/controllers/diagrams.controller.js`        | Calls of `findAll`, `findByPk`, `create`, `update`, `destroy` instead of the array                           |
@@ -49,7 +52,7 @@ Routes, data validation, the error format and the response codes stay as in lab 
 
 ## 4 Checking
 
-`npm test` runs 98 tests: each check works with a temporary SQLite file on which the real migrations and seeds run. The same run includes the check of the report build and formatting (`report.test.mjs`).
+`npm test` runs 120 tests: each check works with a temporary SQLite file on which the real migrations and seeds run. The same run includes the check of the report build and formatting (`report.test.mjs`).
 
 A known remark: `npm audit` shows vulnerabilities in the `nodemon` and `sequelize-cli` chains (development tools). The production run does not use them.
 
