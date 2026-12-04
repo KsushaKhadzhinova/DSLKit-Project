@@ -24,15 +24,17 @@ arrow A0 -> Missing`;
 
 const model = () => parseDsl(SAMPLE);
 
-test('the registry lists three Kroki engines and the own engine and falls back to the first', () => {
+test('the registry lists three Kroki engines, the DSLKit server and the browser engine, and falls back to the browser engine', () => {
   assert.deepEqual(
     ENGINES.map((engine) => engine.id),
-    ['graphviz', 'mermaid', 'plantuml', 'local'],
+    ['graphviz', 'mermaid', 'plantuml', 'dslkit', 'local'],
   );
   assert.equal(findEngine('local').type, null);
   assert.equal(findEngine('mermaid').type, 'mermaid');
-  assert.equal(findEngine('nonsense').id, 'graphviz');
-  assert.equal(findEngine(undefined).id, 'graphviz');
+  assert.equal(findEngine('dslkit').type, 'dslkit');
+  assert.equal(findEngine('dslkit').build(model(), 'raw source'), 'raw source');
+  assert.equal(findEngine('nonsense').id, 'local');
+  assert.equal(findEngine(undefined).id, 'local');
 });
 
 test('toMermaid builds a flowchart with numbered nodes, details and labelled arrows', () => {
@@ -150,4 +152,20 @@ test('sanitizeSvg removes namespaced and obfuscated script links, animations, st
   const rects = svg.querySelectorAll('rect');
   assert.equal(rects[0].hasAttribute('style'), false);
   assert.equal(rects[1].getAttribute('style'), 'fill:red');
+});
+
+test('sanitizeSvg removes elements from other namespaces, feImage and styles with CSS escapes', () => {
+  const slash = String.fromCharCode(92);
+  const hostile = [
+    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml">',
+    '<h:meta http-equiv="refresh" content="0;url=https://evil.test"/>',
+    '<h:base href="https://evil.test/"/>',
+    '<filter id="f"><feImage href="https://evil.test/p.png"/></filter>',
+    `<rect style="background:${slash}75rl(https://evil.test)" width="1" height="1"/>`,
+    '</svg>',
+  ].join('');
+  const svg = sanitizeSvg(hostile, parser);
+  assert.equal(svg.querySelectorAll('*').length, 2);
+  assert.equal(svg.querySelector('feImage'), null);
+  assert.equal(svg.querySelector('rect').hasAttribute('style'), false);
 });

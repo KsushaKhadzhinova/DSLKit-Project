@@ -51,7 +51,7 @@
 
 ### 3.4 Иерархия заголовков
 
-Каждая страница содержит один заголовок первого уровня. На главной это «Пишите код — получайте диаграмму», секции получают заголовки второго уровня, карточки и шаги заголовки третьего. Пропусков уровней нет, это проверяет автоматический тест для всех 15 страниц сайта.
+Каждая страница содержит один заголовок первого уровня. На главной это «Пишите код — получайте диаграмму», секции получают заголовки второго уровня, карточки и шаги заголовки третьего. Пропусков уровней нет, это проверяет автоматический тест для всех 16 страниц сайта.
 
 ### 3.5 Доступность
 
@@ -79,21 +79,23 @@
 
 ### 3.8 Проверка валидности
 
-Страница проверена валидатором W3C Nu Html Checker. Результат показан на рисунке 1: ошибок и предупреждений нет. Код передан в валидатор без отступов, на содержимое это не влияет.
+Страница проверена валидатором W3C Nu Html Checker (версия vnu 26.10.12, указана на снимке) в режиме «Check by text input»: исходный код вставлен в поле ввода, потому что сайт не опубликован и проверка по адресу невозможна. Показаны только ошибки и предупреждения. Дата проверки на снимке не отображается, файл снимка добавлен в репозиторий 14 октября 2026 года. Результат показан на рисунке 1: ошибок и предупреждений нет. Код передан в валидатор без отступов, на содержимое это не влияет.
 
 ![Результат проверки главной страницы в валидаторе W3C](figures/w3c-validator.jpg)
 
 Рисунок 1 – Результат проверки W3C Nu Html Checker: ошибок и предупреждений нет
 
-Все 15 страниц сайта проверены тем же сервисом с нулевым числом ошибок и предупреждений. Остаются только информационные сообщения о слэше в пустых элементах, на работу страниц они не влияют.
+Все 15 страниц сайта проверены тем же сервисом и тем же способом, вставкой кода, с нулевым числом ошибок и предупреждений. Остаются только информационные сообщения о слэше в пустых элементах, на работу страниц они не влияют.
 
 ### 3.9 Проверка микроразметки
 
-Для проверки микроразметки использован валидатор Schema.org. Результат показан на рисунке 2: найдены объекты SoftwareApplication и FAQPage без ошибок и предупреждений. Инструмент Google Rich Results Test требует публичный адрес страницы, а домен `dslkit.io` пока не куплен, поэтому проверка в нём не выполнена и остаётся задачей после публикации.
+Для проверки микроразметки использован валидатор Schema.org (validator.schema.org), код страницы вставлен в поле ввода. Результат показан на рисунке 2: обнаружены 2 элемента, SoftwareApplication и FAQPage, ошибок 0 и предупреждений 0. Интерфейс на снимке польский, дата проверки на нём не отображается, файл снимка добавлен в репозиторий 14 октября 2026 года.
 
 ![Результат проверки микроразметки в валидаторе Schema.org](figures/schema-org-validator.jpg)
 
 Рисунок 2 – Результат проверки микроразметки: объекты SoftwareApplication и FAQPage без ошибок
+
+Google Rich Results Test не запускался: сайт не опубликован, домен `dslkit.io` пока не куплен. Проверка в этом инструменте остаётся задачей после публикации, результатов по нему в отчёте нет.
 
 ### 3.10 Автоматические тесты
 
@@ -101,21 +103,19 @@
 
 ### 3.11 Структура проекта
 
-Файлы проекта находятся в папках `site` (страницы, стили, скрипты, изображения, макеты), `labs` (лабораторные работы) и `tools` (инструменты). Страницы приложения для следующих работ лежат в `site/app`.
+Файлы проекта находятся в папках `site` (страницы, стили, скрипты, изображения, макеты), `labs` (лабораторные работы) и `tools` (инструменты). Страницы приложения для следующих работ лежат в `site/app`. Структура папки `site` и семантические блоки главной страницы показаны на рисунке 3, он построен по фактическим файлам и разметке `site/index.html`.
+
+![Структура проекта и семантические блоки главной страницы](figures/project-structure.svg)
+
+Рисунок 3 – Структура папки site и семантические блоки страницы index.html
 
 ### 3.12 Фиксация изменений
 
 Работа выполнена в ветке `feature/semantic-markup`. Коммит: https://github.com/KsushaKhadzhinova/DSLKit-Project/commit/a2b85e0. Сообщение коммита: `feat: add semantic HTML markup with Schema.org for a SaaS diagram editor`.
 
-## 4 Ответы на контрольные вопросы
-
-5. **Ошибки валидации.** Валидатор показал замечание о секции без заголовка на странице настроек, а локальные проверки нашли ссылки на несуществующие идентификаторы. Секция заменена на `div`, ссылки исправлены. Валидная разметка одинаково обрабатывается браузерами и проще поддерживается.
-6. **Section и article.** Элемент `section` объединяет тематический раздел и требует заголовка, например «Тарифы». Элемент `article` самостоятелен и может существовать вне страницы, например карточка нотации или тариф.
-7. **Figure.** Элемент `figure` связывает иллюстрацию с подписью `figcaption`, и программы чтения с экрана воспринимают их как единое целое. Обычный `div` с изображением такой связи не создаёт.
-
 ## Заключение
 
-Создана семантическая разметка главной страницы DSLKit и сопутствующих страниц: русская и английская версии, страницы ошибок, политика и подтверждение записи. Использовано 15 семантических тегов, соблюдены иерархия заголовков и требования доступности, добавлена микроразметка SoftwareApplication, Offer и FAQPage. Валидаторы W3C и Schema.org не нашли ошибок, автоматические тесты проверяют разметку на всех страницах. Проверка в Rich Results Test отложена до публикации сайта.
+Создана семантическая разметка главной страницы DSLKit и сопутствующих страниц: русская и английская версии, страницы ошибок, политика и подтверждение записи. Использовано 15 семантических тегов, соблюдены иерархия заголовков и требования доступности, добавлена микроразметка SoftwareApplication, Offer и FAQPage. Валидаторы W3C и Schema.org не нашли ошибок, автоматические тесты проверяют разметку на всех страницах. Google Rich Results Test не запускался, так как сайт не опубликован и домен не куплен.
 
 ## Приложение А – Листинг файла index.html
 
@@ -124,18 +124,30 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>DSLKit: диаграммы как код. UML, BPMN, ERD, DFD, IDEF0</title>
     <meta
       name="description"
-      content="DSLKit — веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Запишитесь в закрытую бета-версию."
+      content="DSLKit – веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Запишитесь в закрытую бета-версию."
     />
     <meta name="theme-color" content="#2563eb" />
     <link rel="canonical" href="https://dslkit.io/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DSLKit" />
+    <meta property="og:title" content="DSLKit: диаграммы как код. UML, BPMN, ERD, DFD, IDEF0" />
+    <meta
+      property="og:description"
+      content="DSLKit – веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Запишитесь в закрытую бета-версию."
+    />
+    <meta property="og:url" content="https://dslkit.io/" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:locale:alternate" content="en_US" />
     <link rel="alternate" hreflang="ru" href="https://dslkit.io/" />
     <link rel="alternate" hreflang="en" href="https://dslkit.io/en/" />
     <link rel="alternate" hreflang="x-default" href="https://dslkit.io/" />
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#2563eb" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body class="page">
@@ -155,15 +167,42 @@
           <ul class="nav__list">
             <li class="nav__item"><a class="nav__link" href="#notations">Нотации</a></li>
             <li class="nav__item"><a class="nav__link" href="#how">Как это работает</a></li>
-            <li class="nav__item"><a class="nav__link" href="#audience">Для кого</a></li>
             <li class="nav__item"><a class="nav__link" href="#pricing">Тарифы</a></li>
             <li class="nav__item"><a class="nav__link" href="#faq">FAQ</a></li>
+            <li class="nav__item nav__item--auth">
+              <div class="auth" data-auth data-home="./">
+                <a class="button auth__button" href="app/login.html" data-auth-guest>Войти</a>
+                <a class="button button--primary auth__button" href="app/register.html" data-auth-guest>Регистрация</a>
+                <a class="auth__link" href="app/dashboard.html" data-auth-user hidden><span data-auth-name>Аккаунт</span></a>
+                <button type="button" class="button auth__button" data-auth-logout data-auth-user hidden>Выйти</button>
+              </div>
+            </li>
           </ul>
         </nav>
         <div class="header__tools">
           <a class="header__lang" href="en/" hreflang="en" lang="en">English</a>
           <input class="theme__input" type="checkbox" id="theme-toggle" />
-          <label class="theme__button" for="theme-toggle">Тёмная тема</label>
+          <label class="theme__button" for="theme-toggle" title="Тёмная тема"
+            ><svg class="theme__icon theme__icon--moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"
+              /></svg
+            ><svg class="theme__icon theme__icon--sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+              /></svg
+            ><span class="theme__label">Тёмная тема</span></label
+          >
           <a class="button button--primary header__cta" href="#waitlist">В бету</a>
         </div>
       </div>
@@ -175,14 +214,16 @@
         <meta itemprop="operatingSystem" content="Web" />
         <meta itemprop="url" content="https://dslkit.io/" />
         <div class="hero__content">
-          <p class="hero__badge">Скоро: закрытая бета</p>
-          <h1 class="hero__title" id="hero-title">Пишите код — получайте диаграмму</h1>
+          <h1 class="hero__title" id="hero-title">Пишите код – получайте диаграмму</h1>
           <p class="hero__lead" itemprop="description">
             Веб-редактор диаграмм как кода: опишите схему текстом на DSL, а DSLKit проверит её по правилам нотации и нарисует.
           </p>
+          <div class="hero__cta">
+            <a class="button button--primary button--hero" href="app/editor.html">Создать диаграмму</a>
+            <p class="hero__cta-note">Откроется редактор: слева код, справа диаграмма</p>
+          </div>
           <p class="hero__actions">
-            <a class="button button--primary" href="#waitlist">Записаться в бету</a>
-            <a class="button" href="#how">Как это работает</a>
+            <a class="link" href="#waitlist">Записаться в бету</a>
           </p>
           <p class="hero__note" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
             <meta itemprop="price" content="0" />
@@ -191,11 +232,6 @@
             <link itemprop="url" href="https://dslkit.io/#waitlist" />
             Бесплатно в бета-версии: до 5 диаграмм в день.
           </p>
-          <ul class="hero__facts">
-            <li class="hero__fact"><strong class="hero__fact-value">6</strong> <span class="hero__fact-label">нотаций в одном редакторе</span></li>
-            <li class="hero__fact"><strong class="hero__fact-value">3</strong> <span class="hero__fact-label">нотации в первой бете</span></li>
-            <li class="hero__fact"><strong class="hero__fact-value">5</strong> <span class="hero__fact-label">диаграмм в день бесплатно в бете</span></li>
-          </ul>
         </div>
         <figure class="hero__figure">
           <img
@@ -289,30 +325,6 @@
         </ol>
       </section>
 
-      <section class="section" id="audience" aria-labelledby="audience-title">
-        <h2 class="section__title" id="audience-title">Для кого</h2>
-        <ul class="cards">
-          <li class="cards__item">
-            <article class="card">
-              <h3 class="card__title">Студентам</h3>
-              <p class="card__text">Лабораторные работы, курсовые и дипломы с диаграммами, которые легко править.</p>
-            </article>
-          </li>
-          <li class="cards__item">
-            <article class="card">
-              <h3 class="card__title">Разработчикам</h3>
-              <p class="card__text">Схемы лежат рядом с кодом и попадают в историю Git.</p>
-            </article>
-          </li>
-          <li class="cards__item">
-            <article class="card">
-              <h3 class="card__title">Аналитикам</h3>
-              <p class="card__text">Процессы и данные описываются текстом без ручного рисования.</p>
-            </article>
-          </li>
-        </ul>
-      </section>
-
       <section class="section" id="pricing" aria-labelledby="pricing-title">
         <h2 class="section__title" id="pricing-title">Тарифы</h2>
         <div class="plans">
@@ -329,12 +341,12 @@
             <ul class="plan__list">
               <li>Без дневного лимита</li>
               <li>История версий</li>
-              <li>Совместная работа и API</li>
             </ul>
           </article>
         </div>
         <aside class="note" aria-label="Примечание к тарифам">
           <p class="note__text">Условия тарифов могут измениться после бета-версии. Обновлено <time datetime="2026-10-11">11 октября 2026</time>.</p>
+          <p class="note__text"><a class="form__link" href="pricing.html">Все тарифы и цены в USD, EUR и BYN</a></p>
         </aside>
       </section>
 
@@ -344,7 +356,7 @@
           <summary class="faq__question" itemprop="name">Что такое DSLKit?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
             <p itemprop="text">
-              DSLKit — веб-редактор диаграмм как кода. Вы описываете схему текстом на DSL, а редактор проверяет её по правилам нотации и рисует диаграмму.
+              DSLKit – веб-редактор диаграмм как кода. Вы описываете схему текстом на DSL, а редактор проверяет её по правилам нотации и рисует диаграмму.
             </p>
           </div>
         </details>
@@ -392,7 +404,7 @@
                 aria-describedby="name-hint"
               />
               <p class="form__hint" id="name-hint">От 2 до 60 букв. Допустимы пробел, дефис и апостроф.</p>
-              <p class="form__error" id="name-error" hidden>
+              <p class="form__error" role="alert" id="name-error" hidden>
                 Имя не принято: поле пустое, короче двух символов или содержит цифры и знаки. Введите от 2 до 60 букв, например «Ксения».
               </p>
             </div>
@@ -400,7 +412,7 @@
               <label class="form__label" for="email">Электронная почта</label>
               <input class="form__input" id="email" name="email" type="email" required maxlength="120" autocomplete="email" aria-describedby="email-hint" />
               <p class="form__hint" id="email-hint">Адрес вида name@example.com. На него придёт приглашение.</p>
-              <p class="form__error" id="email-error" hidden>
+              <p class="form__error" role="alert" id="email-error" hidden>
                 Адрес не принят: он пустой или не похож на электронную почту. Проверьте, что есть символ «@» и домен после него.
               </p>
             </div>
@@ -418,7 +430,7 @@
                 <option value="uml">UML</option>
                 <option value="petri">Сети Петри</option>
               </select>
-              <p class="form__error" id="notation-error" hidden>Нотация не выбрана. Выберите одну из шести нотаций в списке.</p>
+              <p class="form__error" role="alert" id="notation-error" hidden>Нотация не выбрана. Выберите одну из шести нотаций в списке.</p>
             </div>
             <div class="form__field">
               <label class="form__label" for="team">Размер команды</label>
@@ -436,7 +448,9 @@
                 aria-describedby="team-hint"
               />
               <p class="form__hint" id="team-hint">Целое число от 0 до 500. Укажите 0, если работаете один.</p>
-              <p class="form__error" id="team-error" hidden>Число не принято: допустимы целые значения от 0 до 500, отрицательные числа и дроби запрещены.</p>
+              <p class="form__error" role="alert" id="team-error" hidden>
+                Число не принято: допустимы целые значения от 0 до 500, отрицательные числа и дроби запрещены.
+              </p>
             </div>
             <div class="form__field">
               <label class="form__label" for="comment">Комментарий (по желанию)</label>
@@ -449,7 +463,9 @@
             <label class="form__label" for="consent"
               >Согласен получать письма о запуске беты и с <a class="form__link" href="privacy.html">политикой конфиденциальности</a></label
             >
-            <p class="form__error" id="consent-error" hidden>Без согласия мы не можем отправить приглашение. Поставьте галочку, чтобы продолжить.</p>
+            <p class="form__error" role="alert" id="consent-error" hidden>
+              Без согласия мы не можем отправить приглашение. Поставьте галочку, чтобы продолжить.
+            </p>
           </div>
           <button class="button button--primary form__submit" type="submit">Отправить</button>
         </form>
@@ -673,7 +689,10 @@ import {
 } from './site-checks.js';
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'site');
-const walk = (dir) => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
+const walk = (dir) =>
+  readdirSync(dir)
+    .filter((name) => name !== 'design')
+    .flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
 const files = walk(SITE);
 const pages = Object.fromEntries(
   files.filter((file) => file.endsWith('.html')).map((file) => [relative(SITE, file).replaceAll('\\', '/'), parse(readFileSync(file, 'utf8'))]),
@@ -687,9 +706,36 @@ const eachPage = (title, check, subset = names) =>
   });
 
 test('the site has the landing pages in both languages, error pages and application screens', () => {
-  for (const page of ['index.html', 'en/index.html', 'thanks.html', 'privacy.html', 'errors/404.html', 'app/editor.html'])
+  for (const page of [
+    'index.html',
+    'en/index.html',
+    'thanks.html',
+    'privacy.html',
+    'pricing.html',
+    'en/pricing.html',
+    'errors/404.html',
+    'app/editor.html',
+    'en/app/editor.html',
+    'app/dashboard.html',
+    'en/app/dashboard.html',
+    'app/settings.html',
+    'en/app/settings.html',
+    'app/welcome.html',
+    'en/app/welcome.html',
+    'app/login.html',
+    'en/app/login.html',
+    'app/register.html',
+    'en/app/register.html',
+    'app/docs.html',
+    'en/app/docs.html',
+    'app/expert.html',
+    'en/app/expert.html',
+    'app/decision.html',
+    'en/app/decision.html',
+  ])
     assert.ok(names.includes(page), page);
-  assert.equal(names.length, 15);
+  // 431.html joined the other error pages (400, 403, 404, 405, 500) when the header-overflow response got its own page.
+  assert.equal(names.length, 32);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);
@@ -732,6 +778,15 @@ test('the Russian and English versions have the same element structure', () => {
     ['index.html', 'en/index.html'],
     ['thanks.html', 'en/thanks.html'],
     ['privacy.html', 'en/privacy.html'],
+    ['pricing.html', 'en/pricing.html'],
+    ['app/dashboard.html', 'en/app/dashboard.html'],
+    ['app/settings.html', 'en/app/settings.html'],
+    ['app/welcome.html', 'en/app/welcome.html'],
+    ['app/login.html', 'en/app/login.html'],
+    ['app/register.html', 'en/app/register.html'],
+    ['app/docs.html', 'en/app/docs.html'],
+    ['app/expert.html', 'en/app/expert.html'],
+    ['app/decision.html', 'en/app/decision.html'],
   ])
     assert.deepEqual(parityProblems(pages[ru], pages[en]), [], ru);
 });
@@ -755,7 +810,7 @@ test('every local href and src resolves to an existing file', () => {
   const missing = [];
   for (const file of files.filter((name) => name.endsWith('.html'))) {
     const html = readFileSync(file, 'utf8');
-    for (const [, url] of html.matchAll(/\b(?:href|src)="([^"#]*)(?:#[^"]*)?"/g)) {
+    for (const [, url] of html.matchAll(/\b(?:href|src)="([^"#?]*)(?:[?#][^"]*)?"/g)) {
       if (!url || /^(https?:|mailto:)/.test(url)) continue;
       const target = url.startsWith('/') ? join(SITE, url) : join(dirname(file), url);
       const resolved = statSync(target, { throwIfNoEntry: false })?.isDirectory() ? join(target, 'index.html') : target;

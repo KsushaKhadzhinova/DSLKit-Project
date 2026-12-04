@@ -37,7 +37,11 @@
 
 ### 3.2 Базовые компоненты и композиция
 
-Базовые компоненты `Button`, `Card` и `Badge` ничего не знают о предметной области. `Button` принимает вариант, обработчик и остальные атрибуты через оператор `...props`. `Card` выводит необязательный заголовок и вставляет `children` внутрь блока. Предметные компоненты собираются из них: `NotationCard` состоит из `Card` и `Badge`, а `ProjectCard` добавляет к ним `Button`. Такая иерархия показана в приложениях А и Б.
+Базовые компоненты `Button`, `Card` и `Badge` ничего не знают о предметной области. `Button` принимает вариант, обработчик и остальные атрибуты через оператор `...props`. `Card` выводит необязательный заголовок и вставляет `children` внутрь блока. Предметные компоненты собираются из них: `NotationCard` состоит из `Card` и `Badge`, а `ProjectCard` добавляет к ним `Button`. Иерархия компонентов показана на рисунке 1, цвет рамки обозначает группу папки.
+
+![Иерархия компонентов приложения DSLKit](figures/component-hierarchy.svg)
+
+Рисунок 1 – Иерархия компонентов: корневой `App` включает компоненты макета и предметные компоненты, а они собираются из базовых
 
 ### 3.3 Props, списки и условный рендеринг
 
@@ -49,23 +53,23 @@
 
 ### 3.5 Стилизация и проверка на разных экранах
 
-Для компонентов созданы CSS-модули, а общие токены золотого сечения, размеры и цвета лежат в `index.css`. Сетка карточек меняет число колонок на 576 и 1024 пикселях по принципу mobile first. Результат на экране шириной 375 пикселей показан на рисунке 1.
+Для компонентов созданы CSS-модули, а общие токены золотого сечения, размеры и цвета лежат в `index.css`. Сетка карточек меняет число колонок на 576 и 1024 пикселях по принципу mobile first. Результат на экране шириной 375 пикселей показан на рисунке 2.
 
 ![Приложение на экране шириной 375 пикселей](figures/mobile-375.jpg)
 
-Рисунок 1 – Мобильная версия: карточки идут в одну колонку, шапка переносится
+Рисунок 2 – Мобильная версия: карточки идут в одну колонку, шапка переносится
 
-На планшете шириной 768 пикселей карточки занимают две колонки, как показано на рисунке 2.
+На планшете шириной 768 пикселей карточки занимают две колонки, как показано на рисунке 3.
 
 ![Приложение на экране шириной 768 пикселей](figures/tablet-768.jpg)
 
-Рисунок 2 – Планшет: две колонки карточек
+Рисунок 3 – Планшет: две колонки карточек
 
-На экране шириной 1280 пикселей карточки занимают три колонки, как показано на рисунке 3.
+На экране шириной 1280 пикселей карточки занимают три колонки, как показано на рисунке 4.
 
 ![Приложение на экране шириной 1280 пикселей](figures/desktop-1280.jpg)
 
-Рисунок 3 – Компьютер: три колонки карточек
+Рисунок 4 – Компьютер: три колонки карточек
 
 ### 3.6 Тестирование
 
@@ -75,11 +79,27 @@
 
 Коммит с реализацией: https://github.com/KsushaKhadzhinova/DSLKit-Project/commit/f4a22b1. Сообщение коммита: `feat(react): add the DSLKit component library with mock data, props and CSS modules on Vite`.
 
-## 4 Ответы на контрольные вопросы
+### 3.8 Проверка в DevTools
 
-5. **React, Vue и Angular.** По кривой обучения проще всего Vue, затем React, а Angular сложнее из-за TypeScript и множества понятий. По производительности все три применяют эффективные обновления, а различия заметны только на больших интерфейсах. По экосистеме самая широкая у React, у Angular много встроенного, а Vue занимает середину.
-6. **Чистые компоненты.** Компонент как чистая функция всегда возвращает одинаковый результат для одинаковых `props` и не меняет внешние данные. Это позволяет React безопасно пропускать лишние перерисовки и упрощает тесты.
-7. **JavaScript в JSX.** Выражение пишется в фигурных скобках: `Обновлён {formatDate(project.updated)}`. Внутри допустимы вызовы функций, условия через `&&` и тернарный оператор, но не операторы `if` и `for`.
+Приложение открыто в Chrome 155, дерево компонентов показано интерфейсом React DevTools версии 6.1.5.
+
+Дерево компонентов показано на рисунке 5: App содержит Header, NotationList и ProjectList, а у выбранной карточки нотации видны свойства, родитель и файл с номером строки.
+
+![Снимок DevTools](figures/devtools-01-components.png)
+
+Рисунок 5 – React DevTools: дерево компонентов и свойства NotationCard
+
+Свойства карточки проекта показаны на рисунке 6: функция onOpen и объект project передаются сверху вниз от ProjectList.
+
+![Снимок DevTools](figures/devtools-02-project-card.png)
+
+Рисунок 6 – React DevTools: свойства ProjectCard
+
+Заглушки обработчиков показаны на рисунке 7: нажатия на кнопки выводят в консоль таблицу проекта, выбранный тариф и выбранную нотацию.
+
+![Снимок DevTools](figures/devtools-03-console.png)
+
+Рисунок 7 – Консоль: вывод заглушек обработчиков
 
 ## Заключение
 
@@ -108,10 +128,11 @@ export default Button;
 import styles from './Card.module.css';
 
 // Container with an optional title; the content arrives through `children`.
-function Card({ children, title, className = '' }) {
+// `headingLevel` keeps the heading order of the page correct (h2 under h1, h3 under h2).
+function Card({ children, title, className = '', headingLevel: Heading = 'h3' }) {
   return (
     <article className={`${styles.card} ${className}`.trim()}>
-      {title && <h3 className={styles.title}>{title}</h3>}
+      {title && <Heading className={styles.title}>{title}</Heading>}
       <div className={styles.content}>{children}</div>
     </article>
   );
@@ -132,7 +153,7 @@ import styles from './features.module.css';
 function NotationCard({ notation }) {
   const isBeta = notation.status === 'beta';
   return (
-    <Card title={notation.code}>
+    <Card title={notation.code} headingLevel="h2">
       <Badge tone={isBeta ? 'success' : 'warning'}>{NOTATION_STATUSES[notation.status]}</Badge>
       <p>{notation.title}</p>
       <code className={styles.code}>{notation.example}</code>
@@ -149,13 +170,13 @@ export default NotationCard;
 import { filterByNotation } from '../../utils/helpers';
 import ProjectCard from './ProjectCard';
 
-// The filter value arrives through props: there is no state in this lab, so the select only reports changes.
+// The list is filtered by the `notation` prop. There is no state in this lab, so the select only sets its first value and reports changes; the next lab connects it to the list.
 function ProjectList({ projects, notation = 'all', notations = [], onOpen, onFilterChange }) {
   const visible = filterByNotation(projects, notation);
   return (
     <div className="project-list">
       <div className="section__head">
-        <h2>Проекты</h2>
+        <h2 id="projects-title">Проекты</h2>
         <div className="toolbar">
           <label htmlFor="project-filter">Нотация</label>
           <select id="project-filter" defaultValue={notation} onChange={(event) => onFilterChange(event.target.value)}>
@@ -171,7 +192,7 @@ function ProjectList({ projects, notation = 'all', notations = [], onOpen, onFil
       {visible.length === 0 ? (
         <p>Проектов не найдено.</p>
       ) : (
-        <ul className="grid">
+        <ul className="grid" data-testid="project-list">
           {visible.map((project) => (
             <li key={project.id}>
               <ProjectCard project={project} onOpen={onOpen} />
@@ -208,15 +229,22 @@ const PROJECT_NOTATIONS = [...new Set(mockProjects.map((project) => project.nota
 
 // Handlers are stubs for this lab: they only write to the console because the state arrives in the next lab.
 const handleSignup = () => console.log('Запись в бету');
-const handleOpen = (project) => console.log('Открыт проект:', project.name);
+const handleOpen = (project) => {
+  console.group(`Открыт проект: ${project.name}`);
+  console.table(project);
+  console.groupEnd();
+};
 const handleFilter = (notation) => console.log('Выбрана нотация:', notation);
 const handleChoose = (plan) => console.log('Выбран тариф:', plan.name);
 
 function App() {
   return (
     <>
+      <a className="skip-link" href="#main">
+        К основному содержимому
+      </a>
       <Header title="DSLKit" links={LINKS} onSignup={handleSignup} />
-      <main className="page">
+      <main className="page" id="main">
         <section id="notations" aria-labelledby="notations-title">
           <div className="section__head">
             <h1 id="notations-title">Диаграммы как код</h1>
