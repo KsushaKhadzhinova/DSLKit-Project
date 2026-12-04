@@ -17,6 +17,14 @@ What was added to the Part 1 editor in October 2026, how it works and how to sho
 - **Code as a file.** `.puml` and `.mmd` are made from the code, not from the drawing, so they work without a run. They exist where the importer has the reverse mapping: a flowchart (Graph) gives Mermaid, sequence and state diagrams give both languages. For the other notations the editor says there is no reverse mapping and downloads nothing (`sourceExport` in `notations/index.js`). An exported file can come back through "Import from a file".
 - **Limit (honestly):** `.drawio` cannot be edited shape by shape.
 
+## 2a Properties panel and export to PlantUML/Mermaid
+
+- **Properties panel.** Picking a block on the board opens a panel: identifier, position `pos=XxY` (when the block was moved), label and kind. Changing the label or kind rewrites the declaration line of the block through the same strict gate as the palette; the code stays the single source of truth and Undo works as usual. Escape returns the focus to the block. Output goes through `textContent` only.
+- **Text export.** The entries "Export PlantUML (.puml)" and "Export Mermaid (.mmd)" (`export/text-formats.js`, `components/export-menu.js`) work from the code, not from the drawing. GOST, UML activity, BPMN, IDEF3, DFD, sequence, class, ER and state diagrams have an exact mapping; for other notations the button is `aria-disabled`, the reason is shown as a tooltip and under the menu, and no file is produced.
+- **Colour.** The colour field writes `color=#rrggbb` into the line of the block (before `pos=`); the "Clear colour" button removes the attribute. Only `#rgb` and `#rrggbb` are accepted: anything else is refused (a strict error in the code, a message in the panel). Colour is drawn only in graph notations (DFD, BPMN, GOST, states and others); for the rest the panel says that blocks are not coloured. Text on a colour is black or white, contrast at least 4.5 (`utils/color.js`). In Mermaid and PlantUML the colour is carried for flowcharts (`style` and the colour of the element); for state diagrams it is not, and the menu says so.
+- **Limit (honest).** The position is shown only (it is changed by mouse or arrows).
+- **Show.** DFD template → click "Take payment" → change the label; Sequence template → menu "⋯" → "Export Mermaid".
+
 ## 3 Import of Mermaid and PlantUML
 
 - **What it understands.** Mermaid flowcharts (`graph`/`flowchart`), sequence and state diagrams (Mermaid and PlantUML). The result is DSLKit code that the editor accepts without errors. Other kinds (classes, ER, Gantt) are named as unsupported, skipped constructs are listed.

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { showCode } from '../../site/js/components/code-lines.js';
+import { TEMPLATES } from '../../site/js/notations/index.js';
 import { initExport } from '../../site/js/components/export-menu.js';
 import { TEMPLATES } from '../../site/js/notations/index.js';
 import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from '../../site/js/utils/exporters.js';
@@ -254,38 +255,102 @@ test('the export works on a page without a status line', async () => {
   assert.deepEqual(saved, ['a.svg']);
 });
 
-const withCode = (context, source) => showCode(context.document, context.document.querySelector('.code__lines'), source);
-const textOf = (blob) => blob.text();
+const textButtons = (context) => [...context.document.querySelectorAll('[data-export="puml"], [data-export="mmd"]')];
+const writeCode = (context, code) => {
+  showCode(context.document, context.document.querySelector('.code__lines'), code);
+  context.document.querySelector('.app-page--editor').dispatchEvent(new context.window.CustomEvent('dslkit:run', { bubbles: true }));
+};
 
-test('flowcharts, sequence and state diagrams are exported as Mermaid and PlantUML files that the importer reads back', async () => {
+test('the text formats are switched off with a reason for a notation that has no faithful mapping', () => {
   const context = editor();
-  withCode(context, TEMPLATES['uml-sequence']);
-  assert.equal(await context.api.exportAs('plantuml'), true, 'no drawing is needed for a text file');
-  assert.match(context.saved.at(-1).name, /\.puml$/);
-  assert.match(await textOf(context.saved.at(-1).blob), /^@startuml[\s\S]*@enduml\n$/);
-  assert.equal(await context.api.exportAs('mermaid'), true);
-  assert.match(context.saved.at(-1).name, /\.mmd$/);
-  assert.match(await textOf(context.saved.at(-1).blob), /^sequenceDiagram/);
-  withCode(context, TEMPLATES['uml-state']);
-  assert.equal(await context.api.exportAs('mermaid'), true);
-  assert.match(await textOf(context.saved.at(-1).blob), /^stateDiagram-v2/);
-  withCode(context, TEMPLATES.graph);
-  assert.equal(await context.api.exportAs('mermaid'), true);
-  assert.match(await textOf(context.saved.at(-1).blob), /^flowchart/);
-  assert.match(context.status.textContent, /сохранён/);
+  writeCode(context, TEMPLATES.idef0);
+  for (const button of textButtons(context)) {
+    assert.equal(button.getAttribute('aria-disabled'), 'true');
+    assert.match(button.title, /^У нотации «.+» нет точного соответствия в (PlantUML|Mermaid)/);
+  }
+  assert.match(context.document.querySelector('[data-export-note]').textContent, /нет точного соответствия/);
+  assert.equal(context.document.querySelector('[data-export="puml"]').getAttribute('aria-describedby'), 'export-text-note');
 });
 
-test('a notation without a reverse mapping, or a format it lacks, is refused with an explanation', async () => {
+test('the text formats follow the code: a notation with a mapping switches them on and clears the note', () => {
   const context = editor();
-  withCode(context, TEMPLATES.bpmn);
-  assert.equal(await context.api.exportAs('mermaid'), false);
-  assert.match(context.status.textContent, /нельзя выгрузить/);
-  withCode(context, TEMPLATES.graph);
-  assert.equal(await context.api.exportAs('plantuml'), false, 'a graph has no PlantUML form');
-  assert.equal(context.saved.length, 0);
-  const english = editor(editorHtmlEn);
-  withCode(english, TEMPLATES.erd);
-  assert.equal(await english.api.exportAs('plantuml'), false);
-  assert.match(english.status.textContent, /cannot be exported/);
-  english.document.querySelector('[data-export="mermaid"]').click();
+  writeCode(context, TEMPLATES.idef0);
+  writeCode(context, TEMPLATES.gost);
+  for (const button of textButtons(context)) {
+    assert.equal(button.getAttribute('aria-disabled'), 'false');
+    assert.equal(button.title, '');
+  }
+  assert.equal(context.document.querySelector('[data-export-note]').textContent, '');
+});
+
+test('PlantUML and Mermaid files are saved as plain text with their own extension, the status is shown', async () => {
+  const context = editor();
+  writeCode(context, TEMPLATES['uml-sequence']);
+  assert.equal(await context.api.exportAs('puml'), true);
+  assert.equal(await context.api.exportAs('mmd'), true);
+  assert.deepEqual(
+    context.saved.map((item) => item.name.split('.').pop()),
+    ['puml', 'mmd'],
+  );
+  assert.equal(context.saved[0].blob.type, 'text/plain;charset=utf-8');
+  assert.equal(await context.saved[0].blob.text().then((text) => text.startsWith('@startuml')), true);
+  assert.equal(await context.saved[1].blob.text().then((text) => text.startsWith('sequenceDiagram')), true);
+  assert.match(context.status.textContent, /^Файл .+.mmd сохранён.$/);
+});
+
+test('the text export needs no drawing on the board, only code', async () => {
+  const context = editor();
+  context.remote.hidden = true;
+  writeCode(context, TEMPLATES.dfd);
+  assert.equal(await context.api.exportAs('puml'), true);
+});
+
+test('a refused text export saves nothing and says why, in both languages', async () => {
+  const ru = editor();
+  writeCode(ru, TEMPLATES.idef0);
+  assert.equal(await ru.api.exportAs('puml'), false);
+  assert.match(ru.status.textContent, /нет точного соответствия в PlantUML/);
+  writeCode(ru, '');
+  assert.equal(await ru.api.exportAs('mmd'), false);
+  assert.equal(ru.status.textContent, 'Нет диаграммы для экспорта в текст: введите код диаграммы.');
+  writeCode(
+    ru,
+    `${TEMPLATES['uml-sequence']}
+ghost -> nobody : lost`,
+  );
+  assert.equal(await ru.api.exportAs('mmd'), false);
+  assert.match(ru.status.textContent, /есть ошибки/);
+  assert.equal(ru.saved.length, 0);
+  const en = editor(editorHtmlEn);
+  writeCode(en, TEMPLATES.idef0);
+  assert.equal(await en.api.exportAs('mmd'), false);
+  assert.match(en.status.textContent, /has no exact mapping in Mermaid/);
+  writeCode(en, '');
+  await en.api.exportAs('mmd');
+  assert.equal(en.status.textContent, 'There is no diagram to export as text: enter the diagram code.');
+  writeCode(
+    en,
+    `${TEMPLATES['uml-sequence']}
+ghost -> nobody : lost`,
+  );
+  await en.api.exportAs('puml');
+  assert.match(en.status.textContent, /has errors/);
+});
+
+test('a colour that a text format cannot carry is dropped without an error and the note says so; a carried colour needs no note', async () => {
+  const state = TEMPLATES['uml-state'];
+  const context = editor();
+  writeCode(context, state.replace(/^state (\w+) "([^"]*)"/m, 'state $1 "$2" color=#ff8800'));
+  assert.equal(context.document.querySelector('[data-export="mmd"]').getAttribute('aria-disabled'), 'false');
+  assert.match(context.document.querySelector('[data-export-note]').textContent, /цвет блоков не попадёт в PlantUML и Mermaid/);
+  assert.equal(await context.api.exportAs('mmd'), true);
+  assert.match(context.status.textContent, /^Файл .+ сохранён\. Цвет блоков не попадёт в файл\.$/);
+  const en = editor(editorHtmlEn);
+  writeCode(en, state.replace(/^state (\w+) "([^"]*)"/m, 'state $1 "$2" color=#ff8800'));
+  assert.match(en.document.querySelector('[data-export-note]').textContent, /colours of blocks are not carried to PlantUML and Mermaid/);
+  await en.api.exportAs('puml');
+  assert.match(en.status.textContent, /colour of blocks is not in the file\.$/);
+  const plain = editor();
+  writeCode(plain, TEMPLATES.dfd.replace('process 2 "Take payment"', 'process 2 "Take payment" color=#ff8800'));
+  assert.equal(plain.document.querySelector('[data-export-note]').textContent, '');
 });

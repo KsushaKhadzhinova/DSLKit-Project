@@ -1,4 +1,5 @@
-import { colorOf, escapeXml, textWidth, wrap } from './common.js';
+import { escapeXml, textWidth, wrap } from './common.js';
+import { inkOn, isColor, normalizeColor } from '../utils/color.js';
 
 export const INK = '#1e293b';
 export const MUTED = '#475569';
@@ -220,10 +221,10 @@ export const parsePosition = (value) => {
 };
 
 // A node with a position keeps it, whatever the automatic layout chose. The page grows to hold the moved nodes.
-const applyPositions = (placed, size) => {
+export const applyPositions = (placed, size) => {
   let { width, height } = size;
   placed.forEach((item) => {
-    const position = parsePosition(item.node.attrs?.pos);
+    const position = parsePosition(item.node.pos ?? item.node.attrs?.pos);
     if (!position) return;
     item.x = Math.max(EDGE_OF_PAGE, position.x - item.w / 2);
     item.y = Math.max(EDGE_OF_PAGE, position.y - item.h / 2);
@@ -239,6 +240,21 @@ const applyPositions = (placed, size) => {
 const tint = (markup, color) => (color === null ? markup : markup.replaceAll('fill="#ffffff"', `fill="${color}"`));
 
 // size(node) -> {w, h, outline, lines}; draw(placedItem) -> SVG; style(edge) -> {start, end, dash}.
+const TEXT = /<text\b[^>]*>[\s\S]*?<\/text>/g;
+const WHITE_FILL = /fill="#ffffff"(?! fill-opacity)/g;
+const INK_FILL = new RegExp(`fill="(?:${INK}|${MUTED})"`, 'g');
+
+// Paints the block with its colour: white and dark fills become the colour, the text gets black or white, whichever reads better.
+// A value that is not a colour paints nothing, so no foreign text ever reaches the markup.
+export const paint = (markup, color) => {
+  if (!isColor(color)) return markup;
+  const fill = normalizeColor(color);
+  const ink = inkOn(fill);
+  const texts = markup.match(TEXT) ?? [];
+  const shapes = markup.split(TEXT).map((part) => part.replace(WHITE_FILL, `fill="${fill}"`).replace(INK_FILL, `fill="${fill}"`));
+  return shapes.map((part, index) => part + (texts[index] ? texts[index].replace(INK_FILL, `fill="${ink}"`) : '')).join('');
+};
+
 export const renderLayout = ({ title, nodes, edges, size, draw, style, labelOf }) => {
   const known = edges.filter(({ from, to }) => nodes.some((n) => n.id === from) && nodes.some((n) => n.id === to));
   const laid = layout(nodes, known, size);
@@ -247,7 +263,7 @@ export const renderLayout = ({ title, nodes, edges, size, draw, style, labelOf }
   const shapes = [...placed.values()]
     .map(
       (item) =>
-        `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}">${tint(draw(item), colorOf(item.node))}</g>`,
+        `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}">${paint(draw(item), item.node.attrs?.color)}</g>`,
     )
     .join('');
   return svgDocument(width, height, title, edgeMarkup(placed, known, style, labelOf) + shapes);

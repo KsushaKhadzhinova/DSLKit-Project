@@ -2,14 +2,24 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Политика конфиденциальности — DSLKit</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Политика конфиденциальности – DSLKit</title>
     <meta
       name="description"
       content="Какие данные DSLKit собирает при записи в бету, зачем они нужны, как долго хранятся и как получить доступ к своим данным."
     />
     <meta name="theme-color" content="#2563eb" />
     <link rel="canonical" href="https://dslkit.io/privacy.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DSLKit" />
+    <meta property="og:title" content="Политика конфиденциальности – DSLKit" />
+    <meta
+      property="og:description"
+      content="Какие данные DSLKit собирает при записи в бету, зачем они нужны, как долго хранятся и как получить доступ к своим данным."
+    />
+    <meta property="og:url" content="https://dslkit.io/privacy.html" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:locale:alternate" content="en_US" />
     <link rel="alternate" hreflang="ru" href="https://dslkit.io/privacy.html" />
     <link rel="alternate" hreflang="en" href="https://dslkit.io/en/privacy.html" />
     <link rel="alternate" hreflang="x-default" href="https://dslkit.io/privacy.html" />
@@ -36,6 +46,14 @@
             <li class="nav__item"><a class="nav__link" href="./#audience">Для кого</a></li>
             <li class="nav__item"><a class="nav__link" href="./#pricing">Тарифы</a></li>
             <li class="nav__item"><a class="nav__link" href="./#faq">FAQ</a></li>
+            <li class="nav__item nav__item--auth">
+              <div class="auth" data-auth data-home="./">
+                <a class="button auth__button" href="app/login.html" data-auth-guest>Войти</a>
+                <a class="button button--primary auth__button" href="app/register.html" data-auth-guest>Регистрация</a>
+                <a class="auth__link" href="app/dashboard.html" data-auth-user hidden><span data-auth-name>Аккаунт</span></a>
+                <button type="button" class="button auth__button" data-auth-logout data-auth-user hidden>Выйти</button>
+              </div>
+            </li>
           </ul>
         </nav>
         <div class="header__tools">
@@ -71,7 +89,7 @@
         <h1 class="policy__title" id="policy-title">Политика конфиденциальности</h1>
         <p class="policy__updated">Обновлено <time datetime="2026-10-13">13 октября 2026</time></p>
         <p class="policy__text">
-          DSLKit — студенческий проект в стадии бета-разработки. Эта страница объясняет, какие данные мы получаем через сайт, зачем они нужны и как с ними
+          DSLKit – студенческий проект в стадии бета-разработки. Эта страница объясняет, какие данные мы получаем через сайт, зачем они нужны и как с ними
           обращаемся.
         </p>
 
