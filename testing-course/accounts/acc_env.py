@@ -32,7 +32,7 @@ SHOTS.mkdir(parents=True, exist_ok=True)
 BROWSERS = [b.strip() for b in os.environ.get("ACC_BROWSERS", "msedge,firefox").split(",") if b.strip()]
 PW = "test-phrase-2026"
 TOUR_OFF = "try { localStorage.setItem('dslkit.tour-done', 'true'); } catch (e) {}"
-SEED_COUNT = 33  # starter diagrams of every new account, one per notation (site/js/storage/seeds.js)
+SEED_COUNT = 34  # starter diagrams of every new account, one per notation (site/js/storage/seeds.js)
 IGNORED_ERRORS = ("kroki", "net::ERR", "Failed to load resource", "NS_ERROR", "NetworkError", "favicon")
 
 
