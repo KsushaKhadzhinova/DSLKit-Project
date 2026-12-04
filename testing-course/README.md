@@ -97,6 +97,12 @@ npm run tc:reports   # прогон лаб 3 и 2, затем сборка DOCX,
 - Лаб. 3: 44 проверки (8 дымовых, 36 критического пути), 44 Passed, покрытие R1–R9 100 %, плотность дефектов 0.
 - Честная оговорка: при отладке падала проверка SM-06 из-за моей ошибки в синтаксисе тестовых данных DSL (нужны `diagram`, `box … {`, `arrow`). Это ошибка теста, не продукта. Тесты не проверяют отрисовку в браузере и сервис Kroki.
 
+## Лабораторная 4: автотесты (Selenium WebDriver, Page Object)
+
+1 позитивный и 3 негативных сценария формы заявки через браузер. Запуск и теория: [`lab4/README.md`](lab4/README.md), [`lab4/THEORY.md`](lab4/THEORY.md).
+
+English: UI tests of the waitlist form, see [`lab4/README.en.md`](lab4/README.en.md) and [`lab4/THEORY.en.md`](lab4/THEORY.en.md).
+
 ## Как расширить
 
 - Новый тест-кейс: добавьте строку в `CASES` в `lab2/cases.js`.
