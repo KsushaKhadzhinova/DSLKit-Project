@@ -180,8 +180,8 @@ jobs:
         run: |
           status=0
           # The auth script (three viewports with sign-up and sign-in) does not finish in Playwright Firefox yet: pages stop loading after a service worker error. It runs in chromium only until that is found.
-          scripts="editor palette extra critical-path auth scenarios"
-          if [ "$E2E_BROWSER" = firefox ]; then scripts="editor palette extra critical-path scenarios"; fi
+          scripts="editor palette extra critical-path auth scenarios fonts"
+          if [ "$E2E_BROWSER" = firefox ]; then scripts="editor palette extra critical-path scenarios fonts"; fi
           for s in $scripts; do
             echo "::group::$s"
             python testing-course/full/$s-e2e.py || status=1
@@ -190,7 +190,7 @@ jobs:
           exit $status
       - name: Fail when any result is not Passed
         run: |
-          if [ "$E2E_BROWSER" = firefox ]; then python testing-course/full/e2e-gate.py editor palette extra critical-path scenarios; else python testing-course/full/e2e-gate.py; fi
+          if [ "$E2E_BROWSER" = firefox ]; then python testing-course/full/e2e-gate.py editor palette extra critical-path scenarios fonts; else python testing-course/full/e2e-gate.py; fi
       - name: Keep the working tree clean
         if: always()
         run: git status --porcelain --untracked-files=no | tee /dev/stderr | (! grep .)
