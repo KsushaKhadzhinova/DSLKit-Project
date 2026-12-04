@@ -1,9 +1,13 @@
 import { toDot, toMermaid, toPlantUml } from '../utils/dataParser.js';
+import { normalizeLanguage } from '../utils/lang.js';
 import { generators as classGenerators, parseClassModel, render as renderClass } from './class.js';
 import { parseHeader, problem, sourceLines } from './common.js';
 import { erGenerators, erd, idef1, idef1x, renderEr } from './er.js';
 import { dag, graphNotation, parseGraphTheory } from './graphs.js';
 import { parseIdef0 } from './idef0.js';
+import { strictProblems } from './strict.js';
+import { TEMPLATES } from './templates.js';
+import { TEMPLATES_RU } from './templates.ru.js';
 import { renderIdef0 } from './idef0-render.js';
 import { generators as sequenceGenerators, parseSequence, render as renderSequence } from './sequence.js';
 import { activity, bpmn, dfd, gostFlow, idef3, petri, state, usecase } from './specs.js';
@@ -15,8 +19,26 @@ export { analyzeDag, analyzeGraph, dijkstra, topologicalOrder } from './graphs.j
 export { MESSAGES, formatProblem } from './messages.js';
 export { enabledTransitions, fire, initialMarking, isDeadlock } from './specs.js';
 export { KEYWORDS, TEMPLATES } from './templates.js';
+export { TEMPLATES_RU } from './templates.ru.js';
 
-const fromSpec = (impl) => ({ parse: impl.parse, generators: impl.generators, render: impl.render });
+// A template is offered in two languages; the language of the page is the default, the second one stays one choice away.
+export const TEMPLATE_LANGS = ['ru', 'en'];
+const BY_LANGUAGE = { ru: TEMPLATES_RU, en: TEMPLATES };
+export const templateFor = (key, lang = 'en') => {
+  // The default of the argument is English, an unknown code is the default language of the site (see normalizeLanguage).
+  const table = BY_LANGUAGE[normalizeLanguage(lang)];
+  return Object.hasOwn(table, key) ? table[key] : undefined;
+};
+
+// A graph notation also tells its node and edge keywords, the palette of the editor is built from them.
+const fromSpec = (impl) => ({
+  parse: impl.parse,
+  generators: impl.generators,
+  render: impl.render,
+  nodes: impl.spec?.nodes,
+  edges: impl.spec?.edges,
+  colors: true,
+});
 const entry = (short, ru, en, impl) => ({ short, name: { ru, en }, ...impl });
 
 const idef4 = (lines, header) => {
@@ -50,7 +72,7 @@ export const NOTATIONS = {
   erd: entry('ERD', 'ERD — диаграмма «сущность — связь»', 'ERD — entity-relationship diagram', { parse: erd, generators: erGenerators, render: renderEr }),
   bpmn: entry('BPMN', 'BPMN — бизнес-процессы', 'BPMN — business processes', fromSpec(bpmn)),
   petri: entry('Petri', 'Сети Петри', 'Petri nets', fromSpec(petri)),
-  gost: entry('ГОСТ', 'Блок-схемы по ГОСТ 19.701-90', 'GOST 19.701-90 flowcharts', fromSpec(gostFlow)),
+  gost: entry('GOST', 'Блок-схемы по ГОСТ 19.701-90', 'GOST 19.701-90 flowcharts', fromSpec(gostFlow)),
   graph: entry('Graph', 'Графы', 'Graphs', { parse: parseGraphTheory, ...graphNotation }),
   dag: entry('DAG', 'DAG — ориентированный ациклический граф', 'DAG — directed acyclic graph', fromSpec(dag)),
   'uml-class': entry('UML · Class', 'UML — диаграмма классов', 'UML — class diagram', {
@@ -105,6 +127,7 @@ export const parseDiagram = (source) => {
   const header = lines.length > 0 ? parseHeader(lines[0].text) : null;
   if (header === null) {
     const model = parseIdef0(source);
+    model.problems.push(...strictProblems('idef0', model));
     if (lines.length > 0) model.problems.unshift(problem(lines[0].n, 'warning', 'no-header'));
     return sortProblems(model);
   }
@@ -114,12 +137,13 @@ export const parseDiagram = (source) => {
   if (key === 'uml') {
     if (header.kind === '') return failed('header-kind', { list: UML_KINDS.join(', ') });
     key = `uml-${header.kind}`;
-    if (!(key in NOTATIONS)) return failed('header-kind-unknown', { name: header.kind, list: UML_KINDS.join(', ') });
-  } else if (!(key in NOTATIONS)) return failed('header-unknown', { name: key, list: BASE_NAMES.join(', ') });
+    if (!Object.hasOwn(NOTATIONS, key)) return failed('header-kind-unknown', { name: header.kind, list: UML_KINDS.join(', ') });
+  } else if (!Object.hasOwn(NOTATIONS, key)) return failed('header-unknown', { name: key, list: BASE_NAMES.join(', ') });
   else if (header.kind !== '') extra.push(problem(lines[0].n, 'warning', 'header-extra', { name: key, kind: header.kind }));
   const model = NOTATIONS[key].parse(lines.slice(1), header, source);
   model.notation = key;
   model.problems.unshift(...extra);
+  model.problems.push(...strictProblems(key, model));
   return sortProblems(model);
 };
 
@@ -138,5 +162,5 @@ export const generate = (model, format) => NOTATIONS[keyOf(model)].generators[pi
 export const hasLocalRenderer = (model) => model.notation !== undefined;
 export const renderNotation = (model) => NOTATIONS[keyOf(model)].render(model);
 
-export const notationName = (model, lang) => NOTATIONS[keyOf(model)].name[lang === 'en' ? 'en' : 'ru'];
+export const notationName = (model, lang) => NOTATIONS[keyOf(model)].name[normalizeLanguage(lang)];
 export const notationShort = (model) => NOTATIONS[keyOf(model)].short;

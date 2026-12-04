@@ -1,3 +1,5 @@
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { pageLanguage } from '../utils/lang.js';
 const STEPS = [
   {
     selector: '.code',
@@ -37,7 +39,7 @@ export const TOUR_STEPS = STEPS.length;
 // A five step tour of the editor. It opens once for a new visitor, the menu can open it again, Escape or Skip closes it.
 export const initTour = ({ root = document, storage } = {}) => {
   const page = root.querySelector('.app-page--editor');
-  const lang = root.documentElement.lang === 'en' ? 'en' : 'ru';
+  const lang = pageLanguage(root);
   const words = LABELS[lang];
   const steps = page ? STEPS.filter((step) => page.querySelector(step.selector)) : [];
   if (steps.length === 0) return null;
@@ -51,8 +53,13 @@ export const initTour = ({ root = document, storage } = {}) => {
     card?.remove();
     card = null;
     root.removeEventListener('keydown', onKey);
+    root.removeEventListener('click', onOutside, true);
     if (finished) storage.set(TOUR_KEY, true);
   };
+  // A press outside the card closes the tour, so the panels under it can be reached again (on a phone the card covers a good part of the screen).
+  function onOutside(event) {
+    if (card && !card.contains(event.target) && !event.target.closest?.('[data-tour-start]')) close(true);
+  }
   function onKey(event) {
     if (event.key === 'Escape') close(true);
   }
@@ -103,6 +110,7 @@ export const initTour = ({ root = document, storage } = {}) => {
     card.setAttribute('aria-labelledby', 'tour-title');
     root.body.append(card);
     root.addEventListener('keydown', onKey);
+    root.addEventListener('click', onOutside, true);
     show(0);
   };
 

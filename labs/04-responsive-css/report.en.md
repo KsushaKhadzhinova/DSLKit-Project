@@ -243,12 +243,17 @@ The styles of the DSLKit project are split into files following the BEM methodol
 
   --step--1: calc(1rem / var(--phi-root));
   --step-0: 1rem;
-  --step-1: calc(1rem * var(--phi-root));
-  --step-2: calc(1rem * var(--phi));
-  --step-3: calc(1rem * var(--phi) * var(--phi-root));
-  --step-4: calc(1rem * var(--phi) * var(--phi));
-  --step-5: calc(1rem * var(--phi) * var(--phi) * var(--phi-root));
-  --step-6: calc(1rem * var(--phi) * var(--phi) * var(--phi));
+  /* step-1 and up grow fast (√φ, φ, φ√φ...), so on a narrow phone their fixed size reads as
+     oversized relative to the viewport. Each is now fluid: unchanged from 1280px up (the desktop
+     value equals the old fixed calc()), scaled down to about 70% of that at 320px and below, and
+     interpolated by viewport width in between. The formula (min, preferred, max) follows the
+     standard fluid-type construction: preferred = yIntersection + slope * 1vw. */
+  --step-1: clamp(0.89rem, 0.763rem + 0.636vw, calc(1rem * var(--phi-root)));
+  --step-2: clamp(1.133rem, 0.971rem + 0.809vw, calc(1rem * var(--phi)));
+  --step-3: clamp(1.441rem, 1.235rem + 1.029vw, calc(1rem * var(--phi) * var(--phi-root)));
+  --step-4: clamp(1.833rem, 1.571rem + 1.309vw, calc(1rem * var(--phi) * var(--phi)));
+  --step-5: clamp(2.331rem, 1.998rem + 1.665vw, calc(1rem * var(--phi) * var(--phi) * var(--phi-root)));
+  --step-6: clamp(2.965rem, 2.542rem + 2.118vw, calc(1rem * var(--phi) * var(--phi) * var(--phi)));
 
   --columns-golden: 1fr 1.618fr;
   --columns-golden-reverse: 1.618fr 1fr;
@@ -274,6 +279,14 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --header-height: 4rem;
   --target-size: max(3rem, 48px);
   --target-size-small: max(2.75rem, 44px);
+  /* One scale of control heights: compact (application and editor), regular (site buttons and fields), large (first screen). */
+  --control-compact: var(--target-size-small);
+  --control-regular: max(3.25rem, 48px);
+  --control-large: max(4rem, 60px);
+  /* One radius per kind of surface: controls, panels (cards, forms, dialogs), pills. */
+  --radius-control: var(--radius-small);
+  --radius-panel: var(--radius-medium);
+  --radius-pill: 62.4375rem;
   --focus-ring: 0 0 0 3px var(--color-background), 0 0 0 5px var(--color-primary);
 
   --breakpoint-small: 576px;
@@ -514,6 +527,9 @@ time {
   top: var(--space-1);
   left: var(--space-1);
   z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-size-small);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-small);
   background: var(--color-primary);
@@ -536,7 +552,7 @@ time {
   display: inline-flex;
   align-items: center;
   padding: 0.125rem var(--space-1);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-secondary);
   color: var(--color-link);
   font-size: var(--text-small);
@@ -605,6 +621,22 @@ label > span {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Printing a page of the site: no navigation and no switches, dark text on white */
+@media print {
+  .header,
+  .footer,
+  .skip-link,
+  .theme,
+  .burger__button {
+    display: none;
+  }
+
+  body {
+    color: black;
+    background: white;
+  }
+}
 ```
 
 ## Appendix C – Listing of header.css
@@ -617,9 +649,6 @@ label > span {
   z-index: 100;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  backdrop-filter: saturate(1.4) blur(14px);
 }
 
 .header__inner {
@@ -629,7 +658,7 @@ label > span {
   gap: var(--space-2);
   width: 100%;
   max-width: calc(var(--container) + var(--space-3) * 2);
-  padding-inline: var(--space-3);
+  padding-inline: max(var(--space-3), env(safe-area-inset-left, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px));
   min-height: var(--header-height);
   margin-inline: auto;
 }
@@ -816,7 +845,7 @@ label > span {
   height: var(--target-size);
   padding: 0;
   border: 1px solid var(--color-border-strong);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   color: var(--color-text-light);
   cursor: pointer;
   font-size: 0.75rem;
@@ -906,20 +935,6 @@ label > span {
   padding-block: var(--space-5) var(--space-4);
 }
 
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0 -50vw;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse 55% 70% at 78% 18%, var(--color-glow), transparent 70%),
-    radial-gradient(ellipse 40% 50% at 8% 0%, var(--color-glow), transparent 70%), radial-gradient(circle, var(--color-border) 1.4px, transparent 1.6px);
-  background-size:
-    auto,
-    auto,
-    24px 24px;
-}
-
 .hero__content {
   display: grid;
   justify-items: start;
@@ -932,7 +947,7 @@ label > span {
   gap: var(--space-1);
   padding: 0.25rem var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text-light);
   font-size: var(--text-small);
@@ -945,7 +960,6 @@ label > span {
   height: 0.5rem;
   border-radius: 50%;
   background: var(--color-accent);
-  box-shadow: 0 0 0 4px var(--color-glow);
 }
 
 .hero__title {
@@ -976,10 +990,6 @@ label > span {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.hero__actions .button {
-  flex: 1 1 100%;
 }
 
 .hero__note {
@@ -1068,7 +1078,7 @@ label > span {
 ```css
 .footer {
   grid-area: footer;
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -1078,9 +1088,9 @@ label > span {
   gap: var(--space-3);
   width: 100%;
   max-width: calc(var(--container) + var(--space-3) * 2);
-  padding-inline: var(--space-3);
+  padding-inline: max(var(--space-3), env(safe-area-inset-left, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px));
   margin-inline: auto;
-  padding-block: var(--space-5);
+  padding-block: var(--space-5) max(var(--space-5), env(safe-area-inset-bottom, 0px));
 }
 
 .footer__list {
@@ -1115,6 +1125,10 @@ label > span {
 /* Mobile first: the base styles describe a phone, wider screens add to them.
    Breakpoints: 576, 768 and 1024 px. */
 @media (min-width: 576px) {
+  .plans--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .error {
     margin-inline: auto;
   }
@@ -1141,6 +1155,14 @@ label > span {
 }
 
 @media (min-width: 768px) {
+  .page {
+    --header-height: 7.5rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 9rem;
+  }
+
   .header__lang,
   .header__cta {
     display: inline-flex;
@@ -1156,21 +1178,21 @@ label > span {
   }
 
   .header__tools {
-    grid-column: auto;
-    grid-row: auto;
+    grid-column: 3;
+    grid-row: 1;
   }
 
   .nav {
     display: block;
-    grid-column: auto;
-    grid-row: auto;
-    padding-bottom: 0;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-bottom: var(--space-1);
   }
 
   .nav__list {
     flex-flow: row wrap;
     gap: 0;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
   }
 
@@ -1198,12 +1220,27 @@ label > span {
 }
 
 @media (min-width: 1024px) {
+  .page {
+    --header-height: 4rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 6rem;
+  }
+
   .header__inner {
     gap: var(--space-3);
   }
 
+  .nav {
+    grid-column: auto;
+    grid-row: auto;
+    padding-bottom: 0;
+  }
+
   .nav__list {
     gap: var(--space-1);
+    justify-content: center;
   }
 
   .nav__link {
@@ -1218,6 +1255,10 @@ label > span {
 
   .plans {
     grid-template-columns: var(--columns-golden);
+  }
+
+  .plans--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .cards {
@@ -1235,7 +1276,8 @@ label > span {
 .app-topbar__logo,
 .editor-toolbar__logo,
 .canvas__engine-link,
-.problems__location {
+.problems__location,
+.review__location {
   display: inline-flex;
   align-items: center;
   min-height: var(--target-size-small);
@@ -1249,8 +1291,7 @@ label > span {
 .editor-tabs__tab,
 .problems__tab,
 .editor-segmented__button,
-.canvas__history-item,
-.button {
+.canvas__history-item {
   min-height: var(--target-size-small);
 }
 
@@ -1258,15 +1299,9 @@ label > span {
 .app-topbar__search-button,
 .project-card__menu,
 .editor-activity__button,
-.editor-tabs__close,
-.button--icon {
+.editor-tabs__close {
   min-width: var(--target-size-small);
   min-height: var(--target-size-small);
-}
-
-.form__checkbox {
-  width: 1.5rem;
-  height: 1.5rem;
 }
 
 .app-topbar__logo {
@@ -1283,6 +1318,34 @@ label > span {
 .template-card__link {
   min-width: var(--target-size-small);
 }
+
+/* Below 1024 px the header of the site takes two rows: a control scrolled into view must stop under it, not behind its links. */
+
+/* A group of settings is already a panel: a form inside it has no second frame. */
+.settings-group .form {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.docs__article {
+  padding-block: var(--space-2) var(--space-4);
+}
+
+.settings-row__select {
+  max-width: 100%;
+  min-width: min(14rem, 100%);
+}
+
+.decision__head,
+.decision__row-head {
+  overflow-wrap: anywhere;
+}
+
+/* Titles of inner pages are calmer than the first screen, so long words do not break. */
+.page h1.section__title {
+  font-size: var(--step-3);
+}
 ```
 
 ## Appendix G – Listing of style.css
@@ -1297,6 +1360,11 @@ label > span {
 @import url('footer.css');
 @import url('pages.css');
 @import url('app.css');
+@import url('auth.css');
 @import url('editor.css');
+@import url('expert.css');
+@import url('clarify.css');
+@import url('review.css');
 @import url('adaptive.css');
+@import url('orientation.css');
 ```
