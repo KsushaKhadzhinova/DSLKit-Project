@@ -27,6 +27,14 @@
 }
 
 @media (min-width: 768px) {
+  .page {
+    --header-height: 7.5rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 9rem;
+  }
+
   .header__lang,
   .header__cta {
     display: inline-flex;
@@ -84,6 +92,14 @@
 }
 
 @media (min-width: 1024px) {
+  .page {
+    --header-height: 4rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 6rem;
+  }
+
   .header__inner {
     gap: var(--space-3);
   }
@@ -143,8 +159,7 @@
 .editor-tabs__tab,
 .problems__tab,
 .editor-segmented__button,
-.canvas__history-item,
-.button {
+.canvas__history-item {
   min-height: var(--target-size-small);
 }
 
@@ -152,15 +167,9 @@
 .app-topbar__search-button,
 .project-card__menu,
 .editor-activity__button,
-.editor-tabs__close,
-.button--icon {
+.editor-tabs__close {
   min-width: var(--target-size-small);
   min-height: var(--target-size-small);
-}
-
-.form__checkbox {
-  width: 1.5rem;
-  height: 1.5rem;
 }
 
 .app-topbar__logo {
@@ -176,4 +185,32 @@
 
 .template-card__link {
   min-width: var(--target-size-small);
+}
+
+/* Below 1024 px the header of the site takes two rows: a control scrolled into view must stop under it, not behind its links. */
+
+/* A group of settings is already a panel: a form inside it has no second frame. */
+.settings-group .form {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.docs__article {
+  padding-block: var(--space-2) var(--space-4);
+}
+
+.settings-row__select {
+  max-width: 100%;
+  min-width: min(14rem, 100%);
+}
+
+.decision__head,
+.decision__row-head {
+  overflow-wrap: anywhere;
+}
+
+/* Titles of inner pages are calmer than the first screen, so long words do not break. */
+.page h1.section__title {
+  font-size: var(--step-3);
 }

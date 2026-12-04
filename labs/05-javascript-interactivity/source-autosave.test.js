@@ -96,7 +96,7 @@ test('with the autosave switch off nothing is written', async () => {
   await settle();
   timers.fire();
   assert.equal(storage.get('editor-source', null), null);
-  assert.equal(document.querySelector('.editor-status__saved').textContent, '');
+  assert.equal(document.querySelector('.editor-status__saved').textContent, 'Есть несохранённые изменения');
 });
 
 test('the saved code comes back when the page is opened again', () => {

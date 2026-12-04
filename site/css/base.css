@@ -189,7 +189,7 @@ time {
   display: inline-flex;
   align-items: center;
   padding: 0.125rem var(--space-1);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-secondary);
   color: var(--color-link);
   font-size: var(--text-small);

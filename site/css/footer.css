@@ -1,6 +1,6 @@
 .footer {
   grid-area: footer;
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
