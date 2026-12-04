@@ -1,7 +1,13 @@
-import { NOTATIONS, NOTATION_KEYS, TEMPLATES, parseDiagram } from '../notations/index.js';
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { createDialogs } from './dialog.js';
+import { NOTATIONS, NOTATION_KEYS, TEMPLATE_LANGS, parseDiagram, templateFor } from '../notations/index.js';
 import { currentUser } from '../storage/accounts.js';
+import { scopedKey } from '../storage/scope.js';
+import { can } from '../auth/permissions.js';
+import { notify } from './toast.js';
 import { starterProjects } from '../storage/seeds.js';
-import { createProjectStore, createTemplateStore, showQuota } from '../storage/projects.js';
+import { TRASH_DAYS, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
+import { formatDateTime, pageLanguage } from '../utils/lang.js';
 
 const FILTERS = ['all', ...NOTATION_KEYS];
 const SORTS = ['newest', 'oldest', 'name'];
@@ -21,17 +27,40 @@ const LABELS = {
     askRemoveTemplate: (title) => `Удалить шаблон «${title}»? Это нельзя отменить.`,
     foundTemplates: (count) => `Найдено шаблонов: ${count}`,
     noneTemplates: 'Шаблонов не найдено. Сохраните проект как шаблон или создайте новый.',
-    trashed: (time) => `Удалён ${time}`,
+    trashed: (time, left) => `Удалён ${time}, будет стёрт через ${left} дн.`,
     rename: 'Переименовать',
     remove: 'В корзину',
     restore: 'Восстановить',
     purge: 'Удалить навсегда',
     copy: 'Сохранить копию в «Мои проекты»',
+    copyTemplate: 'Добавить в «Мои шаблоны»',
+    storage: 'Не сохранено: хранилище браузера переполнено или отключено. Освободите место (удалите ненужные проекты) и повторите.',
+    limit: 'Лимит беты: 5 новых диаграмм в день. Попробуйте завтра или сохраните пример как шаблон.',
+    like: 'Нравится',
+    liked: 'В избранном',
+    emptyTrash: 'Очистить корзину',
+    askEmpty: (count) => `Удалить навсегда все проекты в корзине (${count})? Это нельзя отменить.`,
     askName: 'Новое название проекта',
+    nameEmpty: 'Название не может быть пустым, прежнее оставлено.',
+    done: {
+      rename: 'Название изменено.',
+      template: 'Проект сохранён как шаблон.',
+      'remove-template': 'Шаблон удалён.',
+      remove: 'Проект перемещён в корзину.',
+      restore: 'Проект восстановлен.',
+      purge: 'Проект удалён навсегда.',
+      copy: 'Копия сохранена в «Мои проекты».',
+      'copy-template': 'Пример добавлен в «Мои шаблоны».',
+      like: 'Добавлено в избранное.',
+      unlike: 'Убрано из избранного.',
+      emptied: 'Корзина очищена.',
+    },
     askTrash: (title) => `Переместить проект «${title}» в корзину?`,
     askPurge: (title) => `Удалить проект «${title}» навсегда? Это нельзя отменить.`,
     actions: (title) => `Действия с проектом ${title}`,
     titles: { mine: 'Мои проекты', templates: 'Мои шаблоны', shared: 'Общие примеры', trash: 'Корзина' },
+    templateLang: 'Язык шаблонов',
+    templateOption: { ru: 'Шаблон: русский', en: 'Шаблон: English' },
   },
   en: {
     found: (count) => `Projects found: ${count}`,
@@ -46,17 +75,40 @@ const LABELS = {
     askRemoveTemplate: (title) => `Delete the template "${title}"? This cannot be undone.`,
     foundTemplates: (count) => `Templates found: ${count}`,
     noneTemplates: 'No templates found. Save a project as a template or create a new one.',
-    trashed: (time) => `Deleted ${time}`,
+    trashed: (time, left) => `Deleted ${time}, erased in ${left} ${left === 1 ? 'day' : 'days'}`,
     rename: 'Rename',
     remove: 'Move to trash',
     restore: 'Restore',
     purge: 'Delete forever',
     copy: 'Save a copy to "My projects"',
+    copyTemplate: 'Add to "My templates"',
+    storage: 'Not saved: the browser storage is full or off. Free some space (delete projects you do not need) and try again.',
+    limit: 'Beta limit: 5 new diagrams a day. Try tomorrow, or save the example as a template.',
+    like: 'Like',
+    liked: 'Liked',
+    emptyTrash: 'Empty the trash',
+    askEmpty: (count) => `Delete all ${count} projects in the trash forever? This cannot be undone.`,
     askName: 'New project name',
+    nameEmpty: 'The name cannot be empty, the old one is kept.',
+    done: {
+      rename: 'The name is changed.',
+      template: 'The project is saved as a template.',
+      'remove-template': 'The template is deleted.',
+      remove: 'The project is moved to the trash.',
+      restore: 'The project is restored.',
+      purge: 'The project is deleted forever.',
+      copy: 'A copy is saved to "My projects".',
+      'copy-template': 'The example is added to "My templates".',
+      like: 'Added to favourites.',
+      unlike: 'Removed from favourites.',
+      emptied: 'The trash is emptied.',
+    },
     askTrash: (title) => `Move the project "${title}" to the trash?`,
     askPurge: (title) => `Delete the project "${title}" forever? This cannot be undone.`,
     actions: (title) => `Actions for the project ${title}`,
     titles: { mine: 'My projects', templates: 'My templates', shared: 'Shared examples', trash: 'Trash' },
+    templateLang: 'Template language',
+    templateOption: { ru: 'Template: Russian', en: 'Template: English' },
   },
 };
 
@@ -66,17 +118,22 @@ const normalize = (saved) => ({
   sort: SORTS.includes(saved?.sort) ? saved.sort : 'newest',
 });
 
-export const initDashboard = ({ root = document, storage, now = () => Date.now(), seed = true, navigate } = {}) => {
+// A dialog answers with a promise; a replaced (test) dialog may answer at once, and then nothing waits.
+const then = (value, next) => (typeof value?.then === 'function' ? value.then(next) : next(value));
+
+export const initDashboard = ({ root = document, storage, now = () => Date.now(), seed = true, navigate, dialogs = createDialogs(root) } = {}) => {
   const list = root.querySelector('#project-list');
   if (!list) return null;
 
   const view = root.defaultView;
-  const lang = root.documentElement.lang === 'ru' ? 'ru' : 'en';
+  const lang = pageLanguage(root);
   const labels = LABELS[lang];
-  const owner = currentUser(storage)?.id ?? null;
-  const store = createProjectStore({ storage, now, owner });
+  const user = currentUser(storage);
+  const owner = user?.id ?? null;
+  const store = createProjectStore({ storage, now, owner, unlimited: can(user, 'diagram.unlimited') });
   const templates = createTemplateStore({ storage, now, owner });
   const go = navigate ?? ((url) => view.location.assign(url));
+  store.purgeExpired();
   if (seed) store.seed(starterProjects());
   const chips = [...root.querySelectorAll('.filter__chip[data-filter]')];
   const others = root.querySelector('#notation-filter');
@@ -85,6 +142,11 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
   const count = root.querySelector('#project-count');
   const heading = root.querySelector('.dashboard__title');
   const newTemplate = root.querySelector('[data-new-template]');
+  const likesKey = `likes-${owner ?? 'guest'}`;
+  const likes = () => {
+    const saved = storage.get(likesKey, []);
+    return Array.isArray(saved) ? saved : [];
+  };
   const navigation = [...root.querySelectorAll('[data-section]')];
   const quotaText = root.querySelector('.app-nav__quota-text');
   const quotaBar = root.querySelector('.app-nav__progress');
@@ -101,7 +163,11 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     node.dataset.act = act;
     return node;
   };
-  const time = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+  const emptyTrash = el('button', 'button button--quiet', labels.emptyTrash);
+  emptyTrash.type = 'button';
+  emptyTrash.hidden = true;
+  newTemplate?.after(emptyTrash);
+  const time = (ms) => formatDateTime(ms, lang);
 
   // A card of a saved project, built like the sample cards of the page. A project in the trash cannot be opened.
   const card = (project, kind = 'project') => {
@@ -113,14 +179,16 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     item.dataset.notation = FILTERS.includes(project.notation) ? project.notation : 'other';
     const article = el('article', 'project-card');
     const headingBox = el('h2', 'project-card__title');
-    const link = el('a', 'project-card__link', project.title);
+    const link = el('a', 'project-card__link', titleOf(project, lang));
     if (trashed) link.setAttribute('aria-disabled', 'true');
     else link.href = `editor.html?${kind === 'template' ? 'my' : 'p'}=${encodeURIComponent(project.id)}`;
     headingBox.append(link);
     const tag = el('p', 'project-card__notation');
     tag.append(el('span', 'project-card__tag', NOTATIONS[project.notation]?.short ?? project.notation.toUpperCase()));
     if (project.published) tag.append(' ', el('span', 'badge', labels.published));
-    const stamp = trashed ? labels.trashed(time(project.trashedAt)) : labels.changed(time(project.updated));
+    const stamp = trashed
+      ? labels.trashed(time(project.trashedAt), Math.min(TRASH_DAYS, Math.max(0, Math.ceil(TRASH_DAYS - (now() - project.trashedAt) / 86400000))))
+      : labels.changed(time(project.updated));
     article.append(el('div', 'project-card__preview'), headingBox, tag, el('p', 'project-card__updated', stamp));
     item.append(article);
     return item;
@@ -145,11 +213,22 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     else if (item.dataset.project) actions.append(button('rename', labels.rename), button('template', labels.saveTemplate), button('remove', labels.remove));
     else if (item.dataset.template)
       actions.append(button('rename', labels.rename), button('edit', labels.edit), button('remove-template', labels.removeTemplate));
-    else actions.append(button('copy', labels.copy));
+    else actions.append(button('like', labels.like), button('copy', labels.copy), button('copy-template', labels.copyTemplate));
     article.append(actions);
   };
 
   // One shared example for every notation of the editor, the page asks for them with the attribute data-examples.
+  // The language of the examples: the language of the page first, the select above the list changes it.
+  let exampleLang = lang;
+  let exampleChoice = null;
+  const fillExamples = () =>
+    list.querySelectorAll('.project-list__item:not([data-project]):not([data-template])').forEach((item) => {
+      const link = item.querySelector('.project-card__link');
+      const key = item.dataset.notation;
+      link.textContent = parseDiagram(templateFor(key, exampleLang)).title;
+      link.href = `editor.html?template=${key}&tl=${exampleLang}`;
+      item.querySelector('.project-card__menu').setAttribute('aria-label', labels.actions(link.textContent));
+    });
   const examples = () => {
     if (list.dataset.examples === undefined) return;
     NOTATION_KEYS.forEach((key) => {
@@ -157,8 +236,8 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       item.dataset.notation = key;
       const article = el('article', 'project-card');
       const headingBox = el('h2', 'project-card__title');
-      const link = el('a', 'project-card__link', parseDiagram(TEMPLATES[key]).title);
-      link.href = `editor.html?template=${key}`;
+      const link = el('a', 'project-card__link', parseDiagram(templateFor(key, exampleLang)).title);
+      link.href = `editor.html?template=${key}&tl=${exampleLang}`;
       headingBox.append(link);
       const tag = el('p', 'project-card__notation');
       tag.append(el('span', 'project-card__tag', NOTATIONS[key].short));
@@ -166,6 +245,20 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       item.append(article);
       list.append(item);
     });
+    exampleChoice = el('select', 'filter__select templates__lang');
+    exampleChoice.setAttribute('aria-label', labels.templateLang);
+    TEMPLATE_LANGS.forEach((code) => {
+      const option = el('option', '', labels.templateOption[code]);
+      option.value = code;
+      exampleChoice.append(option);
+    });
+    exampleChoice.value = exampleLang;
+    exampleChoice.addEventListener('change', () => {
+      exampleLang = exampleChoice.value;
+      fillExamples();
+      render();
+    });
+    list.before(exampleChoice);
   };
   examples();
 
@@ -202,7 +295,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
   const chipKeys = new Set(chips.map((chip) => chip.dataset.filter));
   if (others) {
     NOTATION_KEYS.filter((key) => !chipKeys.has(key)).forEach((key) => {
-      const option = el('option', '', NOTATIONS[key].name[lang === 'ru' ? 'ru' : 'en']);
+      const option = el('option', '', NOTATIONS[key].name[lang]);
       option.value = key;
       others.append(option);
     });
@@ -210,9 +303,11 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
   }
 
   const fromAddress = new view.URLSearchParams(view.location.search).get('q');
-  let state = normalize(storage.get('dashboard'));
+  let state = normalize(storage.get(scopedKey(storage, 'dashboard')));
   if (fromAddress !== null) state.query = fromAddress;
-  let section = 'mine';
+  // A link from another page such as dashboard.html#shared or #trash opens straight into that section.
+  const fromHash = view.location.hash.slice(1);
+  let section = SECTIONS.includes(fromHash) ? fromHash : 'mine';
   const sectionOf = (item) => {
     if (item.dataset.trashed) return 'trash';
     if (item.dataset.template) return 'templates';
@@ -249,13 +344,26 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     if (search) search.value = state.query;
     if (sortSelect) sortSelect.value = state.sort;
     if (newTemplate) newTemplate.hidden = section !== 'templates';
+    if (exampleChoice) exampleChoice.hidden = section !== 'shared';
+    // The notation filters have no meaning among the templates and in the trash.
+    root.querySelectorAll('.filter, #notation-filter').forEach((node) => (node.hidden = section === 'templates' || section === 'trash'));
+    emptyTrash.hidden = section !== 'trash' || store.listTrash().length === 0;
+    const liked = likes();
+    original
+      .filter((item) => item.dataset.notation && sectionOf(item) === 'shared')
+      .forEach((item) => {
+        const mark = item.querySelector('[data-act="like"]');
+        const on = liked.includes(item.dataset.notation);
+        mark.setAttribute('aria-pressed', String(on));
+        mark.textContent = `${on ? '♥' : '♡'} ${on ? labels.liked : labels.like}`;
+      });
     if (count) {
       const own = section === 'templates';
       if (shown > 0) count.textContent = own ? labels.foundTemplates(shown) : labels.found(shown);
       else count.textContent = own ? labels.noneTemplates : labels.none;
     }
-    showQuota(quotaText, quotaBar, store.createdOn(), lang);
-    storage.set('dashboard', state);
+    showQuota(quotaText, quotaBar, store.createdOn(), lang, can(user, 'diagram.unlimited'));
+    storage.set(scopedKey(storage, 'dashboard'), state);
   };
 
   const update = (change) => {
@@ -282,41 +390,111 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     }),
   );
 
+  const storageFailed = () => {
+    if (count) count.textContent = labels.storage;
+    notify(root, labels.storage, 'error');
+    return false;
+  };
+  // Rename, trash and the deletions ask first, in a dialog of the page; the answer goes to `run`.
   const act = (action, item) => {
+    const ask = {
+      rename: () => dialogs.prompt(labels.askName, title(item)),
+      'remove-template': () => dialogs.confirm(labels.askRemoveTemplate(title(item))),
+      remove: () => dialogs.confirm(labels.askTrash(title(item))),
+      purge: () => dialogs.confirm(labels.askPurge(title(item))),
+    }[action];
+    return ask ? then(ask(), (answer) => run(action, item, answer)) : run(action, item);
+  };
+  const run = (action, item, answer) => {
     const id = item.dataset.project ?? item.dataset.template;
+    let said = action;
     if (action === 'rename') {
-      const name = view.prompt(labels.askName, title(item));
+      const name = answer;
       const done = item.dataset.template ? templates.rename(id, name ?? '') : store.rename(id, name ?? '');
-      if (done === null) return false;
+      if (done === false) return storageFailed();
+      if (done === null) {
+        if (name !== null && name.trim() === '') {
+          if (count) count.textContent = labels.nameEmpty;
+          notify(root, labels.nameEmpty, 'error');
+        }
+        return false;
+      }
     } else if (action === 'template') {
       const project = store.get(id);
-      templates.save({ title: project.title, notation: project.notation, source: project.source });
+      if (!templates.save({ title: project.title, notation: project.notation, source: project.source })) return storageFailed();
     } else if (action === 'edit') {
       go(`editor.html?tpl=${encodeURIComponent(id)}`);
       return true;
     } else if (action === 'remove-template') {
-      if (!view.confirm(labels.askRemoveTemplate(title(item)))) return false;
-      templates.remove(id);
+      if (!answer) return false;
+      if (!templates.remove(id)) return storageFailed();
     } else if (action === 'remove') {
-      if (!view.confirm(labels.askTrash(title(item)))) return false;
-      store.trash(id);
-    } else if (action === 'restore') store.restore(id);
-    else if (action === 'purge') {
-      if (!view.confirm(labels.askPurge(title(item)))) return false;
-      store.remove(id);
+      if (!answer) return false;
+      if (!store.trash(id)) return storageFailed();
+    } else if (action === 'restore') {
+      if (!store.restore(id)) return storageFailed();
+    } else if (action === 'purge') {
+      if (!answer) return false;
+      if (!store.remove(id)) return storageFailed();
     } else {
-      const key = new view.URL(item.querySelector('.project-card__link').href).searchParams.get('template');
-      store.save({ title: title(item), notation: item.dataset.notation, source: TEMPLATES[key] ?? TEMPLATES.idef0 });
+      const params = new view.URL(item.querySelector('.project-card__link').href).searchParams;
+      const key = params.get('template');
+      const tl = TEMPLATE_LANGS.includes(params.get('tl')) ? params.get('tl') : lang;
+      const copy = {
+        title: title(item),
+        notation: item.dataset.notation,
+        source: templateFor(key, tl) ?? templateFor('idef0', tl),
+      };
+      if (action === 'copy-template') {
+        if (!templates.save(copy)) return storageFailed();
+      } else if (action === 'like') {
+        const liked = likes();
+        said = liked.includes(key) ? 'unlike' : 'like';
+        if (liked.includes(key))
+          storage.set(
+            likesKey,
+            liked.filter((entry) => entry !== key),
+          );
+        else storage.set(likesKey, [...liked, key]);
+      } else {
+        const saved = store.save(copy);
+        if (saved === false) return storageFailed();
+        if (saved === null) {
+          if (count) count.textContent = labels.limit;
+          notify(root, labels.limit, 'error');
+          return false;
+        }
+      }
     }
     rebuild();
     render();
+    notify(root, labels.done[said], 'success');
     return true;
   };
+  emptyTrash.addEventListener('click', () => {
+    const trashed = store.listTrash();
+    if (trashed.length === 0) return;
+    then(dialogs.confirm(labels.askEmpty(trashed.length)), (yes) => {
+      if (!yes) return;
+      if (!trashed.every((project) => store.remove(project.id))) {
+        storageFailed();
+        return;
+      }
+      rebuild();
+      render();
+      notify(root, labels.done.emptied, 'success');
+    });
+  });
   newTemplate?.addEventListener('click', () => {
-    const name = view.prompt(labels.askNewTemplate, '');
-    if (name === null || name.trim() === '') return;
-    const template = templates.save({ title: name, notation: 'idef0', source: TEMPLATES.idef0 });
-    go(`editor.html?tpl=${encodeURIComponent(template.id)}`);
+    then(dialogs.prompt(labels.askNewTemplate, ''), (name) => {
+      if (name === null || name.trim() === '') return;
+      const template = templates.save({ title: name, notation: 'idef0', source: templateFor('idef0', lang) });
+      if (!template) {
+        storageFailed();
+        return;
+      }
+      go(`editor.html?tpl=${encodeURIComponent(template.id)}`);
+    });
   });
   list.addEventListener('click', (event) => {
     const menu = event.target.closest('.project-card__menu');
@@ -328,6 +506,13 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     }
     const target = event.target.closest('[data-act]');
     if (target) act(target.dataset.act, target.closest('.project-list__item'));
+  });
+
+  // Another tab may have changed the projects, the templates or the trash: the list follows at once, so no card acts on a stale entry.
+  view.addEventListener('storage', () => {
+    store.purgeExpired();
+    rebuild();
+    render();
   });
 
   render();

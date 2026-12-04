@@ -47,7 +47,11 @@ test('every problem code the parsers can raise has a Russian and an English text
     assert.ok(texts.ru.length > 3 && texts.en.length > 3, code);
     const params = Object.fromEntries([...texts.ru.matchAll(/\{(\w+)\}/g), ...texts.en.matchAll(/\{(\w+)\}/g)].map((match) => [match[1], 'X']));
     ['ru', 'en'].forEach((lang) => assert.doesNotMatch(formatProblem({ code, params }, lang), /\{\w+\}/, `${code} ${lang}`));
-    assert.deepEqual([...texts.ru.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort(), [...texts.en.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort(), `${code}: placeholders differ`);
+    assert.deepEqual(
+      [...texts.ru.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort(),
+      [...texts.en.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort(),
+      `${code}: placeholders differ`,
+    );
   });
 });
 
@@ -76,7 +80,7 @@ test('an element of the palette of every notation is drawn after it is added', (
 });
 
 test('every template survives being saved as a project and opened again', () => {
-  const store = createProjectStore({ storage: createStorage(createMemoryBackend()) });
+  const store = createProjectStore({ storage: createStorage(createMemoryBackend()), unlimited: true });
   keys.forEach((key) => {
     const saved = store.save({ title: key, notation: key, source: TEMPLATES[key] });
     assert.equal(store.get(saved.id).source, TEMPLATES[key], key);

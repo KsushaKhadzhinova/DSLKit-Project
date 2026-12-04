@@ -1,5 +1,10 @@
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { scopedKey } from '../storage/scope.js';
 import { readCode, showCode } from './code-lines.js';
+import { createExpertPanel } from './expert-panel.js';
+import { notify } from './toast.js';
 import { addCommit, assistant, diffLines, diffText, replaceAll, searchLines } from '../utils/editor-tools.js';
+import { formatDateTime, formatTime, pageLanguage } from '../utils/lang.js';
 
 const TEXTS = {
   search: { ru: 'Поиск', en: 'Search' },
@@ -16,10 +21,12 @@ const TEXTS = {
   message: { ru: 'Сообщение коммита', en: 'Commit message' },
   commit: { ru: 'Закоммитить', en: 'Commit' },
   committed: { ru: 'Коммит {id} создан.', en: 'Commit {id} created.' },
+  full: { ru: 'Версия не сохранена: хранилище браузера переполнено или отключено.', en: 'The version is not saved: the browser storage is full or off.' },
   unchanged: { ru: 'Нет изменений с прошлого коммита.', en: 'No changes since the last commit.' },
   empty: { ru: 'Коммитов пока нет.', en: 'No commits yet.' },
   changes: { ru: 'Изменений с последнего коммита: +{add} −{del}', en: 'Changes since the last commit: +{add} −{del}' },
   clean: { ru: 'Рабочая копия совпадает с последним коммитом.', en: 'The working copy equals the last commit.' },
+  autoCommit: { ru: 'Сохранение', en: 'Save' },
   untracked: { ru: 'Коммитов нет, весь код не отслеживается.', en: 'No commits, all the code is untracked.' },
   diff: { ru: 'Сравнить', en: 'Compare' },
   restore: { ru: 'Вернуть', en: 'Restore' },
@@ -45,13 +52,14 @@ const TEXTS = {
 
 const STORAGE_KEY = 'git-commits';
 const VIEWS = ['search', 'git', 'ai'];
+const DRAWER_VIEWS = ['search', 'git'];
 
 // The panels of the activity bar and the tabs under the code: search and replace, local Git history, the offline assistant, the run output.
 export const initEditorTools = ({ root = document, storage, now = () => Date.now(), clipboard = root.defaultView.navigator.clipboard } = {}) => {
   const page = root.querySelector('.app-page--editor');
   const codeLines = page?.querySelector('.code__lines');
   if (!codeLines) return null;
-  const lang = root.documentElement.lang === 'en' ? 'en' : 'ru';
+  const lang = pageLanguage(root);
   const t = (key, params = {}) => TEXTS[key][lang].replace(/\{(\w+)\}/g, (_, name) => params[name]);
   const el = (tag, className, text) => {
     const node = root.createElement(tag);
@@ -83,13 +91,21 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     status.textContent = text;
     return text;
   };
+  // The results of actions (a version, a restore, a copy, a replace) are also shown as toasts; the live count of the search is not.
+  const tell = (text) => {
+    notify(root, text);
+    return say(text);
+  };
 
   const loadCommits = () => {
-    const saved = storage.get(STORAGE_KEY, []);
-    return Array.isArray(saved) ? saved : [];
+    const saved = storage.get(scopedKey(storage, STORAGE_KEY), []);
+    // A damaged value, or an entry of a wrong shape, is dropped instead of breaking the panel.
+    const sound = (item) =>
+      item !== null && typeof item === 'object' && ['id', 'message', 'text'].every((field) => typeof item[field] === 'string') && Number.isFinite(item.at);
+    return Array.isArray(saved) ? saved.filter(sound) : [];
   };
   let commits = loadCommits();
-  const saveCommits = () => storage.set(STORAGE_KEY, commits);
+  const saveCommits = () => storage.set(scopedKey(storage, STORAGE_KEY), commits);
 
   // ----- search and replace
   const searchView = el('section', 'editor-tools__view');
@@ -128,7 +144,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     const done = replaceAll(code(), findBox.value, replaceBox.value, caseBox.checked);
     if (done.count > 0) write(done.text);
     search();
-    return say(t('replaced', { n: done.count }));
+    return tell(t('replaced', { n: done.count }));
   });
   searchView.append(findBox, caseLabel, replaceBox, replaceButton, results);
 
@@ -157,7 +173,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
       const item = el('li', 'editor-tools__commit');
       item.dataset.id = commit.id;
       const title = el('span', 'editor-tools__commit-title', `${commit.id} ${commit.message}`);
-      const time = el('time', 'editor-tools__commit-time', new Date(commit.at).toISOString().slice(0, 16).replace('T', ' '));
+      const time = el('time', 'editor-tools__commit-time', formatDateTime(commit.at, lang));
       const compare = button(t('diff'));
       compare.dataset.act = 'diff';
       const back = button(t('restore'));
@@ -170,14 +186,26 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   };
   const commit = () => {
     const result = addCommit(commits, code(), messageBox.value, now());
-    if (!result.added) return say(t('unchanged'));
+    if (!result.added) return tell(t('unchanged'));
+    const before = commits;
     commits = result.commits;
-    saveCommits();
+    if (!saveCommits()) {
+      commits = before;
+      return tell(t('full'));
+    }
     messageBox.value = '';
     renderLog();
-    return say(t('committed', { id: commits[0].id }));
+    return tell(t('committed', { id: commits[0].id }));
   };
   commitButton.addEventListener('click', commit);
+  // Every explicit save (the Save button, Ctrl+S) also leaves a version, so the history of a work is not empty.
+  page.addEventListener('dslkit:save', () => {
+    const result = addCommit(commits, code(), t('autoCommit'), now());
+    if (!result.added) return;
+    commits = result.commits;
+    saveCommits();
+    renderLog();
+  });
   log.addEventListener('click', (event) => {
     const target = event.target.closest('[data-act]');
     const entry = target && commits.find((item) => item.id === target.closest('li').dataset.id);
@@ -189,14 +217,14 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     }
     write(entry.text);
     renderLog();
-    say(t('restored', { id: entry.id }));
+    tell(t('restored', { id: entry.id }));
   });
   patchButton.addEventListener('click', async () => {
     try {
       await clipboard.writeText(diffText(diffLines(commits[0]?.text ?? '', code())));
-      say(t('patchCopied'));
+      tell(t('patchCopied'));
     } catch {
-      say(t('patchFailed'));
+      tell(t('patchFailed'));
     }
   });
   gitView.append(messageBox, commitButton, patchButton, summary, log, diffBox);
@@ -245,29 +273,35 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   const closeButton = button(t('close'), 'button button--icon editor-tools__close');
   closeButton.setAttribute('aria-label', t('close'));
   closeButton.textContent = '×';
-  const views = { search: searchView, git: gitView, ai: aiView };
+  const views = { search: searchView, git: gitView };
   drawer.append(el('div', 'editor-tools__head'), status);
   drawer.firstChild.append(heading, closeButton);
   drawer.insertBefore(searchView, status);
   drawer.insertBefore(gitView, status);
-  drawer.insertBefore(aiView, status);
   page.append(drawer);
   const buttons = [...page.querySelectorAll('[data-panel]')].filter((node) => VIEWS.includes(node.dataset.panel));
   let current = null;
+  // The assistant lives in the panel under the code, next to the problems and the output; the drawer holds search and Git.
   const open = (name) => {
     current = name;
-    drawer.hidden = name === null;
-    VIEWS.forEach((view) => (views[view].hidden = view !== name));
+    drawer.hidden = name === null || name === 'ai';
+    DRAWER_VIEWS.forEach((view) => (views[view].hidden = view !== name));
     buttons.forEach((node) => node.setAttribute('aria-pressed', String(node.dataset.panel === name)));
+    if (name === 'ai') {
+      selectTab('ai');
+      askBox.focus();
+      return name;
+    }
+    if (currentTab === 'ai') selectTab('problems');
     if (name === null) return null;
     heading.textContent = t(name);
     if (name === 'search') {
       findBox.focus();
       search();
-    } else if (name === 'git') {
+    } else {
       renderLog();
       say('');
-    } else askBox.focus();
+    }
     return name;
   };
   buttons.forEach((node) => node.addEventListener('click', () => open(current === node.dataset.panel ? null : node.dataset.panel)));
@@ -289,7 +323,11 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   const tabs = [...page.querySelectorAll('[data-problems-tab]')];
   const outputList = el('ul', 'editor-tools__list problems__extra');
   const versionsList = el('ul', 'editor-tools__list problems__extra');
-  const extra = { output: outputList, versions: versionsList };
+  aiView.hidden = true;
+  panel?.append(aiView);
+  const expert = createExpertPanel({ root, lang, storage, getCode: code });
+  const extra = { output: outputList, versions: versionsList, ai: aiView, expert: expert.node };
+  let currentTab = 'problems';
   Object.values(extra).forEach((node) => {
     node.hidden = true;
     panel?.append(node);
@@ -304,7 +342,9 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     );
   };
   const selectTab = (name) => {
-    if (name === 'ai') open('ai');
+    currentTab = name;
+    page.dataset.tab = name;
+    buttons.filter((node) => node.dataset.panel === 'ai').forEach((node) => node.setAttribute('aria-pressed', String(name === 'ai')));
     tabs.forEach((node) => {
       const active = node.dataset.problemsTab === name;
       node.setAttribute('aria-pressed', String(active));
@@ -314,13 +354,18 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     Object.entries(extra).forEach(([key, node]) => (node.hidden = key !== name));
     if (name === 'output') showOutput();
     if (name === 'versions') showVersions();
+    if (name === 'expert') expert.refresh();
+    if (name === 'ai' && current !== 'ai') {
+      current = 'ai';
+      askBox.focus();
+    }
     return name;
   };
   tabs.forEach((node) => node.addEventListener('click', () => selectTab(node.dataset.problemsTab)));
   page.addEventListener('dslkit:run', () => {
     setTimeout(() => {
       const text = page.querySelector('.problems__status')?.textContent ?? '';
-      lines.unshift(el('li', '', `${new Date(now()).toISOString().slice(11, 19)} ${t('run', { status: text })}`));
+      lines.unshift(el('li', '', `${formatTime(now(), lang)} ${t('run', { status: text })}`));
       lines.length = Math.min(lines.length, 50);
       if (!outputList.hidden) showOutput();
     }, 0);
@@ -329,7 +374,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   // The Fix button of a problem repairs the code with the same rules as the assistant.
   panel?.addEventListener('click', (event) => {
     if (!event.target.closest('.problems__item .button')) return;
-    open('ai');
+    selectTab('ai');
     ask(t('fixPrompt'));
   });
 

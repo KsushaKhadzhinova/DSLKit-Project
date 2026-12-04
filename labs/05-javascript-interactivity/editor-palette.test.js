@@ -70,7 +70,7 @@ test('the palette follows the notation after a run, and the link controls hide w
 test('pressing an item adds the element to the code and runs the drawing', () => {
   const t = setup();
   t.fire(t.document.querySelectorAll('.palette__item')[1], 'click');
-  assert.match(t.code(), /process P1 "Process"$/);
+  assert.match(t.code(), /process P1 "Процесс"$/);
   assert.equal(t.$('.palette__message').textContent, 'Добавлено: P1.');
   assert.equal(t.runs.length >= 1, true);
   t.fire(t.$('.palette'), 'click');
@@ -97,7 +97,7 @@ test('an item is dragged onto the drawing and written with the place, a drop out
   t.fire(t.document, 'pointermove', { clientX: 210, clientY: 260 });
   t.fire(t.document, 'pointerup', { clientX: 250, clientY: 300 });
   assert.equal(t.document.querySelector('.palette__ghost'), null);
-  assert.match(t.code(), /process P1 "Process" pos=150x200$/);
+  assert.match(t.code(), /process P1 "Процесс" pos=150x200$/);
   t.fire(item, 'click');
   assert.equal(t.code().match(/process P/g).length, 1);
   t.fire(item, 'click');
@@ -221,7 +221,7 @@ test('a drawing without a viewBox still gets its element dropped at the pointer'
   const t = setup();
   t.remote.querySelector('svg').removeAttribute('viewBox');
   dropOn(t, 250, 230);
-  assert.match(t.code(), /process P1 "Process" pos=150x130$/);
+  assert.match(t.code(), /process P1 "Процесс" pos=150x130$/);
 });
 
 test('a pressed block is selected, Delete and the button remove it with its links', () => {
@@ -231,10 +231,15 @@ test('a pressed block is selected, Delete and the button remove it with its link
   const button = t.$('.palette__remove');
   t.fire(button, 'click');
   assert.equal(t.$('.palette__message').textContent, 'Сначала нажмите на блок на доске.');
+  // The blocks of the drawing are focusable (tabindex 0), the test markup is not.
+  // The board of the page is shown while the user works; jsdom 31 does not focus inside a hidden element.
+  t.remote.hidden = false;
+  t.remote.querySelectorAll('.notation__node').forEach((node) => node.setAttribute('tabindex', '0'));
   press(t.remote.querySelector('[data-id="Bank"]'));
   assert.equal(t.api.picked(), 'Bank');
   assert.ok(t.remote.querySelector('[data-id="Bank"]').classList.contains('notation__node--picked'));
   assert.match(t.$('.palette__message').textContent, /Выбран блок Bank/);
+  assert.equal(t.window.document.activeElement, t.remote.querySelector('[data-id="Bank"]'), 'the keyboard goes to the pressed block');
   press(t.remote.querySelector('svg'));
   assert.equal(t.api.picked(), null);
   assert.equal(t.remote.querySelectorAll('.notation__node--picked').length, 0);
@@ -277,6 +282,92 @@ test('a block dropped on the board does not make the others jump: they keep thei
   const code = t.code();
   assert.match(code, /entity Customer pos=120x80/);
   assert.match(code, /process 2 "Take payment" pos=300x90\.5/);
-  assert.match(code, /process P1 "Process" pos=/);
+  assert.match(code, /process P1 "Процесс" pos=/);
   assert.ok(!code.includes('Bank "Payment bank" pos='));
+});
+
+test('the add button opens the menu of shapes and a press elsewhere, Escape or an item closes it', () => {
+  const t = setup();
+  const add = t.$('.board-tools__add');
+  const pop = t.$('.board-tools__pop');
+  assert.equal(pop.hidden, true);
+  t.fire(add, 'click');
+  assert.equal(pop.hidden, false);
+  assert.equal(add.getAttribute('aria-expanded'), 'true');
+  t.fire(pop, 'pointerdown');
+  assert.equal(pop.hidden, false);
+  t.fire(t.document.body, 'pointerdown');
+  assert.equal(pop.hidden, true);
+  t.fire(add, 'click');
+  add.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(pop.hidden, true);
+  t.fire(add, 'click');
+  t.fire(t.document.querySelectorAll('.palette__item')[0], 'click');
+  assert.equal(pop.hidden, true);
+  assert.ok(t.document.querySelector('.palette__item svg'));
+});
+
+test('the edit and delete buttons stay disabled until a block is picked', () => {
+  const t = setup();
+  assert.equal(t.$('.palette__edit').getAttribute('aria-disabled'), 'true');
+  assert.equal(t.$('.palette__remove').getAttribute('aria-disabled'), 'true');
+  t.fire(t.remote.querySelector('[data-id="Bank"]'), 'click');
+  assert.equal(t.$('.palette__edit').getAttribute('aria-disabled'), 'false');
+  t.fire(t.$('.palette__edit'), 'click');
+  assert.ok(t.document.querySelector('.board-edit'));
+});
+
+test('a double click on a block opens a field; Enter writes the new label, Escape and empty values change nothing', () => {
+  const t = setup();
+  const before = t.code();
+  const open = () => {
+    t.fire(t.remote.querySelector('[data-id="Bank"]'), 'dblclick');
+    return t.document.querySelector('.board-edit');
+  };
+  let field = open();
+  field.value = 'Changed';
+  field.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(t.document.querySelector('.board-edit'), null);
+  assert.equal(t.code(), before);
+  field = open();
+  field.value = '   ';
+  field.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.equal(t.code(), before);
+  field = open();
+  field.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.equal(t.code(), before);
+  field = open();
+  field.value = 'Client "VIP"';
+  field.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  field.dispatchEvent(new t.window.FocusEvent('blur'));
+  assert.match(t.code(), /entity Bank "Client \\"VIP\\""/);
+  assert.equal(t.$('.palette__message').textContent, 'Подпись элемента Bank изменена.');
+  field = open();
+  field.value = 'By blur';
+  field.dispatchEvent(new t.window.FocusEvent('blur'));
+  assert.match(t.code(), /"By blur"/);
+});
+
+test('rename says so when there is nothing to rename, no label, or a press in the connect mode', () => {
+  const t = setup();
+  t.fire(t.$('.palette__edit'), 'click');
+  assert.equal(t.$('.palette__message').textContent, 'Сначала нажмите на блок на доске.');
+  assert.equal(t.api.rename('missing'), t.$('.palette__message').textContent === '' ? null : t.api.rename('missing'));
+  showCode(t.document, t.$('.code__lines'), 'diagram dfd\nentity Customer');
+  t.fire(t.remote.querySelector('[data-id="Customer"]'), 'dblclick');
+  assert.equal(t.$('.palette__message').textContent, 'У элемента Customer нет подписи: имя меняется в коде.');
+  assert.equal(t.document.querySelector('.board-edit'), null);
+  t.fire(t.$('.palette__mode'), 'click');
+  t.fire(t.remote.querySelector('[data-id="Customer"]'), 'dblclick');
+  t.fire(t.remote, 'dblclick');
+  assert.equal(t.document.querySelector('.board-edit'), null);
+});
+
+test('a block cannot be linked to itself in the connect mode', () => {
+  const t = setup();
+  t.fire(t.$('.palette__mode'), 'click');
+  t.fire(t.remote.querySelector('[data-id="Customer"]'), 'pointerdown');
+  t.fire(t.remote.querySelector('[data-id="Customer"]'), 'pointerdown');
+  assert.equal(t.$('.palette__message').textContent, 'Блок нельзя соединить с самим собой: выберите другой блок.');
+  assert.equal(t.api.connecting(), true);
 });

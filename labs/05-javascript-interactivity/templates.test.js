@@ -26,7 +26,7 @@ test('the template store creates, lists newest first, updates, renames and delet
   const a = store.save({ title: ' First ', notation: 'idef0', source: 'a' });
   const b = store.save({ title: '', notation: 'erd', source: 'b' });
   assert.equal(a.title, 'First');
-  assert.equal(b.title, 'Без названия');
+  assert.equal(b.title, '');
   assert.deepEqual(
     store.list().map((item) => item.id),
     [b.id, a.id],
@@ -48,6 +48,18 @@ test('the template store creates, lists newest first, updates, renames and delet
   assert.equal(store.list().length, 1);
 });
 
+test('saving over an id that was deleted elsewhere is refused instead of reviving it under a new id', () => {
+  const store = createTemplateStore({ storage: memory(), now: clock() });
+  const a = store.save({ title: 'Kept', notation: 'idef0', source: 'a' });
+  store.remove(a.id);
+  assert.equal(store.save({ id: a.id, title: 'Back', notation: 'idef0', source: 'b' }), null);
+  assert.equal(store.list().length, 0);
+  // Saving with no id at all is always a fresh template, never refused.
+  const fresh = store.save({ title: 'Fresh', notation: 'idef0', source: 'c' });
+  assert.equal(store.list().length, 1);
+  assert.equal(fresh.title, 'Fresh');
+});
+
 test('templates are kept per user, a guest has the shared ones, damaged data gives an empty list', () => {
   const storage = memory();
   createTemplateStore({ storage }).save({ title: 'Guest', notation: 'idef0', source: 'g' });
@@ -61,10 +73,8 @@ test('templates are kept per user, a guest has the shared ones, damaged data giv
 
 const dashboard = ({ lang = 'ru', storage = memory(), prompt = () => null, confirm = () => true } = {}) => {
   const dom = new JSDOM(lang === 'en' ? pages.en : pages.dashboard, { url: 'http://localhost/app/dashboard.html' });
-  dom.window.prompt = prompt;
-  dom.window.confirm = confirm;
   const navigate = mock.fn();
-  const api = initDashboard({ root: dom.window.document, storage, seed: false, now: clock(), navigate });
+  const api = initDashboard({ root: dom.window.document, storage, seed: false, now: clock(), navigate, dialogs: { prompt, confirm } });
   const { document } = dom.window;
   const visible = () =>
     [...document.querySelectorAll('.project-list__item')]
@@ -115,9 +125,16 @@ test('a project is saved as a template, the template is listed, opened as a star
 test('a template can be renamed, edited and deleted, and each step can be cancelled', () => {
   const storage = memory();
   createTemplateStore({ storage }).save({ title: 'Old', notation: 'idef0', source: SOURCE });
+  createProjectStore({ storage }).save({ title: 'Mine', notation: 'idef0', source: SOURCE });
   let answer = 'New name';
   let sure = false;
   const { document, api, navigate, visible, act } = dashboard({ storage, prompt: () => answer, confirm: () => sure });
+  // Cancelling a rename (the prompt returns null) is checked for a project and for a template: the two
+  // branches of "is this a template or a project?" in the rename handler both keep the old title.
+  answer = null;
+  act('rename');
+  assert.deepEqual(visible(), ['Mine']);
+  answer = 'New name';
   api.show('templates');
   act('rename');
   assert.deepEqual(visible(), ['New name']);
@@ -168,8 +185,7 @@ test('the English dashboard has English texts for templates', () => {
 
 test('the dashboard works with its own navigation when none is passed', () => {
   const dom = new JSDOM(pages.dashboard, { url: 'http://localhost/app/dashboard.html' });
-  dom.window.prompt = () => 'Blank';
-  const api = initDashboard({ root: dom.window.document, storage: memory(), seed: false });
+  const api = initDashboard({ root: dom.window.document, storage: memory(), seed: false, dialogs: { prompt: () => 'Blank' } });
   api.show('templates');
   assert.doesNotThrow(() => dom.window.document.querySelector('[data-new-template]').click());
 });
@@ -178,7 +194,15 @@ const editor = ({ search = '', storage = memory(), lang = 'ru' } = {}) => {
   const dom = new JSDOM(pages.editor.replace('<html lang="ru">', `<html lang="${lang}">`), { url: `http://localhost/app/editor.html${search}` });
   const { document } = dom.window;
   const timers = [];
-  const api = initEditorProjects({ root: document, storage, now: clock(), seed: false, setTimer: (fn) => timers.push(fn) - 1, clearTimer: () => {}, navigate: () => {} });
+  const api = initEditorProjects({
+    root: document,
+    storage,
+    now: clock(),
+    seed: false,
+    setTimer: (fn) => timers.push(fn) - 1,
+    clearTimer: () => {},
+    navigate: () => {},
+  });
   const code = () => readCode(document.querySelector('.code__lines'));
   const save = () => document.querySelector('.app-page--editor').dispatchEvent(new dom.window.CustomEvent('dslkit:save', { bubbles: true }));
   const flush = async () => {
@@ -219,6 +243,20 @@ test('?tpl= edits the template itself: Save and the autosave update it and no pr
   assert.equal(createProjectStore({ storage }).list().length, 0);
 });
 
+test('a template deleted in another tab is not revived by Save or the autosave of this tab', async () => {
+  const storage = memory();
+  const template = createTemplateStore({ storage }).save({ title: 'Kept', notation: 'idef0', source: SOURCE });
+  const opened = editor({ search: `?tpl=${template.id}`, storage });
+  createTemplateStore({ storage }).remove(template.id);
+  showCode(opened.document, opened.document.querySelector('.code__lines'), 'diagram idef0 "Changed"\nbox A1 "One" {\n}');
+  opened.save();
+  assert.equal(createTemplateStore({ storage }).list().length, 0);
+  assert.match(opened.document.querySelector('.editor-status__saved').textContent, /удалён в другой вкладке/);
+  await opened.flush();
+  assert.equal(createTemplateStore({ storage }).list().length, 0);
+  assert.equal(createProjectStore({ storage }).list().length, 0);
+});
+
 test('an unknown template in the address opens a new diagram and says so', () => {
   assert.match(editor({ search: '?tpl=none' }).document.querySelector('.editor-status__saved').textContent, /не найден/);
   assert.match(editor({ search: '?my=none' }).document.querySelector('.editor-status__saved').textContent, /не найден/);
@@ -244,12 +282,12 @@ test('templates of a signed-in user are theirs', async () => {
   assert.equal(storage.get('templates'), null);
 });
 
-test('a template saved from code without a title is called Untitled', () => {
+test('a template saved from code without a title is stored without one', () => {
   const storage = memory();
   const opened = editor({ storage, lang: 'en' });
   showCode(opened.document, opened.document.querySelector('.code__lines'), 'just text');
   opened.document.querySelector('[data-action="save-template"]').click();
   const [saved] = createTemplateStore({ storage }).list();
-  assert.equal(saved.title, 'Untitled');
+  assert.equal(saved.title, '');
   assert.equal(saved.notation, 'idef0');
 });

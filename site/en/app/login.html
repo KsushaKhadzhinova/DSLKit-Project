@@ -2,10 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script src="../../js/early.js"></script>
     <meta name="robots" content="noindex" />
     <meta name="description" content="Sign in to your DSLKit account with an email and a password." />
-    <title>Sign in — DSLKit</title>
+    <title>Sign in – DSLKit</title>
     <meta name="theme-color" content="#2563eb" />
     <link rel="canonical" href="https://dslkit.io/en/app/login.html" />
     <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml" />
@@ -67,9 +68,42 @@
             <input class="form__input" id="password" name="password" type="password" required maxlength="128" autocomplete="current-password" />
             <p class="form__error" role="alert" id="password-error" hidden>Enter the password.</p>
           </div>
+          <div class="form__field" id="code-field" hidden>
+            <label class="form__label" for="code">Verification code</label>
+            <input
+              class="form__input"
+              id="code"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              maxlength="16"
+              autocomplete="one-time-code"
+              aria-describedby="code-hint"
+            />
+            <p class="form__hint" id="code-hint">Six digits from the authenticator app or a recovery code like XXXXX-XXXXX.</p>
+            <p class="form__error" role="alert" id="code-error" hidden>Enter the verification code.</p>
+          </div>
+          <div class="form__field form__field--checkbox">
+            <input class="form__checkbox" id="remember" name="remember" type="checkbox" checked aria-describedby="remember-hint" />
+            <label class="form__label" for="remember">Remember me for 7 days</label>
+            <p class="form__hint" id="remember-hint">Without the tick the session is short: up to 12 hours, and it ends after 30 minutes without activity.</p>
+          </div>
           <button class="button button--primary form__submit" type="submit">Sign in</button>
           <p class="form__hint">No account yet? <a class="form__link" href="register.html">Sign up</a></p>
         </form>
+        <section aria-labelledby="forgot-title">
+          <h2 class="security__title" id="forgot-title">Forgot your password?</h2>
+          <p class="form__hint">
+            There is no server and the account lives only in this browser, so the password cannot be reset by email. If the password is forgotten, the access
+            cannot be restored: create a new account. To carry an account to another browser, export it in the settings, in the "Account and security" section,
+            and load the file here. The file holds no password, only its hash.
+          </p>
+          <div class="form__field">
+            <label class="form__label" for="account-file">Account file (.json)</label>
+            <input class="form__input" id="account-file" type="file" accept="application/json,.json" data-account-import />
+            <p class="security__status" role="status" data-transfer-status="import"></p>
+          </div>
+        </section>
       </section>
     </main>
     <footer class="footer">

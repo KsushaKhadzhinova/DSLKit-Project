@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { hashCode } from '../../tools/dev-code.js';
 import { createAccountStore, currentUser } from '../../site/js/storage/accounts.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
@@ -24,7 +25,7 @@ test('registration stores a salted hash, never the password, and signs the user 
   const store = createAccountStore({ storage: createStorage(backend), now: () => 5 });
   const result = await store.register(person);
   assert.equal(result.ok, true);
-  assert.deepEqual(Object.keys(result.user).sort(), ['email', 'id', 'name']);
+  assert.deepEqual(Object.keys(result.user).sort(), ['email', 'id', 'name', 'role']);
   assert.equal(result.user.name, 'Ксения');
   assert.equal(result.user.email, 'ksenia@example.com');
   assert.deepEqual(store.current(), result.user);
@@ -116,7 +117,7 @@ test('damaged data gives a guest and ignores broken accounts', () => {
   storage.set('session', { userId: 'u1' });
   assert.equal(currentUser(storage), null);
   storage.set('accounts', [null, 'x', { ...good, id: 5 }, { ...good, salt: 'zz' }, { ...good, hash: undefined }, { ...good, iterations: 0 }, good]);
-  assert.deepEqual(currentUser(storage), { id: 'u1', name: 'A', email: 'a@b.co' });
+  assert.deepEqual(currentUser(storage), { id: 'u1', name: 'A', email: 'a@b.co', role: 'user' });
   storage.set('session', { userId: 'unknown' });
   assert.equal(currentUser(storage), null);
   storage.set('session', 'u1');
@@ -125,4 +126,22 @@ test('damaged data gives a guest and ignores broken accounts', () => {
   assert.equal(currentUser(storage), null);
   storage.remove('session');
   assert.equal(currentUser(storage), null);
+});
+
+test('the role of one account does not touch another account', async () => {
+  const storage = memory();
+  const store = createAccountStore({ storage, developerHash: hashCode('code-1234') });
+  await store.register({ name: 'First', email: 'one@example.com', password: 'correct horse' });
+  await store.register({ name: 'Second', email: 'two@example.com', password: 'correct horse' });
+  await store.login({ email: 'one@example.com', password: 'correct horse' });
+  assert.equal((await store.becomeDeveloper('code-1234')).ok, true);
+  assert.deepEqual(
+    storage.get('accounts').map((account) => account.role),
+    ['developer', undefined],
+  );
+  assert.equal(store.leaveDeveloper(), true);
+  assert.deepEqual(
+    storage.get('accounts').map((account) => account.role),
+    ['user', undefined],
+  );
 });

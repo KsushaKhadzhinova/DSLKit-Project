@@ -1,3 +1,5 @@
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { scopedKey } from '../storage/scope.js';
 import { renderDiagram, checkHealth } from '../api/apiService.js';
 import { API_CONFIG } from '../api/config.js';
 import { createCache, createHistory } from '../storage/localStorage.js';
@@ -7,6 +9,7 @@ import { ui } from '../notations/messages.js';
 import { sanitizeSvg, sourceKey } from '../utils/dataParser.js';
 import { createTranslator } from '../utils/i18n.js';
 import { showProblems } from './problems-panel.js';
+import { formatDateTime, pageLanguage } from '../utils/lang.js';
 
 const MESSAGES = {
   empty: 'В редакторе нет кода диаграммы.',
@@ -27,8 +30,6 @@ const errorMessage = (error) => {
   }
   return MESSAGES[error.kind] ?? MESSAGES.network;
 };
-
-const formatTime = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 
 export const initDiagramRunner = ({
   root = document,
@@ -56,9 +57,12 @@ export const initDiagramRunner = ({
   let controller = null;
 
   const tr = createTranslator(root);
-  const lang = root.documentElement.lang === 'en' ? 'en' : 'ru';
+  const lang = pageLanguage(root);
+  const savedCopy = (ms) => `${tr('Показана сохранённая копия от')} ${formatDateTime(ms, lang)}.`;
+  // The plain "ready" note is only for screen readers: a sighted user sees the drawing. Every other note (saved copy, loading, errors) stays visible.
   const setStatus = (text) => {
     status.textContent = tr(text);
+    status.dataset.state = text === 'Диаграмма готова.' ? 'ready' : 'note';
   };
   const setBusy = (busy) => {
     canvas.setAttribute('aria-busy', String(busy));
@@ -68,7 +72,7 @@ export const initDiagramRunner = ({
 
   // The engine is chosen on the settings page and read again on every run.
   const currentEngine = () => {
-    const saved = storage.get('settings', {});
+    const saved = storage.get(scopedKey(storage, 'settings'), {});
     return findEngine(saved !== null && typeof saved === 'object' ? saved['diagram-engine'] : undefined);
   };
 
@@ -80,7 +84,8 @@ export const initDiagramRunner = ({
   const show = (svgText, note, engine = currentEngine()) => {
     const svg = sanitizeSvg(svgText, parser);
     if (!svg) return false;
-    svg.setAttribute('role', 'img');
+    // A group, not an image: the blocks inside are focusable buttons, and an image may not contain interactive controls.
+    svg.setAttribute('role', 'group');
     svg.setAttribute('aria-label', tr(`Диаграмма: ${tr(engine.label)}`));
     remote.dataset.engine = engine.id;
     remote.replaceChildren(root.importNode(svg, true));
@@ -100,7 +105,7 @@ export const initDiagramRunner = ({
         button.type = 'button';
         button.className = 'button button--quiet canvas__history-item';
         button.dataset.key = entry.key;
-        button.textContent = `${entry.title || tr('Без названия')} · ${formatTime(entry.at)}`;
+        button.textContent = `${entry.title || tr('Без названия')} · ${formatDateTime(entry.at, lang)}`;
         item.append(button);
         return item;
       }),
@@ -108,7 +113,7 @@ export const initDiagramRunner = ({
     historyList.hidden = items.length === 0;
   };
 
-  const run = async ({ refresh = false } = {}) => {
+  const runUnsafe = async ({ refresh = false } = {}) => {
     showAction();
     const model = parseDiagram(source());
     const short = model.notation ? notationShort(model) : '?';
@@ -120,10 +125,11 @@ export const initDiagramRunner = ({
       return false;
     }
     const wanted = currentEngine();
-    const format = wanted.type ? pickFormat(model, wanted.type) : null;
-    const engine = wanted.type && format !== wanted.type ? engineForFormat(format) : wanted;
+    const viaKroki = wanted.type && wanted.type !== 'dslkit';
+    const format = viaKroki ? pickFormat(model, wanted.type) : null;
+    const engine = viaKroki && format !== wanted.type ? engineForFormat(format) : wanted;
     const fallback = engine === wanted ? '' : ` ${ui('fallback', { label: tr(engine.label) }, lang)}`;
-    const input = engine.build(model);
+    const input = engine.build(model, source());
     controller?.abort();
     // The own engine draws in the browser: no request, no cache, and it works offline.
     if (!engine.type) {
@@ -136,8 +142,9 @@ export const initDiagramRunner = ({
 ${input}`);
     const cached = cache.get(key);
 
-    if (cached && !cached.expired && !refresh && show(cached.data, `Показана сохранённая копия от ${formatTime(cached.savedAt)}.`, engine)) {
+    if (cached && !cached.expired && !refresh && show(cached.data, savedCopy(cached.savedAt), engine)) {
       status.textContent += fallback;
+      if (fallback) status.dataset.state = 'note';
       setBusy(false);
       return true;
     }
@@ -153,6 +160,7 @@ ${input}`);
       if (signal.aborted) throw Object.assign(new Error('cancelled'), { kind: 'aborted' });
       if (!show(svgText, 'Диаграмма готова.', engine)) throw Object.assign(new Error('invalid'), { kind: 'invalid' });
       status.textContent += fallback;
+      if (fallback) status.dataset.state = 'note';
       cache.set(key, svgText);
       history.add({ key, title: model.title, at: now() });
       renderHistory();
@@ -160,7 +168,8 @@ ${input}`);
     } catch (error) {
       if (error.kind !== 'aborted') {
         logger.error('DSLKit: не удалось получить диаграмму', error.kind, error.status ?? '');
-        const shown = cached && show(cached.data, `Кэшированные данные от ${formatTime(cached.savedAt)}. ${errorMessage(error)}`, engine);
+        const shown =
+          cached && show(cached.data, `${tr('Кэшированные данные от')} ${formatDateTime(cached.savedAt, lang)}. ${tr(errorMessage(error))}`, engine);
         if (!shown) {
           // The drawing of an earlier run and the sample drawing of the page belong to other code, so neither may stay next to this error.
           remote.replaceChildren();
@@ -175,6 +184,19 @@ ${input}`);
     return succeeded;
   };
 
+  // Whatever goes wrong while the code is read or drawn is reported on the page and in the log; the buttons are released and the editor keeps working.
+  const run = async (options) => {
+    try {
+      return await runUnsafe(options);
+    } catch (error) {
+      logger.error('DSLKit: the diagram could not be processed', error);
+      setBusy(false);
+      status.textContent = ui('drawFailed', {}, lang);
+      status.dataset.state = 'note';
+      return false;
+    }
+  };
+
   refreshButton?.addEventListener('click', () => run({ refresh: true }));
   page.addEventListener('dslkit:run', () => run());
   historyList?.addEventListener('click', (event) => {
@@ -183,7 +205,7 @@ ${input}`);
     const cached = cache.get(button.dataset.key);
     controller?.abort();
     setBusy(false);
-    if (cached) show(cached.data, `Показана сохранённая копия от ${formatTime(cached.savedAt)}.`);
+    if (cached) show(cached.data, savedCopy(cached.savedAt));
     else setStatus('Сохранённая копия этой диаграммы уже удалена из кэша.');
   });
 

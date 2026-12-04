@@ -8,7 +8,9 @@ import { showProblems } from '../../site/js/components/problems-panel.js';
 import { ENGINES, engineForFormat } from '../../site/js/engines/engines.js';
 import { renderLocal } from '../../site/js/engines/local-engine.js';
 import {
+  NOTATIONS,
   TEMPLATES,
+  TEMPLATES_RU,
   analyzeDag,
   analyzeGraph,
   dijkstra,
@@ -146,7 +148,7 @@ test('generators write native syntax for each format', () => {
   assert.match(generate(model('bpmn'), 'mermaid'), /\{"In stock\?"\}/);
   assert.match(generate(model('bpmn'), 'plantuml'), /diamond "In stock\?" as n2/);
   assert.match(generate(model('uml-usecase'), 'plantuml'), /n[0-9]+ \.\.> n[0-9]+ : «include»/);
-  assert.match(generate(model('gost'), 'mermaid'), /\(\["Начало"\]\)/);
+  assert.match(generate(model('gost'), 'mermaid'), /\(\["Start"\]\)/);
   assert.match(generate(model('gost'), 'graphviz'), /shape=parallelogram/);
   assert.match(generate(model('graph'), 'graphviz'), /^graph diagram/);
   assert.match(generate(model('graph'), 'mermaid'), /v0 ---\|"4"\| v1/);
@@ -224,10 +226,10 @@ test('loading a template replaces the code, highlights keywords and draws the di
   const { window, $, $$, editor, document } = page();
   assert.equal(editor.loadTemplate('dfd'), true);
   await flush();
-  assert.equal($$('.code__line').length, TEMPLATES.dfd.split('\n').length);
+  assert.equal($$('.code__line').length, TEMPLATES_RU.dfd.split('\n').length);
   assert.equal($('.code__line .code__keyword').textContent, 'diagram');
   assert.equal($$('.code__line')[5].querySelector('.code__keyword').textContent, 'store');
-  assert.equal($$('.code__line')[1].textContent, 'entity Customer');
+  assert.equal($$('.code__line')[1].textContent, 'entity Клиент');
   assert.match($('.canvas__remote').innerHTML, /notation__node/);
   assert.equal($('.editor-status__type').textContent, 'DFD');
   assert.equal($('[data-notation-label]').textContent, 'Диаграмма: DFD');
@@ -345,4 +347,22 @@ test('info and warning problems get their own icons and do not block running', a
   assert.equal($('.button--run').getAttribute('aria-disabled'), 'false');
   assert.match($('.problems__list').innerHTML, /problems__icon"/);
   assert.match($('.problems__list').innerHTML, /Критический путь/);
+});
+
+test('the Templates tab lists every notation and a field filters the list', () => {
+  const { document } = page();
+  const items = [...document.querySelectorAll('.templates__item')];
+  assert.equal(items.length, Object.keys(NOTATIONS).length);
+  assert.deepEqual(
+    items.slice(0, 3).map((item) => item.dataset.template),
+    ['idef0', 'dfd', 'erd'],
+  );
+  const search = document.querySelector('.templates__search');
+  search.value = 'sequence';
+  search.dispatchEvent(new document.defaultView.Event('input'));
+  assert.ok(document.querySelectorAll('.templates li:not([hidden])').length >= 1);
+  assert.ok(document.querySelectorAll('.templates li:not([hidden])').length < items.length);
+  search.value = '';
+  search.dispatchEvent(new document.defaultView.Event('input'));
+  assert.equal(document.querySelectorAll('.templates li[hidden]').length, 0);
 });

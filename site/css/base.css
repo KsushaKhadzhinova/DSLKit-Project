@@ -164,6 +164,9 @@ time {
   top: var(--space-1);
   left: var(--space-1);
   z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-size-small);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-small);
   background: var(--color-primary);
@@ -186,7 +189,7 @@ time {
   display: inline-flex;
   align-items: center;
   padding: 0.125rem var(--space-1);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-secondary);
   color: var(--color-link);
   font-size: var(--text-small);
@@ -254,4 +257,20 @@ label > span {
 .icon line {
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Printing a page of the site: no navigation and no switches, dark text on white */
+@media print {
+  .header,
+  .footer,
+  .skip-link,
+  .theme,
+  .burger__button {
+    display: none;
+  }
+
+  body {
+    color: black;
+    background: white;
+  }
 }

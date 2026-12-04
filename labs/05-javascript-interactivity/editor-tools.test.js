@@ -134,7 +134,7 @@ test('the search panel opens from the activity bar, finds, jumps and replaces', 
   assert.equal($('.editor-tools').hidden, false);
   assert.equal($('[data-panel="search"]').getAttribute('aria-pressed'), 'true');
   put('diagram idef0 "T"\nbox A1 "One" {\n}\nbox A2 "Two" {\n}');
-  const find = $('.editor-tools__view input');
+  const find = $('.editor-tools .editor-tools__view input');
   type(find, 'box');
   assert.equal($('.editor-tools__status').textContent, 'Найдено: 2');
   press($$('.editor-tools__hit')[1]);
@@ -142,18 +142,18 @@ test('the search panel opens from the activity bar, finds, jumps and replaces', 
   assert.equal(document.querySelectorAll('.code__line--found').length, 1);
   press($$('.editor-tools__hit')[0]);
   assert.equal(document.querySelectorAll('.code__line--found').length, 1);
-  press($('.editor-tools__view .editor-tools__list'));
+  press($('.editor-tools .editor-tools__view .editor-tools__list'));
   const replaceBox = [...document.querySelectorAll('.editor-tools__input')].find((node) => node.placeholder === 'Заменить на');
   replaceBox.value = 'node';
   const caseBox = document.querySelector('.editor-tools__check input');
   caseBox.checked = true;
   caseBox.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal($('.editor-tools__status').textContent, 'Найдено: 2');
-  press($('.editor-tools__view .button'));
+  press($('.editor-tools .editor-tools__view .button'));
   assert.match($('.editor-tools__status').textContent, /Заменено: 2/);
   assert.ok(code().includes('node A1'));
   type(find, 'zzz');
-  press($('.editor-tools__view .button'));
+  press($('.editor-tools .editor-tools__view .button'));
   assert.equal($('.editor-tools__status').textContent, 'Заменено: 0');
   press('[data-panel="search"]');
   assert.equal($('.editor-tools').hidden, true);
@@ -196,7 +196,7 @@ test('git: commit, status line, compare, restore, copy the diff', async () => {
   press('[data-panel="git"]');
   assert.match($('.editor-tools__summary').textContent, /\+1 −0/);
   assert.match($('.editor-status__branch').textContent, /main\*/);
-  type($('.editor-tools__view input'), 'second');
+  type($('.editor-tools .editor-tools__view input'), 'second');
   press([...document.querySelectorAll('.editor-tools__view .button')].find((b) => b.textContent === 'Закоммитить'));
   assert.equal(document.querySelectorAll('.editor-tools__commit').length, 2);
   press('.editor-tools__commit [data-act="diff"]');
@@ -298,7 +298,8 @@ test('the Fix button of a problem repairs the code through the assistant', () =>
   $('.problems__list').append(item);
   press(item.querySelector('button'));
   assert.ok(code().includes(' control: Y'));
-  assert.equal($('.editor-tools').hidden, false);
+  assert.equal($('.problems .editor-tools__view').hidden, false);
+  assert.equal($('.editor-tools').hidden, true);
   press($('.problems__list'));
   mock.reset();
   window.close();
@@ -339,4 +340,46 @@ test('opening the explorer from the activity bar closes the drawer', () => {
   press('[data-panel="files"]');
   assert.equal($('.editor-tools').hidden, true);
   assert.equal($('[data-panel="git"]').getAttribute('aria-pressed'), 'false');
+});
+
+test('opening search while the assistant tab is shown brings the problems tab back', () => {
+  const { $, press } = setup();
+  press('[data-panel="ai"]');
+  assert.equal($('.app-page--editor').dataset.tab, 'ai');
+  press('[data-panel="search"]');
+  assert.equal($('.app-page--editor').dataset.tab, 'problems');
+});
+
+test('an explicit save leaves a version once, and the same code leaves none again', () => {
+  const { $, document, put, window } = setup();
+  put('diagram idef0 "One"');
+  const save = () => $('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:save', { bubbles: true }));
+  save();
+  assert.equal(document.querySelectorAll('.editor-tools__commit').length, 1);
+  save();
+  assert.equal(document.querySelectorAll('.editor-tools__commit').length, 1);
+  put('diagram idef0 "Two"');
+  save();
+  assert.equal(document.querySelectorAll('.editor-tools__commit').length, 2);
+});
+
+test('F3: a version that cannot be stored is reported, and damaged entries of the history are dropped', () => {
+  const backend = createMemoryBackend();
+  const state = { full: false };
+  const storage = createStorage({
+    ...backend,
+    setItem: (key, value) => {
+      if (state.full) throw new Error('QuotaExceededError');
+      backend.setItem(key, value);
+    },
+  });
+  storage.set('git-commits', [null, 5, { id: 'a' }, { id: 'a1', message: 'ok', text: 'x', at: 1 }, { id: 'b', message: 'm', text: 't', at: 'late' }]);
+  const t = setup({ storage });
+  assert.equal(t.tools.commits().length, 1);
+  t.press('[data-panel="git"]');
+  state.full = true;
+  t.put('diagram idef0 "Full"');
+  t.press([...t.document.querySelectorAll('.editor-tools__view .button')].find((b) => b.textContent === 'Закоммитить'));
+  assert.match(t.$('.editor-tools__status').textContent, /не сохранена/);
+  assert.equal(t.tools.commits().length, 1);
 });

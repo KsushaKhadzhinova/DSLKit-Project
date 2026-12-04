@@ -1,0 +1,14 @@
+{
+  "name": "dslkit-testing-lab4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 --test-reporter=spec tests/*.test.js"
+  },
+  "devDependencies": {
+    "selenium-webdriver": "^4.54.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
