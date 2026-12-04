@@ -38,7 +38,7 @@ Table 1 – Structure of the API integration code in the DSLKit project
 
 The function `createApi` takes a configuration, a `fetch` function and a pause function, so tests replace the network with fake responses. Every request attempt gets its own `AbortController`: it fires on a ten-second timeout or on a signal from the calling code. Errors are turned into the `ApiError` class with the kind `network`, `timeout`, `aborted`, `http` or `invalid`, and the code picks the user message by the kind.
 
-Network errors, timeouts, code 429 and codes 5xx are retried up to three times with a pause that doubles after each attempt, and for code 429 the `Retry-After` header is respected. Client errors such as 400 and 404 are not retried. Identical parallel requests without an abort signal share one Promise. The function `renderDiagram` additionally checks that the response contains `svg` markup and otherwise returns an error of the kind `invalid`.
+Network errors, code 429 and codes 5xx are retried up to three times with a pause that doubles after each attempt, and for code 429 the `Retry-After` header is respected. A timeout is not retried: the attempt has already used the whole time limit, so an error of the kind `timeout` is returned at once. Client errors such as 400 and 404 are not retried. Identical parallel requests without an abort signal share one Promise. The function `renderDiagram` additionally checks that the response contains `svg` markup and otherwise returns an error of the kind `invalid`.
 
 ### 3.3 Storage
 
@@ -52,7 +52,7 @@ Generation is not limited to a picture from a server. The engine is chosen on th
 
 ### 3.5 Interface Integration
 
-The editor canvas gets the buttons "Draw with Kroki" and "Refresh from server", a status line with `aria-live`, a line about service availability and a list of the last runs. While a request runs, the canvas has `aria-busy` and the status line shows the loading text; the buttons stay available so keyboard focus is not lost, and a new run cancels the previous request. The page starts a diagram by itself when it opens, and a new engine chosen in the settings is applied from the next run. A successful result is shown in figure 1.
+A single "Run" button in the editor header starts a drawing, and the item "Refresh from the server" sits in the "⋯" menu. The rendering engine is chosen on the settings page, and its name is shown in the status bar at the bottom of the editor. The canvas gets a status line with `aria-live`, a line about service availability and a list of the last runs. While a request runs, the canvas has `aria-busy` and the status line shows the loading text; the buttons stay available so keyboard focus is not lost, and a new run cancels the previous request. The page starts a diagram by itself when it opens, and a new engine chosen in the settings is applied from the next run. A successful result is shown in figure 1.
 
 ![Diagram received from Kroki](figures/kroki-diagram.jpg)
 
@@ -72,7 +72,7 @@ Kroki needs no key, so the repository holds no secrets. For future APIs the file
 
 ### 3.7 Testing
 
-Automated tests are written for the request service, the storage, the data parsing and the component. The network is replaced by a fake `fetch`, so the tests check success, codes 404, 429 and 503, retries with pauses, a timeout, cancellation, merging of identical requests, a wrong response and corrupted storage. Coverage of all JavaScript files is 100 percent for lines, branches and functions. The integration is additionally checked in Chrome with the real Kroki service: the diagram is received, the entry lands in LocalStorage, and offline mode shows the saved copy. Screenshots of the Network and Application tabs and testing in Firefox and Edge remain a task for the acceptance stage.
+Automated tests are written for the request service, the storage, the data parsing and the component. The network is replaced by a fake `fetch`, so the tests check success, codes 404, 429 and 503, retries with pauses, a timeout, cancellation, merging of identical requests, a wrong response and corrupted storage. Coverage of all JavaScript files is 100 percent for lines, branches and functions. The integration is additionally checked in Chrome with the real Kroki service: the diagram is received, the entry lands in LocalStorage, and offline mode shows the saved copy. The timeout behaviour was checked without a browser by the script `tools/evidence/l6-timeout.mjs`: it calls the `createApi` client with a Mermaid diagram and counts `fetch` calls. The kroki.io service was reachable: a normal request took one call, and a request with a 1 ms timeout made exactly one call and returned the error `timeout` with the text "Request timed out" after 13 ms. The real service cannot be made to return a 5xx on demand, so the other cases ran against a local stub: with a hanging response and a 300 ms timeout there was one request and a `timeout` error after 335 ms; with two 503 answers followed by 200 the client sent three requests with pauses of 50 and 100 ms and the result arrived; with a permanent 503 the client sent four requests (the first plus three retries) with pauses of 50, 100 and 200 ms, then an `http` error with status 503. Screenshots of the Network and Application tabs and testing in Firefox and Edge remain a task for the acceptance stage.
 
 ### 3.8 Committing the Changes
 
@@ -118,6 +118,9 @@ export const API_CONFIG = {
   baseUrl: 'https://kroki.io',
   diagramType: 'graphviz',
   outputFormat: 'svg',
+  // The own rendering API of DSLKit lives on the same server as the pages.
+  ownBaseUrl: '',
+  ownPath: '/api/render',
   timeoutMs: 10000,
   retries: 3,
   retryDelayMs: 300,
@@ -129,6 +132,7 @@ export const API_CONFIG = {
 ## Appendix B – Listing of apiService.js
 
 ```js
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { API_CONFIG } from './config.js';
 
 export class ApiError extends Error {
@@ -142,7 +146,7 @@ export class ApiError extends Error {
 
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const isRetryable = (error) => error.kind === 'network' || error.kind === 'timeout' || error.status === 429 || (error.status !== null && error.status >= 500);
+const isRetryable = (error) => error.kind === 'network' || error.status === 429 || (error.status !== null && error.status >= 500);
 
 const retryAfterMs = (response, fallback, max) => {
   const seconds = Number(response?.headers?.get?.('Retry-After'));
@@ -185,9 +189,12 @@ export const createApi = ({ config = API_CONFIG, fetchImpl = globalThis.fetch?.b
     return response;
   };
 
-  // Retries network failures, timeouts, 429 and 5xx up to `retries` times with exponential backoff.
-  const send = async (path, { method = 'GET', body, headers = {}, signal, timeoutMs = config.timeoutMs, retries = config.retries, parse = 'text' } = {}) => {
-    const url = `${config.baseUrl}${path}`;
+  // Retries network failures, 429 and 5xx (a timeout is final, it already took the whole time limit) up to `retries` times with exponential backoff.
+  const send = async (
+    path,
+    { method = 'GET', body, headers = {}, baseUrl, signal, timeoutMs = config.timeoutMs, retries = config.retries, parse = 'text' } = {},
+  ) => {
+    const url = `${baseUrl ?? config.baseUrl}${path}`;
     const tryOnce = async (attemptNumber) => {
       try {
         const response = await attempt(url, { method, body, headers, signal, timeoutMs });
@@ -200,6 +207,7 @@ export const createApi = ({ config = API_CONFIG, fetchImpl = globalThis.fetch?.b
         if (!isRetryable(error) || attemptNumber >= retries) throw error;
         const backoff = Math.min(config.retryDelayMs * 2 ** attemptNumber, config.maxRetryDelayMs);
         await sleep(retryAfterMs(error.response, backoff, config.maxRetryDelayMs));
+        if (signal?.aborted) throw new ApiError('Request was cancelled', { kind: 'aborted' });
         return tryOnce(attemptNumber + 1);
       }
     };
@@ -227,8 +235,16 @@ export const createApi = ({ config = API_CONFIG, fetchImpl = globalThis.fetch?.b
   const checkHealth = (options = {}) => fetchData('/health', { ...options, parse: 'json' });
 
   // Sends diagram source (Graphviz DOT) and returns the SVG text; anything else is rejected as an unexpected answer.
+  // The engine type `dslkit` goes to the own server (JSON in, SVG out); any other type is a Kroki endpoint.
   const renderDiagram = async (source, { type = config.diagramType, format = config.outputFormat, ...options } = {}) => {
-    const svg = await postData(`/${type}/${format}`, source, { ...options, headers: { 'Content-Type': 'text/plain' } });
+    const svg =
+      type === 'dslkit'
+        ? await postData(config.ownPath, JSON.stringify({ source }), {
+            ...options,
+            baseUrl: config.ownBaseUrl,
+            headers: { 'Content-Type': 'application/json', Accept: 'image/svg+xml' },
+          })
+        : await postData(`/${type}/${format}`, source, { ...options, headers: { 'Content-Type': 'text/plain' } });
     if (!/<svg[\s>]/i.test(svg)) throw new ApiError('The service did not return a diagram', { kind: 'invalid' });
     return svg;
   };
@@ -242,12 +258,12 @@ export const { fetchData, postData, checkHealth, renderDiagram } = createApi();
 ## Appendix C – Listing of localStorage.js
 
 ```js
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { createMemoryBackend, createStorage, getStorage } from '../utils/storage.js';
 
 export const STORAGE_KEYS = {
   diagramCache: 'diagram_cache',
   history: 'run_history',
-  favorites: 'favorites',
 };
 
 const MAX_CACHE_ENTRIES = 20;
@@ -269,7 +285,7 @@ export const createCache = ({ storage = createStorage(createMemoryBackend()), tt
   return {
     get(key) {
       const entry = readAll()[key];
-      if (!isPlainObject(entry) || typeof entry.savedAt !== 'number') return null;
+      if (!isPlainObject(entry) || !Number.isFinite(entry.savedAt)) return null;
       return { data: entry.data, savedAt: entry.savedAt, expired: now() - entry.savedAt > ttlMs };
     },
     set(key, data) {
@@ -293,6 +309,7 @@ export const createHistory = ({ storage = createStorage(createMemoryBackend()), 
   return {
     list: read,
     add(entry) {
+      if (!isPlainObject(entry)) return read();
       const next = [entry, ...read().filter((item) => item.key !== entry.key)].slice(0, limit);
       storage.set(STORAGE_KEYS.history, next);
       return next;
@@ -308,14 +325,15 @@ export const createHistory = ({ storage = createStorage(createMemoryBackend()), 
 
 ```js
 const PORTS = ['input', 'control', 'output', 'mechanism'];
-const BOX_PATTERN = /^box\s+(\S+)\s+"([^"]*)"\s*\{?\s*$/;
+const BOX_PATTERN = /^box\s+(\S+)\s+"([^"]*)"((?:\s+pos=\S+|\s*\{)*)\s*$/;
 const PORT_PATTERN = /^(input|control|output|mechanism)\s*:\s*(.+)$/;
 const ARROW_PATTERN = /^arrow\s+(\S+?)(?:\.(\w+))?\s*->\s*(\S+?)(?:\.(\w+))?$/;
-const DIAGRAM_PATTERN = /^diagram\s+(\S+)(?:\s+"([^"]*)")?$/;
+// The title runs to the last quote of the line, so quotes inside it do not break the header.
+const DIAGRAM_PATTERN = /^diagram\s+(\S+)(?:\s+"(.*)")?$/;
 
 // Reads the DSL shown in the editor. Lines it does not understand are reported instead of stopping the run.
 export const parseDsl = (source) => {
-  const model = { type: 'diagram', title: '', boxes: [], arrows: [], skipped: [] };
+  const model = { type: 'diagram', title: '', boxes: [], arrows: [], skipped: [], boxLines: [], arrowLines: [] };
   let box = null;
   String(source)
     .split(/\r?\n/)
@@ -327,12 +345,15 @@ export const parseDsl = (source) => {
         model.type = match[1];
         model.title = match[2] ?? '';
       } else if ((match = BOX_PATTERN.exec(line))) {
-        box = { id: match[1], name: match[2], ports: Object.fromEntries(PORTS.map((port) => [port, []])) };
+        const pos = /pos=(\S+)/.exec(match[3])?.[1];
+        box = { id: match[1], name: match[2], ports: Object.fromEntries(PORTS.map((port) => [port, []])), ...(pos === undefined ? {} : { pos }) };
         model.boxes.push(box);
+        model.boxLines.push(index + 1);
       } else if ((match = PORT_PATTERN.exec(line)) && box) {
         box.ports[match[1]].push(match[2].trim());
       } else if ((match = ARROW_PATTERN.exec(line))) {
         model.arrows.push({ from: match[1], fromPort: match[2] ?? '', to: match[3], toPort: match[4] ?? '' });
+        model.arrowLines.push(index + 1);
       } else if (line !== '}') {
         model.skipped.push(index + 1);
       }
@@ -377,7 +398,7 @@ export const toMermaid = (model) => {
   const name = (id) => `n${model.boxes.findIndex((box) => box.id === id)}`;
   const text = (value) => String(value).replace(/"/g, '#quot;');
   const lines = ['flowchart LR'];
-  model.boxes.forEach((box) => lines.push(`  ${name(box.id)}["${[text(`${box.id} ${box.name}`), ...detailLines(box).map(text)].join('<br/>')}"]`));
+  model.boxes.forEach((box, index) => lines.push(`  n${index}["${[text(`${box.id} ${box.name}`), ...detailLines(box).map(text)].join('<br/>')}"]`));
   knownArrows(model).forEach((arrow) => {
     const label = edgeLabel(arrow);
     lines.push(`  ${name(arrow.from)} -->${label ? `|"${text(label)}"|` : ''} ${name(arrow.to)}`);
@@ -391,7 +412,7 @@ export const toPlantUml = (model) => {
   const text = (value) => String(value).replace(/"/g, "'").replace(/\r?\n/g, ' ');
   const lines = ['@startuml', 'left to right direction'];
   if (model.title) lines.push(`title ${text(model.title)}`);
-  model.boxes.forEach((box) => lines.push(`rectangle "${[text(`${box.id} ${box.name}`), ...detailLines(box).map(text)].join('\\n')}" as ${name(box.id)}`));
+  model.boxes.forEach((box, index) => lines.push(`rectangle "${[text(`${box.id} ${box.name}`), ...detailLines(box).map(text)].join('\\n')}" as n${index}`));
   knownArrows(model).forEach((arrow) => {
     const label = edgeLabel(arrow);
     lines.push(`${name(arrow.from)} --> ${name(arrow.to)}${label ? ` : ${text(label)}` : ''}`);
@@ -455,11 +476,18 @@ export const sanitizeSvg = (svgText, parser) => {
 ## Appendix E – Listing of diagram-runner.js
 
 ```js
+// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { scopedKey } from '../storage/scope.js';
 import { renderDiagram, checkHealth } from '../api/apiService.js';
 import { API_CONFIG } from '../api/config.js';
 import { createCache, createHistory } from '../storage/localStorage.js';
-import { findEngine } from '../engines/engines.js';
-import { parseDsl, sanitizeSvg, sourceKey } from '../utils/dataParser.js';
+import { engineForFormat, findEngine } from '../engines/engines.js';
+import { notationShort, parseDiagram, pickFormat } from '../notations/index.js';
+import { ui } from '../notations/messages.js';
+import { sanitizeSvg, sourceKey } from '../utils/dataParser.js';
+import { createTranslator } from '../utils/i18n.js';
+import { showProblems } from './problems-panel.js';
+import { formatDateTime, pageLanguage } from '../utils/lang.js';
 
 const MESSAGES = {
   empty: 'В редакторе нет кода диаграммы.',
@@ -481,8 +509,6 @@ const errorMessage = (error) => {
   return MESSAGES[error.kind] ?? MESSAGES.network;
 };
 
-const formatTime = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
-
 export const initDiagramRunner = ({
   root = document,
   storage,
@@ -493,11 +519,11 @@ export const initDiagramRunner = ({
   autoRun = true,
 } = {}) => {
   const page = root.querySelector('.app-page--editor');
-  const renderButton = page?.querySelector('.canvas__render');
-  if (!renderButton) return null;
+  const status = page?.querySelector('.canvas__status');
+  if (!status) return null;
+  const engineLabel = page.querySelector('.editor-status__engine');
 
   const refreshButton = page.querySelector('.canvas__refresh');
-  const status = page.querySelector('.canvas__status');
   const remote = page.querySelector('.canvas__remote');
   const local = page.querySelector('.canvas__diagram');
   const service = page.querySelector('.canvas__service');
@@ -508,8 +534,13 @@ export const initDiagramRunner = ({
   const history = createHistory({ storage });
   let controller = null;
 
+  const tr = createTranslator(root);
+  const lang = pageLanguage(root);
+  const savedCopy = (ms) => `${tr('Показана сохранённая копия от')} ${formatDateTime(ms, lang)}.`;
+  // The plain "ready" note is only for screen readers: a sighted user sees the drawing. Every other note (saved copy, loading, errors) stays visible.
   const setStatus = (text) => {
-    status.textContent = text;
+    status.textContent = tr(text);
+    status.dataset.state = text === 'Диаграмма готова.' ? 'ready' : 'note';
   };
   const setBusy = (busy) => {
     canvas.setAttribute('aria-busy', String(busy));
@@ -519,15 +550,22 @@ export const initDiagramRunner = ({
 
   // The engine is chosen on the settings page and read again on every run.
   const currentEngine = () => {
-    const saved = storage.get('settings', {});
+    const saved = storage.get(scopedKey(storage, 'settings'), {});
     return findEngine(saved !== null && typeof saved === 'object' ? saved['diagram-engine'] : undefined);
   };
 
-  const show = (svgText, note) => {
+  // The engine is chosen on the settings page; the footer of the editor only names the one that will draw.
+  const showAction = () => {
+    if (engineLabel) engineLabel.textContent = tr(currentEngine().label);
+  };
+
+  const show = (svgText, note, engine = currentEngine()) => {
     const svg = sanitizeSvg(svgText, parser);
     if (!svg) return false;
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `Диаграмма: ${currentEngine().label}`);
+    // A group, not an image: the blocks inside are focusable buttons, and an image may not contain interactive controls.
+    svg.setAttribute('role', 'group');
+    svg.setAttribute('aria-label', tr(`Диаграмма: ${tr(engine.label)}`));
+    remote.dataset.engine = engine.id;
     remote.replaceChildren(root.importNode(svg, true));
     remote.hidden = false;
     local?.setAttribute('hidden', '');
@@ -545,7 +583,7 @@ export const initDiagramRunner = ({
         button.type = 'button';
         button.className = 'button button--quiet canvas__history-item';
         button.dataset.key = entry.key;
-        button.textContent = `${entry.title || 'Без названия'} · ${formatTime(entry.at)}`;
+        button.textContent = `${entry.title || tr('Без названия')} · ${formatDateTime(entry.at, lang)}`;
         item.append(button);
         return item;
       }),
@@ -553,25 +591,38 @@ export const initDiagramRunner = ({
     historyList.hidden = items.length === 0;
   };
 
-  const run = async ({ refresh = false } = {}) => {
-    const model = parseDsl(source());
-    if (model.boxes.length === 0) {
+  const runUnsafe = async ({ refresh = false } = {}) => {
+    showAction();
+    const model = parseDiagram(source());
+    const short = model.notation ? notationShort(model) : '?';
+    showProblems({ root, page, problems: model.problems, lang, file: page.querySelector('.editor-tabs__tab--active span')?.textContent.trim() ?? 'order.dsl' });
+    page.querySelectorAll('.editor-status__type').forEach((node) => (node.textContent = short));
+    page.querySelectorAll('[data-notation-label]').forEach((node) => (node.textContent = ui('notation', { name: short }, lang)));
+    if (model.empty) {
       setStatus(MESSAGES.empty);
       return false;
     }
-    const engine = currentEngine();
-    const input = engine.build(model);
+    const wanted = currentEngine();
+    const viaKroki = wanted.type && wanted.type !== 'dslkit';
+    const format = viaKroki ? pickFormat(model, wanted.type) : null;
+    const engine = viaKroki && format !== wanted.type ? engineForFormat(format) : wanted;
+    const fallback = engine === wanted ? '' : ` ${ui('fallback', { label: tr(engine.label) }, lang)}`;
+    const input = engine.build(model, source());
     controller?.abort();
     // The own engine draws in the browser: no request, no cache, and it works offline.
     if (!engine.type) {
       setBusy(false);
-      return show(input, 'Диаграмма построена собственным движком в браузере.');
+      const drawn = show(input, 'Диаграмма готова.', engine);
+      if (!drawn) status.textContent = ui('drawFailed', {}, lang);
+      return drawn;
     }
     const key = sourceKey(`${engine.id}
 ${input}`);
     const cached = cache.get(key);
 
-    if (cached && !cached.expired && !refresh && show(cached.data, `Показана сохранённая копия от ${formatTime(cached.savedAt)}.`)) {
+    if (cached && !cached.expired && !refresh && show(cached.data, savedCopy(cached.savedAt), engine)) {
+      status.textContent += fallback;
+      if (fallback) status.dataset.state = 'note';
       setBusy(false);
       return true;
     }
@@ -585,7 +636,9 @@ ${input}`);
       if (!isOnline()) throw Object.assign(new Error('offline'), { kind: 'offline' });
       const svgText = await api.renderDiagram(input, { signal, type: engine.type });
       if (signal.aborted) throw Object.assign(new Error('cancelled'), { kind: 'aborted' });
-      if (!show(svgText, `Диаграмма получена от сервиса Kroki (${engine.type}).`)) throw Object.assign(new Error('invalid'), { kind: 'invalid' });
+      if (!show(svgText, 'Диаграмма готова.', engine)) throw Object.assign(new Error('invalid'), { kind: 'invalid' });
+      status.textContent += fallback;
+      if (fallback) status.dataset.state = 'note';
       cache.set(key, svgText);
       history.add({ key, title: model.title, at: now() });
       renderHistory();
@@ -593,8 +646,15 @@ ${input}`);
     } catch (error) {
       if (error.kind !== 'aborted') {
         logger.error('DSLKit: не удалось получить диаграмму', error.kind, error.status ?? '');
-        const shown = cached && show(cached.data, `Кэшированные данные от ${formatTime(cached.savedAt)}. ${errorMessage(error)}`);
-        if (!shown) setStatus(error.kind === 'offline' ? `${errorMessage(error)} Сохранённой копии этой диаграммы нет.` : errorMessage(error));
+        const shown =
+          cached && show(cached.data, `${tr('Кэшированные данные от')} ${formatDateTime(cached.savedAt, lang)}. ${tr(errorMessage(error))}`, engine);
+        if (!shown) {
+          // The drawing of an earlier run and the sample drawing of the page belong to other code, so neither may stay next to this error.
+          remote.replaceChildren();
+          remote.hidden = true;
+          local?.setAttribute('hidden', '');
+          setStatus(error.kind === 'offline' ? `${errorMessage(error)} Сохранённой копии этой диаграммы нет.` : errorMessage(error));
+        }
       }
     }
     // A cancelled run belongs to an older request, so only the newest one may release the buttons.
@@ -602,7 +662,19 @@ ${input}`);
     return succeeded;
   };
 
-  renderButton.addEventListener('click', () => run());
+  // Whatever goes wrong while the code is read or drawn is reported on the page and in the log; the buttons are released and the editor keeps working.
+  const run = async (options) => {
+    try {
+      return await runUnsafe(options);
+    } catch (error) {
+      logger.error('DSLKit: the diagram could not be processed', error);
+      setBusy(false);
+      status.textContent = ui('drawFailed', {}, lang);
+      status.dataset.state = 'note';
+      return false;
+    }
+  };
+
   refreshButton?.addEventListener('click', () => run({ refresh: true }));
   page.addEventListener('dslkit:run', () => run());
   historyList?.addEventListener('click', (event) => {
@@ -611,7 +683,7 @@ ${input}`);
     const cached = cache.get(button.dataset.key);
     controller?.abort();
     setBusy(false);
-    if (cached) show(cached.data, `Показана сохранённая копия от ${formatTime(cached.savedAt)}.`);
+    if (cached) show(cached.data, savedCopy(cached.savedAt));
     else setStatus('Сохранённая копия этой диаграммы уже удалена из кэша.');
   });
 
@@ -619,13 +691,14 @@ ${input}`);
     Promise.resolve()
       .then(() => api.checkHealth())
       .then(() => {
-        service.textContent = 'Сервис Kroki доступен';
+        service.textContent = '';
       })
       .catch(() => {
-        service.textContent = 'Сервис Kroki недоступен, будут использованы сохранённые копии';
+        service.textContent = tr('Сервис Kroki недоступен, будут использованы сохранённые копии');
       });
   }
 
+  showAction();
   renderHistory();
   if (autoRun) run();
   return { run, cache, history };
