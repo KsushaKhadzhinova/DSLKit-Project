@@ -299,3 +299,52 @@ withApi('a user without projects gets an empty list and a deleted project disapp
   await call('DELETE', `/projects/${project.id}`);
   assert.equal((await call('GET', `/users/${user.id}/projects`)).json.meta.total, 0);
 });
+
+withApi('the user list hides the email and cannot be filtered or searched by it, one user shows it', async ({ call }) => {
+  const list = await call('GET', '/users');
+  assert.equal(list.status, 200);
+  assert.ok(list.json.data.length > 0);
+  for (const user of list.json.data) {
+    assert.equal(Object.hasOwn(user, 'email'), false);
+    assert.ok(user.name && user.role);
+  }
+  // A filter or search by the hidden field is ignored, so it cannot be used to find out which emails exist.
+  assert.equal((await call('GET', '/users?email=ada@example.com')).json.meta.total, list.json.meta.total);
+  assert.equal((await call('GET', '/users?q=ada@example')).json.meta.total, 0);
+  // Sorting by the hidden field would leak the order of the emails, so it is refused.
+  for (const sort of ['email', '-email']) {
+    const sorted = await call('GET', `/users?sort=${sort}`);
+    assert.equal(sorted.status, 400);
+    assert.equal(sorted.json.error.code, 'invalid_query');
+  }
+  const one = await call('GET', '/users/1');
+  assert.equal(one.json.email, 'ada@example.com');
+});
+
+test('the limits of the schemas come from limits.json', async () => {
+  const { LIMITS } = await import('../src/app.js');
+  assert.equal(schemas.users.name.max, LIMITS.userName);
+  assert.equal(schemas.users.email.max, LIMITS.userEmail);
+  assert.equal(schemas.projects.name.max, LIMITS.projectName);
+  assert.equal(schemas.projects.description.max, LIMITS.projectDescription);
+  assert.equal(schemas.diagrams.title.max, LIMITS.diagramTitle);
+  assert.equal(schemas.diagrams.code.max, LIMITS.diagramCode);
+  assert.equal(schemas.projects.ownerId.max, LIMITS.idMax);
+});
+
+withApi('GET /api/openapi.json describes every route and the limits of the schemas', async ({ call }) => {
+  const { status, json: doc } = await call('GET', '/openapi.json');
+  assert.equal(status, 200);
+  assert.equal(doc.openapi, '3.0.3');
+  for (const path of ['/users', '/users/{id}', '/projects', '/projects/{id}', '/diagrams', '/diagrams/{id}', '/users/{id}/projects', '/projects/{id}/diagrams', '/diagrams/{id}/publish', '/diagrams/{id}/duplicate']) {
+    assert.ok(doc.paths[path], path);
+  }
+  assert.deepEqual(Object.keys(doc.paths['/users/{id}']), ['get', 'put', 'patch', 'delete']);
+  assert.equal(doc.components.schemas.UserInput.properties.name.maxLength, schemas.users.name.max);
+  assert.deepEqual(doc.components.schemas.DiagramInput.properties.notation.enum, schemas.diagrams.notation.enum);
+  assert.deepEqual([...doc.components.schemas.DiagramInput.required].sort(), ['notation', 'projectId', 'title']);
+  // The hidden field cannot be used to filter the user list, so the document does not offer it as a filter.
+  const userFilters = doc.paths['/users'].get.parameters.map((p) => p.name);
+  assert.ok(!userFilters.includes('email'));
+  assert.ok(userFilters.includes('role'));
+});

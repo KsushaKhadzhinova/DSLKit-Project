@@ -66,6 +66,8 @@ The templates print every value with escaping, so markup typed into the form is 
 
 On the detail page a signed-in user sees the buttons "Edit" and "Delete". Editing opens the same form as adding, but filled with the current values, and checks the fields with the same rules. Deleting is a form with the `POST` method rather than a link, because a link opened with `GET` must not change data. Both forms carry the hidden `_csrf` field, without it the server answers 403, and a guest goes to the sign-in page. The id of a deleted record is never reused. Listing of the item.ejs template is given in appendix J.
 
+The request log page has a "Clear the log" button. It is a form with the POST method and a hidden CSRF field, not a link. A guest who tries it is redirected to the login page, a request without the token gets 403, and for a signed-in user the `request_log` table is emptied.
+
 ### 3.5 The 500 page and the order of handlers
 
 The 500 page is shown when a request ends with a server error. The error handler has four parameters and is mounted after all routes and all middleware, so any exception, whether a log write failure, a route error or a broken request body, reaches it. The handler writes the error to the error log, chooses the status code and renders the `500.ejs` template in the common site design: with the header, the footer and the style sheet. When the error carries its own code, for example 413 for an oversized form, the code is kept and the page gets its own heading, for example "Request too large". When the error comes from an unavailable log database, the page shows a clear explanation. For a failure before the simulated authorization the handler supplies a guest itself so that the header can be drawn. If even the 500 template fails to render, a fallback page with the same styling is sent, so the user never sees bare text on a black background. The 500 page is caused by a real failure, not by a button. To show it at the defence, start the server with `DB_FILE=package.json/blocked/log.db npm start`: the database file cannot be created, so every request ends with the 500 page. The second way is to stop the database while the server is running. The 404 page works the same way and is mounted before the 500 handler. Appendix D holds the listing.
@@ -104,33 +106,71 @@ The detail page of one record with its revision and code is shown in figure 2.
 
 Figure 2 – Diagram page with the description, the revision and the source code
 
-The form after sending a whitespace-only title and a negative revision is shown in figure 3. A message stands under every wrong field and the entered values are kept.
+The empty add form before any input is shown in figure 3.
+
+![Empty add form](figures/form-empty.png)
+
+Figure 3 – Add form with no entered values and no error messages
+
+The form after sending a whitespace-only title and a negative revision is shown in figure 4. A message stands under every wrong field and the entered values are kept.
 
 ![Form with errors](figures/form-errors.png)
 
-Figure 3 – Add form with messages about the empty title and the negative revision
+Figure 4 – Add form with messages about the empty title and the negative revision
 
-The request log table from the database is shown in figure 4.
+The request log table from the database is shown in figure 5.
 
 ![Request log](figures/log.png)
 
-Figure 4 – Log page with the latest rows of the request_log table
+Figure 5 – Log page with the latest rows of the request_log table
 
-The 404 page for an unknown address is shown in figure 5.
+The 404 page for an unknown address is shown in figure 6.
 
 ![404 page](figures/not-found.png)
 
-Figure 5 – The 404 error page in the site design
+Figure 6 – The 404 error page in the site design
 
-The 500 page during a real failure is shown in figure 6. The server was started with a database file that cannot be created, so the log write failed.
+The 500 page during a real failure is shown in figure 7. The server was started with a database file that cannot be created, so the log write failed.
 
 ![500 page](figures/server-error.png)
 
-Figure 6 – The 500 error page with an explanation about the unavailable log table
+Figure 7 – The 500 error page with an explanation about the unavailable log table
+
+The log can be exported to a text file and downloaded. The button "Export the log to a file" writes the rows of the table through a stream (`pipeline` with `createWriteStream`) into a temporary file and renames it to the final one only when the whole file is written, so a failure in the middle does not damage the earlier file. The button "Download the file" sends the file through `createReadStream`. If the file is deleted, moved or unreadable, the person sees a page that explains what happened, why and how to fix it, not a cut connection and not an unnamed 500 error. A failure in the middle of the transfer closes the connection and is written to the console of the server, and the server goes on working. The texts of all error pages live in one catalogue, `src/errors.js`, and each page answers three questions: what it is, why it happened and how to fix it.
+
+The same form with correct values saves the record, and the home page shows the new card with its own creation time, as in figure 8.
+
+![Record after adding](figures/added.png)
+
+Figure 8 – Home page after a diagram is added through the form
+
+The «Edit» button on the detail page opens the edit form with the current field values, shown in figure 9.
+
+![Edit form](figures/edit.png)
+
+Figure 9 – Edit form of the first diagram with the current values and a new revision
+
+After the changes are saved the detail page opens with the new revision, and the creation time stays the same, as in figure 10.
+
+![Record after editing](figures/edited.png)
+
+Figure 10 – Detail page of the first diagram after editing
 
 ### 3.9 Automatic verification
 
 Automatic tests on the built-in `node:test` start the server on a free port and check the pages, the guest redirect, adding an item, field validation, escaping, the log table, an unavailable database, the unique creation time, editing and deleting a record with the CSRF token, both error pages, the CSRF token, the security headers, the rate limit, log escaping and huge values. The command is `npm test` in the project folder.
+
+The console of the server started with `npm start` and after the requests is shown in figure 11.
+
+![Server console](figures/console.png)
+
+Figure 11 – Console output of the server with the request log lines (process output captured as text)
+
+The result of the `npm test` command with the number of tests and the code coverage is shown in figure 12.
+
+![Test result](figures/tests.png)
+
+Figure 12 – End of the npm test output: the number of passed tests and the coverage table (process output captured as text)
 
 ## 4 Answers to Control Questions
 
@@ -153,23 +193,49 @@ For the DSLKit project an Express application with EJS templates was built: the 
 ## Appendix A (mandatory) Listing of the file requestLogger.js
 
 ```js
+import { UserError } from '../errors.js';
 import { safeLogText } from './security.js';
+import { translate } from '../i18n.js';
 
 // Writes the request into the request_log table BEFORE the route runs, so a database failure
 // reaches the error handler and the user sees the styled 500 page. Status and duration are added
 // to the same row when the response finishes.
+// The sign-in flag of the imitation must not be copied into the log, so a reader of the log cannot reuse it.
+// Express decodes the query string before it looks at parameter names, so "%61uth=1" signs a visitor in just
+// like "auth=1" does; masking has to work on the decoded name too, not on the raw text of the address.
+export const hideAuth = (url) => {
+  const text = String(url);
+  const mark = text.indexOf('?');
+  if (mark === -1) return text;
+  const query = text.slice(mark + 1);
+  if (query === '') return text;
+  const masked = new URLSearchParams();
+  let changed = false;
+  for (const [key, value] of new URLSearchParams(query)) {
+    if (key.toLowerCase() === 'auth') {
+      masked.append(key, '***');
+      changed = true;
+    } else {
+      masked.append(key, value);
+    }
+  }
+  return changed ? `${text.slice(0, mark)}?${masked.toString()}` : text;
+};
+
 export const requestLogger =
   (log, write = console.log, urlMax = 500) =>
   (req, res, next) => {
     const startedAt = Date.now();
     // The address is user input: line breaks and control characters are escaped and the length is cut (log injection).
-    const url = safeLogText(req.originalUrl, urlMax);
+    const url = safeLogText(hideAuth(req.originalUrl), urlMax);
     let id;
     try {
       id = log.start({ time: new Date(startedAt).toISOString(), method: req.method, url });
     } catch (cause) {
-      const error = new Error('Request log write failed', { cause });
-      error.publicMessage = 'The request log table could not be written. Check the database file and try again.';
+      // The database layer already names the problem (UserError); anything else is wrapped in a plain error.
+      const error = cause instanceof UserError ? cause : new Error('Request log write failed', { cause });
+      const t = res.locals?.t ?? ((key, vars) => translate('en', key, vars));
+      error.publicMessage = t('error.logWriteFailed');
       return next(error);
     }
     res.on('finish', () => {
@@ -189,8 +255,9 @@ export const requestLogger =
 
 ```js
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { UserError, fileFailure } from '../errors.js';
 
 const CREATE_TABLE = `
   CREATE TABLE IF NOT EXISTS request_log (
@@ -202,6 +269,12 @@ const CREATE_TABLE = `
     duration_ms INTEGER
   )`;
 
+// Nothing ever deleted an old row on its own: a server left running would grow the table forever.
+// Every TRIM_EVERY-th insert removes rows past MAX_ROWS, so the table stays bounded without a cron job
+// or a visit to the "clear the log" button.
+const MAX_ROWS = 20000;
+const TRIM_EVERY = 500;
+
 // The request log is a table in a SQLite database. The connection opens lazily on first use,
 // so a database that cannot be opened fails the request (and shows the 500 page), not the whole server.
 export const openRequestLog = (file = ':memory:') => {
@@ -209,14 +282,24 @@ export const openRequestLog = (file = ':memory:') => {
   let statements = null;
   const connect = () => {
     if (statements) return statements;
-    if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
+    // The folder is made only when it is missing: mkdir on the root of a drive (E:/) fails on Windows even with recursive.
+    if (file !== ':memory:' && !existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true });
+    if (file !== ':memory:' && existsSync(file) && statSync(file).isDirectory()) throw Object.assign(new Error('a folder stands in the place of the file'), { code: 'EISDIR' });
     const opened = new DatabaseSync(file);
     try {
       opened.exec(CREATE_TABLE);
+      // WAL lets readers (the log page) and the writer (every request) work at the same time instead of
+      // taking turns, and NORMAL synchronous trades a little durability on a power loss for a much shorter
+      // fsync on every insert; node:sqlite still runs each statement synchronously (it blocks the event loop
+      // for as long as the write itself takes), so this shortens that block rather than removing it. A
+      // :memory: database has no file to hold a WAL, so it keeps its own default journal.
+      if (file !== ':memory:') opened.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
       statements = {
         insert: opened.prepare('INSERT INTO request_log (created_at, method, url) VALUES (?, ?, ?)'),
         finish: opened.prepare('UPDATE request_log SET status = ?, duration_ms = ? WHERE id = ?'),
+        clear: opened.prepare('DELETE FROM request_log'),
         recent: opened.prepare('SELECT id, created_at AS time, method, url, status, duration_ms AS ms FROM request_log ORDER BY id DESC LIMIT ?'),
+        trim: opened.prepare('DELETE FROM request_log WHERE id <= (SELECT MAX(id) FROM request_log) - ?'),
       };
     } catch (error) {
       opened.close();
@@ -225,13 +308,39 @@ export const openRequestLog = (file = ':memory:') => {
     db = opened;
     return statements;
   };
+  // Any failure of the database (a deleted or locked file, a missing folder, a full disk) becomes the error page about the log database.
+  const guard =
+    (action) =>
+    (...args) => {
+      try {
+        return action(...args);
+      } catch (error) {
+        throw error instanceof UserError ? error : new UserError(fileFailure(error, 'log-database-unavailable'), error);
+      }
+    };
   return {
-    start: ({ time, method, url }) => Number(connect().insert.run(time, method, url).lastInsertRowid),
-    finish: (id, status, ms) => connect().finish.run(status, ms, id),
-    recent: (limit) =>
+    start: guard(({ time, method, url }) => {
+      const id = Number(connect().insert.run(time, method, url).lastInsertRowid);
+      if (id % TRIM_EVERY === 0) connect().trim.run(MAX_ROWS);
+      return id;
+    }),
+    finish: guard((id, status, ms) => connect().finish.run(status, ms, id)),
+    // Removes every row and returns how many were removed.
+    clear: guard(() => Number(connect().clear.run().changes)),
+    recent: guard((limit) =>
       connect()
         .recent.all(limit)
         .map((row) => ({ ...row })),
+    ),
+    // A lazy, row-by-row view of the same rows `recent` returns, for the export: the file is written
+    // one line at a time, so even the full table is never held in memory as one array. The database is
+    // opened (and can fail) the moment this is called, same as `recent`; only the row fetching itself is lazy.
+    iterate: guard((limit) => {
+      const statement = connect().recent;
+      return (function* () {
+        for (const row of statement.iterate(limit)) yield { ...row };
+      })();
+    }),
     close: () => {
       // A second close must not throw: the connection is closed once and then forgotten.
       if (db) db.close();
@@ -254,19 +363,27 @@ export const fakeAuth = (req, res, next) => {
 };
 
 // Guards a single route: guests are redirected to /login.
-export const requireAuth = (req, res, next) => (req.user.guest ? res.redirect('/login') : next());
+// Every page behind this guard can hold another visitor's data (the request log) or only makes sense for
+// one visitor at one moment (an edit form), so it must never be kept by a shared cache or the browser's own.
+export const requireAuth = (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  return req.user.guest ? res.redirect('/login') : next();
+};
 ```
 
 ## Appendix D (mandatory) Listing of the file errorHandlers.js
 
 ```js
+import { entryFor } from '../errors.js';
 import { safeLogText } from './security.js';
+import { translate } from '../i18n.js';
 
 export const notFound = (req, res) => {
-  res.status(404).render('404', { title: 'Not found', url: req.originalUrl });
+  const lang = res.locals.lang ?? 'en';
+  const t = res.locals.t ?? ((key, vars) => translate(lang, key, vars));
+  const entry = entryFor({ userCode: undefined }, 404, lang);
+  res.status(404).render('404', { title: t('title.notFound'), url: req.originalUrl, ...entry });
 };
-
-const HEADINGS = { 403: 'Request refused', 413: 'Request too large', 429: 'Too many requests' };
 
 // Last resort when even the 500 template fails: still a styled page, never a bare text screen.
 const fallbackPage = (status) =>
@@ -278,21 +395,34 @@ const fallbackPage = (status) =>
 export const serverError =
   (write = console.error) =>
   (err, req, res, _next) => {
-    write(`[error] ${safeLogText(req.method)} ${safeLogText(req.originalUrl)}`, err);
-    if (res.headersSent) return res.end();
-    if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
     // Errors from body-parser and others carry their own 4xx/5xx status.
     const status = err.status >= 400 && err.status < 600 ? err.status : 500;
-    const heading = HEADINGS[status] ?? (status >= 500 ? 'Server error' : 'Bad request');
+    // An ordinary 4xx (a bad address, a missing token, too many requests) is one line with no stack:
+    // it is expected traffic, not a server fault, and a flood of them must not flood the console.
+    const line = `[error] ${safeLogText(req.method)} ${safeLogText(req.originalUrl)} ${status}`;
+    if (status >= 500) write(line, err);
+    else write(line);
+    if (res.headersSent) return res.end();
+    if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
+    // The failure may happen before the i18n middleware ran (a very early crash), so the page needs its own default.
+    const lang = res.locals.lang ?? 'en';
+    // The page tells what the error is, why it happened and how to solve it (see errors.js).
+    const { heading, what, why, fix } = entryFor(err, status, lang);
     const locals = {
       title: heading,
       heading,
       status,
       message: err.publicMessage ?? '',
+      what,
+      why,
+      fix,
       // The failure may happen before fakeAuth ran, so the page needs its own defaults.
       user: res.locals.user ?? { name: 'Guest', guest: true },
       authQuery: res.locals.authQuery ?? '',
       path: '',
+      lang,
+      t: res.locals.t ?? ((key, vars) => translate(lang, key, vars)),
+      langHref: res.locals.langHref ?? { ru: `${req.originalUrl}?lang=ru`, en: `${req.originalUrl}?lang=en` },
     };
     return res.status(status).render('500', locals, (renderError, html) => {
       if (renderError) {
@@ -307,6 +437,8 @@ export const serverError =
 ## Appendix E (mandatory) Listing of the file diagrams.js with the form checks
 
 ```js
+import { translate } from '../i18n.js';
+
 export const NOTATIONS = ['UML', 'BPMN', 'ERD', 'DFD', 'IDEF0', 'Petri'];
 
 const seed = () => [
@@ -339,6 +471,11 @@ const seed = () => [
   },
 ];
 
+// Nothing deletes a record on its own, so without a ceiling the store would grow for as long as the
+// server runs; one write every few seconds, forever, is still only a few megabytes a year, but a cap
+// keeps that true instead of assumed. The oldest record is dropped first, like a ring buffer.
+const MAX_ITEMS = 5000;
+
 // Data lives in memory only, as the practical requires: no database for the diagrams.
 // Every record gets its own creation time: it is always later than the previous one, even within one millisecond.
 export const createDiagramStore = (now = Date.now) => {
@@ -353,6 +490,7 @@ export const createDiagramStore = (now = Date.now) => {
       const item = { id: nextId, title, notation, description, code, revision, createdAt: new Date(last).toISOString() };
       nextId += 1;
       items.push(item);
+      if (items.length > MAX_ITEMS) items.shift();
       return item;
     },
     // Edit keeps the id and the creation time, only the form fields change.
@@ -371,25 +509,43 @@ export const createDiagramStore = (now = Date.now) => {
   };
 };
 
-const required = (label, value, max) => {
-  if (value === '') return `${label} is required`;
-  if (value.length > max) return `${label} must be at most ${max} characters`;
+const CONTROL = /[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+// Code keeps its line breaks and tabs (code is written on more than one line); every other control
+// character and direction override is refused, the same as for the title and the description.
+const CONTROL_IN_CODE = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+// Zero-width and filler characters look like nothing: a title made only of them would be an empty-looking line in every list.
+const INVISIBLE_ONLY = /^[\p{Z}\p{Cf}\u115f\u1160\u3164\uffa0]*$/u;
+
+// The default translator is plain English, byte-for-byte the text this module always returned before
+// the translation layer existed, so a caller that does not pass `t` (every existing test, for one) sees
+// no change at all.
+const defaultT = (key, vars) => translate('en', key, vars);
+
+const required = (t, field, value, max) => {
+  if (value === '') return t(`validation.${field}.required`);
+  if (value.length > max) return t(`validation.${field}.maxLength`, { max });
   return null;
 };
 
 // Values arrive already trimmed, so a whitespace-only value is an empty one.
 // Returns an object of field errors, empty when the input is valid. Limits come from limits.json.
-export const validateDiagram = (input, limits) => {
+// `t` is the translator of the request (res.locals.t); callers that omit it get English, as before.
+export const validateDiagram = (input, limits, t = defaultT) => {
   const errors = {};
   const set = (field, message) => message && (errors[field] = message);
-  set('title', required('Title', input.title, limits.title.maxLength));
-  set('description', required('Description', input.description, limits.description.maxLength));
-  if (input.code.length > limits.code.maxLength) errors.code = `Code must be at most ${limits.code.maxLength} characters`;
-  if (!NOTATIONS.includes(input.notation)) errors.notation = 'Choose a notation from the list';
+  set('title', required(t, 'title', input.title, limits.title.maxLength));
+  // Control characters (NUL, escape) and text-direction overrides are not part of a title: they break lists and can flip the text around it.
+  if (!errors.title && CONTROL.test(input.title)) errors.title = t('validation.title.control');
+  if (!errors.title && INVISIBLE_ONLY.test(input.title)) errors.title = t('validation.title.invisible');
+  set('description', required(t, 'description', input.description, limits.description.maxLength));
+  if (!errors.description && CONTROL.test(input.description)) errors.description = t('validation.description.control');
+  if (input.code.length > limits.code.maxLength) errors.code = t('validation.code.maxLength', { max: limits.code.maxLength });
+  if (!errors.code && CONTROL_IN_CODE.test(input.code)) errors.code = t('validation.code.control');
+  if (!NOTATIONS.includes(input.notation)) errors.notation = t('validation.notation.invalid');
   const { min, max } = limits.revision;
-  if (input.revision === '') errors.revision = 'Revision is required';
+  if (input.revision === '') errors.revision = t('validation.revision.required');
   else if (!/^\d+$/.test(input.revision) || Number(input.revision) < min || Number(input.revision) > max) {
-    errors.revision = `Revision must be a whole number from ${min} to ${max}`;
+    errors.revision = t('validation.revision.range', { min, max });
   }
   return errors;
 };
@@ -419,10 +575,10 @@ export const validateDiagram = (input, limits) => {
 ```ejs
 <%- include('partials/header') %>
 <section class="section" aria-labelledby="page-title">
-  <h1 class="section__title" id="page-title">Diagrams</h1>
-  <p class="section__lead">The catalogue of diagrams stored by the server. Every record shows when it was created.</p>
+  <h1 class="section__title" id="page-title"><%= t('page.index.heading') %></h1>
+  <p class="section__lead"><%= t('page.index.lead') %></p>
   <% if (items.length === 0) { %>
-    <p class="note">No diagrams yet.</p>
+    <p class="note"><%= t('page.index.empty') %></p>
   <% } else { %>
     <ul class="cards">
       <% items.forEach((item) => { %>
@@ -432,17 +588,17 @@ export const validateDiagram = (input, limits) => {
             <p class="card__meta">
               <span class="badge"><%= item.notation %></span>
               <span>#<%= item.id %></span>
-              <span>Created <time datetime="<%= item.createdAt %>"><%= formatTime(item.createdAt) %></time></span>
+              <span><%= t('page.index.created') %> <time datetime="<%= item.createdAt %>"><%= formatTime(item.createdAt) %></time></span>
             </p>
             <p class="card__text"><%= item.description %></p>
-            <a class="card__link" href="/item/<%= item.id %><%= authQuery %>">Open<span class="visually-hidden"> <%= item.title %></span></a>
+            <a class="card__link" href="/item/<%= item.id %><%= authQuery %>"><%= t('page.index.open') %><span class="visually-hidden"> <%= item.title %></span></a>
           </article>
         </li>
       <% }) %>
     </ul>
   <% } %>
   <div class="page-actions">
-    <a class="button button--primary" href="/add<%= authQuery %>">Add diagram</a>
+    <a class="button button--primary" href="/add<%= authQuery %>"><%= t('page.index.addButton') %></a>
   </div>
 </section>
 <%- include('partials/footer') %>
@@ -454,21 +610,25 @@ export const validateDiagram = (input, limits) => {
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { createDiagramStore, validateDiagram, NOTATIONS } from './data/diagrams.js';
+import { describeFile, exportLog, sendLogFile } from './data/logFile.js';
 import { openRequestLog } from './data/requestLog.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { loadLimits } from './limits.js';
 import { fakeAuth, requireAuth } from './middleware/fakeAuth.js';
 import { notFound, serverError } from './middleware/errorHandlers.js';
 import { csrf, rateLimit, securityHeaders } from './middleware/security.js';
+import { i18n } from './i18n.js';
 
 const dir = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 const DEFAULT_DB_FILE = dir('../data/requests.db');
+const DEFAULT_LOG_FILE = dir('../data/request-log.txt');
 
 export const createApp = ({
   store = createDiagramStore(),
   limits = loadLimits(),
   log = openRequestLog(DEFAULT_DB_FILE),
+  logFile = process.env.LOG_EXPORT_FILE || DEFAULT_LOG_FILE,
   write = console.log,
   writeError = console.error,
   now = Date.now,
@@ -478,6 +638,14 @@ export const createApp = ({
   app.set('views', dir('../views'));
 
   app.disable('x-powered-by');
+  // Off by default (the server cannot tell a real client address or a real HTTPS request from a forged header
+  // unless it is told which hop to trust). Behind a reverse proxy, set TRUST_PROXY to the number of hops to
+  // trust (usually 1), to an IP/subnet, or to "true"; then req.ip, req.secure, the Secure cookie and HSTS all
+  // follow the proxy's X-Forwarded-* headers instead of the raw socket.
+  if (process.env.TRUST_PROXY) {
+    const value = process.env.TRUST_PROXY;
+    app.set('trust proxy', value === 'true' ? true : value === 'false' ? false : /^\d+$/.test(value) ? Number(value) : value);
+  }
   app.locals.limits = limits;
   // Records keep the exact ISO time for the machine; people read "2026-10-01 09:00:00.000 UTC".
   app.locals.formatTime = (iso) => String(iso).replace('T', ' ').replace('Z', ' UTC');
@@ -487,26 +655,36 @@ export const createApp = ({
   // and hand over to the error handler), the body parser and the CSRF check (the token is a form field), then the routes.
   // The two error handlers are the very last, so every failure ends on a styled page.
   app.use(securityHeaders);
+  // Liveness probe for Docker and monitoring: placed before the rate limit and the log, so probes neither use up the quota nor fill the table.
+  app.get('/health', (req, res) => res.json({ status: 'ok' }));
   app.use(express.static(dir('../public')));
   app.use((req, res, next) => {
     res.locals.path = req.path;
     next();
   });
+  // Language before everything else that can render a page or build an error message, so even an
+  // early refusal (CSRF, rate limit) can show its text in the visitor's chosen language.
+  app.use(i18n);
   app.use(fakeAuth);
   app.use(rateLimit({ ...limits.rateLimit.all, now }));
   app.use(rateLimit({ ...limits.rateLimit.write, only: ['POST'], now }));
   app.use(requestLogger(log, write, limits.logUrlMax));
   app.use(express.urlencoded({ extended: false, limit: limits.bodyLimit, parameterLimit: limits.parameterLimit }));
+  // body-parser answers too many form fields with 413 ("payload too large"), but the body itself can be tiny:
+  // the actual problem is a malformed request, so it is turned into the 400 it should have been.
+  app.use((err, req, res, next) => next(err?.type === 'parameters.too.many' ? Object.assign(err, { status: 400, statusCode: 400 }) : err));
   app.use(csrf);
 
-  app.get('/', (req, res) => res.render('index', { title: 'Diagrams', items: store.all() }));
+  app.get('/', (req, res) => res.render('index', { title: res.locals.t('title.diagrams'), items: store.all() }));
 
-  // Only plain digits are a number: Number() would also accept "0x1" or "1e0".
-  const findItem = (req) => (/^\d{1,9}$/.test(req.params.id) ? store.find(Number(req.params.id)) : undefined);
+  // Only plain digits are a number: Number() would also accept "0x1" or "1e0". A leading zero is refused
+  // (except "0" itself), so "/item/01" is not a second, hidden address for "/item/1".
+  const ITEM_ID = /^(0|[1-9]\d{0,8})$/;
+  const findItem = (req) => (ITEM_ID.test(req.params.id) ? store.find(Number(req.params.id)) : undefined);
 
   // Adding and editing share one template, only the texts and the address differ.
-  const formView = { notations: NOTATIONS, heading: 'Add diagram', action: '/add', submit: 'Save diagram' };
-  const editView = (item) => ({ ...formView, heading: 'Edit diagram', action: `/item/${item.id}/edit`, submit: 'Save changes' });
+  const formView = (t) => ({ notations: NOTATIONS, heading: t('form.headingAdd'), action: '/add', submit: t('form.submitAdd') });
+  const editView = (item, t) => ({ ...formView(t), heading: t('form.headingEdit'), action: `/item/${item.id}/edit`, submit: t('form.submitEdit') });
 
   // Repeated keys (arrays) must not crash: only plain strings count.
   const readForm = (body) => {
@@ -525,13 +703,22 @@ export const createApp = ({
     return item ? res.render('item', { title: item.title, item }) : next();
   });
 
-  app.get('/add', requireAuth, (req, res) => res.render('add', { ...formView, title: 'Add diagram', errors: {}, values: { revision: '1' } }));
+  // The address of one record answers only to GET: another method is a mistake of the client, not a missing page.
+  app.all('/item/:id', (req, res, next) => {
+    if (req.method === 'GET' || req.method === 'HEAD') return next();
+    res.set('Allow', 'GET, HEAD');
+    return next(Object.assign(new Error('Method not allowed'), { status: 405, publicMessage: res.locals.t('error.methodNotAllowed') }));
+  });
+
+  app.get('/add', requireAuth, (req, res) =>
+    res.render('add', { ...formView(res.locals.t), title: res.locals.t('title.addDiagram'), errors: {}, values: { revision: '1' } }),
+  );
 
   app.post('/add', requireAuth, (req, res) => {
     const values = readForm(req.body); // the CSRF check has already proved that the form body exists
-    const errors = validateDiagram(values, limits);
+    const errors = validateDiagram(values, limits, res.locals.t);
     if (Object.keys(errors).length) {
-      return res.status(400).render('add', { ...formView, title: 'Add diagram', errors, values });
+      return res.status(400).render('add', { ...formView(res.locals.t), title: res.locals.t('title.addDiagram'), errors, values });
     }
     store.add({ ...values, revision: Number(values.revision) });
     return res.redirect(`/${res.locals.authQuery}`);
@@ -541,16 +728,21 @@ export const createApp = ({
   app.get('/item/:id/edit', requireAuth, (req, res, next) => {
     const item = findItem(req);
     if (!item) return next();
-    return res.render('add', { ...editView(item), title: 'Edit diagram', errors: {}, values: { ...item, revision: String(item.revision) } });
+    return res.render('add', {
+      ...editView(item, res.locals.t),
+      title: res.locals.t('title.editDiagram'),
+      errors: {},
+      values: { ...item, revision: String(item.revision) },
+    });
   });
 
   app.post('/item/:id/edit', requireAuth, (req, res, next) => {
     const item = findItem(req);
     if (!item) return next();
     const values = readForm(req.body);
-    const errors = validateDiagram(values, limits);
+    const errors = validateDiagram(values, limits, res.locals.t);
     if (Object.keys(errors).length) {
-      return res.status(400).render('add', { ...editView(item), title: 'Edit diagram', errors, values });
+      return res.status(400).render('add', { ...editView(item, res.locals.t), title: res.locals.t('title.editDiagram'), errors, values });
     }
     store.update(item.id, { ...values, revision: Number(values.revision) });
     return res.redirect(`/item/${item.id}${res.locals.authQuery}`);
@@ -563,8 +755,43 @@ export const createApp = ({
     return res.redirect(`/${res.locals.authQuery}`);
   });
 
-  app.get('/login', (req, res) => res.render('login', { title: 'Sign in' }));
-  app.get('/log', requireAuth, (req, res) => res.render('log', { title: 'Request log', rows: log.recent(limits.logRows) }));
+  app.get('/login', (req, res) => res.render('login', { title: res.locals.t('title.signIn') }));
+  app.get('/log', requireAuth, async (req, res, next) => {
+    try {
+      res.render('log', {
+        title: res.locals.t('title.requestLog'),
+        rows: log.recent(limits.logRows),
+        file: await describeFile(logFile),
+        exported: req.query.exported === '1',
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // The log can be written to a text file and downloaded; both steps use streams and every failure has its own page (see logFile.js and errors.js).
+  app.post('/log/export', requireAuth, async (req, res, next) => {
+    try {
+      await exportLog(log, logFile);
+      res.redirect(`/log?exported=1${res.locals.authQuery.replace('?', '&')}`);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get('/log/download', requireAuth, async (req, res, next) => {
+    try {
+      await sendLogFile(res, logFile, writeError);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // Clearing the log changes data, so it needs the simulated sign-in and the CSRF token, and it is a form, not a link.
+  app.post('/log/clear', requireAuth, (req, res) => {
+    log.clear();
+    return res.redirect(`/log${res.locals.authQuery}`);
+  });
 
   app.use(notFound);
   app.use(serverError(writeError));
@@ -575,7 +802,8 @@ export const createApp = ({
 ## Appendix I (mandatory) Listing of the file security.js
 
 ```js
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual, createHmac } from 'node:crypto';
+import { translate } from '../i18n.js';
 
 // Security headers set by hand, no extra package. The pages use only files from the same origin,
 // so the policy can be strict: no inline script or style, no framing, forms post only to this site.
@@ -600,12 +828,25 @@ export const securityHeaders = (req, res, next) => {
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   });
+  // Told apart from plain HTTP only through `req.secure` (true behind a reverse proxy only once
+  // `app.set('trust proxy', ...)` is configured, see TRUST_PROXY in app.js): browsers must not be told to
+  // require HTTPS on a server that cannot tell HTTPS from HTTP.
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
   next();
 };
 
 const COOKIE = 'dslkit_csrf';
+const NONCE_LEN = 32; // hex characters of the random half of the token
 const TOKEN = /^[0-9a-f]{48}$/;
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+// The secret that signs every CSRF token, generated once when the server starts.
+// A visitor who only controls the cookie (cookie fixation through a sibling subdomain, a response-splitting
+// bug elsewhere, or simply typing one in devtools) cannot forge a token that carries a valid signature,
+// so a double-submit of a self-chosen value is refused even though the cookie and the field match each other.
+const CSRF_SECRET = randomBytes(32);
+
+const signature = (nonce) => createHmac('sha256', CSRF_SECRET).update(nonce).digest('hex').slice(0, NONCE_LEN / 2);
 
 const readCookie = (header = '', name) => {
   for (const part of header.split(';')) {
@@ -617,29 +858,46 @@ const readCookie = (header = '', name) => {
 
 const sameToken = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
+// A token is only genuine when its tag matches the signature of its own nonce: the shape (48 hex characters)
+// is not enough by itself, unlike a plain double-submit token.
+const validToken = (value) => {
+  if (!TOKEN.test(value ?? '')) return false;
+  const nonce = value.slice(0, NONCE_LEN);
+  const tag = value.slice(NONCE_LEN);
+  return sameToken(tag, signature(nonce));
+};
+
+const newToken = () => {
+  const nonce = randomBytes(NONCE_LEN / 2).toString('hex');
+  return nonce + signature(nonce);
+};
+
 const refused = (message) => Object.assign(new Error(message), { status: 403, publicMessage: message });
 
-// CSRF protection with a double-submit token: the server puts a random token into a SameSite=Strict cookie
+// CSRF protection with a double-submit token: the server puts a token into a SameSite=Strict cookie
 // and into a hidden field of every form. A state-changing request must send both and they must match.
 // A page of another site can neither read the cookie nor guess the token. The Origin header is checked as well when it is present.
+// The token itself is signed with a server secret (see CSRF_SECRET above), so cookie fixation cannot replace
+// it with a self-chosen value: only "shape and signature both correct" counts as a known token.
 // It runs after the form parser, because the token is a field of the form body.
 export const csrf = (req, res, next) => {
+  const t = res.locals?.t ?? ((key, vars) => translate('en', key, vars));
   let token = readCookie(req.headers.cookie, COOKIE);
-  const known = TOKEN.test(token ?? '');
+  const known = validToken(token);
   if (UNSAFE.has(req.method)) {
     const origin = req.headers.origin;
-    if (origin && origin !== `${req.protocol}://${req.headers.host}`) return next(refused('The request comes from another site and was refused.'));
-    if (!known || !sameToken(token, req.body?._csrf)) return next(refused('The form token is missing or wrong. Open the form again and resend it.'));
+    if (origin && origin !== `${req.protocol}://${req.headers.host}`) return next(refused(t('refused.csrf')));
+    if (!known || !sameToken(token, req.body?._csrf)) return next(refused(t('refused.badToken')));
   }
   if (!known) {
-    token = randomBytes(24).toString('hex');
+    token = newToken();
     res.append('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict${req.secure ? '; Secure' : ''}`);
   }
   res.locals.csrfToken = token;
   next();
 };
 
-const tooMany = (retryAfter) => Object.assign(new Error('Too many requests'), { status: 429, retryAfter, publicMessage: `Too many requests. Try again in ${retryAfter} s.` });
+const tooMany = (retryAfter, t) => Object.assign(new Error('Too many requests'), { status: 429, retryAfter, publicMessage: t('error.tooManyRequests', { retryAfter }) });
 
 // Fixed-window rate limit per client address, kept in memory. `only` limits it to some methods.
 export const rateLimit = ({ windowMs, max, only, now = Date.now }) => {
@@ -658,7 +916,8 @@ export const rateLimit = ({ windowMs, max, only, now = Date.now }) => {
     if (entry.count <= max) return next();
     const retryAfter = Math.max(1, Math.ceil((entry.reset - time) / 1000));
     res.set('Retry-After', String(retryAfter));
-    return next(tooMany(retryAfter));
+    const t = res.locals?.t ?? ((key2, vars) => translate('en', key2, vars));
+    return next(tooMany(retryAfter, t));
   };
 };
 
@@ -684,24 +943,24 @@ export const safeLogText = (text, max = 500) => {
   <p><span class="badge"><%= item.notation %></span></p>
   <p class="section__lead"><%= item.description %></p>
   <dl class="facts">
-    <dt>Number</dt>
+    <dt><%= t('page.item.number') %></dt>
     <dd><%= item.id %></dd>
-    <dt>Revision</dt>
+    <dt><%= t('page.item.revision') %></dt>
     <dd><%= item.revision %></dd>
-    <dt>Created</dt>
+    <dt><%= t('page.item.created') %></dt>
     <dd><time datetime="<%= item.createdAt %>"><%= formatTime(item.createdAt) %></time></dd>
   </dl>
   <% if (item.code) { %>
-    <h2>Source</h2>
+    <h2><%= t('page.item.source') %></h2>
     <pre class="code"><%= item.code %></pre>
   <% } %>
   <div class="page-actions">
-    <a class="button button--primary" href="/<%= authQuery %>">Back to the list</a>
+    <a class="button button--primary" href="/<%= authQuery %>"><%= t('page.item.back') %></a>
     <% if (!user.guest) { %>
-      <a class="button button--tonal" href="/item/<%= item.id %>/edit<%= authQuery %>">Edit<span class="visually-hidden"> <%= item.title %></span></a>
+      <a class="button button--tonal" href="/item/<%= item.id %>/edit<%= authQuery %>"><%= t('page.item.edit') %><span class="visually-hidden"> <%= item.title %></span></a>
       <form class="inline-form" method="post" action="/item/<%= item.id %>/delete<%= authQuery %>">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-        <button class="button button--quiet" type="submit">Delete<span class="visually-hidden"> <%= item.title %></span></button>
+        <button class="button button--quiet" type="submit"><%= t('page.item.delete') %><span class="visually-hidden"> <%= item.title %></span></button>
       </form>
     <% } %>
   </div>

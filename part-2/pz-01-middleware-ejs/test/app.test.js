@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
 import { createDiagramStore, validateDiagram } from '../src/data/diagrams.js';
 import { openRequestLog } from '../src/data/requestLog.js';
-import { requestLogger } from '../src/middleware/requestLogger.js';
+import { hideAuth, requestLogger } from '../src/middleware/requestLogger.js';
 import { loadLimits } from '../src/limits.js';
 import { serverError } from '../src/middleware/errorHandlers.js';
 
@@ -55,7 +55,12 @@ const post = async (url, body, { csrf = true, headers = {} } = {}) => {
     fields.set('_csrf', token);
     cookie.cookie = value;
   }
-  return fetch(url, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', ...cookie, ...headers }, body: fields });
+  return fetch(url, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', ...cookie, ...headers },
+    body: fields,
+  });
 };
 
 withServer('home lists the seeded diagrams', async ({ base }) => {
@@ -89,6 +94,16 @@ withServer('add form redirects guests to /login and opens with ?auth=1', async (
   assert.match(await owner.text(), /Owner/);
   assert.match(await (await fetch(`${base}/login`)).text(), /auth=1/);
   assert.equal((await fetch(`${base}/log`, { redirect: 'manual' })).status, 302);
+});
+
+// Footer fix: "Sign in" must not be offered to a visitor who is already signed in (the owner), in the
+// footer any more than in the header - it used to show up there even for the owner.
+withServer('the footer offers "Sign in" to a guest and hides it from the signed-in owner, like the header already did', async ({ base }) => {
+  const guest = await (await fetch(`${base}/`)).text();
+  assert.match(guest, /footer__link" href="\/login">Sign in/);
+  const owner = await (await fetch(`${base}/?auth=1`)).text();
+  assert.doesNotMatch(owner, /footer__link" href="\/login">Sign in/);
+  assert.doesNotMatch(owner, /nav__link" href="\/login">Sign in/);
 });
 
 withServer('POST /add stores the item and redirects to the list', async ({ base }) => {
@@ -221,6 +236,23 @@ test('error handler ends the response when headers were already sent', () => {
   assert.equal(ended, true);
 });
 
+// F5: an expected 4xx (one wrong form token, one flood of requests) is one line with no error object and
+// no stack, so a burst of ordinary client mistakes cannot flood the console the way a burst of real
+// server faults would; a genuine 5xx still carries its error, since that one is worth investigating.
+test('a 4xx error writes one line with no error object, a 5xx error still carries it', () => {
+  const lines = [];
+  const write = (...args) => lines.push(args);
+  const res = { locals: {}, status: () => res, render: (view, locals, done) => done(null, 'page'), send: () => {} };
+  serverError(write)(Object.assign(new Error('too many'), { status: 429, retryAfter: 1 }), { method: 'GET', originalUrl: '/' }, { ...res, set: () => {} });
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].length, 1, 'a 4xx must not carry the error object');
+  assert.match(lines[0][0], /GET \/ 429/);
+  lines.length = 0;
+  serverError(write)(new Error('disk gone'), { method: 'GET', originalUrl: '/' }, { ...res, set: () => {} });
+  assert.equal(lines[0].length, 2, 'a 5xx must still carry the error object for the console');
+  assert.match(lines[0][0], /GET \/ 500/);
+});
+
 test('store hands out a unique, increasing creation time', () => {
   const store = createDiagramStore(() => Date.parse('2026-10-05T00:00:00.000Z'));
   const first = store.add({ title: 'a', notation: 'UML', description: 'd', code: '', revision: 0 });
@@ -285,7 +317,11 @@ withServer('every record shows its creation time on the list', async ({ base }) 
 
 withServer('missing body, repeated keys and bad JSON-like input give 400, not 500', async ({ base }) => {
   const { cookie, token } = await session(base);
-  const noBody = await fetch(`${base}/add?auth=1`, { method: 'POST', headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' }, body: `_csrf=${token}` });
+  const noBody = await fetch(`${base}/add?auth=1`, {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/x-www-form-urlencoded' },
+    body: `_csrf=${token}`,
+  });
   assert.equal(noBody.status, 400);
   assert.equal((await fetch(`${base}/add?auth=1`, { method: 'POST' })).status, 403);
   const repeated = await post(
@@ -317,4 +353,60 @@ test('a file that is not a database is rejected and the connection is closed', (
   assert.throws(() => log.start({ time: 't', method: 'GET', url: '/' }));
   assert.doesNotThrow(() => log.close());
   rmSync(dir, { recursive: true, force: true });
+});
+
+test('the sign-in flag of the imitation never reaches the request log', () => {
+  assert.equal(hideAuth('/add?auth=1'), '/add?auth=***');
+  assert.equal(hideAuth('/add?x=1&AUTH=yes&y=2'), '/add?x=1&AUTH=***&y=2');
+  assert.equal(hideAuth('/list'), '/list');
+  const lines = [];
+  const handlers = {};
+  requestLogger({ start: () => 1, finish: () => {} }, (l) => lines.push(l))(
+    { method: 'GET', originalUrl: '/add?auth=1' },
+    { statusCode: 200, on: (e, f) => (handlers[e] = f) },
+    () => {},
+  );
+  handlers.finish();
+  assert.match(lines[0], /\/add\?auth=\*\*\*/);
+});
+
+// F3: the parameter name can be percent-encoded ("%61uth" decodes to "auth") and the server still signs
+// the visitor in with it (Express decodes query keys before fakeAuth reads them), so masking has to work
+// on the decoded name, not on the raw characters of the address, or the flag leaks into the log unmasked.
+test('a percent-encoded parameter name still gets masked, because Express decodes it before fakeAuth reads it', () => {
+  assert.equal(hideAuth('/log?%61uth=1'), '/log?auth=***');
+  assert.equal(hideAuth('/log?a%75th=1&x=1'), '/log?auth=***&x=1');
+});
+
+withServer('signing in with a percent-encoded "auth" parameter name still hides the flag in the log', async ({ base, log }) => {
+  const res = await fetch(`${base}/log?%61uth=1`);
+  assert.equal(res.status, 200);
+  const row = log.recent(1)[0];
+  assert.doesNotMatch(row.url, /auth=1/);
+  assert.match(row.url, /auth=\*\*\*/);
+});
+
+// Decision: the request log is a row of the SQLite table `request_log`, not a line in a file. The check opens the
+// database file with a separate connection, so it reads what is really stored and not what the log object remembers.
+test('a served request is stored as a row of the SQLite table request_log', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const dir = mkdtempSync(join(tmpdir(), 'pz1-table-'));
+  const file = join(dir, 'log.db');
+  const log = openRequestLog(file);
+  const server = createApp({ log, write: () => {}, writeError: () => {} }).listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  try {
+    await fetch(`http://127.0.0.1:${server.address().port}/item/1`).then((res) => res.arrayBuffer());
+    const db = new DatabaseSync(file, { readOnly: true });
+    const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'request_log'").get();
+    const rows = db.prepare('SELECT method, url, status FROM request_log WHERE url = ?').all('/item/1');
+    db.close();
+    assert.equal(table?.name, 'request_log');
+    assert.deepEqual(rows.map((r) => ({ ...r })), [{ method: 'GET', url: '/item/1', status: 200 }]);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+    log.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

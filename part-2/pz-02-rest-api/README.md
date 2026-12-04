@@ -38,8 +38,14 @@ npm start
 | `src/security.js`   | Заголовки безопасности, ограничение частоты, безопасная запись в журнал |
 | `test/api.test.js`  | Тесты на `node:test`, покрытие строк и функций 100 процентов    |
 
+Справочник по операциям собирается из `GET /api/openapi.json` командой `node tools/gen-api-md.mjs` в `API.generated.ru.md` и `API.generated.en.md` (проверка: `--check`). Снимки Swagger UI (рисунки 15 и 16): `node shots/swagger-shot.mjs` (нужны сеть для CDN, puppeteer-core и Chrome).
+
 Проверка вручную в Postman или Insomnia: запросы из `API.md` переносятся в коллекцию с переменной `baseUrl`.
 
 ---
 
 **English.** Express 5 REST API with three resources (users, projects, diagrams), CRUD plus filter/search/sort/paging, publish and duplicate operations, schema validation, referential checks (409), one JSON error format. In-memory data. Branch `pz22`. Run `npm install && npm start` (port 3000, `PORT` overrides, `npm run dev` watches), test with `npm test`. Docs and curl examples: [`API.md`](API.md).
+
+## Проверка стиля
+
+`npm run lint` запускает ESLint. Конфигурация лежит в `eslint.config.js`.

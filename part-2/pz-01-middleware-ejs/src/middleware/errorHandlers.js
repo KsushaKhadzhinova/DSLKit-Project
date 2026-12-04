@@ -1,10 +1,13 @@
+import { entryFor } from '../errors.js';
 import { safeLogText } from './security.js';
+import { translate } from '../i18n.js';
 
 export const notFound = (req, res) => {
-  res.status(404).render('404', { title: 'Not found', url: req.originalUrl });
+  const lang = res.locals.lang ?? 'en';
+  const t = res.locals.t ?? ((key, vars) => translate(lang, key, vars));
+  const entry = entryFor({ userCode: undefined }, 404, lang);
+  res.status(404).render('404', { title: t('title.notFound'), url: req.originalUrl, ...entry });
 };
-
-const HEADINGS = { 403: 'Request refused', 413: 'Request too large', 429: 'Too many requests' };
 
 // Last resort when even the 500 template fails: still a styled page, never a bare text screen.
 const fallbackPage = (status) =>
@@ -16,21 +19,34 @@ const fallbackPage = (status) =>
 export const serverError =
   (write = console.error) =>
   (err, req, res, _next) => {
-    write(`[error] ${safeLogText(req.method)} ${safeLogText(req.originalUrl)}`, err);
-    if (res.headersSent) return res.end();
-    if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
     // Errors from body-parser and others carry their own 4xx/5xx status.
     const status = err.status >= 400 && err.status < 600 ? err.status : 500;
-    const heading = HEADINGS[status] ?? (status >= 500 ? 'Server error' : 'Bad request');
+    // An ordinary 4xx (a bad address, a missing token, too many requests) is one line with no stack:
+    // it is expected traffic, not a server fault, and a flood of them must not flood the console.
+    const line = `[error] ${safeLogText(req.method)} ${safeLogText(req.originalUrl)} ${status}`;
+    if (status >= 500) write(line, err);
+    else write(line);
+    if (res.headersSent) return res.end();
+    if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
+    // The failure may happen before the i18n middleware ran (a very early crash), so the page needs its own default.
+    const lang = res.locals.lang ?? 'en';
+    // The page tells what the error is, why it happened and how to solve it (see errors.js).
+    const { heading, what, why, fix } = entryFor(err, status, lang);
     const locals = {
       title: heading,
       heading,
       status,
       message: err.publicMessage ?? '',
+      what,
+      why,
+      fix,
       // The failure may happen before fakeAuth ran, so the page needs its own defaults.
       user: res.locals.user ?? { name: 'Guest', guest: true },
       authQuery: res.locals.authQuery ?? '',
       path: '',
+      lang,
+      t: res.locals.t ?? ((key, vars) => translate(lang, key, vars)),
+      langHref: res.locals.langHref ?? { ru: `${req.originalUrl}?lang=ru`, en: `${req.originalUrl}?lang=en` },
     };
     return res.status(status).render('500', locals, (renderError, html) => {
       if (renderError) {

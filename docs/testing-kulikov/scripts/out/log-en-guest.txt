@@ -1,0 +1,8 @@
+== en guest index.html: 45 elements
+== en guest app/login.html: 14 elements
+== en guest app/register.html: 16 elements
+== en guest app/welcome.html: 26 elements
+== en guest app/settings.html: 33 elements
+== en guest app/docs.html: 43 elements
+== en guest app/editor.html: 155 elements
+done 332

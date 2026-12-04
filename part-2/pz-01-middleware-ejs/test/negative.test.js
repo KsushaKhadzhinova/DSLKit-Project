@@ -84,10 +84,10 @@ withServer('DELETE on an item address without a token is refused with 403 and th
   assert.equal((await fetch(`${base}/item/1`)).status, 200);
 });
 
-withServer('a valid POST to an item address with a token answers 404, not 500', async ({ base }) => {
+withServer('a valid POST to an item address with a token answers the styled 405, not 500', async ({ base }) => {
   const res = await post(`${base}/item/1`, valid);
-  assert.equal(res.status, 404);
-  assert.match(await res.text(), /Page not found/);
+  assert.equal(res.status, 405);
+  assert.match(await res.text(), /Method not allowed/);
 });
 
 // ---------- CSRF and request bodies ----------
@@ -214,4 +214,41 @@ withServer('a burst of 25 parallel valid posts saves 20 and refuses the rest wit
   assert.ok(statuses.every((code) => code === 302 || code === 429), statuses.join(','));
   assert.equal(statuses.filter((code) => code === 302).length, 20);
   assert.equal(log.recent(100).filter((row) => row.status === 500).length, 0);
+});
+
+withServer('GET /health answers ok with security headers and writes nothing to the request log', async ({ base, log }) => {
+  const before = log.recent(100).length;
+  const res = await fetch(`${base}/health`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { status: 'ok' });
+  assert.ok(res.headers.get('content-security-policy'));
+  assert.equal(log.recent(100).length, before);
+});
+
+withServer('/health is not limited by the rate limit', async ({ base }) => {
+  for (let i = 0; i < 25; i += 1) assert.equal((await fetch(`${base}/health`)).status, 200);
+}, { ...loadLimits(), rateLimit: { all: { windowMs: 60000, max: 2 }, write: { windowMs: 60000, max: 2 } } });
+
+withServer('clearing the log needs the sign-in and the token, then empties the table', async ({ base, log }) => {
+  await fetch(`${base}/`);
+  assert.ok(log.recent(10).length > 0);
+  // A guest is sent to the login page and nothing is removed.
+  const guest = await post(`${base}/log/clear`, {}, { csrfToken: true });
+  assert.equal(guest.status, 302);
+  assert.match(guest.headers.get('location'), /\/login/);
+  assert.ok(log.recent(10).length > 0);
+  // Without the CSRF token the request is refused.
+  assert.equal((await post(`${base}/log/clear?auth=1`, {}, { csrfToken: false })).status, 403);
+  // A signed-in user with the token clears the table (the row of this very request may remain).
+  const ok = await post(`${base}/log/clear?auth=1`, {});
+  assert.equal(ok.status, 302);
+  assert.match(ok.headers.get('location'), /\/log\?auth=1/);
+  assert.ok(log.recent(10).every((row) => /log\/clear|^\/log/.test(row.url)));
+});
+
+withServer('the log page shows the clear button with a CSRF token', async ({ base }) => {
+  const html = await (await fetch(`${base}/log?auth=1`)).text();
+  assert.match(html, /action="\/log\/clear\?auth=1"/);
+  assert.match(html, /name="_csrf" value="[0-9a-f]+"/);
+  assert.match(html, /Clear the log/);
 });
