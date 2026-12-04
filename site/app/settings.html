@@ -2,11 +2,14 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script src="../js/early.js"></script>
     <meta name="robots" content="noindex" />
     <meta name="description" content="Настройки редактора DSLKit: тема, редактор и холст." />
-    <title>Настройки редактора — DSLKit</title>
+    <title>Настройки редактора – DSLKit</title>
     <link rel="icon" href="../images/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="theme-color" content="#2563eb" />
     <link rel="stylesheet" href="../css/style.css" />
   </head>
   <body class="app-page app-page--settings">
@@ -33,9 +36,34 @@
         </svg>
         <span>Новая диаграмма</span>
       </a>
-      <button type="button" class="app-topbar__avatar" aria-label="Профиль">
-        <span aria-hidden="true">KX</span>
+      <a class="header__lang" href="../en/app/settings.html" hreflang="en" lang="en">English</a>
+      <div class="auth auth--app" data-auth data-home="../index.html">
+        <a class="button auth__button" href="login.html" data-auth-guest>Войти</a>
+        <a class="button button--primary auth__button" href="register.html" data-auth-guest>Регистрация</a>
+        <span class="auth__name" data-auth-name data-auth-user hidden></span>
+        <button type="button" class="button auth__button" data-auth-logout data-auth-user hidden>Выйти</button>
+      </div>
+      <button type="button" class="app-topbar__theme" data-theme-switch aria-label="Сменить тему" title="Сменить тему">
+        <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M16 11.5A6.5 6.5 0 018.5 4 6.5 6.5 0 1016 11.5z" />
+        </svg>
       </button>
+      <a class="app-topbar__avatar" href="settings.html" aria-label="Настройки"
+        ><svg
+          class="icon"
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
+          /></svg
+      ></a>
     </header>
 
     <nav class="app-nav" aria-label="Разделы приложения">
@@ -57,28 +85,52 @@
           </a>
         </li>
         <li class="app-nav__item">
-          <button type="button" class="app-nav__link">
+          <a class="app-nav__link" href="dashboard.html#shared">
             <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
               <circle cx="7" cy="7" r="3" />
               <path d="M2 16c0-3 2-5 5-5s5 2 5 5M14 4a3 3 0 010 6M16 16c0-2-1-4-3-5" />
             </svg>
             <span>Общие</span>
-          </button>
+          </a>
         </li>
         <li class="app-nav__item">
-          <button type="button" class="app-nav__link">
+          <a class="app-nav__link" href="dashboard.html#trash">
             <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
               <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" />
             </svg>
             <span>Корзина</span>
-          </button>
+          </a>
+        </li>
+        <li class="app-nav__item">
+          <a class="app-nav__link" href="docs.html">
+            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M5 3h8l3 3v11H5zM13 3v3h3M8 10h5M8 13h5" />
+            </svg>
+            <span>Документация</span>
+          </a>
+        </li>
+        <li class="app-nav__item">
+          <a class="app-nav__link" href="expert.html">
+            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M10 3a4 4 0 00-2 7.5V13h4v-2.5A4 4 0 0010 3zM8 16h4" />
+            </svg>
+            <span>Эксперт</span>
+          </a>
+        </li>
+        <li class="app-nav__item">
+          <a class="app-nav__link" href="decision.html">
+            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M10 3v13M5 16h10M10 6H4l-2 5h6zM10 6h6l-2 5h6z" />
+            </svg>
+            <span>Решения</span>
+          </a>
         </li>
       </ul>
     </nav>
     <div class="app-nav__quota">
       <p class="app-nav__quota-text" id="quota-text">Бета: 3 из 5 диаграмм в день</p>
       <progress class="app-nav__progress" aria-labelledby="quota-text" max="5" value="3">3 из 5</progress>
-      <p class="app-nav__quota-plan">Pro — без лимитов</p>
+      <p class="app-nav__quota-plan">Pro – без лимитов</p>
     </div>
 
     <main id="main" class="settings">
@@ -93,14 +145,6 @@
             </a>
           </li>
           <li class="settings-nav__item">
-            <button type="button" class="settings-nav__link">
-              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M3 4h14v12H3zM3 8h14M8 8v8" />
-              </svg>
-              <span>Холст</span>
-            </button>
-          </li>
-          <li class="settings-nav__item">
             <a class="settings-nav__link" href="#theme">
               <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
                 <circle cx="10" cy="10" r="3" />
@@ -110,30 +154,12 @@
             </a>
           </li>
           <li class="settings-nav__item">
-            <button type="button" class="settings-nav__link">
+            <a class="settings-nav__link" href="#account-security">
               <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
-                <circle cx="10" cy="10" r="3" />
-                <path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.5 4.5l2 2M13.5 13.5l2 2M15.5 4.5l-2 2M6.5 13.5l-2 2" />
+                <path d="M10 2l6 2v5c0 4-3 7-6 9-3-2-6-5-6-9V4z" />
               </svg>
-              <span>Горячие клавиши</span>
-            </button>
-          </li>
-          <li class="settings-nav__item">
-            <button type="button" class="settings-nav__link">
-              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z" />
-              </svg>
-              <span>AI и интеграции</span>
-            </button>
-          </li>
-          <li class="settings-nav__item">
-            <button type="button" class="settings-nav__link">
-              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
-                <circle cx="7" cy="7" r="3" />
-                <path d="M2 16c0-3 2-5 5-5s5 2 5 5M14 4a3 3 0 010 6M16 16c0-2-1-4-3-5" />
-              </svg>
-              <span>Аккаунт и тариф</span>
-            </button>
+              <span>Аккаунт и безопасность</span>
+            </a>
           </li>
         </ul>
       </nav>
@@ -174,6 +200,16 @@
               </select>
             </li>
             <li class="settings-row">
+              <label class="settings-row__label" for="diagram-engine">Движок генерации диаграмм</label>
+              <select id="diagram-engine" class="settings-row__select" name="diagram-engine">
+                <option value="graphviz">Kroki · Graphviz</option>
+                <option value="mermaid">Kroki · Mermaid</option>
+                <option value="plantuml">Kroki · PlantUML</option>
+                <option value="dslkit">Сервер DSLKit (свой API)</option>
+                <option value="local" selected>Собственный движок (в браузере)</option>
+              </select>
+            </li>
+            <li class="settings-row">
               <label class="settings-row__label" for="guides">Направляющие и отступы</label>
               <input id="guides" class="switch__input" type="checkbox" role="switch" name="guides" checked />
             </li>
@@ -208,6 +244,123 @@
             </div>
           </fieldset>
         </div>
+
+        <section id="account-security" class="settings-group security" aria-labelledby="security-title" data-security data-home="../index.html">
+          <h2 class="settings-group__title" id="security-title">Аккаунт и безопасность</h2>
+          <p class="form__hint">
+            Аккаунт хранится только в этом браузере: сервера нет. Пароль защищён хешем PBKDF2, но тот, кто открыл профиль браузера, видит и меняет все данные.
+            Это учебная модель аккаунтов, а не серверная защита; подробности в документации.
+          </p>
+          <p data-security-guest>
+            Войдите в аккаунт, чтобы управлять паролем, сессиями и двухфакторной аутентификацией. <a class="form__link" href="login.html">Войти</a>
+          </p>
+          <div data-security-user hidden>
+            <form class="form" id="security-password-form" novalidate>
+              <h3 class="security__title">Смена пароля</h3>
+              <div class="form__field">
+                <label class="form__label" for="security-old">Старый пароль</label>
+                <input class="form__input" id="security-old" type="password" autocomplete="current-password" maxlength="128" required />
+              </div>
+              <div class="form__field">
+                <label class="form__label" for="security-new">Новый пароль</label>
+                <input class="form__input" id="security-new" type="password" autocomplete="new-password" maxlength="128" required />
+                <div class="password-meter" data-password-meter>
+                  <meter class="password-meter__bar" min="0" max="4" value="0" aria-label="Надёжность пароля"></meter>
+                  <span class="password-meter__text" data-meter-text aria-live="polite"></span>
+                </div>
+              </div>
+              <div class="form__field">
+                <label class="form__label" for="security-confirm">Повторите новый пароль</label>
+                <input class="form__input" id="security-confirm" type="password" autocomplete="new-password" maxlength="128" required />
+              </div>
+              <button class="button button--primary" type="submit">Сменить пароль</button>
+              <p class="form__hint">После смены пароля все остальные сессии завершаются.</p>
+              <p class="security__status" role="status" data-status="password"></p>
+            </form>
+
+            <h3 class="security__title">Сессии</h3>
+            <p class="form__hint">Сессия живёт до 7 дней с галочкой «Запомнить меня» и до 12 часов без неё; через 30 минут без действий она закрывается.</p>
+            <ul class="security-list" data-session-list></ul>
+            <button class="button" type="button" data-revoke-others hidden>Завершить все остальные сессии</button>
+            <p class="security__status" role="status" data-status="sessions"></p>
+
+            <h3 class="security__title">Двухфакторная аутентификация (TOTP)</h3>
+            <p class="form__hint">Одноразовые коды по RFC 6238: SHA-1, 30 секунд, 6 цифр. Подойдёт любое приложение-аутентификатор.</p>
+            <p data-totp-state></p>
+            <button class="button" type="button" data-totp-start>Настроить</button>
+            <div data-totp-setup hidden>
+              <p class="form__hint">Секрет (введите его в приложение): <code data-totp-secret></code></p>
+              <p class="form__hint">Ссылка otpauth://: <code class="security__uri" data-totp-uri></code></p>
+              <form class="form" id="totp-setup-form" novalidate>
+                <div class="form__field">
+                  <label class="form__label" for="totp-code">Код из приложения</label>
+                  <input class="form__input" id="totp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" />
+                </div>
+                <button class="button button--primary" type="submit">Включить</button>
+              </form>
+            </div>
+            <div data-recovery hidden>
+              <p class="form__hint">Резервные коды (показаны один раз, у каждого одно использование)</p>
+              <ul class="security-codes" data-recovery-list></ul>
+            </div>
+            <form class="form" id="totp-disable-form" data-totp-disable novalidate hidden>
+              <div class="form__field">
+                <label class="form__label" for="totp-password">Пароль для отключения</label>
+                <input class="form__input" id="totp-password" type="password" autocomplete="current-password" maxlength="128" />
+              </div>
+              <button class="button" type="submit">Отключить</button>
+            </form>
+            <p class="security__status" role="status" data-status="totp"></p>
+
+            <div data-security-admin hidden>
+              <h3 class="security__title">Аккаунты этого браузера</h3>
+              <p class="form__hint">Видно только роли администратора. Последнего администратора понизить нельзя.</p>
+              <table class="security-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Имя</th>
+                    <th scope="col">Почта</th>
+                    <th scope="col">Роль</th>
+                    <th scope="col">2FA</th>
+                    <th scope="col">Создан</th>
+                  </tr>
+                </thead>
+                <tbody data-account-list></tbody>
+              </table>
+              <p class="security__status" role="status" data-status="accounts"></p>
+            </div>
+
+            <h3 class="security__title">Журнал безопасности</h3>
+            <div class="form__field form__field--checkbox" id="audit-all-field" hidden>
+              <input class="form__checkbox" id="audit-all" type="checkbox" />
+              <label class="form__label" for="audit-all">Показать события всех аккаунтов</label>
+            </div>
+            <ul class="security-list" data-audit-list></ul>
+
+            <div data-account-transfer>
+              <h3 class="security__title">Перенос аккаунта</h3>
+              <p class="form__hint">
+                Аккаунт живёт только в этом браузере. Файл с аккаунтом содержит имя, почту и хеш пароля, но не сам пароль, второй фактор и роль. Загрузите его
+                на странице входа в другом браузере.
+              </p>
+              <button class="button" type="button" data-account-export>Выгрузить аккаунт</button>
+              <p class="security__status" role="status" data-transfer-status="export"></p>
+            </div>
+
+            <form class="form" id="security-delete-form" novalidate>
+              <h3 class="security__title">Удаление аккаунта</h3>
+              <p class="form__hint">
+                Аккаунт, его сессии и журнал удаляются из этого браузера. Проекты остаются в хранилище браузера без владельца. Нужен пароль.
+              </p>
+              <div class="form__field">
+                <label class="form__label" for="security-delete-password">Пароль</label>
+                <input class="form__input" id="security-delete-password" type="password" autocomplete="current-password" maxlength="128" />
+              </div>
+              <button class="button" type="submit">Удалить аккаунт</button>
+              <p class="security__status" role="status" data-status="delete"></p>
+            </form>
+          </div>
+        </section>
       </div>
     </main>
     <script type="module" src="../js/script.js"></script>

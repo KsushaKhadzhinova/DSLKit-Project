@@ -1,0 +1,207 @@
+/* Account menu and the sign-in and registration pages.
+   The menu sits in the navigation of the site pages, in the top bar of the application and in the menu of the editor. */
+.nav__item--auth {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+}
+
+.auth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* In the menu of the editor the entries are plain items of the list, so the wrapper adds no box. */
+.auth--menu {
+  display: contents;
+}
+
+.auth__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-size-small);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-link);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease;
+}
+
+.auth__link:hover {
+  background: var(--color-secondary);
+  text-decoration: none;
+}
+
+.auth__button {
+  flex: none;
+  min-height: var(--target-size-small);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-small);
+  font-size: var(--text-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.auth__name {
+  display: none;
+  max-width: 12rem;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* In the menu of the site, on a phone, the two buttons stand one under the other over the whole width. */
+.nav__item--auth .auth {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  width: 100%;
+}
+
+/* The top bar of the application is narrow on a phone: the registration button and the name wait for more room. */
+.auth--app {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.auth--app .button--primary {
+  display: none;
+}
+
+.auth-form {
+  margin-top: var(--space-3);
+}
+
+@media (min-width: 576px) {
+  .auth--app .button--primary {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 768px) {
+  .nav__item--auth {
+    margin-top: 0;
+    margin-inline-start: auto;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .nav__item--auth .auth {
+    flex-flow: row nowrap;
+    width: auto;
+    align-items: center;
+  }
+
+  .auth__name {
+    display: inline;
+  }
+}
+
+@media (min-width: 1024px) {
+  .nav__item--auth {
+    margin-inline-start: var(--space-1);
+  }
+}
+
+/* The strength meter under a new password and the blocks of the security section of the settings. */
+.password-meter {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.password-meter__bar {
+  width: 100%;
+  height: 0.5rem;
+}
+
+.password-meter__text {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  min-height: 1.25rem;
+}
+
+.password-meter__bar[data-level='0'] {
+  accent-color: var(--color-error);
+}
+
+.security {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.security__title {
+  margin-top: var(--space-2);
+}
+
+.security__status {
+  min-height: 1.25rem;
+  font-size: var(--text-small);
+}
+
+.security__status[data-kind='error'] {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.security__uri {
+  overflow-wrap: anywhere;
+}
+
+.security-list,
+.security-codes {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.security-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.security-badge {
+  color: var(--color-primary);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.security-codes {
+  font-family: var(--font-mono, monospace);
+}
+
+.security-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.security-table th,
+.security-table td {
+  padding: var(--space-1);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* "Forgot the password?" stands under the form with the width and the inner edge of the form. */
+section[aria-labelledby='forgot-title'] {
+  display: grid;
+  gap: var(--space-2);
+  max-width: calc(var(--measure) + var(--space-5));
+  margin-top: var(--space-4);
+  padding-inline: var(--space-3);
+}
