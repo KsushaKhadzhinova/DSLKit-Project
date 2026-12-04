@@ -70,6 +70,14 @@
   --header-height: 4rem;
   --target-size: max(3rem, 48px);
   --target-size-small: max(2.75rem, 44px);
+  /* One scale of control heights: compact (application and editor), regular (site buttons and fields), large (first screen). */
+  --control-compact: var(--target-size-small);
+  --control-regular: max(3.25rem, 48px);
+  --control-large: max(4rem, 60px);
+  /* One radius per kind of surface: controls, panels (cards, forms, dialogs), pills. */
+  --radius-control: var(--radius-small);
+  --radius-panel: var(--radius-medium);
+  --radius-pill: 62.4375rem;
   --focus-ring: 0 0 0 3px var(--color-background), 0 0 0 5px var(--color-primary);
 
   --breakpoint-small: 576px;

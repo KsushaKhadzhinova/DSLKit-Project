@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#2563eb" />
-    <title>Ошибка 405: метод не поддерживается / Error 405: method not allowed — DSLKit</title>
+    <title>Ошибка 405: метод не поддерживается / Error 405: method not allowed – DSLKit</title>
     <link rel="icon" href="/images/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/style.css" />
   </head>
@@ -22,41 +22,29 @@
     <main class="main" id="main">
       <section class="error" lang="ru" aria-labelledby="error-title-ru">
         <img class="error__mascot" src="/images/mascot.svg" alt="" width="120" height="120" />
-        <p class="error__code">Код ошибки: 405</p>
         <h1 class="error__title" id="error-title-ru">Ошибка 405: метод не поддерживается</h1>
-        <p class="error__text">
-          Сервер получил запрос с HTTP-методом, который для этого адреса не разрешён. DSLKit поддерживает только методы GET и HEAD: страницы открываются обычной
-          ссылкой или вводом адреса в строку браузера. Методы POST, PUT, PATCH и DELETE для статических страниц не выполняются.
-        </p>
-        <a class="button button--primary" href="/">На главную</a>
-        <p class="error__text">Что можно сделать:</p>
         <ul class="error__list">
-          <li>Откройте страницу обычной ссылкой или введите адрес в строку браузера, это запрос методом GET.</li>
-          <li>Если вы отправляли запрос через API-клиент или сторонний инструмент, выберите метод GET или HEAD.</li>
-          <li>
-            Если страница открывается обычной ссылкой, но ошибка всё равно появляется, напишите на
-            <a class="error__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a> с адресом страницы.
-          </li>
+          <li><strong>Что не так:</strong> Это действие для адреса не поддерживается.</li>
+          <li><strong>Причина:</strong> Запрос отправлен не тем способом, например повторной отправкой формы.</li>
+          <li><strong>Как починить:</strong> Откройте страницу заново и повторите действие на ней.</li>
+          <li><strong>Как обойти:</strong> Начните с главной страницы.</li>
+          <li><strong>Когда повторить:</strong> После повторного открытия страницы.</li>
+          <li><strong>Кому написать:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
         </ul>
+        <a class="button button--primary" href="/">На главную</a>
       </section>
 
       <section class="error" lang="en" aria-labelledby="error-title-en">
-        <p class="error__code">Error code: 405</p>
         <h2 class="error__title" id="error-title-en">Error 405: method not allowed</h2>
-        <p class="error__text">
-          The server received a request with an HTTP method that is not allowed for this address. DSLKit supports only GET and HEAD: pages open through a normal
-          link or by typing the address in the browser bar. POST, PUT, PATCH and DELETE requests are not processed for static pages.
-        </p>
-        <a class="button button--primary" href="/en/">Back to home</a>
-        <p class="error__text">What you can do:</p>
         <ul class="error__list">
-          <li>Open the page through a normal link or type the address in the browser bar, which sends a GET request.</li>
-          <li>If you sent the request with an API client or another tool, switch the method to GET or HEAD.</li>
-          <li>
-            If the page opens through a normal link but the error still appears, email
-            <a class="error__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a> with the page address.
-          </li>
+          <li><strong>What is wrong:</strong> This action is not supported for the address.</li>
+          <li><strong>Cause:</strong> The request used the wrong method, for example a resubmitted form.</li>
+          <li><strong>How to fix:</strong> Open the page again and repeat the action there.</li>
+          <li><strong>Workaround:</strong> Start from the home page.</li>
+          <li><strong>When to retry:</strong> After the page is opened again.</li>
+          <li><strong>Contact:</strong> <a class="link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></li>
         </ul>
+        <a class="button button--primary" href="/en/">Back to home</a>
       </section>
     </main>
     <footer class="footer">
@@ -77,5 +65,6 @@
         </p>
       </div>
     </footer>
+    <script type="module" src="/js/error-lang.js"></script>
   </body>
 </html>
