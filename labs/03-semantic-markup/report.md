@@ -327,9 +327,10 @@ Google Rich Results Test не запускался: сайт не опублик
 
       <section class="section" id="pricing" aria-labelledby="pricing-title">
         <h2 class="section__title" id="pricing-title">Тарифы</h2>
-        <div class="plans">
+        <div class="plans plans--four">
           <article class="plan">
             <h3 class="plan__title">Free</h3>
+            <p class="plan__price"><span class="plan__amount">0 USD</span> <span class="plan__period">бесплатно, с квотами</span></p>
             <ul class="plan__list">
               <li>До 5 диаграмм в день в бета-версии</li>
               <li>Все доступные нотации</li>
@@ -338,9 +339,35 @@ Google Rich Results Test не запускался: сайт не опублик
           </article>
           <article class="plan">
             <h3 class="plan__title">Pro</h3>
+            <p class="plan__price"><span class="plan__amount">5 USD</span> <span class="plan__period">за пользователя в месяц</span></p>
+            <p class="plan__price"><span class="plan__amount">36 USD</span> <span class="plan__period">за пользователя в год при оплате за год</span></p>
             <ul class="plan__list">
               <li>Без дневного лимита</li>
               <li>История версий</li>
+            </ul>
+          </article>
+          <article class="plan">
+            <h3 class="plan__title">Team</h3>
+            <p class="plan__price"><span class="plan__amount">5 USD</span> <span class="plan__period">за место в месяц</span></p>
+            <ul class="plan__list">
+              <li>Для команд</li>
+              <li>Оплата по числу мест</li>
+            </ul>
+          </article>
+          <article class="plan">
+            <h3 class="plan__title">Enterprise</h3>
+            <p class="plan__price"><span class="plan__amount">12 USD</span> <span class="plan__period">за место в месяц</span></p>
+            <ul class="plan__list">
+              <li>Для компаний</li>
+              <li>Лицензия на компанию</li>
+              <li>Оплата по числу мест</li>
+            </ul>
+          </article>
+          <article class="plan">
+            <h3 class="plan__title">Для студентов</h3>
+            <p class="plan__price"><span class="plan__amount">2,50 USD</span> <span class="plan__period">за пользователя в месяц</span></p>
+            <ul class="plan__list">
+              <li>На 50% дешевле помесячного Pro</li>
             </ul>
           </article>
         </div>
