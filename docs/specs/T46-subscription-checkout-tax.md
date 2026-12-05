@@ -36,3 +36,6 @@ Show Enterprise and a student plan on the home and pricing pages. The student pr
 
 RU: цена тарифа для студентов 2,50 $ в месяц (скидка 50 % от Pro), налог при оплате. Способ подтверждения статуса не задан.
 EN: student plan 2.50 USD per month (50% off Pro), tax added at checkout. Verification method not set.
+
+RU: Pro: 5 $ в месяц или 36 $ за пользователя в год. Годовая цена для студентов не задана.
+EN: Pro: 5 USD per month or 36 USD per user per year. No yearly student price set.
