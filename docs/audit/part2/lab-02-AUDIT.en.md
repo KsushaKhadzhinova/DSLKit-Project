@@ -4,53 +4,53 @@ Folder `part-2/lab-02-sequelize`, historical branch `lab12`, working branch `wip
 
 ## The lab condition
 
-| Requirement | Where met | Evidence | Status |
-| --- | --- | --- | --- |
-| PostgreSQL or cloud (Neon, Supabase) | `config/config.js` (`DATABASE_URL`, TLS), `docker-compose.yml`, `.env.example` | `tests/config.test.js`, `figures-pg/` (run on PostgreSQL 16, 28 Oct) | met; pgAdmin screenshots wait for the owner |
-| Sequelize connected, `sequelize-cli init` | `.sequelizerc`, `config/`, `migrations/`, `seeders/`, `src/models/index.js` | `tests/migrations.test.js` runs the real `sequelize-cli` | met |
-| Domain model (continues lab 1: diagrams) | `src/models/diagram.js`, `project.js` | `tests/diagrams.test.js` | met |
-| CRUD through Sequelize instead of the array | `src/controllers/diagrams.controller.js` | `tests/diagrams.test.js`, report 3.4 | met |
-| Migration with `addColumn` | `migrations/…02-add-priority-to-diagrams.js`, `…04-add-revision…` | `tests/migrations.test.js` (rollback one by one) | met; the field in the table: figure `pg-02` |
-| Seed `demo-*` and `db:seed:all` | `seeders/`, `seed-data/` | idempotency and undo test | met |
-| One-to-many (question 5 and the variant) | `Project.hasMany(Diagram)`, `Diagram.belongsTo(Project)`, FK `projectId` | `tests/projects-patch.test.js` | met |
-| 409 on a duplicate (question 7) | `error-handler.js` (`SequelizeUniqueConstraintError`) | `POST /projects` with a taken name | met |
-| `limit`/`offset` paging (question 6) | `list-query.js`, `findAndCountAll`, `X-Total-Count` | `tests/paging.test.js` | met |
-| Report content: ORM theory, listings, Postman shots, migration, answers, conclusion | `report.md`, `report.en.md` (built by `tools/build.js`) | report linter clean | met; the Postman window is the owner's |
-| Control questions n−1, n, n+1 (variant 26 of 10: questions 5, 6, 7) | report 3.11 | questions 5, 6, 7 answered | met; the count (10) is taken from the condition, owner decision (д) |
-| Branch `lab12`, PDF to the LMS | branch name in the README | — | owner only |
+| Requirement                                                                         | Where met                                                                      | Evidence                                                             | Status                                                              |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| PostgreSQL or cloud (Neon, Supabase)                                                | `config/config.js` (`DATABASE_URL`, TLS), `docker-compose.yml`, `.env.example` | `tests/config.test.js`, `figures-pg/` (run on PostgreSQL 16, 28 Oct) | met; pgAdmin screenshots wait for the owner                         |
+| Sequelize connected, `sequelize-cli init`                                           | `.sequelizerc`, `config/`, `migrations/`, `seeders/`, `src/models/index.js`    | `tests/migrations.test.js` runs the real `sequelize-cli`             | met                                                                 |
+| Domain model (continues lab 1: diagrams)                                            | `src/models/diagram.js`, `project.js`                                          | `tests/diagrams.test.js`                                             | met                                                                 |
+| CRUD through Sequelize instead of the array                                         | `src/controllers/diagrams.controller.js`                                       | `tests/diagrams.test.js`, report 3.4                                 | met                                                                 |
+| Migration with `addColumn`                                                          | `migrations/…02-add-priority-to-diagrams.js`, `…04-add-revision…`              | `tests/migrations.test.js` (rollback one by one)                     | met; the field in the table: figure `pg-02`                         |
+| Seed `demo-*` and `db:seed:all`                                                     | `seeders/`, `seed-data/`                                                       | idempotency and undo test                                            | met                                                                 |
+| One-to-many (question 5 and the variant)                                            | `Project.hasMany(Diagram)`, `Diagram.belongsTo(Project)`, FK `projectId`       | `tests/projects-patch.test.js`                                       | met                                                                 |
+| 409 on a duplicate (question 7)                                                     | `error-handler.js` (`SequelizeUniqueConstraintError`)                          | `POST /projects` with a taken name                                   | met                                                                 |
+| `limit`/`offset` paging (question 6)                                                | `list-query.js`, `findAndCountAll`, `X-Total-Count`                            | `tests/paging.test.js`                                               | met                                                                 |
+| Report content: ORM theory, listings, Postman shots, migration, answers, conclusion | `report.md`, `report.en.md` (built by `tools/build.js`)                        | report linter clean                                                  | met; the Postman window is the owner's                              |
+| Control questions n−1, n, n+1 (variant 26 of 10: questions 5, 6, 7)                 | report 3.11                                                                    | questions 5, 6, 7 answered                                           | met; the count (10) is taken from the condition, owner decision (д) |
+| Branch `lab12`, PDF to the LMS                                                      | branch name in the README                                                      | —                                                                    | owner only                                                          |
 
 ## Teacher requirements (even variant)
 
-| Requirement | Where met | Evidence | Status |
-| --- | --- | --- | --- |
-| Request log goes to a DB table | `src/middleware/request-log.js`, table `RequestLogs`, migration 03 | `tests/log-retention.test.js`, `outage.test.js` | met |
+| Requirement                                                 | Where met                                                                                                                                                                | Evidence                                          | Status                                                                                                           |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Request log goes to a DB table                              | `src/middleware/request-log.js`, table `RequestLogs`, migration 03                                                                                                       | `tests/log-retention.test.js`, `outage.test.js`   | met                                                                                                              |
 | A failed log write gives 500 from a real failure, no button | the row is written before the route, the error goes to `errorHandler`; reproduce by undoing the migrations under a running server or stopping the DB (README, section 7) | `tests/outage.test.js`, `figures/11-real-500.png` | met (decision (б) in effect: no button); this lab is a JSON API, the styled HTML 500 page belongs to Practical 1 |
-| 404 and 500 in one format | `error-handler.js` (`{ error, details }`), 503 when the DB is unreachable | `tests/negative.test.js`, `http-extra.test.js` | met |
-| Whitespace values, lengths, number `>= 0`, huge numbers | `validate.js`, model, `CHECK` in migrations | `tests/negative.test.js`, `NEGATIVE-TESTS.md` | met |
-| Limits in a separate file | `limits.json` | `tests/config.test.js` | met |
-| Creation time on a record | `createdAt` in responses | `tests/diagrams.test.js` | met |
-| No secrets, `.env.example` present | `.env.example`, `.gitignore` | repository check | met |
-| README: what is done, how to run, branch (RU and EN) | `README.md`, `README.en.md` | — | met |
-| SQLite or PostgreSQL | both supported through `.env` | tests on SQLite, run on PostgreSQL 16 | waits for owner decision (в) |
-| DB structure and Postman screenshots | `figures-pg/` (script and psql), `postman_collection.json` | — | owner only |
+| 404 and 500 in one format                                   | `error-handler.js` (`{ error, details }`), 503 when the DB is unreachable                                                                                                | `tests/negative.test.js`, `http-extra.test.js`    | met                                                                                                              |
+| Whitespace values, lengths, number `>= 0`, huge numbers     | `validate.js`, model, `CHECK` in migrations                                                                                                                              | `tests/negative.test.js`, `NEGATIVE-TESTS.md`     | met                                                                                                              |
+| Limits in a separate file                                   | `limits.json`                                                                                                                                                            | `tests/config.test.js`                            | met                                                                                                              |
+| Creation time on a record                                   | `createdAt` in responses                                                                                                                                                 | `tests/diagrams.test.js`                          | met                                                                                                              |
+| No secrets, `.env.example` present                          | `.env.example`, `.gitignore`                                                                                                                                             | repository check                                  | met                                                                                                              |
+| README: what is done, how to run, branch (RU and EN)        | `README.md`, `README.en.md`                                                                                                                                              | —                                                 | met                                                                                                              |
+| SQLite or PostgreSQL                                        | both supported through `.env`                                                                                                                                            | tests on SQLite, run on PostgreSQL 16             | waits for owner decision (в)                                                                                     |
+| DB structure and Postman screenshots                        | `figures-pg/` (script and psql), `postman_collection.json`                                                                                                               | —                                                 | owner only                                                                                                       |
 
 ## Gaps found and fixed in this pass
 
-| Gap | Priority | What was done |
-| --- | --- | --- |
+| Gap                                                                                                                                            | Priority                       | What was done                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
 | The report conclusion said "not run on PostgreSQL" and "118 tests" while section 3.1 and the README said the opposite, and there are 120 tests | high (a visible contradiction) | `report.tpl.md` and `report.en.tpl.md` aligned with the facts, reports rebuilt, linter clean |
-| `AUDIT.md` and `NOTES.md` were stale (51 tests, "PostgreSQL not checked") | medium | updated |
-| `RequestLogs` grows without limit | low | rows older than 30 days are purged (`startLogRetention`), closed |
+| `AUDIT.md` and `NOTES.md` were stale (51 tests, "PostgreSQL not checked")                                                                      | medium                         | updated                                                                                      |
+| `RequestLogs` grows without limit                                                                                                              | low                            | rows older than 30 days are purged (`startLogRetention`), closed                             |
 
 No feature beyond the condition was added. No code or test change was needed: the existing 120 tests are green.
 
 ## Owner decisions (both options prepared)
 
-| Decision | Option A | Option B | Effort and risk |
-| --- | --- | --- | --- |
-| (в) Database | PostgreSQL as the main one (current): closer to the condition, needs Docker or Neon | SQLite only: simpler defence, departs from "PostgreSQL" in the condition | both already work through `.env`, no code change; the report must describe only the chosen one |
-| (б) 500 page | real DB failure (current) | button | a button contradicts the 16 Oct remark, do not |
-| (д) Question count | 10, answers 5–7 (current) | another count if the condition changes | edit section 3.11, 10 minutes |
+| Decision           | Option A                                                                            | Option B                                                                 | Effort and risk                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| (в) Database       | PostgreSQL as the main one (current): closer to the condition, needs Docker or Neon | SQLite only: simpler defence, departs from "PostgreSQL" in the condition | both already work through `.env`, no code change; the report must describe only the chosen one |
+| (б) 500 page       | real DB failure (current)                                                           | button                                                                   | a button contradicts the 16 Oct remark, do not                                                 |
+| (д) Question count | 10, answers 5–7 (current)                                                           | another count if the condition changes                                   | edit section 3.11, 10 minutes                                                                  |
 
 ## Owner only: exact operations
 

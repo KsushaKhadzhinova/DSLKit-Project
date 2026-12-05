@@ -8,8 +8,10 @@ const L = {
     forbidden: /(?<![а-яё])(также|был[аои]?)(?![а-яё])/i,
     // The owner's language rules: no «я», «мы», «вы», no imperative, little Latin outside code (the text is a passive, past-tense account).
     person: /(?<![а-яё])(я|мы|вы|мне|нам|нас|вас|меня|мной|нами|вами|наш[а-яё]*|ваш[а-яё]*|мой|моя|моё|мои)(?![а-яё])/gi,
-    verb1: /(?<![а-яё])(реализуем|добавим|создадим|рассмотрим|проверим|покажем|опишем|получим|используем|применяем|выберем|зададим|запустим|откроем|отправим|сделаем|возьмём|видим|имеем|можем|будем|реализовал[аи]?|добавил[аи]?|создал[аи]?|проверил[аи]?|сделал[аи]?)(?![а-яё])/gi,
-    imperative: /(?<![а-яё])([а-яё]{2,}(?:йте|ьте|йтесь|ьтесь)|запустите|установите|выполните|введите|перейдите|нажмите|удалите|скопируйте|отправьте|убедитесь|посмотрите|проверьте|задайте|верните)(?![а-яё])/gi,
+    verb1:
+      /(?<![а-яё])(реализуем|добавим|создадим|рассмотрим|проверим|покажем|опишем|получим|используем|применяем|выберем|зададим|запустим|откроем|отправим|сделаем|возьмём|видим|имеем|можем|будем|реализовал[аи]?|добавил[аи]?|создал[аи]?|проверил[аи]?|сделал[аи]?)(?![а-яё])/gi,
+    imperative:
+      /(?<![а-яё])([а-яё]{2,}(?:йте|ьте|йтесь|ьтесь)|запустите|установите|выполните|введите|перейдите|нажмите|удалите|скопируйте|отправьте|убедитесь|посмотрите|проверьте|задайте|верните)(?![а-яё])/gi,
     latin: /(?<![A-Za-z])[A-Za-z][A-Za-z-]+(?![A-Za-z])/g,
     parens: /\(\s*(см\.?|смотри|рис|табл)/i,
     quotes: /"/,
@@ -84,7 +86,51 @@ const L = {
 };
 
 // Latin words that cannot be written in Russian: names of products, formats and methods. The rest counts against the text.
-export const LATIN_OK = new Set(['api', 'rest', 'restful', 'sql', 'sqlite', 'http', 'https', 'json', 'url', 'crud', 'id', 'dslkit', 'openapi', 'swagger', 'ui', 'postman', 'chrome', 'powershell', 'express', 'node', 'js', 'javascript', 'ejs', 'get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'saas', 'cors', 'npm', 'etag', 'html', 'css', 'xml', 'uuid', 'md', 'docx', 'pdf', 'git', 'github']);
+export const LATIN_OK = new Set([
+  'api',
+  'rest',
+  'restful',
+  'sql',
+  'sqlite',
+  'http',
+  'https',
+  'json',
+  'url',
+  'crud',
+  'id',
+  'dslkit',
+  'openapi',
+  'swagger',
+  'ui',
+  'postman',
+  'chrome',
+  'powershell',
+  'express',
+  'node',
+  'js',
+  'javascript',
+  'ejs',
+  'get',
+  'post',
+  'put',
+  'patch',
+  'delete',
+  'head',
+  'options',
+  'saas',
+  'cors',
+  'npm',
+  'etag',
+  'html',
+  'css',
+  'xml',
+  'uuid',
+  'md',
+  'docx',
+  'pdf',
+  'git',
+  'github',
+]);
 
 const strip = (s) =>
   s
@@ -104,7 +150,11 @@ export const lintReport = (text, lang = 'ru', { strict = false, variant, questio
   const body = appendixAt < 0 ? text : text.slice(0, appendixAt);
   const prose = strip(text);
   // The whole text for the language rules: tables, captions, headings and answers count, listings, inline code, image lines and the questions of the task (they are quotations) do not.
-  const whole = text.replace(/^\d+\. .+\?$/gm, '').replace(/^```[\s\S]*?^```/gm, '').replace(/^!\[.*$/gm, '').replace(/`[^`\n]*`/g, '');
+  const whole = text
+    .replace(/^\d+\. .+\?$/gm, '')
+    .replace(/^```[\s\S]*?^```/gm, '')
+    .replace(/^!\[.*$/gm, '')
+    .replace(/`[^`\n]*`/g, '');
   check(!r.goal.test(text), m.goal);
   check(!r.conclusion.test(text), m.conclusion);
   check(r.conclusionWord.test(text), m.conclusionWord);
@@ -131,11 +181,18 @@ export const lintReport = (text, lang = 'ru', { strict = false, variant, questio
     if (lang === 'en') {
       const said = whole.replace(/"[^"\n]*"/g, '').replace(/Appendix [A-Z](?![A-Za-z])/g, ''); // an appendix letter (Appendix I) is not the pronoun
       check(/(?<![A-Za-z])(I|we|you|our|your|my)(?![A-Za-z])/i.test(said), 'First or second person (I, we, you), use the passive voice');
-      check(/(?:^|[.!?]\s+)(Run|Add|Open|Start|Check|Set|Use|Press|Install|Create|Enter|Send|Click|Go|See|Note|Make|Take|Replace|Remove)\s/m.test(said), 'Imperative, the text describes work that is done');
+      check(
+        /(?:^|[.!?]\s+)(Run|Add|Open|Start|Check|Set|Use|Press|Install|Create|Enter|Send|Click|Go|See|Note|Make|Take|Replace|Remove)\s/m.test(said),
+        'Imperative, the text describes work that is done',
+      );
     }
     if (lang === 'ru') {
       // addresses and names with digits (branches, versions) are identifiers, not words
-      const spoken = whole.replace(/https?:\S+/g, '').replace(/[A-Za-z][A-Za-z-]*\d\w*/g, '').replace(/^#.*$/gm, '').replace(/«[^»\n]*»/g, '');
+      const spoken = whole
+        .replace(/https?:\S+/g, '')
+        .replace(/[A-Za-z][A-Za-z-]*\d\w*/g, '')
+        .replace(/^#.*$/gm, '')
+        .replace(/«[^»\n]*»/g, '');
       const found = (re) => [...new Set([...spoken.matchAll(re)].map((x) => x[0].toLowerCase()))];
       for (const key of ['person', 'verb1', 'imperative']) {
         const words = found(r[key]);

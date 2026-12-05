@@ -26,15 +26,15 @@ A repeated DELETE: first 204, second 404. The server state after both is the sam
 
 ## Races and "impossible" scenarios (tests in `test/consistency.test.js`)
 
-| Scenario | Result |
-| --- | --- |
-| Creating a project or diagram for a deleted parent | 409 `parent_missing`, nothing stored |
-| PATCH, PUT, DELETE, publish, duplicate of a deleted record | 404 in the one format |
-| PATCH and DELETE of one record at once | DELETE 204, PATCH 200 or 404, record gone |
-| Two DELETEs at once | 204 and 404 |
-| Creating a child and deleting the parent at once | exactly one wins, no orphan |
-| Two writers with the same `ETag` | 200 and 412 |
-| Deleting a parent that has children | 409, no cascade |
+| Scenario                                                   | Result                                    |
+| ---------------------------------------------------------- | ----------------------------------------- |
+| Creating a project or diagram for a deleted parent         | 409 `parent_missing`, nothing stored      |
+| PATCH, PUT, DELETE, publish, duplicate of a deleted record | 404 in the one format                     |
+| PATCH and DELETE of one record at once                     | DELETE 204, PATCH 200 or 404, record gone |
+| Two DELETEs at once                                        | 204 and 404                               |
+| Creating a child and deleting the parent at once           | exactly one wins, no orphan               |
+| Two writers with the same `ETag`                           | 200 and 412                               |
+| Deleting a parent that has children                        | 409, no cascade                           |
 
 Why races are safe: Node runs JavaScript on one thread and the handlers have no `await` between check and change. With a real database this spot would need a transaction (`SELECT ... FOR UPDATE` or a foreign key constraint).
 
