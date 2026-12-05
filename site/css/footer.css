@@ -1,18 +1,18 @@
 .footer {
   grid-area: footer;
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 
 .footer__inner {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-1);
   width: 100%;
   max-width: calc(var(--container) + var(--space-3) * 2);
   padding-inline: max(var(--space-3), env(safe-area-inset-left, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px));
   margin-inline: auto;
-  padding-block: var(--space-5) max(var(--space-5), env(safe-area-inset-bottom, 0px));
+  padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom, 0px));
 }
 
 .footer__list {

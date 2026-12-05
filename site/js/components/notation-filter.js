@@ -5,12 +5,12 @@ const FILTERS = ['all', 'beta', 'planned'];
 const LABELS = {
   ru: {
     group: 'Фильтр по статусу',
-    chips: { all: 'Все', beta: 'В бете', planned: 'В планах' },
+    chips: { all: 'Все', beta: 'Доступны', planned: 'В планах' },
     shown: (count, total) => `Показано ${count} из ${total}`,
   },
   en: {
     group: 'Filter by status',
-    chips: { all: 'All', beta: 'In beta', planned: 'Planned' },
+    chips: { all: 'All', beta: 'Available', planned: 'Planned' },
     shown: (count, total) => `Showing ${count} of ${total}`,
   },
 };

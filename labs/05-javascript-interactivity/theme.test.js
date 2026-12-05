@@ -22,14 +22,14 @@ test('the theme list and applyTheme set the data attribute', () => {
   assert.equal(document.documentElement.dataset.theme, 'dark');
 });
 
-test('without a saved choice the theme follows the system preference', () => {
+test('without a saved choice the theme is light even on a dark system', () => {
   const dark = { value: true };
   const window = load('index.html');
   const api = initTheme({ root: window.document, storage: memory(), matchMedia: fakeMedia(dark) });
-  assert.equal(api.current(), 'dark');
-  assert.equal(api.choice(), 'auto');
-  assert.equal(window.document.documentElement.dataset.theme, 'dark');
-  assert.equal(window.document.querySelector('.theme__input').checked, true);
+  assert.equal(api.current(), 'light');
+  assert.equal(api.choice(), 'light');
+  assert.equal(window.document.documentElement.dataset.theme, 'light');
+  assert.equal(window.document.querySelector('.theme__input').checked, false);
 });
 
 test('a light system gives the light theme and a missing matchMedia is treated as light', () => {
@@ -47,11 +47,11 @@ test('a saved dark or light choice wins over the system', () => {
   assert.equal(initTheme({ root: load('index.html').document, storage, matchMedia: fakeMedia({ value: true }) }).current(), 'light');
 });
 
-test('an unknown saved value is treated as auto', () => {
+test('an unknown saved value is treated as light', () => {
   const storage = memory();
   storage.set('theme', 'purple');
   const api = initTheme({ root: load('index.html').document, storage, matchMedia: fakeMedia({ value: false }) });
-  assert.equal(api.choice(), 'auto');
+  assert.equal(api.choice(), 'light');
 });
 
 test('the header toggle saves and applies the chosen theme', () => {
@@ -72,6 +72,7 @@ test('the header toggle saves and applies the chosen theme', () => {
 test('the settings radios save the choice and follow it', () => {
   const window = load('app/settings.html');
   const storage = memory();
+  storage.set('theme', 'auto');
   const api = initTheme({ root: window.document, storage, matchMedia: fakeMedia({ value: true }) });
   const radio = (value) => window.document.querySelector(`input[name="theme"][value="${value}"]`);
   assert.equal(radio('auto').checked, true);
@@ -104,7 +105,9 @@ test('the auto choice follows later system changes and a fixed choice does not',
   const dark = { value: false };
   const media = fakeMedia(dark);
   const window = load('index.html');
-  const api = initTheme({ root: window.document, storage: memory(), matchMedia: media });
+  const storage = memory();
+  storage.set('theme', 'auto');
+  const api = initTheme({ root: window.document, storage, matchMedia: media });
   dark.value = true;
   media.fire();
   assert.equal(api.current(), 'dark');

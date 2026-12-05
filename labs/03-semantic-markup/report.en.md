@@ -168,7 +168,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             <li class="nav__item"><a class="nav__link" href="#notations">Нотации</a></li>
             <li class="nav__item"><a class="nav__link" href="#how">Как это работает</a></li>
             <li class="nav__item"><a class="nav__link" href="#pricing">Тарифы</a></li>
-            <li class="nav__item"><a class="nav__link" href="#faq">FAQ</a></li>
+            <li class="nav__item"><a class="nav__link" href="#faq">Вопросы и ответы</a></li>
             <li class="nav__item nav__item--auth">
               <div class="auth" data-auth data-home="./">
                 <a class="button auth__button" href="app/login.html" data-auth-guest>Войти</a>
@@ -203,7 +203,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
               /></svg
             ><span class="theme__label">Тёмная тема</span></label
           >
-          <a class="button button--primary header__cta" href="#waitlist">В бету</a>
+          <a class="button button--primary header__cta" href="app/editor.html">Создать</a>
         </div>
       </div>
     </header>
@@ -222,15 +222,12 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             <a class="button button--primary button--hero" href="app/editor.html">Создать диаграмму</a>
             <p class="hero__cta-note">Откроется редактор: слева код, справа диаграмма</p>
           </div>
-          <p class="hero__actions">
-            <a class="link" href="#waitlist">Записаться в бету</a>
-          </p>
           <p class="hero__note" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
             <meta itemprop="price" content="0" />
             <meta itemprop="priceCurrency" content="USD" />
             <link itemprop="availability" href="https://schema.org/PreOrder" />
             <link itemprop="url" href="https://dslkit.io/#waitlist" />
-            Бесплатно в бета-версии: до 5 диаграмм в день.
+            Бесплатно: до 5 диаграмм в день.
           </p>
         </div>
         <figure class="hero__figure">
@@ -242,66 +239,87 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             height="500"
             itemprop="image"
           />
-          <figcaption class="hero__caption">Код слева превращается в диаграмму справа</figcaption>
+          <figcaption class="visually-hidden">Редактор DSLKit: код и диаграмма</figcaption>
         </figure>
       </section>
 
       <section class="section" id="notations" aria-labelledby="notations-title">
         <h2 class="section__title" id="notations-title">Нотации</h2>
-        <p class="section__lead">Шесть нотаций в одном редакторе. Первыми в бета-версии появятся IDEF0, DFD и ERD.</p>
+        <p class="section__lead">Все эти нотации уже работают в редакторе. SysML, ArchiMate и DMN в планах.</p>
         <ul class="cards" id="notations-list">
-          <li class="cards__item" data-status="planned">
+          <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="images/notations/uml.svg" alt="" width="48" height="48" />
               <h3 class="card__title">UML</h3>
-              <p class="card__meta"><span class="badge badge--planned">в планах</span></p>
+              <p class="card__meta"><span class="badge">доступно</span></p>
               <p class="card__text">Классы, последовательности и другие диаграммы объектной модели.</p>
-              <a class="card__link" href="#waitlist">Записаться в бету: UML</a>
+              <a class="card__link" href="app/editor.html?template=uml-class">Открыть в редакторе: UML</a>
             </article>
           </li>
-          <li class="cards__item" data-status="planned">
+          <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="images/notations/bpmn.svg" alt="" width="48" height="48" />
               <h3 class="card__title">BPMN</h3>
-              <p class="card__meta"><span class="badge badge--planned">в планах</span></p>
+              <p class="card__meta"><span class="badge">доступно</span></p>
               <p class="card__text">Бизнес-процессы: события, задачи и шлюзы.</p>
-              <a class="card__link" href="#waitlist">Записаться в бету: BPMN</a>
+              <a class="card__link" href="app/editor.html?template=bpmn">Открыть в редакторе: BPMN</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="images/notations/erd.svg" alt="" width="48" height="48" />
               <h3 class="card__title">ERD</h3>
-              <p class="card__meta"><span class="badge">в бете</span></p>
+              <p class="card__meta"><span class="badge">доступно</span></p>
               <p class="card__text">Сущности и связи для проектирования баз данных.</p>
-              <a class="card__link" href="#waitlist">Записаться в бету: ERD</a>
+              <a class="card__link" href="app/editor.html?template=erd">Открыть в редакторе: ERD</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="images/notations/dfd.svg" alt="" width="48" height="48" />
               <h3 class="card__title">DFD</h3>
-              <p class="card__meta"><span class="badge">в бете</span></p>
+              <p class="card__meta"><span class="badge">доступно</span></p>
               <p class="card__text">Диаграммы потоков данных: процессы, хранилища и связи между ними.</p>
-              <a class="card__link" href="#waitlist">Записаться в бету: DFD</a>
+              <a class="card__link" href="app/editor.html?template=dfd">Открыть в редакторе: DFD</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="images/notations/idef0.svg" alt="" width="48" height="48" />
               <h3 class="card__title">IDEF0</h3>
-              <p class="card__meta"><span class="badge">в бете</span></p>
+              <p class="card__meta"><span class="badge">доступно</span></p>
               <p class="card__text">Функциональное моделирование: блоки, входы, управление, выходы и механизмы.</p>
-              <a class="card__link" href="#waitlist">Записаться в бету: IDEF0</a>
+              <a class="card__link" href="app/editor.html?template=idef0">Открыть в редакторе: IDEF0</a>
+            </article>
+          </li>
+          <li class="cards__item" data-status="beta">
+            <article class="card">
+              <img class="card__icon" src="images/notations/petri.svg" alt="" width="48" height="48" />
+              <h3 class="card__title">Сети Петри</h3>
+              <p class="card__meta"><span class="badge">доступно</span></p>
+              <p class="card__text">Параллельные процессы: позиции, переходы и фишки.</p>
+              <a class="card__link" href="app/editor.html?template=petri">Открыть в редакторе: сети Петри</a>
             </article>
           </li>
           <li class="cards__item" data-status="planned">
             <article class="card">
-              <img class="card__icon" src="images/notations/petri.svg" alt="" width="48" height="48" />
-              <h3 class="card__title">Сети Петри</h3>
+              <h3 class="card__title">SysML</h3>
               <p class="card__meta"><span class="badge badge--planned">в планах</span></p>
-              <p class="card__text">Параллельные процессы: позиции, переходы и фишки.</p>
-              <a class="card__link" href="#waitlist">Записаться в бету: сети Петри</a>
+              <p class="card__text">Требования, блоки и параметры технических систем.</p>
+            </article>
+          </li>
+          <li class="cards__item" data-status="planned">
+            <article class="card">
+              <h3 class="card__title">ArchiMate</h3>
+              <p class="card__meta"><span class="badge badge--planned">в планах</span></p>
+              <p class="card__text">Архитектура предприятия: бизнес, приложения и инфраструктура.</p>
+            </article>
+          </li>
+          <li class="cards__item" data-status="planned">
+            <article class="card">
+              <h3 class="card__title">DMN</h3>
+              <p class="card__meta"><span class="badge badge--planned">в планах</span></p>
+              <p class="card__text">Диаграммы требований к решениям и таблицы решений.</p>
             </article>
           </li>
         </ul>
@@ -332,7 +350,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             <h3 class="plan__title">Free</h3>
             <p class="plan__price"><span class="plan__amount">0 USD</span> <span class="plan__period">бесплатно, с квотами</span></p>
             <ul class="plan__list">
-              <li>До 5 диаграмм в день в бета-версии</li>
+              <li>До 5 диаграмм в день</li>
               <li>Все доступные нотации</li>
               <li>Экспорт в SVG и PNG</li>
             </ul>
@@ -372,7 +390,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           </article>
         </div>
         <aside class="note" aria-label="Примечание к тарифам">
-          <p class="note__text">Условия тарифов могут измениться после бета-версии. Обновлено <time datetime="2026-10-11">11 октября 2026</time>.</p>
+          <p class="note__text">Условия тарифов могут измениться. Обновлено <time datetime="2026-10-11">11 октября 2026</time>.</p>
           <p class="note__text"><a class="form__link" href="pricing.html">Все тарифы и цены в USD, EUR и BYN</a></p>
         </aside>
       </section>
@@ -399,13 +417,13 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
         <details class="faq__item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
           <summary class="faq__question" itemprop="name">Какие нотации будут поддерживаться?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
-            <p itemprop="text">В планах шесть нотаций: UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Первыми в бета-версии появятся IDEF0, DFD и ERD.</p>
+            <p itemprop="text">Уже работают UML, BPMN, ERD, DFD, IDEF0, сети Петри и другие нотации. В планах SysML, ArchiMate и DMN.</p>
           </div>
         </details>
         <details class="faq__item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
           <summary class="faq__question" itemprop="name">Сколько это стоит?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
-            <p itemprop="text">В бета-версии бесплатно, до пяти диаграмм в день. Платный тариф Pro с расширенными возможностями появится позже.</p>
+            <p itemprop="text">Бесплатно, до пяти диаграмм в день. Платный тариф Pro с расширенными возможностями появится позже.</p>
           </div>
         </details>
       </section>
@@ -488,7 +506,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           <div class="form__field form__field--checkbox">
             <input class="form__checkbox" id="consent" name="consent" type="checkbox" required />
             <label class="form__label" for="consent"
-              >Согласен получать письма о запуске беты и с <a class="form__link" href="privacy.html">политикой конфиденциальности</a></label
+              >Согласен получать письма о запуске и с <a class="form__link" href="privacy.html">политикой конфиденциальности</a></label
             >
             <p class="form__error" role="alert" id="consent-error" hidden>
               Без согласия мы не можем отправить приглашение. Поставьте галочку, чтобы продолжить.
@@ -510,7 +528,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           </ul>
         </nav>
         <address class="footer__address">Контакты: <a class="footer__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></address>
-        <p class="footer__copy"><small>© 2026 DSLKit. Дипломный проект БГУИР.</small></p>
+        <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>
     <script type="module" src="js/script.js"></script>

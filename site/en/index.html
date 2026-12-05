@@ -46,7 +46,7 @@
             <li class="nav__item"><a class="nav__link" href="#notations">Notations</a></li>
             <li class="nav__item"><a class="nav__link" href="#how">How it works</a></li>
             <li class="nav__item"><a class="nav__link" href="#pricing">Pricing</a></li>
-            <li class="nav__item"><a class="nav__link" href="#faq">FAQ</a></li>
+            <li class="nav__item"><a class="nav__link" href="#faq">Questions and answers</a></li>
             <li class="nav__item nav__item--auth">
               <div class="auth" data-auth data-home="./">
                 <a class="button auth__button" href="app/login.html" data-auth-guest>Sign in</a>
@@ -81,7 +81,7 @@
               /></svg
             ><span class="theme__label">Dark theme</span></label
           >
-          <a class="button button--primary header__cta" href="#waitlist">Join the beta</a>
+          <a class="button button--primary header__cta" href="app/editor.html">Create</a>
         </div>
       </div>
     </header>
@@ -100,15 +100,12 @@
             <a class="button button--primary button--hero" href="app/editor.html">Create a diagram</a>
             <p class="hero__cta-note">The editor opens: code on the left, the diagram on the right</p>
           </div>
-          <p class="hero__actions">
-            <a class="link" href="#waitlist">Join the beta</a>
-          </p>
           <p class="hero__note" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
             <meta itemprop="price" content="0" />
             <meta itemprop="priceCurrency" content="USD" />
             <link itemprop="availability" href="https://schema.org/PreOrder" />
             <link itemprop="url" href="https://dslkit.io/en/#waitlist" />
-            Free in the beta: up to 5 diagrams per day.
+            Free: up to 5 diagrams per day.
           </p>
         </div>
         <figure class="hero__figure">
@@ -120,66 +117,87 @@
             height="500"
             itemprop="image"
           />
-          <figcaption class="hero__caption">The code on the left turns into the diagram on the right</figcaption>
+          <figcaption class="visually-hidden">DSLKit editor: code and diagram</figcaption>
         </figure>
       </section>
 
       <section class="section" id="notations" aria-labelledby="notations-title">
         <h2 class="section__title" id="notations-title">Notations</h2>
-        <p class="section__lead">Six notations in one editor. IDEF0, DFD and ERD arrive first in the beta.</p>
+        <p class="section__lead">All of these notations already work in the editor. SysML, ArchiMate and DMN are planned.</p>
         <ul class="cards" id="notations-list">
-          <li class="cards__item" data-status="planned">
+          <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="../images/notations/uml.svg" alt="" width="48" height="48" />
               <h3 class="card__title">UML</h3>
-              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
+              <p class="card__meta"><span class="badge">available</span></p>
               <p class="card__text">Classes, sequences and other diagrams of the object model.</p>
-              <a class="card__link" href="#waitlist">Join the beta: UML</a>
+              <a class="card__link" href="app/editor.html?template=uml-class">Open in the editor: UML</a>
             </article>
           </li>
-          <li class="cards__item" data-status="planned">
+          <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="../images/notations/bpmn.svg" alt="" width="48" height="48" />
               <h3 class="card__title">BPMN</h3>
-              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
+              <p class="card__meta"><span class="badge">available</span></p>
               <p class="card__text">Business processes: events, tasks and gateways.</p>
-              <a class="card__link" href="#waitlist">Join the beta: BPMN</a>
+              <a class="card__link" href="app/editor.html?template=bpmn">Open in the editor: BPMN</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="../images/notations/erd.svg" alt="" width="48" height="48" />
               <h3 class="card__title">ERD</h3>
-              <p class="card__meta"><span class="badge">in beta</span></p>
+              <p class="card__meta"><span class="badge">available</span></p>
               <p class="card__text">Entities and relationships for database design.</p>
-              <a class="card__link" href="#waitlist">Join the beta: ERD</a>
+              <a class="card__link" href="app/editor.html?template=erd">Open in the editor: ERD</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="../images/notations/dfd.svg" alt="" width="48" height="48" />
               <h3 class="card__title">DFD</h3>
-              <p class="card__meta"><span class="badge">in beta</span></p>
+              <p class="card__meta"><span class="badge">available</span></p>
               <p class="card__text">Data flow diagrams: processes, data stores and the links between them.</p>
-              <a class="card__link" href="#waitlist">Join the beta: DFD</a>
+              <a class="card__link" href="app/editor.html?template=dfd">Open in the editor: DFD</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <img class="card__icon" src="../images/notations/idef0.svg" alt="" width="48" height="48" />
               <h3 class="card__title">IDEF0</h3>
-              <p class="card__meta"><span class="badge">in beta</span></p>
+              <p class="card__meta"><span class="badge">available</span></p>
               <p class="card__text">Functional modelling: blocks, inputs, controls, outputs and mechanisms.</p>
-              <a class="card__link" href="#waitlist">Join the beta: IDEF0</a>
+              <a class="card__link" href="app/editor.html?template=idef0">Open in the editor: IDEF0</a>
+            </article>
+          </li>
+          <li class="cards__item" data-status="beta">
+            <article class="card">
+              <img class="card__icon" src="../images/notations/petri.svg" alt="" width="48" height="48" />
+              <h3 class="card__title">Petri nets</h3>
+              <p class="card__meta"><span class="badge">available</span></p>
+              <p class="card__text">Concurrent processes: places, transitions and tokens.</p>
+              <a class="card__link" href="app/editor.html?template=petri">Open in the editor: Petri nets</a>
             </article>
           </li>
           <li class="cards__item" data-status="planned">
             <article class="card">
-              <img class="card__icon" src="../images/notations/petri.svg" alt="" width="48" height="48" />
-              <h3 class="card__title">Petri nets</h3>
+              <h3 class="card__title">SysML</h3>
               <p class="card__meta"><span class="badge badge--planned">planned</span></p>
-              <p class="card__text">Concurrent processes: places, transitions and tokens.</p>
-              <a class="card__link" href="#waitlist">Join the beta: Petri nets</a>
+              <p class="card__text">Requirements, blocks and parameters of engineering systems.</p>
+            </article>
+          </li>
+          <li class="cards__item" data-status="planned">
+            <article class="card">
+              <h3 class="card__title">ArchiMate</h3>
+              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
+              <p class="card__text">Enterprise architecture: business, applications and infrastructure.</p>
+            </article>
+          </li>
+          <li class="cards__item" data-status="planned">
+            <article class="card">
+              <h3 class="card__title">DMN</h3>
+              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
+              <p class="card__text">Decision requirement diagrams and decision tables.</p>
             </article>
           </li>
         </ul>
@@ -210,7 +228,7 @@
             <h3 class="plan__title">Free</h3>
             <p class="plan__price"><span class="plan__amount">USD 0</span> <span class="plan__period">free, with quotas</span></p>
             <ul class="plan__list">
-              <li>Up to 5 diagrams a day during the beta</li>
+              <li>Up to 5 diagrams a day</li>
               <li>All available notations</li>
               <li>Export to SVG and PNG</li>
             </ul>
@@ -250,7 +268,7 @@
           </article>
         </div>
         <aside class="note" aria-label="Pricing note">
-          <p class="note__text">Pricing terms may change after the beta. Updated <time datetime="2026-10-11">October 11, 2026</time>.</p>
+          <p class="note__text">Pricing terms may change. Updated <time datetime="2026-10-11">October 11, 2026</time>.</p>
           <p class="note__text"><a class="form__link" href="pricing.html">All plans and prices in USD, EUR and BYN</a></p>
         </aside>
       </section>
@@ -278,20 +296,20 @@
         <details class="faq__item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
           <summary class="faq__question" itemprop="name">Which notations will be supported?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
-            <p itemprop="text">Six notations are planned: UML, BPMN, ERD, DFD, IDEF0 and Petri nets. IDEF0, DFD and ERD arrive first in the beta.</p>
+            <p itemprop="text">UML, BPMN, ERD, DFD, IDEF0, Petri nets and other notations already work. SysML, ArchiMate and DMN are planned.</p>
           </div>
         </details>
         <details class="faq__item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
           <summary class="faq__question" itemprop="name">How much does it cost?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
-            <p itemprop="text">The beta is free, with up to five diagrams per day. The paid Pro plan with extended features will appear later.</p>
+            <p itemprop="text">It is free, with up to five diagrams per day. The paid Pro plan with extended features will appear later.</p>
           </div>
         </details>
       </section>
 
       <section class="section" id="waitlist" aria-labelledby="waitlist-title">
         <h2 class="section__title" id="waitlist-title">Join the beta</h2>
-        <p class="section__lead">Leave your contacts and we will tell you when access opens. All fields except the comment are required.</p>
+        <p class="section__lead">Leave your contacts and we will tell you when access opens.</p>
         <form class="form" id="waitlist-form" action="#waitlist" method="get">
           <fieldset class="form__group">
             <legend class="form__legend">Contacts</legend>
@@ -368,7 +386,7 @@
           <div class="form__field form__field--checkbox">
             <input class="form__checkbox" id="consent" name="consent" type="checkbox" required />
             <label class="form__label" for="consent"
-              >I agree to receive emails about the beta launch and with the <a class="form__link" href="privacy.html">privacy policy</a></label
+              >I agree to receive emails about the launch and with the <a class="form__link" href="privacy.html">privacy policy</a></label
             >
             <p class="form__error" role="alert" id="consent-error" hidden>Without consent we cannot send the invitation. Tick the box to continue.</p>
           </div>
@@ -388,7 +406,7 @@
           </ul>
         </nav>
         <address class="footer__address">Contacts: <a class="footer__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></address>
-        <p class="footer__copy"><small>© 2026 DSLKit. BSUIR diploma project.</small></p>
+        <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>
     <script type="module" src="../js/script.js"></script>

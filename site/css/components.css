@@ -561,3 +561,8 @@ textarea.form__input,
   font-size: var(--step-1);
   font-weight: 700;
 }
+
+/* A required field is marked by an asterisk next to its name; the required attribute tells the same to screen readers. */
+.form__field:has(:required) > .form__label::after {
+  content: '*' / '';
+}

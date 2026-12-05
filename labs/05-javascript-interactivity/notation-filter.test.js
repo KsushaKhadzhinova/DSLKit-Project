@@ -21,20 +21,20 @@ test('a list without status items is ignored', () => {
   assert.equal(initNotationFilter({ root: document, storage: memory() }), null);
 });
 
-test('the Russian page gets three chips and a live region and shows all six cards', () => {
+test('the Russian page gets three chips and a live region and shows all nine cards', () => {
   const { document } = load('index.html');
   const api = initNotationFilter({ root: document, storage: memory() });
   const group = document.querySelector('.filter');
   assert.equal(group.getAttribute('aria-label'), 'Фильтр по статусу');
   assert.deepEqual(
     [...group.querySelectorAll('button')].map((button) => button.textContent),
-    ['Все', 'В бете', 'В планах'],
+    ['Все', 'Доступны', 'В планах'],
   );
   assert.equal(group.nextElementSibling.getAttribute('role'), 'status');
-  assert.equal(group.nextElementSibling.textContent, 'Показано 6 из 6');
+  assert.equal(group.nextElementSibling.textContent, 'Показано 9 из 9');
   assert.equal(chip(document, 'all').getAttribute('aria-pressed'), 'true');
   assert.equal(api.current(), 'all');
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 9);
 });
 
 test('clicking a chip hides the cards of the other status and updates the pressed state', () => {
@@ -43,17 +43,17 @@ test('clicking a chip hides the cards of the other status and updates the presse
   const storage = memory();
   initNotationFilter({ root: document, storage });
   click(window, chip(document, 'beta'));
-  assert.equal(visible(document), 3);
+  assert.equal(visible(document), 6);
   assert.equal(chip(document, 'beta').getAttribute('aria-pressed'), 'true');
   assert.equal(chip(document, 'all').getAttribute('aria-pressed'), 'false');
   assert.ok(chip(document, 'beta').classList.contains('filter__chip--active'));
-  assert.equal(document.querySelector('.filter + p').textContent, 'Показано 3 из 6');
+  assert.equal(document.querySelector('.filter + p').textContent, 'Показано 6 из 9');
   assert.equal(storage.get('notation-filter'), 'beta');
   click(window, chip(document, 'planned'));
   assert.equal(visible(document), 3);
   assert.equal(storage.get('notation-filter'), 'planned');
   click(window, chip(document, 'all'));
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 9);
 });
 
 test('a click outside the chips changes nothing', () => {
@@ -61,7 +61,7 @@ test('a click outside the chips changes nothing', () => {
   const { document } = window;
   initNotationFilter({ root: document, storage: memory() });
   click(window, document.querySelector('.filter'));
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 9);
 });
 
 test('the saved filter is restored after a reload', () => {
@@ -79,7 +79,7 @@ test('an unknown saved value falls back to all', () => {
   const { document } = load('index.html');
   const api = initNotationFilter({ root: document, storage });
   assert.equal(api.current(), 'all');
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 9);
 });
 
 test('select works from the API and ignores unknown names', () => {
@@ -98,9 +98,9 @@ test('the English page gets English labels', () => {
   assert.equal(group.getAttribute('aria-label'), 'Filter by status');
   assert.deepEqual(
     [...group.querySelectorAll('button')].map((button) => button.textContent),
-    ['All', 'In beta', 'Planned'],
+    ['All', 'Available', 'Planned'],
   );
-  assert.equal(group.nextElementSibling.textContent, 'Showing 6 of 6');
+  assert.equal(group.nextElementSibling.textContent, 'Showing 9 of 9');
 });
 
 test('a failing storage does not break the filter', () => {
@@ -117,5 +117,5 @@ test('a failing storage does not break the filter', () => {
   const { document } = window;
   initNotationFilter({ root: document, storage: broken });
   click(window, chip(document, 'beta'));
-  assert.equal(visible(document), 3);
+  assert.equal(visible(document), 6);
 });
