@@ -54,3 +54,9 @@ EN: the editor and the whole site (all pages and editor states); take them after
 RU: курсовой начинать после задач спеки, нужных до его сдачи: T37 (ЛР1-ЛР5, ПЗ1-ПЗ3), ЛР6-ЛР8 и ПЗ4 по условиям, T38 (правила и отчеты), T39 (конкурс по взлому ПЗ1 и ПЗ2). T40, T41, T43, T45 охватывают весь проект и идут после курсового, кроме их частей о курсовом. Толкование ведущего чата, владелица может изменить.
 
 EN: start the course project only after the spec tasks needed before submitting it: T37, labs 6-8 and practical 4, T38, T39. T40, T41, T43, T45 cover the whole project and follow the course project. This is the lead chat reading; the owner may change it.
+
+## 05.12.2026: Juice
+
+RU: использовать для дизайна также https://tryjuice.ai/ (внешний сервис, исследовательская версия; вход в учетную запись делает владелица; данные проекта наружу только после ее согласия).
+
+EN: also use https://tryjuice.ai/ for design (external research preview; the owner signs in; project data leaves only with her consent).
