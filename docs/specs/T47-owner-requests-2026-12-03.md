@@ -30,3 +30,9 @@ Rule: every new owner request is written into the specs (new task, update or rew
 ## EN: queue
 
 Same items and order: close PRs in the owner's browser after confirming merge or close; interface scale and responsiveness; remove generated-look markers; detailed site error pages; previews, notation icons and favourites; checkout with location tax (T46); Figma and design mock-ups; check waves; layout, accessibility and platform checks; breaker, reliability and DSL checks; security, privacy and performance; verification of findings; synthetic focus group; defence rehearsal and report reading; coursework reports; dependency vulnerabilities; spec tasks T05, T06, T10, T07, T08, T24-T36.
+
+## 05.12.2026
+
+RU: доделать все, что нужно к сдаче курсового, и сам курсовой (записка по структуре кафедры, приложение, запуск, проверки); открыть в браузере владелицы сайты, где нужно ввести свои учетные данные или взять сведения. Приоритет выше остальной очереди.
+
+EN: finish everything required to submit the course project, including the project and the explanatory note; open in the owner's browser the sites where she must sign in or collect information. Higher priority than the rest of the queue.
