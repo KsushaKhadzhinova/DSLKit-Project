@@ -242,3 +242,13 @@ test('the language rules reach tables, captions, headings and answers to the que
     [],
   );
 });
+
+test('a work not yet rewritten keeps the earlier words rule', () => {
+  for (const [lang, word] of [
+    ['ru', 'было'],
+    ['en', 'was'],
+  ]) {
+    const errors = (legacy) => lintReport(word, lang, { strict: true, legacy }).length;
+    assert.ok(errors(true) < errors(false));
+  }
+});

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build, metaOf } from '../build-report.js';
@@ -22,6 +22,7 @@ export const reportSuite = (dir, { questions, database = false } = {}) => {
       const meta = metaOf(dir, read);
       assert.equal(text, build(read(`${dir}/${tpl}`), read, variantOf(read), meta));
       const options = {
+        legacy: !existsSync(`${dir}/report.meta.json`) || meta.ordinals === false,
         strict: meta.final === true ? 'final' : true,
         questions,
         variant: questions && variantOf(read),
