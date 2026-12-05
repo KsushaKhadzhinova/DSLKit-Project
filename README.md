@@ -4,7 +4,7 @@
 
 ## Для продолжения работы
 
-Новому ИИ-ассистенту: сначала [`docs/AI-INSTRUCTIONS.md`](docs/AI-INSTRUCTIONS.md) и [`docs/SESSION-LOG.md`](docs/SESSION-LOG.md). Затем [`docs/CONTEXT.md`](docs/CONTEXT.md) (правила, договорённости, ловушки среды), затем [`docs/HANDOVER-LABS.md`](docs/HANDOVER-LABS.md) (статус всех лабораторных и практических, что осталось, следующий шаг). Условия работ лежат в [`materials/`](materials/README.md), архив по дизайну в [`docs/project/`](docs/project/). Актуальная ветка `main`; незавершённая работа в ветках `feature/*`.
+Состояние проекта, правила работы, карта веток и план собраны в [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md) (английская версия `docs/PROJECT-STATE.en.md`). Разборы работ для защиты лежат в [`docs/study/`](docs/study/README.md). Установленные навыки для ИИ-агентов (Accelerator) описаны в [`docs/ACCELERATOR.md`](docs/ACCELERATOR.md) (английская версия `docs/ACCELERATOR.en.md`).
 
 ## Технологии
 
@@ -20,21 +20,51 @@
 
 ## Запуск
 
+Нужны Node.js 24 с npm и Git. Репозиторий большой (около 700 МБ после клонирования), первый `git clone` идёт несколько минут.
+
 ```bash
+git clone https://github.com/KsushaKhadzhinova/DSLKit-Project.git
+cd DSLKit-Project
 npm install
 npm run dev
 npm test
 npm run check:env
 ```
 
-Сайт открывается на http://localhost:5173, при изменении файлов в `site/` сервер перезапускает nodemon.
+Сайт открывается на http://localhost:5173, при изменении файлов в `site/` сервер перезапускает nodemon. `npm run check:env` дополнительно требует настроенных `git config --global user.name` и `user.email`.
+
+Сервер редактора и React-приложение ставятся отдельно, корневой `npm install` их зависимости не устанавливает.
+
+```bash
+cd server
+npm install
+cp .env.example .env
+npm start
+```
+
+Перед `npm start` впишите в `server/.env` значение `JWT_SECRET` (не меньше 32 символов), иначе запуск завершится ошибкой. Подробности в [`server/README.md`](server/README.md). Тесты сервера: `npm test` в той же папке.
+
+```bash
+cd react-app
+npm install
+npm test
+npm run dev
+```
+
+Команды начинаются из корня репозитория.
 
 ## Структура
 
+- `server/` сервер редактора: аккаунты, роли, проекты
+- `react-app/` React-приложение (ЛР7 и ЛР8)
 - `site/` сайт (`index.html`, `css/`, `js/`, `assets/`, `images/`, `design/`)
 - `labs/` лабораторные работы с отчётами на русском и английском языках
 - `tools/` статический сервер, сборка и проверка отчётов
 
 ## Project
 
-DSLKit is a web IDE for diagrams as code. See the Russian sections above for commands: `npm install`, `npm run dev`, `npm test`.
+DSLKit is a web IDE for diagrams as code. You need Node.js 24 with npm and Git. The repository is large (about 700 MB after cloning).
+
+1. Site: `npm install`, then `npm run dev` (http://localhost:5173) and `npm test`. `npm run check:env` also expects `git config --global user.name` and `user.email`.
+2. Editor server (separate dependencies): `cd server`, `npm install`, copy `.env.example` to `.env`, set `JWT_SECRET` (at least 32 characters), `npm start`. See [`server/README.en.md`](server/README.en.md).
+3. React app (separate dependencies): `cd react-app`, `npm install`, `npm test`, `npm run dev`.

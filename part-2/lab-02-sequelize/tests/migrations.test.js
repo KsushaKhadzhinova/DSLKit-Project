@@ -26,6 +26,7 @@ const tableSql = async (sequelize, table) => (await sequelize.query(`SELECT sql 
 const CHECKS = ['diagrams_notation_check', 'diagrams_title_not_blank', 'diagrams_owner_length', 'diagrams_sourceCode_not_blank'];
 
 test('undoing migrations one by one removes the project link, the revision, the log table and the priority, and keeps every CHECK', async () => {
+  db.cli('db:migrate:undo'); // the integrity rules
   db.cli('db:migrate:undo');
   let { sequelize } = open();
   assert.equal(await tableSql(sequelize, 'Projects'), undefined);
