@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { startServer, SECRET, PASSWORD } = require('./harness');
 
@@ -169,23 +170,41 @@ test('one attacker cannot lock the account of a victim for the victim', async ()
   }
 });
 
-test('a wrong password for a known and for an unknown email take about the same time', async () => {
-  const app = await startServer();
+test('a wrong password for a known and for an unknown email take about the same time', async (t) => {
+  // The production cost: bcrypt then dominates the answer time, so skipped work shows far above the noise of a busy machine.
+  const rounds = 10;
+  const app = await startServer({ bcryptRounds: rounds });
   try {
     await app.tokenFor('known@example.test');
-    const sample = async (email) => {
-      const times = [];
-      for (let i = 0; i < 8; i += 1) {
-        const t = process.hrtime.bigint();
-        await app.call('POST', '/auth/login', { body: { email, password: 'wrong wrong wrong' } });
-        times.push(Number(process.hrtime.bigint() - t) / 1e6);
-      }
-      return times.sort((a, b) => a - b)[Math.floor(times.length / 2)];
+    const compare = t.mock.method(bcrypt, 'compare');
+    const attempt = async (email) => {
+      const start = process.hrtime.bigint();
+      const { res } = await app.call('POST', '/auth/login', { body: { email, password: 'wrong wrong wrong' } });
+      const time = Number(process.hrtime.bigint() - start) / 1e6;
+      assert.equal(res.status, 401);
+      return time;
     };
-    const known = await sample('known@example.test');
-    const unknown = await sample('nobody@example.test');
-    // With four test rounds both are fast; the point is that the unknown email is not answered much faster, which would show which emails exist.
-    assert.ok(unknown >= known * 0.4, `unknown ${unknown.toFixed(1)} ms is much faster than known ${known.toFixed(1)} ms`);
+    // The first requests pay for the warm-up of the server, so they are not measured.
+    await attempt('known@example.test');
+    await attempt('nobody@example.test');
+    const known = [];
+    const unknown = [];
+    // The two kinds alternate, so a slow spell of the machine hits both alike.
+    for (let i = 0; i < 8; i += 1) {
+      known.push(await attempt('known@example.test'));
+      unknown.push(await attempt('nobody@example.test'));
+    }
+
+    // The same work, checked without a clock: every attempt runs one compare against a well formed hash of the same cost.
+    assert.equal(compare.mock.callCount(), 18);
+    for (const { arguments: [, hash] } of compare.mock.calls) {
+      assert.match(hash, /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/);
+      assert.equal(bcrypt.getRounds(hash), rounds);
+    }
+
+    // The fastest answer is the one least disturbed by other load. An unknown email must not be answered much faster, which would show which emails exist.
+    const [fastKnown, fastUnknown] = [Math.min(...known), Math.min(...unknown)];
+    assert.ok(fastUnknown >= fastKnown * 0.5, `unknown ${fastUnknown.toFixed(1)} ms is much faster than known ${fastKnown.toFixed(1)} ms`);
   } finally {
     await app.close();
   }
