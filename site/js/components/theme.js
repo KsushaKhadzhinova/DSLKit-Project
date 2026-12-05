@@ -21,7 +21,7 @@ export const applyTheme = (documentElement, theme) => {
 // The choice belongs to the signed-in account ("theme.<id>"); a guest, or an account that never chose, uses the plain key.
 const readSaved = (storage) => {
   const value = storage.get(scopedKey(storage, STORAGE_KEY), storage.get(STORAGE_KEY, null));
-  return SAVED_VALUES.includes(value) ? value : 'auto';
+  return SAVED_VALUES.includes(value) ? value : 'light';
 };
 
 const systemPrefersDark = (matchMedia) => typeof matchMedia === 'function' && matchMedia(DARK_QUERY).matches;
@@ -36,7 +36,7 @@ const defaultMatchMedia = (root) => {
   return view && typeof view.matchMedia === 'function' ? view.matchMedia.bind(view) : undefined;
 };
 
-// Without a saved choice the theme follows the system; the choice 'auto' also follows later system changes.
+// Without a saved choice the theme is light; the choice 'auto' follows the system, also its later changes.
 export const initTheme = ({ root = document, storage, matchMedia = defaultMatchMedia(root) } = {}) => {
   const html = root.documentElement;
   const toggle = root.querySelector('.theme__input');

@@ -331,31 +331,6 @@ Flexbox и Grid поддерживаются всеми современными
   --shadow-large: 0 8px 24px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
-
-/* Without JavaScript the system preference decides, unless the page was told to stay light. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --color-primary: #2563eb;
-    --color-secondary: #27304d;
-    --color-accent: #22c55e;
-    --color-accent-text: #4ade80;
-    --color-background: #1e1e2e;
-    --color-surface: #181825;
-    --color-border: #313244;
-    --color-border-strong: #6c7086;
-    --color-text: #cdd6f4;
-    --color-text-light: #a6adc8;
-    --color-muted: #9399b2;
-    --color-link: #8bb0ff;
-    --color-error: #f38ba8;
-    --color-warning: #fab387;
-    --color-code-background: #11111b;
-    --color-glow: rgb(139 176 255 / 0.14);
-    --shadow-small: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-large: 0 8px 24px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.4);
-    color-scheme: dark;
-  }
-}
 ```
 
 ## Приложение Б – Листинг файла base.css
@@ -1078,19 +1053,19 @@ label > span {
 ```css
 .footer {
   grid-area: footer;
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 
 .footer__inner {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-1);
   width: 100%;
   max-width: calc(var(--container) + var(--space-3) * 2);
   padding-inline: max(var(--space-3), env(safe-area-inset-left, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px));
   margin-inline: auto;
-  padding-block: var(--space-5) max(var(--space-5), env(safe-area-inset-bottom, 0px));
+  padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom, 0px));
 }
 
 .footer__list {
@@ -1239,12 +1214,14 @@ label > span {
   }
 
   .nav__list {
-    gap: var(--space-1);
+    flex-wrap: nowrap;
+    gap: 0;
     justify-content: center;
   }
 
   .nav__link {
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-1);
+    white-space: nowrap;
   }
 
   .hero {

@@ -115,12 +115,14 @@
   }
 
   .nav__list {
-    gap: var(--space-1);
+    flex-wrap: nowrap;
+    gap: 0;
     justify-content: center;
   }
 
   .nav__link {
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-1);
+    white-space: nowrap;
   }
 
   .hero {

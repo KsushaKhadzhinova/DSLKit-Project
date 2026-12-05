@@ -15,7 +15,8 @@
     // The theme is kept per account ("theme.<id>"); a guest, or an account that never chose, uses the plain key.
     const saved = (owner && read('theme.' + owner)) || read('theme');
     const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = saved === 'light' || saved === 'dark' ? saved : dark ? 'dark' : 'light';
+    // Light is the main theme: the system is followed only when the account chose 'auto'.
+    root.dataset.theme = saved === 'dark' || (saved === 'auto' && dark) ? 'dark' : 'light';
     if (/\/dashboard\.html\/?$/i.test(location.pathname)) {
       const accounts = read('accounts');
       const known =
