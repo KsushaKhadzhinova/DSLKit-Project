@@ -30,7 +30,7 @@ with sync_playwright() as p:
     for theme in ("light", "dark"):
         for name, path, signed_in in PAGES:
             ctx = b.new_context(viewport={"width": 1366, "height": 900}, color_scheme=theme)
-            ctx.add_init_script(f"(() => {{ try {{ localStorage.setItem('theme', '{theme}'); }} catch (e) {{ /* storage unavailable */ }} }})()")
+            ctx.add_init_script(f"(() => {{ try {{ localStorage.setItem('dslkit.theme', JSON.stringify('{theme}')); }} catch (e) {{ /* storage unavailable */ }} }})()")
             if signed_in:
                 ctx.add_init_script("(" + SIGNED_IN + ")()")
             page = ctx.new_page()
