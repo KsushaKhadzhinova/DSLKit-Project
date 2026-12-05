@@ -30,3 +30,11 @@
 **Tests.** Provider stub: limits, errors, cancel, hostile output; e2e with the stub. Real provider tested manually by the owner.
 
 **Done.** `verify` and server tests green; security review done; PR merged.
+
+## Ответы владельца / Owner answers, 05.12.2026
+
+RU: функции: код из описания, исправление ошибок DSL, объяснение диаграммы, чат-помощник. Место: основной редактор. Ключ: оба варианта (на сервере в `.env` и ключ пользователя в браузере). Провайдер: локальная модель. Бюджет: до 5 долларов в месяц. Доступ: только вошедшим. Лимит: 20 запросов на человека в день. Ответ: предпросмотр, «принять / отклонить». Отправляется запрос и код текущей диаграммы. Нотации: все. Язык: язык интерфейса. История: на сервере. Срок: до защиты курсового.
+
+EN: functions: code from a description, DSL error fixing, diagram explanation, chat helper. Place: main editor. Key: both (server `.env` and user key in the browser). Provider: local model. Budget: up to 5 USD a month. Access: signed-in users. Limit: 20 requests per user per day. Answers: preview with accept or reject. Sent: the prompt and the current diagram code. Notations: all. Language: interface language. History: on the server. Deadline: before the course defence.
+
+Уточнить / To clarify: какая локальная модель и где она работает; для какого провайдера нужны ключи и бюджет / which local model and where it runs; which paid provider the keys and budget are for.
