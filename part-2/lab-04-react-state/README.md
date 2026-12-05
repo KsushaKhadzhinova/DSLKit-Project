@@ -6,7 +6,7 @@
 
 | Требование условия                                  | Реализация                                                                          |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Приложение на Vite                                  | `package.json`, `vite.config.js`, `index.html`, порт 5175                           |
+| Приложение на Vite                                  | `package.json`, `vite.config.js`, `index.html`, порт 5301                           |
 | `useState` для массива, поля ввода, фильтра         | `App.jsx` (массив, фильтры), `DiagramForm.jsx` (поле ввода), `DiagramItem.jsx`      |
 | `useEffect` и `localStorage`                        | `hooks/useLocalStorage.js`: загрузка при инициализации, запись при каждом изменении |
 | Добавление, удаление, редактирование                | форма, кнопки «Удалить» и «Изменить», переключатель статуса                         |
@@ -17,13 +17,15 @@
 | Хук `useLocalStorage` вынесен, как советует условие | `hooks/useLocalStorage.js`                                                          |
 | Проверка ввода (требование преподавателя)          | `utils/validation.js`: пробельное название, длина, предел числа записей (`src/limits.json`); проверка формата данных из `localStorage`; уникальное время создания; страница 500 (`ErrorBoundary`) |
 
+Ветка из условия: `24`. Секретов и переменных окружения нет, `.env.example` не нужен. Английская версия: [`README.en.md`](README.en.md). Отчет: [`report.docx`](report.docx).
+
 ## Запуск
 
 ```bash
 cd part-2/lab-04-react-state
-npm install
-npm run dev      # http://localhost:5175
-npm test         # Vitest и React Testing Library, 104 теста
+npm ci           # или npm install
+npm run dev      # http://localhost:5301
+npm test         # Vitest и React Testing Library, 114 тестов, покрытие 100 % (порог в vite.config.js)
 npm run build    # сборка в dist/
 ```
 
@@ -41,4 +43,4 @@ npm run build    # сборка в dist/
 
 ## Не сделано, ждёт владельца
 
-PDF для СЭО, титульный лист, ветка репозитория «24» из условия.
+Скриншоты интерфейса (список в `docs/audit/part2/lab-04-SCREENSHOTS.md`), PDF для СЭО, ветка репозитория «24», решение о странице 500 (`docs/audit/part2/lab-04-500-VARIANTS.md`).
