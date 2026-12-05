@@ -137,6 +137,7 @@ import { initDashboard } from './components/dashboard.js';
 import { initDecision } from './components/decision.js';
 import { initDocs } from './components/docs.js';
 import { initExpert } from './components/expert.js';
+import { initFonts } from './components/fonts.js';
 import { initDiagramRunner } from './components/diagram-runner.js';
 import { initEditor } from './components/editor.js';
 import { initCodeInput } from './components/code-input.js';
@@ -148,6 +149,7 @@ import { initEditorTools } from './components/editor-tools.js';
 import { initExport } from './components/export-menu.js';
 import { initImport } from './components/import-menu.js';
 import { initLangSwitch } from './components/lang-switch.js';
+import { initPricing } from './components/pricing.js';
 import { registerServiceWorker } from './components/pwa.js';
 import { initOrientation } from './components/orientation.js';
 import { initNativeValidation } from './components/native-validation.js';
@@ -174,6 +176,7 @@ export const COMPONENTS = [
   initAccordion,
   initNotationFilter,
   initWaitlistForm,
+  initPricing,
   initAuthForm,
   initNativeValidation,
   initDashboard,
@@ -184,6 +187,7 @@ export const COMPONENTS = [
   initDecision,
   initAppSearch,
   initSettings,
+  initFonts,
   initSecurity,
   initAccountTransfer,
   initEditor,

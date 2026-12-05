@@ -28,7 +28,7 @@ body:not(.app-page--editor) {
   inset: 50% auto auto 50%;
   width: 0.25rem;
   height: 2rem;
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-text-light);
   transform: translate(-50%, -50%);
 }

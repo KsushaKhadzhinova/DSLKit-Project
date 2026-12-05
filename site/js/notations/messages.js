@@ -303,6 +303,22 @@ export const MESSAGES = {
     en: 'Two elements of one kind ({kind}) follow each other, {from} and {to}: in eEPC events and functions alternate, a connector may sit between them',
   },
   'epc-start': { ru: 'Цепочка начинается с «{id}», а должна начинаться с события', en: 'The chain starts with "{id}", it must start with an event' },
+  'gantt-number': {
+    ru: 'У «{id}» значение {name}={value} не подходит: нужно неотрицательное число (done не больше 100), а для start и end можно дату ГГГГ-ММ-ДД',
+    en: '"{id}" has {name}={value}: a non-negative number is needed (done is at most 100); start and end also take a date YYYY-MM-DD',
+  },
+  'gantt-both': { ru: 'У «{id}» заданы и end, и days: используется end', en: '"{id}" has both end and days: end is used' },
+  'gantt-end-before': { ru: 'У «{id}» конец раньше начала', en: '"{id}" ends before it starts' },
+  'gantt-unknown-group': {
+    ru: 'У «{id}» указана группа «{group}», а такой группы нет: объявите её строкой group {group}',
+    en: '"{id}" names the group "{group}", which does not exist: declare it with the line group {group}',
+  },
+  'gantt-group-link': { ru: '«{id}» это группа, а зависимости связывают задачи и вехи', en: '"{id}" is a group, dependencies link tasks and milestones' },
+  'gantt-cycle': { ru: 'Зависимости задач замкнулись в кольцо: {path}', en: 'The task dependencies form a loop: {path}' },
+  'gantt-early': {
+    ru: '«{id}» начинается раньше, чем заканчивается «{from}» (граница {day}): уберите start или сдвиньте задачу',
+    en: '"{id}" starts before "{from}" ends ({day}): remove start or move the task',
+  },
   'epc-end': { ru: 'Цепочка заканчивается на «{id}», а должна заканчиваться событием', en: 'The chain ends with "{id}", it must end with an event' },
 };
 
