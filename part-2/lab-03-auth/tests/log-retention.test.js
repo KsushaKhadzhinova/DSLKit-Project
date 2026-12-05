@@ -10,7 +10,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const open = async () => {
   const db = createTempDatabase();
   db.cli('db:migrate');
-  const models = createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
+  const models = createModels(db.config);
   return { models, close: async () => { await models.sequelize.close(); db.cleanup(); } };
 };
 

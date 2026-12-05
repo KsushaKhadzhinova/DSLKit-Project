@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const { createApp } = require('../src/app');
-const { startServer, SECRET, PASSWORD } = require('./harness');
+const { shown, startServer, SECRET, PASSWORD } = require('./harness');
 
 let app;
 const creds = (email = 'carol@example.com', password = PASSWORD) => ({ body: { email, password } });
@@ -63,13 +63,13 @@ test('registration answers 400 with details for bad email or password', async ()
   assert.equal((await app.call('POST', '/auth/register', { body: [] })).res.status, 400);
 });
 
-test('POST /auth/login returns a signed token with email and role that expires in an hour', async () => {
+test('POST /auth/login returns a signed token with email and role that expires in 15 minutes', async () => {
   const { res, body } = await app.call('POST', '/auth/login', creds(' CAROL@example.com'));
   assert.equal(res.status, 200);
   assert.equal(body.tokenType, 'Bearer');
   const payload = jwt.verify(body.token, SECRET);
   assert.deepEqual({ email: payload.email, role: payload.role }, { email: 'carol@example.com', role: 'user' });
-  assert.equal(payload.exp - payload.iat, 3600);
+  assert.equal(payload.exp - payload.iat, 900);
   assert.equal('passwordHash' in payload, false);
 });
 
@@ -78,7 +78,7 @@ test('login answers 401 with the same message for a wrong password and an unknow
   const unknown = await app.call('POST', '/auth/login', creds('nobody@example.com'));
   assert.equal(wrong.res.status, 401);
   assert.equal(unknown.res.status, 401);
-  assert.deepEqual(wrong.body, unknown.body);
+  assert.deepEqual(shown(wrong.body), shown(unknown.body));
 });
 
 test('login answers 400 when email or password is missing or not a string', async () => {

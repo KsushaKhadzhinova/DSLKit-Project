@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const { createApp } = require('../src/app');
 const { createModels } = require('../src/models');
 const { createTempDatabase } = require('./helpers');
-const { startServer, SECRET, PASSWORD } = require('./harness');
+const { shown, startServer, SECRET, PASSWORD } = require('./harness');
 
 // Mistakes a user or a grader makes on purpose: broken bodies, odd values, odd addresses, bad or stolen tokens,
 // repeated requests, parallel requests and a stopped database. The answers must be a clear 4xx or 5xx without internals, never a crash.
@@ -42,7 +42,7 @@ test('a token signed with the right secret but with a wrong issuer or a not-befo
 
 test('a token whose id is a string, null or missing answers 401 and never 500', async () => {
   for (const payload of [{ id: 'abc' }, { id: null }, { id: {} }, {}]) {
-    const token = jwt.sign({ role: 'admin', ...payload }, SECRET, { expiresIn: '1h', issuer: 'dslkit' });
+    const token = jwt.sign({ role: 'admin', ...payload }, SECRET, { expiresIn: '1h', issuer: 'dslkit', audience: 'dslkit-api' });
     const { res, body } = await app.call('GET', '/profile', { token });
     assert.equal(res.status, 401, JSON.stringify(payload));
     assert.equal(body.error, 'Invalid token');
@@ -52,7 +52,7 @@ test('a token whose id is a string, null or missing answers 401 and never 500', 
 test('a token that claims the admin role is refused on admin routes when the database says user', async () => {
   const token = await app.tokenFor('claims-admin@example.com');
   const id = await userId('claims-admin@example.com');
-  const forged = jwt.sign({ id, email: 'claims-admin@example.com', role: 'admin' }, SECRET, { expiresIn: '1h', issuer: 'dslkit' });
+  const forged = jwt.sign({ id, email: 'claims-admin@example.com', role: 'admin' }, SECRET, { expiresIn: '1h', issuer: 'dslkit', audience: 'dslkit-api' });
   assert.equal((await app.call('GET', '/users', { token: forged })).res.status, 403);
   assert.equal((await app.call('PATCH', `/users/${id}/role`, { token: forged, body: { role: 'admin' } })).res.status, 403);
   assert.equal((await app.call('GET', '/users', { token })).res.status, 403);
@@ -83,7 +83,7 @@ test('a registration email with a space inside or a NUL character answers 400 an
 });
 
 test('a password of 72 bytes is accepted, 73 bytes is refused, counting bytes not letters', async () => {
-  assert.equal((await app.call('POST', '/auth/register', creds('edge72@example.com', 'a'.repeat(72)))).res.status, 201);
+  assert.equal((await app.call('POST', '/auth/register', creds('edge72@example.com', 'Ab1'.repeat(24)))).res.status, 201);
   const { res, body } = await app.call('POST', '/auth/register', creds('edge73@example.com', `${'é'.repeat(36)}a`));
   assert.equal(res.status, 400);
   assert.deepEqual(body.details, [{ field: 'password', message: 'must be at most 72 bytes' }]);
@@ -93,7 +93,7 @@ test('ten parallel registrations of one email create one account and answer 409 
   const results = await Promise.all(Array.from({ length: 10 }, () => app.call('POST', '/auth/register', creds('race@example.com'))));
   const statuses = results.map(({ res }) => res.status).sort();
   assert.deepEqual(statuses, [201, ...Array(9).fill(409)]);
-  assert.equal(await app.models.User.count({ where: { email: 'race@example.com' } }), 1);
+  assert.equal(await app.models.User.count({ where: { email: 'race@example.com' }, distinct: true, col: 'User.id' }), 1);
 });
 
 test('a very long Authorization header answers 401 or 431, not a crash', async () => {
@@ -258,14 +258,14 @@ test('a database failure on POST answers 500 without the internal message', asyn
   });
   const { res, body } = await app.call('POST', '/diagrams', { token, body: valid });
   assert.equal(res.status, 500);
-  assert.deepEqual(body, { error: 'Internal server error' });
+  assert.deepEqual(shown(body), { error: 'Internal server error' });
 });
 
 test('a closed database answers 500 on the API and 503 on the health check, without file paths', async (t) => {
   const token = await app.tokenFor('closed@example.com');
   t.mock.method(console, 'error', () => {});
   const db = createTempDatabase();
-  const closed = createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
+  const closed = createModels(db.config);
   await closed.sequelize.close();
   const server = createApp(closed, { jwtSecret: SECRET, bcryptRounds: 4 }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
@@ -273,7 +273,7 @@ test('a closed database answers 500 on the API and 503 on the health check, with
   try {
     const list = await fetch(`${url}/diagrams`, { headers: { Authorization: `Bearer ${token}` } });
     assert.equal(list.status, 500);
-    assert.deepEqual(await list.json(), { error: 'Internal server error' });
+    assert.deepEqual(shown(await list.json()), { error: 'Internal server error' });
     const health = await fetch(`${url}/health`);
     assert.equal(health.status, 503);
   } finally {

@@ -2,234 +2,254 @@
 
 ## 1 Purpose of the Work
 
-To learn how to connect a relational database to a Node.js application, use the Sequelize ORM to define models and run CRUD operations, and work with migrations and seeds. The work continues lab 1 for DSLKit, a web editor for diagrams as code that fits the SaaS direction: the `diagrams` collection moves from an in-memory array into a database.
+The purpose is to learn how to connect a PostgreSQL database to a Node.js application, use the Sequelize ORM for models and create, read, update and delete operations, and work with migrations and table relations. The domain continues lab 1: diagrams of DSLKit, a web editor for diagrams as code. The variant is even, so the request log is written to a database table. The source code is in the repository https://github.com/KsushaKhadzhinova/DSLKit-Project, branch lab12.
+
+The work connects the server to a database, describes the domain models, replaces in-process storage with persistent storage, adds a field by a separate migration and seeds the database. Requests and automated tests check the result, so each statement of the report is backed by an observed answer.
+
+DSLKit stores diagrams defined by text. In the previous work records lived in process storage and vanished on restart. The database removes this and lets several server copies share the data.
+
+The tasks are to set up the database server, connect the library, describe the diagram and project models, replace the temporary storage with library calls, add a field by a migration and seed the tables.
+
+Routes and the response format of the previous work are kept. Invalid input does not crash the server, and a database failure gives a clear answer without internal details.
 
 ## 2 Brief Theory
 
-**ORM.** Object-Relational Mapping links the tables of a relational database to objects of the language. A Sequelize model describes a table and its columns, and the methods `findAll`, `findByPk`, `create`, `update` and `destroy` turn into SQL queries. Advantages: the code does not depend on the SQL dialect, values are bound safely, and validation sits next to the model. Drawbacks: complex queries have to be expressed through the library API, and hidden queries are easy to miss.
+**ORM.** Object-relational mapping links database tables to language objects. A Sequelize model describes a table, and the methods `findAll`, `findByPk`, `create`, `update` and `destroy` turn into SQL. Values are bound safely and validation sits next to the model. Complex queries have to be expressed through the library.
 
-**Migrations and seeds.** A migration is a file with two functions: `up` changes the schema and `down` reverts the change. Applied migrations are recorded in a service table, so the schema is reproduced on any machine with one command and evolves step by step. A seed fills tables with initial data and has `up` and `down` too.
+**Migrations and seeds.** A migration has an `up` function that changes the schema and a `down` function that reverts it. Applied migrations are recorded in a service table, so the schema is reproduced on any computer. A seed fills tables with initial records.
 
-**Dialects.** Sequelize talks to PostgreSQL, SQLite, MySQL and other databases through drivers. PostgreSQL needs the packages `pg` and `pg-hstore`, SQLite needs `sqlite3`. A `DATABASE_URL` connection string points the application at a cloud service such as Neon or Supabase without code changes.
+**Relations.** One-to-many means that one parent record groups several child records. It is stored as a foreign key in the child table, and the database refuses a link to a missing record. A delete rule says what happens to the children.
+
+**Database constraints.** Application checks give the client a clear message but do not protect data written past the server. Lengths, allowed values and uniqueness are therefore repeated in the database.
+
+**Response codes.** Reading and changing give 200, creation 201, deletion 204. Invalid data gives 400, a missing record 404, a repeated unique value 409 and an unreachable database 503.
+
+**Connection pool.** The library keeps several open connections and lends them to requests, so new connections appear after a database restart without restarting the application.
+
+**Integrity.** The database runs each query atomically and checks constraints at once, so concurrent requests cannot create two projects with one name.
+
+**Pagination.** Large selections are returned in pages. The page size and offset come in the request and are checked by the server.
 
 ## 3 Work Progress
 
-### 3.1 Database
+This section describes the database, the models, the routes and the failure checks. Listings are in the appendices: "Settings" in appendix A, "Models" in appendix B, "Migrations" in appendix C, "Seeds" in appendix D, "Controllers" in appendix E, "Request log" in appendix F.
 
-PostgreSQL is not installed on the developer machine, and installing system software is not required for a study project, so SQLite is used for local runs: the database file creates itself. The choice is made in `config/config.js`. If the `DATABASE_URL` variable is set, PostgreSQL is used (with `DATABASE_SSL=true` TLS is enabled for Neon and Supabase and the server certificate is verified, and verification can only be switched off with `DATABASE_SSL_REJECT_UNAUTHORIZED=false`), otherwise SQLite with the file from `SQLITE_STORAGE`. Migrations, the model and controllers do not depend on the dialect. The work has not been run against a real PostgreSQL: SQLite and the PostgreSQL settings are tested, and the rest relies on Sequelize hiding dialect differences. A template of the variables is in `.env.example`, and the real `.env` is not committed.
+### 3.1 Database and connection
 
-### 3.2 Installation and setup
+All connection settings come from the environment, so no password reaches the source code or the repository. Without any setting the start stops with a message naming the variable to set.
 
-The packages `sequelize`, `pg`, `pg-hstore`, `sqlite3` and, as a development dependency, `sequelize-cli` are installed. The `.sequelizerc` file points the tool at the `migrations` and `seeders` folders and the config file, so `npx sequelize-cli` commands use the same connection settings as the application. The `package.json` file has the scripts `db:migrate`, `db:migrate:undo`, `db:seed`, `db:seed:undo` and `db:reset`.
+PostgreSQL 16 runs in a container started by `docker compose up -d db`. The connection string is the `DATABASE_URL` variable in `.env`, with a sample in `.env.example`. For Neon and Supabase, encryption with server certificate verification is turned on. The `.sequelizerc` file points the tool at the migration and seed folders. Fast unit tests use a temporary SQLite file, and the main scenarios are checked on PostgreSQL by `npm run test:pg`.
 
-### 3.3 Model and migrations
+The container publishes its port on the local computer only and keeps data in a volume. The start consists of installing dependencies, filling the environment file, starting the container, running migrations and seeds and starting the server.
 
-The `Diagram` model is defined in `src/models/diagram.js`: the fields `title`, `notation`, `sourceCode`, `priority`, `owner`, the numeric `revision` and the foreign key `projectId`, while Sequelize adds `id`, `createdAt` and `updatedAt` itself. The allowed values of `notation` and `priority` are set with an `isIn` check in the model and `CHECK` constraints in the migrations, so the database refuses a value outside the list even if both request validation and the model are bypassed. Lengths match the column types: `title` up to 80 characters, `owner` up to 60, `sourceCode` up to 10000, and `title` and `owner` are trimmed before saving. An id in the address cannot exceed 2147483647, otherwise PostgreSQL would fail with a 500 response. The request body is limited to 100kb. Sequelize derives the table name from the model name in the plural, which gives `Diagrams`.
+The health route queries the database and answers 200 or 503. These probes are not written to the log.
 
-The schema is created only by migrations, and `sync()` is not used. The first migration creates the table without the `priority` field, and the second adds it with `addColumn` and the default `normal`. Its `down` function drops the column. This shows a change to the schema of an existing table, as the assignment requires. The third migration creates the request log, the fourth adds the numeric column `revision`, and the fifth creates the `Projects` table and the `projectId` column. The files are listed in table 1.
+The server starts even without a database, reports the reason to the console and answers that the service is unavailable. On a stop signal it finishes running requests and closes the connection.
 
-Table 1 – Database files
+### 3.2 Models and migrations
 
-| File                                                    | Purpose                                                                                      |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `migrations/20261016000001-create-diagrams.js`          | Creates the Diagrams table with id, title, notation, sourceCode, owner, createdAt, updatedAt |
-| `migrations/20261016000002-add-priority-to-diagrams.js` | Adds the priority column, the rollback drops it                                              |
-| `migrations/20261016000004-add-revision-to-diagrams.js` | Adds the revision column checked from 0 to 100000, the rollback drops it                     |
-| `migrations/20261016000005-create-projects.js`          | Creates the Projects table with a unique name and the projectId column that points to it     |
-| `seeders/20261016000001-demo-diagrams.js`               | Inserts three demo diagrams, the rollback deletes them by title                              |
-| `src/models/diagram.js`                                 | The Sequelize model                                                                          |
-| `src/models/index.js`                                   | Creates the connection and the model from the settings                                       |
+The diagram model has a title, notation, source text, priority, owner, revision number and project foreign key. The schema is created only by migrations, `sync` is not used. A change of an existing table is shown by the migration that adds `priority` with `addColumn`. Allowed values and lengths are guarded by `CHECK` constraints. The diagrams table is shown in figure 1.
 
-### 3.4 CRUD through the ORM
+![Diagrams table](figures-pg/pg-02-diagrams-structure.png)
 
-Routes, data validation and the error format stay as in lab 1, and only the controller layer changed. Controllers receive the model as a parameter and call Sequelize methods, as table 2 shows. The `update` method returns the number of changed rows, so zero means a 404 response, and after a successful replacement the record is read again and returned to the client. Express 5 hands a rejected promise to the global error handler, so controllers need no `try/catch`, and a database failure gives a 500 response without internal details.
+Figure 1 – Structure of the diagrams table in PostgreSQL
 
-Table 2 – Routes and the matching Sequelize calls
+The `projectId` column refers to the projects table with `ON DELETE SET NULL`. The projects and log tables are shown in figure 2.
 
-| Route                  | Sequelize call                                               | Response   |
-| ---------------------- | ------------------------------------------------------------ | ---------- |
-| `GET /diagrams`        | `Diagram.findAll({ order: [['id', 'ASC']] })`                | 200        |
-| `GET /diagrams/:id`    | `Diagram.findByPk(id)`                                       | 200 or 404 |
-| `POST /diagrams`       | `Diagram.create(fields)`                                     | 201        |
-| `PUT /diagrams/:id`    | `Diagram.update(fields, { where: { id } })`, then `findByPk` | 200 or 404 |
-| `DELETE /diagrams/:id` | `Diagram.destroy({ where: { id } })`                         | 204 or 404 |
+![Projects and log tables](figures-pg/pg-03-projects-logs-structure.png)
 
-### 3.5 Running and verification
+Figure 2 – The projects and request log tables
 
-The run order is: `npm run db:migrate` creates the table and adds the `priority` column, `npm run db:seed` fills the database, and `npm run dev` starts the server. The check on SQLite showed that the list returns three records with `createdAt` and `updatedAt`, a replacement changes `updatedAt`, the first deletion gives 204, and the repeated one gives 404.
+Every migration has a reverse function that removes only what it added, so other constraints of the table stay. Tests undo the migrations one by one and run them again.
+The server version and the tables are shown in figure 3.
 
-There are 98 automated tests. Some check the HTTP routes on a temporary SQLite database with the real migrations applied, including `PATCH`, the numeric field, projects and the uniqueness error. Others check the migrations themselves: the set of columns, rolling back every migration in turn while all `CHECK` constraints stay, running the seed twice and undoing only its own rows, the model and the database refusing values outside the lists, a negative or huge number and a repeated project name. The rest check the connection settings, including certificate verification by default. The tests run the real `sequelize-cli`, so a mistake in a migration file is caught.
+![Version and tables](figures-pg/pg-01-version-tables.png)
 
-Listing of config.js is given in appendix A. Listing of the model index.js is given in appendix B. Listing of diagram.js is given in appendix C. Listing of the table creation migration is given in appendix D. Listing of the priority migration is given in appendix E. Listing of the demo-diagrams.js seed is given in appendix F. Listing of diagrams.controller.js is given in appendix G. Listing of the revision migration is given in appendix I. Listing of the Projects table migration is given in appendix J. Listing of projects.controller.js is given in appendix K.
+Figure 3 – Server version and list of tables
 
-The migrations and the seed are run with `npm run db:migrate` and `npm run db:seed`, and their output is shown in figure 1.
+The seed holds 32 diagrams and four projects, and a repeated run makes no copies. The rows are shown in figure 4.
 
-![Migrations and seed](figures/01-migrate-seed.png)
+![Seed rows](figures-pg/pg-04-seed-rows.png)
 
-Figure 1 – Console output of the migrations and the seed (process output captured as text)
+Figure 4 – Rows after seeding
 
-The structure of the created tables is taken by a query to the system table `sqlite_master` of the database itself and is shown in figure 2.
+The seed includes titles in several languages, markup, a query-like string and a title of the maximum length. All are stored as plain text, because values are passed apart from the query text.
 
-![Database structure](figures/02-schema.png)
+The check on PostgreSQL found a defect: the project seed query named tables without quotes and the server did not find them. The names are quoted now and an automated test covers it.
 
-Figure 2 – The tables Diagrams, Projects, RequestLogs and SequelizeMeta with the CHECK constraints (result of a query to the database file captured as text)
+### 3.3 Record operations
 
-The `GET /diagrams` request is opened in the browser at `http://localhost:3000/diagrams`, and the three seeded records are shown in figure 3.
+Routes and the error format are kept from lab 1, and the controller layer is changed. The routes are mapped to methods in table 1.
 
-![List of diagrams](figures/03-get-list.png)
+Table 1 – Routes and Sequelize methods
 
-Figure 3 – Answer to GET /diagrams in a browser window: three seeded diagrams with the createdAt and updatedAt fields
+| Route | Method | Response |
+|---|---|---|
+| `GET /diagrams` | `findAndCountAll` | 200 |
+| `GET /diagrams/:id` | `findByPk` | 200 or 404 |
+| `POST /diagrams` | `create` | 201 or 400 |
+| `PUT /diagrams/:id` | `update` | 200 or 404 |
+| `PATCH /diagrams/:id` | instance `update` | 200 or 404 |
+| `DELETE /diagrams/:id` | `destroy` | 204 or 404 |
 
-A single record at `http://localhost:3000/diagrams/1` is shown in figure 4.
+The list supports paging, sorting, a notation filter and a title search. The total count is sent in `X-Total-Count`. The list answer is shown in figure 5.
 
-![One diagram](figures/04-get-one.png)
+![List](figures-pg/pg-05-get-list.png)
 
-Figure 4 – Answer to GET /diagrams/1 in a browser window: the object of one diagram from the database
+Figure 5 – List of diagrams
 
-A request for a missing record at `http://localhost:3000/diagrams/99` gives the error shown in figure 5.
+Without parameters the whole list comes ordered by id. A page holds at most one hundred records and the offset is limited to a million.
 
-![Answer 404](figures/05-get-404.png)
+One record carries its own creation time, as shown in figure 6.
 
-Figure 5 – Answer to GET /diagrams/99 in a browser window: JSON saying that the diagram is missing (code 404)
+![One record](figures-pg/pg-06-get-one.png)
 
-Deleting a record and deleting it again are shown in figure 6. A browser does not send `POST`, `PUT`, `PATCH` and `DELETE` from the address bar, so the script `shots/shots.mjs` sent such requests, and the real requests and server answers are drawn on a page.
+Figure 6 – One diagram
 
-![Deleting a record](figures/10-delete-204-404.png)
+The id and both times are set by the server and the database, client values for them are ignored.
 
-Figure 6 – DELETE requests: the answer 204 without a body and the answer 404 on a repeat, recorded by a script (not a Postman window)
+A missing record gives code 404, shown in figure 7.
 
-### 3.6 Paging and sorting
+![404](figures-pg/pg-07-get-404.png)
 
-The list accepts the `limit`, `offset`, `sort` and `order` parameters. `limit` sets the page size from 1 to 100, `offset` sets the shift from 0 to 1000000, `sort` picks a field from a whitelist and `order` takes `asc` or `desc`. Without parameters the whole list is returned in ascending `id` order, so the clients of the earlier works keep working. The answer stays an array and the full size of the selection comes in the `X-Total-Count` header. Numbers are read as strings of at most nine digits, so `-1`, `1e9`, `0x10` and huge numbers get a 400 answer with a list of errors by field. The sort field name is checked against the whitelist and never reaches the database query unchecked. Equal values are ordered by `id`, so pages do not overlap. Parsing of the parameters is moved to a separate module, it is given in Appendix H.
+Figure 7 – Missing record
 
-The request `GET /diagrams?limit=2&offset=0&sort=title&order=desc` gives the first page of two records, as in figure 7.
+The message names the missing record. An unknown address answers in the same format.
 
-![A page of the list](figures/06-get-page.png)
+A malformed identifier is refused before the database, shown in figure 8.
 
-Figure 7 – Answer to GET /diagrams with the limit, offset, sort and order parameters in a browser window
+![400](figures-pg/pg-08-get-400.png)
 
-### 3.7 The numeric field revision
+Figure 8 – Malformed identifier
 
-The `revision` field holds the revision number of a diagram and shows how a number travels from the database to the response. In the database the column is an `INTEGER` with the default 0 and a `CHECK` from 0 to 100000, in the model the same rule is set with the `isInt`, `min` and `max` validators, and the limit `revisionMax` lives in `limits.json`. A request is checked before the database: only a whole number from 0 to the limit is accepted. The string `"5"`, a fraction, a negative number, `null`, an array and a number above the limit get a 400 response with the `revision` field in the error list. JSON cannot hold `1e999`, it parses to infinity and the same rule rejects it, while values such as `1e20` and `9007199254740993` exceed the limit. Without the field in the body the value is 0. The list can be sorted by `revision`, and numbers compare as numbers, not as strings.
+The id is checked as digits within the integer range of the database, otherwise a huge number would cause a server error.
 
-The refusal to store wrong values, including a negative revision, is shown in figure 8.
+Creation returns code 201 and the address header, shown in figure 9.
 
-![Wrong data](figures/08-validation-400.png)
+![Create](figures-pg/pg-09-post-201.png)
 
-Figure 8 – Answers 400 with the list of field problems and for a negative revision, recorded by a script (not a Postman window)
+Figure 9 – Creating a diagram
 
-### 3.8 The PATCH method
+The address header lets the client read the new record. Unknown body fields are dropped.
 
-The `PATCH /diagrams/:id` route changes only the fields that are sent. The check lives in `validatePartial`: every sent field goes through the same rule as in `POST` and `PUT`, and a body without a single known field gives 400. The controller reads the record with `findByPk`, calls `diagram.update(fields)` and returns the updated record, so the model validators run too. The `PUT` method replaces the record as a whole: omitted optional fields get their defaults, and `projectId` is reset to `null`. The `PATCH` method leaves omitted fields untouched. That is why `PUT` is idempotent, while `PATCH` does not have to be by definition.
+Blank values, long strings and numbers out of range are refused with a list of fields, shown in figure 10.
 
-Creating, replacing and partially changing a record in the database are shown in figure 9.
+![Validation](figures-pg/pg-10-post-400.png)
 
-![POST, PUT and PATCH requests](figures/07-post-put-patch.png)
+Figure 10 – Refused data
 
-Figure 9 – POST, PUT and PATCH requests and the server answers, recorded by a script (not a Postman window)
+The list names every wrong field and the reason, so all values are fixed at once.
 
-### 3.9 One-to-many relation and the uniqueness error
+A full replacement is shown in figure 11.
 
-One project holds many diagrams, and a diagram belongs to at most one project. The `Project` model is defined in `src/models/project.js`, and the relation is set in `src/models/index.js` with `Project.hasMany(Diagram)` and `Diagram.belongsTo(Project)` using the foreign key `projectId`. In the migration the `projectId` column references `Projects.id` with the rule `ON DELETE SET NULL`: when a project is deleted, its diagrams stay and their `projectId` is cleared. A diagram can name only an existing project, otherwise the controller answers 400 with the `projectId` field, and the foreign key protects the table from writes that bypass the application. The project routes are shown in table 3.
+![Replace](figures-pg/pg-11-put-200.png)
 
-Table 3 – Routes of the projects resource
+Figure 11 – Replacing a diagram
 
-| Route                        | Purpose                                                                  | Response         |
-| ---------------------------- | ------------------------------------------------------------------------ | ---------------- |
-| `GET /projects`              | List of projects with paging and sorting                                 | 200              |
-| `POST /projects`             | Create a project with a unique name                                      | 201, 400 or 409  |
-| `GET /projects/:id`          | One project                                                              | 200 or 404       |
-| `GET /projects/:id/diagrams` | Diagrams of the project with the same `limit`, `offset`, `sort` parameters | 200 or 404       |
-| `DELETE /projects/:id`       | Delete a project without deleting its diagrams                           | 204 or 404       |
+`PUT` replaces the whole record and omitted optional fields take defaults. `PATCH` changes only the sent fields, each one checked the same way, and an empty body is refused.
 
-The project name is unique: the `name` column is created with a `UNIQUE` constraint. A repeated name breaks it, Sequelize throws `SequelizeUniqueConstraintError`, and the global handler turns it into a 409 response with the `name` field in `details`. Checking with a `findOne` query before writing is not enough, because two simultaneous requests would both pass it, so the database constraint has the last word.
+Deletion returns an empty answer, shown in figure 12.
 
-Creating a project, the answer 409 for a repeated name, moving a diagram into the project and listing the diagrams of the project are shown in figure 10.
+![Delete](figures-pg/pg-12-delete-204.png)
 
-![Projects](figures/09-projects-409.png)
+Figure 12 – Deleting a diagram
 
-Figure 10 – Requests to the projects resource, including the answer 409 for a repeated name, recorded by a script (not a Postman window)
+Reading the deleted record answers that it is missing. The project of the diagram is not changed.
 
-### 3.10 How to trigger a 500 response with a real failure
+A repeated deletion gives code 404, as shown in figure 13.
 
-A 500 response is caused by a database failure, not by a button. For SQLite, start the server with `npm start`, then run `npx sequelize-cli db:migrate:undo:all` in a second window. The tables vanish under the running server, and the very first request, for example `GET /diagrams`, cannot write a row to the `RequestLogs` log. The client gets 500 with the body `{ "error": "Internal server error" }`, and the details stay only in the server console. For PostgreSQL it is enough to stop the database service or container: requests give 500, and `GET /health` answers 503. The command `npm run db:migrate` or starting the database restores the work. The same failure is reproduced in an automated test by dropping the `RequestLogs` table while the server runs.
+![Repeated delete](figures-pg/pg-13-delete-404.png)
 
-The migrations are undone with `npx sequelize-cli db:migrate:undo:all` under the running server, and the very first request to `http://localhost:3000/diagrams` gets the answer 500, as in figure 11.
+Figure 13 – Repeated deletion
 
-![Answer 500](figures/11-real-500.png)
+A repeated deletion changes nothing, only the answer differs, so a client can safely retry.
 
-Figure 11 – Answer to GET /diagrams after a real database failure: JSON with a general message without details (code 500)
+Length and body size limits are in `limits.json`.
 
-The details of the failure stay only in the console of the server and are shown in figure 12.
+### 3.4 Relation and uniqueness error
 
-![Server console](figures/12-server-console.png)
+One project holds many diagrams, and a diagram belongs to at most one project, defined by `hasMany` and `belongsTo`. Deleting a project keeps its diagrams and clears the reference. A project name is unique and a repeat gives 409, shown in figure 14.
 
-Figure 12 – Console of the server after the failure: the error about the missing table RequestLogs (process output captured as text)
+![409](figures/14-projects-conflict.png)
 
-The result of the `npm test` command with the number of tests and the code coverage is shown in figure 13.
+Figure 14 – Project requests and a repeated name
 
-![Test result](figures/13-tests.png)
+A search before writing does not replace the database constraint, because two simultaneous requests both pass it.
 
-Figure 13 – End of the npm test output: the number of passed tests and the coverage table (process output captured as text)
+Project routes mirror diagram routes: a paged list, creation, reading one project, listing its diagrams and deletion. A diagram cannot refer to a missing project: the application answers 400, and the foreign key protects the table. Deleting a project keeps its diagrams without a project. A missing project gives 404 and a project without diagrams an empty list.
 
-### 3.11 Answers to the control questions
+### 3.5 Request log and failures
 
-5. How do you implement a one-to-many relation between models? Give an example from your project.
+The log row is written before the action. If writing fails, the action is not performed and the client gets a 5xx error in one format without internal details. Details go to the server console. To reproduce it, drop the log table or run `npx sequelize-cli db:migrate:undo:all` under a running server. The answer is shown in figure 15.
 
-   The parent model calls `hasMany`, the child model calls `belongsTo`, and both name the same foreign key. In the project one `Project` has many `Diagram` records: `Project.hasMany(Diagram, { foreignKey: 'projectId', onDelete: 'SET NULL' })` and `Diagram.belongsTo(Project, { foreignKey: 'projectId' })`. The migration creates the `projectId` column that references `Projects.id`, and the association only tells Sequelize about it. After that the methods `project.getDiagrams()` and `diagram.getProject()` are available, as well as loading in one query with `include`. In the API this is the route `GET /projects/:id/diagrams`.
+![500](figures/11-real-500.png)
 
-6. How do you paginate (limit, offset) in Sequelize?
+Figure 15 – Answer after a real database failure
 
-   The method `findAndCountAll({ limit, offset, order })` returns the page in `rows` and the total number of records in `count`. In the work `count` goes to the client in the `X-Total-Count` header. An order is required, otherwise pages may overlap, so equal values are sorted by `id`. Page number `n` starts at the offset `(n - 1) * limit`. The page size is capped at 100, and `limit` and `offset` are read as short digit strings, so `-1` and huge numbers give 400. On very large tables a big offset is slow, and then paging by the last seen `id` is used.
+The order is deliberate: the log row is committed first and the data is touched after it. A change without a log row is impossible, and a failed request stays recorded. The status code is added to the row after the answer is sent.
 
-7. How do you handle a uniqueness error (duplicate entry) when creating a record?
+With the database container stopped, routes and the health check answer 503, and work resumes after the container starts without a server restart. Log rows older than 30 days are deleted.
 
-   Uniqueness is set with a `UNIQUE` constraint in the migration and `unique: true` in the model. A violation raises `SequelizeUniqueConstraintError`, whose `errors[0].path` holds the field name. It is caught in the error handler and answered with 409 Conflict rather than 500, because the fault is a repeated value, not the database. In the work `POST /projects` answers this way for a name that is already taken. A preliminary `findOne` does not replace the constraint: another request can slip in between the check and the write.
+### 3.6 Verification
+
+`npm test` runs the unit checks with full line, branch and function coverage. `npm run test:pg` runs on PostgreSQL the migrations with rollback, a repeated seed, record operations, the relation, the 409 answer and the log failure.
+
+Unit checks cover blank values, length limits, negative and huge numbers, a malformed or oversized body and unsupported methods. A separate check breaks the log and confirms that nothing is created, changed or deleted.
+
+## 4 Answers to Control Questions
+
+5. How to implement a one-to-many relation between models? Give an example from the project.
+
+The parent calls `hasMany`, the child calls `belongsTo`, and both name the same foreign key. Here `Project.hasMany(Diagram)` and `Diagram.belongsTo(Project)` use `projectId`. The migration creates the column, and the association tells the library about it. Records are then loaded together with `include`.
+
+6. How to paginate (limit, offset) in Sequelize?
+
+`findAndCountAll` takes `limit`, `offset` and `order` and returns the page in `rows` and the total in `count`. An order is required, otherwise pages overlap, so equal values are ordered by id. Page n starts at offset `(n - 1) * limit`. On large tables a large offset is slow, and filtering by the last received id is used.
+
+7. How to handle a uniqueness error (duplicate entry) when creating a record?
+
+Uniqueness is a `UNIQUE` constraint in the migration. A violation raises `SequelizeUniqueConstraintError` with the field name. The common error handler turns it into 409, because the cause is a repeated value and not a server failure.
+
+For question 5, loading related records in one query avoids a query per record, and `belongsToMany` serves many-to-many relations.
+
+For question 6, page parameters arrive as strings and are checked and converted to integers within bounds.
+
+For question 7, only the name of the taken field is returned to the client.
 
 ## Conclusion
 
-For DSLKit, the `diagrams` collection from lab 1 is moved from an array to a database through Sequelize: the `Diagram` model, a seed with three diagrams, and controllers built on ORM methods. The `Diagram` and `Project` models have a one-to-many relation, and five migrations build the schema. The `PATCH` method, the 409 response for a repeated project name and the check of a number from 0 to the limit are added. Locally the work uses SQLite, and the `DATABASE_URL` variable switches it to PostgreSQL or cloud Neon without code changes. 98 automated tests confirm the routes, the constraints, the migrations with rollback, and the seed. The work has not been run on a real PostgreSQL, and the database structure and the requests are confirmed by browser screenshots and by an exchange recorded with a script.
+Diagram storage of DSLKit is moved to PostgreSQL with Sequelize. The diagram, project and request log models, five migrations and the seed are made, with record operations, the one-to-many relation, the 409 answer and a mandatory request log. Migrations, seed, operations and failures are checked on PostgreSQL 16.
 
-## Appendix A (mandatory) Listing of config.js
+## Appendix A (mandatory) Settings
 
 {{code:part-2/lab-02-sequelize/config/config.js}}
 
-## Appendix B (mandatory) Listing of the model index.js
+## Appendix B (mandatory) Models
 
 {{code:part-2/lab-02-sequelize/src/models/index.js}}
 
-## Appendix C (mandatory) Listing of diagram.js
-
 {{code:part-2/lab-02-sequelize/src/models/diagram.js}}
 
-## Appendix D (mandatory) Listing of the table creation migration
+## Appendix C (mandatory) Migrations
 
 {{code:part-2/lab-02-sequelize/migrations/20261016000001-create-diagrams.js}}
 
-## Appendix E (mandatory) Listing of the priority migration
-
 {{code:part-2/lab-02-sequelize/migrations/20261016000002-add-priority-to-diagrams.js}}
-
-## Appendix F (mandatory) Listing of the demo-diagrams.js seed
-
-{{code:part-2/lab-02-sequelize/seeders/20261016000001-demo-diagrams.js}}
-
-## Appendix G (mandatory) Listing of diagrams.controller.js
-
-{{code:part-2/lab-02-sequelize/src/controllers/diagrams.controller.js}}
-
-## Appendix H (mandatory) Listing of list-query.js
-
-{{code:part-2/lab-02-sequelize/src/middleware/list-query.js}}
-
-## Appendix I (mandatory) Listing of the revision migration
-
-{{code:part-2/lab-02-sequelize/migrations/20261016000004-add-revision-to-diagrams.js}}
-
-## Appendix J (mandatory) Listing of the Projects table migration
 
 {{code:part-2/lab-02-sequelize/migrations/20261016000005-create-projects.js}}
 
-## Appendix K (mandatory) Listing of projects.controller.js
+## Appendix D (mandatory) Seeds
+
+{{code:part-2/lab-02-sequelize/seeders/20261016000001-demo-diagrams.js}}
+
+{{code:part-2/lab-02-sequelize/seeders/20261016000002-demo-projects.js}}
+
+## Appendix E (mandatory) Controllers
+
+{{code:part-2/lab-02-sequelize/src/controllers/diagrams.controller.js}}
 
 {{code:part-2/lab-02-sequelize/src/controllers/projects.controller.js}}
+
+## Appendix F (mandatory) Request log
+
+{{code:part-2/lab-02-sequelize/src/middleware/request-log.js}}
