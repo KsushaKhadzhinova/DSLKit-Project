@@ -44,7 +44,7 @@ cd part-2/lab-05-react-api
 cp .env.example .env     # VITE_API_URL=http://localhost:3000
 npm install
 npm run dev              # http://localhost:5178
-npm test                 # Vitest и React Testing Library (125 тестов) и проверка отчётов
+npm test                 # Vitest и React Testing Library (142 теста, покрытие 100 %) и проверка отчётов
 npm run build            # сборка в dist/
 npm run shots            # скриншоты рисунков 1–9 в figures/ (нужен Chrome или Edge, сервер и клиент поднимаются сами)
 ```
