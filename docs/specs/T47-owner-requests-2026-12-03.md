@@ -78,3 +78,9 @@ EN: before the course project: PR 122, lab 5, practicals 3 and 4 with reports an
 RU: сначала T50; конкурс по взлому (T39) делать после курсового.
 
 EN: T50 first; the break contest (T39) comes after the course project.
+
+## 05.12.2026: код и программа важнее отчетов / code first
+
+RU: главное код и работающая программа, отчеты второстепенны. Курсовой: изменение тегов (полный CRUD трех сущностей), пакеты helmet и cors. В записке без длинного тире; в перечне ИИ-инструментов указать Claude Code (коммиты остаются без пометок). Нужен список возможных дополнений и анализ: сделано, не сделано, не соответствует, делается, планируется, где нужен ввод владельца.
+
+EN: code and a working program come before reports. Course project: tag update (full CRUD for three entities), helmet and cors packages. No em dash in the note; list Claude Code among the AI tools (commits stay without attributions). Wanted: a list of possible additions and a status analysis including where owner input is needed.

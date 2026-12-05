@@ -10,6 +10,9 @@ vi.mock('./api', async (importOriginal) => ({
   fetchUsers: vi.fn(),
   setUserRole: vi.fn(),
   deleteUser: vi.fn(),
+  fetchTags: vi.fn(),
+  renameTag: vi.fn(),
+  deleteTag: vi.fn(),
 }));
 
 const ADMIN = { id: 1, email: 'root@example.test', role: 'admin', createdAt: '2026-10-16T10:00:00.000Z', updatedAt: '2026-10-16T10:00:00.000Z' };
@@ -35,6 +38,44 @@ beforeEach(() => {
   localStorage.setItem('token', 'jwt');
   mockProfile(ADMIN);
   api.fetchUsers.mockResolvedValue({ data: [ADMIN, ALICE, BOB] });
+  api.fetchTags.mockResolvedValue({ data: [] });
+});
+
+describe('tags', () => {
+  it('renames and deletes a tag', async () => {
+    const user = userEvent.setup();
+    api.fetchTags.mockResolvedValue({ data: [{ id: 5, name: 'old' }] });
+    api.renameTag.mockResolvedValue({ data: { id: 5, name: 'new' } });
+    api.deleteTag.mockResolvedValue({});
+    await open();
+    const input = await screen.findByLabelText('Название тега old');
+    await user.clear(input);
+    await user.type(input, 'new');
+    await user.click(screen.getByRole('button', { name: 'Переименовать тег old' }));
+    expect(api.renameTag).toHaveBeenCalledWith(5, 'new');
+    await user.click(await screen.findByRole('button', { name: 'Удалить тег new' }));
+    await user.click(screen.getByRole('button', { name: 'Да, удалить тег new' }));
+    expect(api.deleteTag).toHaveBeenCalledWith(5);
+    expect(await screen.findByText('Тегов пока нет.')).toBeInTheDocument();
+  });
+
+  it('shows a refused rename, a bad name, and retries a failed load', async () => {
+    const user = userEvent.setup();
+    api.fetchTags.mockRejectedValueOnce(serverError(500, 'boom')).mockResolvedValue({ data: [{ id: 5, name: 'old' }] });
+    api.renameTag.mockRejectedValue(serverError(409, 'Tag "x" already exists'));
+    await open();
+    await user.click(await screen.findByRole('button', { name: 'Повторить загрузку тегов' }));
+    const input = await screen.findByLabelText('Название тега old');
+    await user.clear(input);
+    await user.type(input, '-x');
+    await user.click(screen.getByRole('button', { name: 'Переименовать тег old' }));
+    expect(screen.getByText(/Тег начинается/)).toBeInTheDocument();
+    expect(api.renameTag).not.toHaveBeenCalled();
+    await user.clear(input);
+    await user.type(input, 'x');
+    await user.click(screen.getByRole('button', { name: 'Переименовать тег old' }));
+    expect(await screen.findByText(/already exists/)).toBeInTheDocument();
+  });
 });
 
 describe('the user table', () => {
