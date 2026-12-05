@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { mock, test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { readCode, showCode } from '../../site/js/components/code-lines.js';
-import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, codeFromHash, initEditorActions } from '../../site/js/components/editor-actions.js';
+import { FIT_MAX, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '../../site/js/components/canvas-view.js';
+import { codeFromHash, initEditorActions } from '../../site/js/components/editor-actions.js';
 import { initEditor } from '../../site/js/components/editor.js';
 import { clearPositions, formatCode } from '../../site/js/utils/format-code.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
@@ -198,27 +199,170 @@ test('zoom buttons change the scale of the drawing within the limits and Fit res
   const { document, api, press } = setup();
   const remote = document.querySelector('.canvas__remote');
   press('[data-action="zoom-in"]');
-  assert.equal(api.zoom(), 1 + ZOOM_STEP);
-  assert.equal(remote.dataset.zoom, String(1 + ZOOM_STEP));
-  assert.equal(remote.style.getPropertyValue('--canvas-zoom'), String(1 + ZOOM_STEP));
-  for (let index = 0; index < 20; index += 1) press('[data-action="zoom-in"]');
+  assert.equal(api.zoom(), ZOOM_STEP);
+  assert.equal(remote.dataset.zoom, String(ZOOM_STEP));
+  assert.equal(remote.style.getPropertyValue('--canvas-zoom'), String(ZOOM_STEP));
+  for (let index = 0; index < 30; index += 1) press('[data-action="zoom-in"]');
   assert.equal(api.zoom(), ZOOM_MAX);
+  assert.ok(ZOOM_MAX >= 4 && ZOOM_MAX <= 8);
   press('[data-action="zoom-fit"]');
   assert.equal(api.zoom(), 1);
   assert.equal('zoom' in remote.dataset, false);
-  assert.equal(remote.style.getPropertyValue('--canvas-zoom'), '');
-  for (let index = 0; index < 20; index += 1) press('[data-action="zoom-out"]');
+  for (let index = 0; index < 30; index += 1) press('[data-action="zoom-out"]');
   assert.equal(api.zoom(), ZOOM_MIN);
+});
+
+// A canvas of 400 x 300 with a drawing of the given viewBox; the drawing starts at (10, 20) and grows with the scale.
+const drawn = async (viewBox = '0 0 800 300', attributes = '') => {
+  const context = setup();
+  const remote = context.document.querySelector('.canvas__remote');
+  const size = { width: 400, height: 300 };
+  Object.defineProperty(remote, 'clientWidth', { get: () => size.width });
+  Object.defineProperty(remote, 'clientHeight', { get: () => size.height });
+  const draw = async () => {
+    remote.innerHTML = `<svg ${viewBox ? `viewBox="${viewBox}"` : ''} ${attributes}></svg>`;
+    const svg = remote.querySelector('svg');
+    svg.getBoundingClientRect = () => ({ left: 10, top: 20, width: 800 * context.api.zoom(), height: 300 * context.api.zoom() });
+    await tick();
+  };
+  await draw();
+  const wheel = (init) => {
+    const event = new context.window.WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
+    remote.dispatchEvent(event);
+    return event;
+  };
+  return { ...context, remote, size, draw, wheel };
+};
+
+test('a new drawing is fitted to the canvas, a chosen scale stays until another diagram is opened', async () => {
+  const { window, document, api, press, remote, draw, size } = await drawn();
+  assert.equal(api.zoom(), 0.5);
+  assert.equal(remote.dataset.fit, '0.5');
+  assert.equal(remote.style.getPropertyValue('--canvas-width'), '800px');
+  press('[data-action="zoom-in"]');
+  await draw();
+  assert.equal(api.zoom(), 0.5 * ZOOM_STEP);
+  assert.equal('fit' in remote.dataset, false);
+  document.querySelector('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:open'));
+  await draw();
+  assert.equal(remote.dataset.fit, '0.5');
+  size.width = 0;
+  press('[data-action="zoom-fit"]');
+  assert.equal('fit' in remote.dataset, false);
+});
+
+test('editing keeps the place of a fitted drawing while it fits, opening and Fit centre it', async () => {
+  const { document, window, press, remote, draw } = await drawn();
+  const top = () => remote.style.getPropertyValue('--canvas-top');
+  const change = async (viewBox) => {
+    remote.innerHTML = `<svg viewBox="${viewBox}"></svg>`;
+    await tick();
+  };
+  assert.equal(top(), '75px');
+  await change('0 0 800 400');
+  assert.equal(top(), '75px');
+  press('[data-action="zoom-fit"]');
+  assert.equal(top(), '50px');
+  await change('0 0 800 600');
+  assert.equal(top(), '0px');
+  document.querySelector('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:open'));
+  await draw();
+  assert.equal(top(), '75px');
+});
+
+test('fitting reads width and height without a viewBox, limits the enlargement and ignores a drawing of unknown size', async () => {
+  assert.equal((await drawn('', 'width="40" height="30"')).api.zoom(), FIT_MAX);
+  assert.equal('fit' in (await drawn('')).remote.dataset, false);
+  // A canvas without a height is not fitted either.
+  const { api, size, remote } = await drawn();
+  size.height = 0;
+  api.actions['zoom-fit']();
+  assert.equal('fit' in remote.dataset, false);
+});
+
+test('the wheel copes with a drawing without a size on the screen and with no drawing at all', async () => {
+  const { api, remote, wheel } = await drawn();
+  remote.querySelector('svg').getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
+  wheel({ deltaY: -100, ctrlKey: true });
+  assert.ok(api.zoom() > 0.5);
+  remote.replaceChildren();
+  assert.equal(wheel({ deltaY: -100, ctrlKey: true }).defaultPrevented, false);
+});
+
+test('Ctrl + wheel zooms toward the pointer and a plain wheel only scrolls', async () => {
+  const { api, remote, wheel } = await drawn();
+  assert.equal(wheel({ deltaY: -100 }).defaultPrevented, false);
+  assert.equal(api.zoom(), 0.5);
+  const event = wheel({ deltaY: -100, ctrlKey: true, clientX: 210, clientY: 95 });
+  assert.equal(event.defaultPrevented, true);
+  assert.ok(api.zoom() > 0.5);
+  // The pointer was at the middle of the drawing (400 x 150 at scale 0.5): the canvas scrolls so that the middle stays under it.
+  assert.ok(Math.abs(remote.scrollLeft - (10 + 400 * api.zoom() - 210)) < 1);
+  assert.ok(Math.abs(remote.scrollTop - (20 + 150 * api.zoom() - 95)) < 1);
+  const before = api.zoom();
+  wheel({ deltaY: 3, deltaMode: 1, metaKey: true });
+  assert.ok(api.zoom() < before);
+  for (let index = 0; index < 20; index += 1) wheel({ deltaY: -1000, ctrlKey: true });
+  assert.equal(api.zoom(), ZOOM_MAX);
+});
+
+test('a resized canvas is fitted again unless the user chose a scale', () => {
+  let resize;
+  const { document, api, press } = setup({
+    prepare: (document) => {
+      document.defaultView.ResizeObserver = class {
+        constructor(callback) {
+          resize = callback;
+        }
+        observe() {}
+      };
+    },
+  });
+  const remote = document.querySelector('.canvas__remote');
+  Object.defineProperty(remote, 'clientWidth', { value: 400 });
+  Object.defineProperty(remote, 'clientHeight', { value: 300 });
+  remote.innerHTML = '<svg viewBox="0 0 1600 300"></svg>';
+  resize();
+  assert.equal(api.zoom(), 0.25);
+  press('[data-action="zoom-in"]');
+  resize();
+  assert.equal(api.zoom(), 0.25 * ZOOM_STEP);
 });
 
 test('zoom works without the drawing area and unknown buttons are ignored', () => {
   const { document, api, press } = setup({ prepare: (document) => document.querySelector('.canvas__remote').remove() });
-  assert.equal(api.actions['zoom-in'](), 1.25);
+  assert.equal(api.actions['zoom-in'](), ZOOM_STEP);
   const page = document.querySelector('.app-page--editor');
   page.insertAdjacentHTML('beforeend', '<button type="button" data-action="constructor" id="odd">x</button>');
   press('#odd');
   press('.code');
-  assert.equal(api.zoom(), 1.25);
+  assert.equal(api.zoom(), ZOOM_STEP);
+});
+
+for (const lang of ['ru', 'en']) {
+  test(`the bottom panel folds and opens again with an accessible name (${lang})`, () => {
+    const { document, press } = setup({ lang });
+    const page = document.querySelector('.app-page--editor');
+    const button = document.querySelector('[data-action="panel"]');
+    const open = button.getAttribute('aria-label');
+    press('[data-action="panel"]');
+    assert.equal(page.dataset.panel, 'collapsed');
+    assert.equal(button.getAttribute('aria-expanded'), 'false');
+    assert.equal(button.getAttribute('aria-label'), button.dataset.expand);
+    press('[data-action="panel"]');
+    assert.equal('panel' in page.dataset, false);
+    assert.equal(button.getAttribute('aria-label'), open);
+    for (const opener of ['[data-problems-tab="output"]', '[data-action="check"]', '.editor-banner [data-action="problems"]']) {
+      press('[data-action="panel"]');
+      press(opener);
+      assert.equal('panel' in page.dataset, false, opener);
+    }
+  });
+}
+
+test('without the collapse button the panel still opens on Check', () => {
+  const { api } = setup({ prepare: (document) => document.querySelector('[data-action="panel"]').remove() });
+  assert.equal(api.actions.panel(), false);
 });
 
 test('the status note is optional', async () => {

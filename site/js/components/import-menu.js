@@ -52,6 +52,7 @@ export const initImport = ({ root = document, readClipboard } = {}) => {
       return false;
     }
     showCode(root, codeLines, result.dsl);
+    page.dispatchEvent(new root.defaultView.CustomEvent('dslkit:open', { bubbles: true }));
     page.dispatchEvent(new root.defaultView.CustomEvent('dslkit:run', { bubbles: true }));
     say(words.done(KINDS[lang][result.kind]) + (result.skipped.length > 0 ? words.skipped(result.skipped) : ''));
     return true;

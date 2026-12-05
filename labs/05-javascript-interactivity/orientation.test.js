@@ -237,14 +237,15 @@ describe('rotation', () => {
   });
 
   it('fits a fitted drawing again and keeps the centre of a zoomed one', async () => {
-    const { window, canvas, doc } = setup();
+    const { window, doc } = setup();
+    const canvas = doc.querySelector('.canvas__remote');
     size(canvas, { clientWidth: 400, clientHeight: 300, scrollWidth: 1000, scrollHeight: 600 });
     canvas.scrollLeft = 300;
     canvas.scrollTop = 150;
     window.dispatchEvent(new window.Event('resize'));
     await sleep(160);
     assert.deepEqual([canvas.scrollLeft, canvas.scrollTop], [0, 0]);
-    doc.querySelector('.canvas__remote').dataset.zoom = '2';
+    canvas.dataset.zoom = '2';
     canvas.scrollLeft = 300;
     canvas.scrollTop = 150;
     window.dispatchEvent(new window.Event('resize'));
