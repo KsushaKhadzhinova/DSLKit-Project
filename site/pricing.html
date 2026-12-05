@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Тарифы и цены — DSLKit</title>
+    <meta name="description" content="Тарифы DSLKit: Free, Pro, Team и Enterprise. Цены в USD, EUR и BYN, расчёт налога по стране покупателя перед оплатой." />
+    <meta name="theme-color" content="#2563eb" />
+    <link rel="canonical" href="https://dslkit.io/pricing.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DSLKit" />
+    <meta property="og:title" content="Тарифы и цены — DSLKit" />
+    <meta
+      property="og:description"
+      content="Тарифы DSLKit: Free, Pro, Team и Enterprise. Цены в USD, EUR и BYN, расчёт налога по стране покупателя перед оплатой."
+    />
+    <meta property="og:url" content="https://dslkit.io/pricing.html" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <link rel="alternate" hreflang="ru" href="https://dslkit.io/pricing.html" />
+    <link rel="alternate" hreflang="en" href="https://dslkit.io/en/pricing.html" />
+    <link rel="alternate" hreflang="x-default" href="https://dslkit.io/pricing.html" />
+    <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body class="page">
+    <a class="skip-link" href="#main">Перейти к основному содержимому</a>
+    <header class="header">
+      <div class="header__inner">
+        <a class="header__logo" href="./">
+          <img class="header__logo-image" src="images/logo.svg" alt="" width="32" height="32" />
+          <span class="header__logo-text">DSLKit</span>
+        </a>
+        <input class="burger__input" type="checkbox" id="burger-toggle" />
+        <label class="burger__button" for="burger-toggle">
+          <span class="burger__label">Меню</span>
+          <span class="burger__icon" aria-hidden="true"></span>
+        </label>
+        <nav class="nav" aria-label="Основная навигация">
+          <ul class="nav__list">
+            <li class="nav__item"><a class="nav__link" href="./#notations">Нотации</a></li>
+            <li class="nav__item"><a class="nav__link" href="./#how">Как это работает</a></li>
+            <li class="nav__item"><a class="nav__link" href="./#audience">Для кого</a></li>
+            <li class="nav__item"><a class="nav__link" href="./#pricing">Тарифы</a></li>
+            <li class="nav__item"><a class="nav__link" href="./#faq">FAQ</a></li>
+            <li class="nav__item nav__item--auth">
+              <div class="auth" data-auth data-home="./">
+                <a class="button auth__button" href="app/login.html" data-auth-guest>Войти</a>
+                <a class="button button--primary auth__button" href="app/register.html" data-auth-guest>Регистрация</a>
+                <a class="auth__link" href="app/dashboard.html" data-auth-user hidden><span data-auth-name>Аккаунт</span></a>
+                <button type="button" class="button auth__button" data-auth-logout data-auth-user hidden>Выйти</button>
+              </div>
+            </li>
+          </ul>
+        </nav>
+        <div class="header__tools">
+          <a class="header__lang" href="en/pricing.html" hreflang="en" lang="en">English</a>
+          <input class="theme__input" type="checkbox" id="theme-toggle" />
+          <label class="theme__button" for="theme-toggle" title="Тёмная тема"
+            ><svg class="theme__icon theme__icon--moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"
+              /></svg
+            ><svg class="theme__icon theme__icon--sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" />
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+              /></svg
+            ><span class="theme__label">Тёмная тема</span></label
+          >
+          <a class="button button--primary header__cta" href="./#waitlist">В бету</a>
+        </div>
+      </div>
+    </header>
+    <main class="main" id="main">
+      <section class="section" aria-labelledby="pricing-title">
+        <h1 class="section__title" id="pricing-title">Тарифы</h1>
+        <p class="section__lead">
+          Цены указаны без налога. Налог зависит от страны покупателя и добавляется на шаге оплаты. Онлайн-оплата появится в следующей версии.
+        </p>
+        <div class="currency" role="group" aria-labelledby="currency-label" data-needs-script hidden>
+          <span class="form__label" id="currency-label">Валюта цен</span>
+          <button class="button currency__button" type="button" data-currency="usd" aria-pressed="true">USD</button>
+          <button class="button currency__button" type="button" data-currency="eur" aria-pressed="false">EUR</button>
+          <button class="button currency__button" type="button" data-currency="byn" aria-pressed="false">BYN</button>
+        </div>
+        <p class="visually-hidden" role="status" aria-live="polite" data-price-status></p>
+        <div class="plans plans--four">
+          <article class="plan" aria-labelledby="plan-free">
+            <h2 class="plan__title" id="plan-free">Free</h2>
+            <p class="plan__price"><span class="plan__amount" data-price="0">0 USD</span> <span class="plan__period">бесплатно, с квотами</span></p>
+            <ul class="plan__list">
+              <li>До 5 диаграмм в день в бета-версии</li>
+              <li>Все доступные нотации</li>
+              <li>Экспорт в SVG и PNG</li>
+            </ul>
+            <a class="button button--primary plan__action" href="app/register.html">Начать бесплатно</a>
+          </article>
+          <article class="plan" aria-labelledby="plan-pro">
+            <h2 class="plan__title" id="plan-pro">Pro</h2>
+            <p class="plan__price"><span class="plan__amount" data-price="5">5 USD</span> <span class="plan__period">за пользователя в месяц</span></p>
+            <p class="plan__price">
+              <span class="plan__amount" data-price="36">36 USD</span> <span class="plan__period">за пользователя в год при оплате за год</span>
+            </p>
+            <ul class="plan__list">
+              <li>Без дневного лимита</li>
+              <li>История версий</li>
+            </ul>
+            <a class="button plan__action" href="#checkout" data-choose="pro" data-needs-script hidden>Рассчитать с налогом: Pro</a>
+          </article>
+          <article class="plan" aria-labelledby="plan-team">
+            <h2 class="plan__title" id="plan-team">Team</h2>
+            <p class="plan__price"><span class="plan__amount" data-price="5">5 USD</span> <span class="plan__period">за место в месяц</span></p>
+            <ul class="plan__list">
+              <li>Для команд</li>
+              <li>Оплата по числу мест</li>
+            </ul>
+            <a class="button plan__action" href="#checkout" data-choose="team" data-needs-script hidden>Рассчитать с налогом: Team</a>
+          </article>
+          <article class="plan" aria-labelledby="plan-enterprise">
+            <h2 class="plan__title" id="plan-enterprise">Enterprise</h2>
+            <p class="plan__price"><span class="plan__amount" data-price="12">12 USD</span> <span class="plan__period">за место в месяц</span></p>
+            <ul class="plan__list">
+              <li>Для компаний</li>
+              <li>Лицензия на компанию</li>
+              <li>Оплата по числу мест</li>
+            </ul>
+            <a class="button plan__action" href="#checkout" data-choose="enterprise" data-needs-script hidden>Рассчитать с налогом: Enterprise</a>
+          </article>
+          <article class="plan" aria-labelledby="plan-student">
+            <h2 class="plan__title" id="plan-student">Для студентов</h2>
+            <p class="plan__price"><span class="plan__amount" data-price="2.5">2,50 USD</span> <span class="plan__period">за пользователя в месяц</span></p>
+            <ul class="plan__list">
+              <li>На 50% дешевле помесячного Pro</li>
+            </ul>
+            <a class="button plan__action" href="#checkout" data-choose="student" data-needs-script hidden>Рассчитать с налогом: Для студентов</a>
+          </article>
+        </div>
+        <aside class="note" aria-label="Курс и налог">
+          <p class="note__text">
+            Курс Национального банка Республики Беларусь на <time datetime="2026-11-21">21.11.2026</time>: 1 USD = 2,9943 BYN, 1 EUR = 1,0992 USD. Суммы в EUR и
+            BYN пересчитаны из USD и округлены.
+          </p>
+        </aside>
+      </section>
+      <section class="section" id="checkout" aria-labelledby="checkout-title" data-needs-script hidden>
+        <h2 class="section__title" id="checkout-title">Расчёт при оплате</h2>
+        <p class="section__lead">Это прототип: заказ не создаётся, деньги не списываются.</p>
+        <div class="form checkout">
+          <div class="form__field">
+            <label class="form__label" for="checkout-plan">Тариф</label>
+            <select class="form__input" id="checkout-plan">
+              <option value="pro" data-usd="36">Pro, за пользователя в год при оплате за год</option>
+              <option value="pro-month" data-usd="5">Pro, за пользователя в месяц</option>
+              <option value="team" data-usd="5">Team, за место в месяц</option>
+              <option value="enterprise" data-usd="12">Enterprise, за место в месяц</option>
+              <option value="student" data-usd="2.5">Для студентов, за пользователя в месяц</option>
+            </select>
+          </div>
+          <div class="form__field">
+            <label class="form__label" for="checkout-country">Страна покупателя</label>
+            <select class="form__input" id="checkout-country">
+              <option value="">Выберите страну</option>
+              <option value="BY">Беларусь</option>
+              <option value="RU">Россия</option>
+              <option value="DE">Германия</option>
+              <option value="LT">Литва</option>
+              <option value="LV">Латвия</option>
+              <option value="PL">Польша</option>
+              <option value="other">Другая страна</option>
+            </select>
+          </div>
+          <dl class="checkout__summary" aria-live="polite" aria-atomic="true">
+            <div class="checkout__row">
+              <dt class="checkout__term">Цена без налога</dt>
+              <dd class="checkout__value" data-sum="price">—</dd>
+            </div>
+            <div class="checkout__row">
+              <dt class="checkout__term">Налог</dt>
+              <dd class="checkout__value" data-sum="tax">—</dd>
+            </div>
+            <div class="checkout__row">
+              <dt class="checkout__term">Итого с налогом</dt>
+              <dd class="checkout__value" data-sum="total">—</dd>
+            </div>
+          </dl>
+          <button class="button form__submit" type="button" aria-disabled="true" aria-describedby="payment-note">Оплата — в следующей версии</button>
+          <p class="form__hint" id="payment-note">Сейчас купить платный тариф нельзя.</p>
+          <p class="form__hint">
+            Стандартные ставки НДС для частных покупателей, проверены <time datetime="2026-12-03">03.12.2026</time>. Для организаций порядок может отличаться.
+            Для других стран налог рассчитает платёжный провайдер.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="footer__inner">
+        <nav class="footer__nav" aria-label="Нижняя навигация">
+          <ul class="footer__list">
+            <li class="footer__item"><a class="footer__link" href="./#notations">Нотации</a></li>
+            <li class="footer__item"><a class="footer__link" href="./#pricing">Тарифы</a></li>
+            <li class="footer__item"><a class="footer__link" href="./#faq">Вопросы и ответы</a></li>
+            <li class="footer__item"><a class="footer__link" href="privacy.html">Политика конфиденциальности</a></li>
+            <li class="footer__item"><a class="footer__link" href="en/pricing.html" hreflang="en" lang="en">English version</a></li>
+          </ul>
+        </nav>
+        <address class="footer__address">Контакты: <a class="footer__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a></address>
+        <p class="footer__copy"><small>© 2026 DSLKit. Дипломный проект БГУИР.</small></p>
+      </div>
+    </footer>
+    <script type="module" src="js/script.js"></script>
+  </body>
+</html>
