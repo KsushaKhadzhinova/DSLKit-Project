@@ -72,3 +72,9 @@ EN: do not write or finish lab reports. Lab code, tests and README stay; practic
 RU: до курсового: PR 122, ЛР5, ПЗ3 и ПЗ4 с отчетами и скриншотами, ЛР6-ЛР8, T39, T50. Затем курсовой. Затем T10, T07, T08, T11, T40, T41, T43, T45, T24-T36, T46, T48, T49, превью и звездочки, Figma, фокус-группа, волны проверок 3-5, репетиция защиты. Отчеты по лабораторным не нужны.
 
 EN: before the course project: PR 122, lab 5, practicals 3 and 4 with reports and screenshots, labs 6-8, T39, T50; then the course project; then the remaining tasks listed above. No lab reports.
+
+## 05.12.2026: порядок T50 и T39 / order of T50 and T39
+
+RU: сначала T50; конкурс по взлому (T39) делать после курсового.
+
+EN: T50 first; the break contest (T39) comes after the course project.

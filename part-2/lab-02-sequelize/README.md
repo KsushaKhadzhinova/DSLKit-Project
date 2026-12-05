@@ -6,11 +6,11 @@
 
 Работа использует **PostgreSQL**. Код один и тот же для любой базы: Sequelize выбирает драйвер по настройкам. Для SQLite остаётся только режим тестов, чтобы они не требовали сервера.
 
-| Режим | Как включить |
-| --- | --- |
-| Локальный PostgreSQL в контейнере (основной) | `docker compose up -d db`, затем в `.env` задать пароль `POSTGRES_PASSWORD` и строку `DATABASE_URL=postgres://dslkit:<пароль>@localhost:5432/dslkit` |
-| Neon, Supabase, другой PostgreSQL | В `.env` задать `DATABASE_URL`; для Neon и Supabase добавить `DATABASE_SSL=true` (сертификат проверяется, отключить проверку можно только `DATABASE_SSL_REJECT_UNAUTHORIZED=false`, а лучше указать центр сертификации в `DATABASE_SSL_CA`) |
-| SQLite (тесты и быстрая проверка) | Задать `SQLITE_STORAGE=./dev.sqlite` и не задавать `DATABASE_URL`; тесты делают это сами с временным файлом |
+| Режим                                        | Как включить                                                                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Локальный PostgreSQL в контейнере (основной) | `docker compose up -d db`, затем в `.env` задать пароль `POSTGRES_PASSWORD` и строку `DATABASE_URL=postgres://dslkit:<пароль>@localhost:5432/dslkit`                                                                                        |
+| Neon, Supabase, другой PostgreSQL            | В `.env` задать `DATABASE_URL`; для Neon и Supabase добавить `DATABASE_SSL=true` (сертификат проверяется, отключить проверку можно только `DATABASE_SSL_REJECT_UNAUTHORIZED=false`, а лучше указать центр сертификации в `DATABASE_SSL_CA`) |
+| SQLite (тесты и быстрая проверка)            | Задать `SQLITE_STORAGE=./dev.sqlite` и не задавать `DATABASE_URL`; тесты делают это сами с временным файлом                                                                                                                                 |
 
 Без `DATABASE_URL` и `SQLITE_STORAGE` сервер и команды миграций сообщают, что нужно задать. Пароль и строку подключения держите только в `.env` (файл не попадает в репозиторий).
 
@@ -34,25 +34,26 @@ npm test                 # тесты
 
 ## 3 Что изменилось по сравнению с ЛР 1
 
-| Путь                                            | Назначение                                                                                   |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `config/config.js`, `.sequelizerc`              | Настройки подключения для приложения и для `sequelize-cli`                                   |
-| `migrations/…-create-diagrams.js`               | Создаёт таблицу `Diagrams` (без поля `priority`)                                             |
-| `migrations/…-add-priority-to-diagrams.js`      | Добавляет колонку `priority` через `addColumn`, откат удаляет её                             |
-| `migrations/…-add-revision-to-diagrams.js`      | Числовая колонка `revision` с проверкой `CHECK` от 0 до 100000                               |
-| `migrations/…-create-projects.js`               | Таблица `Projects` с уникальным именем и внешний ключ `Diagrams.projectId`                   |
-| `src/models/project.js`                         | Модель проекта, связь один-ко-многим задана в `src/models/index.js`                          |
-| `seeders/…-demo-diagrams.js`, `…-demo-projects.js` | Начальные данные: диаграммы и проекты (данные в `seed-data/`)                              |
-| `src/models/diagram.js`, `diagram.constants.js` | Модель Sequelize и допустимые значения полей                                                 |
-| `src/models/index.js`                           | `createModels(config)`: создаёт подключение и модель                                         |
-| `src/controllers/diagrams.controller.js`        | Вместо массива вызовы `findAll`, `findByPk`, `create`, `update`, `destroy`                   |
-| `tests/`                                        | HTTP-тесты на временной базе SQLite и тесты миграций и сидов через настоящий `sequelize-cli` |
+| Путь                                               | Назначение                                                                                                    |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `config/config.js`, `.sequelizerc`                 | Настройки подключения для приложения и для `sequelize-cli`                                                    |
+| `migrations/…-create-diagrams.js`                  | Создаёт таблицу `Diagrams` (без поля `priority`)                                                              |
+| `migrations/…-add-priority-to-diagrams.js`         | Добавляет колонку `priority` через `addColumn`, откат удаляет её                                              |
+| `migrations/…-add-revision-to-diagrams.js`         | Числовая колонка `revision` с проверкой `CHECK` от 0 до 100000                                                |
+| `migrations/…-create-projects.js`                  | Таблица `Projects` с уникальным именем и внешний ключ `Diagrams.projectId`                                    |
+| `migrations/…-add-integrity-constraints.js`        | Пределы длин, порядок дат, непустые поля и диапазон статуса журнала, имя проекта уникально без учета регистра |
+| `src/models/project.js`                            | Модель проекта, связь один-ко-многим задана в `src/models/index.js`                                           |
+| `seeders/…-demo-diagrams.js`, `…-demo-projects.js` | Начальные данные: диаграммы и проекты (данные в `seed-data/`)                                                 |
+| `src/models/diagram.js`, `diagram.constants.js`    | Модель Sequelize и допустимые значения полей                                                                  |
+| `src/models/index.js`                              | `createModels(config)`: создаёт подключение и модель                                                          |
+| `src/controllers/diagrams.controller.js`           | Вместо массива вызовы `findAll`, `findByPk`, `create`, `update`, `destroy`                                    |
+| `tests/`                                           | HTTP-тесты на временной базе SQLite и тесты миграций и сидов через настоящий `sequelize-cli`                  |
 
 Маршруты, проверка данных, формат ошибок и коды ответов остались как в ЛР 1. Ответы теперь содержат поля `createdAt` и `updatedAt`. Таблица создаётся только миграциями, `sequelize.sync()` не используется.
 
 ## 4 Проверка
 
-`npm test` запускает 129 тестов на временном файле SQLite (быстрый режим) с порогом покрытия 100 % строк, ветвей и функций и проверяет отчёты. Основные сценарии на PostgreSQL: `PG_TEST_URL=postgres://… npm run test:pg` (база должна быть временной, тест откатывает все миграции).
+`npm test` запускает 140 тестов на временном файле SQLite (быстрый режим) с порогом покрытия 100 % строк, ветвей и функций и проверяет отчёты. Основные сценарии на PostgreSQL: `PG_TEST_URL=postgres://… npm run test:pg` (база должна быть временной, тест откатывает все миграции).
 
 Известное замечание: `npm audit` показывает уязвимости в цепочках `nodemon` и `sequelize-cli` (инструменты разработки). Рабочий запуск их не использует.
 
