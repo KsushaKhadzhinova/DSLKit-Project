@@ -1,25 +1,18 @@
 // Builds course-project/note.docx from note.md with the shared report converter, which is not changed here.
-// The converter lives on the practical 2 report branch until it reaches main, so it is read with git from TOOLS_REF.
+// The converter is the shared tools/docx.js.
 //   node course-project/tools/build-note.mjs           (Windows with Word: counts pages and splits long tables)
 //   node course-project/tools/build-note.mjs --no-word (only converts, uses the stored note.layout.json)
 // Added on top of the converter: the coursework title page, plain numbered lists, «Продолжение таблицы N».
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const course = fileURLToPath(new URL('..', import.meta.url));
-const ref = process.env.TOOLS_REF ?? 'origin/wip/t38-pz2-report';
 const work = mkdtempSync(join(tmpdir(), 'course-note-'));
-mkdirSync(join(work, 'tools'));
-writeFileSync(join(work, 'tools', 'package.json'), '{"type":"module"}');
-for (const name of ['docx.js', 'zip.js', 'docx-pages.ps1']) {
-  writeFileSync(join(work, 'tools', name), execFileSync('git', ['-C', course, 'show', `${ref}:tools/${name}`]));
-}
-const load = (name) => import(pathToFileURL(join(work, 'tools', name)).href);
-const { markdownToDocx, lintDocx } = await load('docx.js');
-const { zip, unzip } = await load('zip.js');
+const { markdownToDocx, lintDocx } = await import('../../tools/docx.js');
+const { zip, unzip } = await import('../../tools/zip.js');
 
 const md = readFileSync(join(course, 'note.md'), 'utf8');
 const read = (p) => readFileSync(join(course, p));
@@ -105,7 +98,7 @@ const enlargeDiagrams = (xml) => {
     const png = read(src);
     const w = png.readUInt32BE(16) * 9525;
     const h = png.readUInt32BE(20) * 9525;
-    const scale = Math.min(5220000 / w, 5400000 / h, 1.4);
+    const scale = Math.min(5220000 / w, 4000000 / h, 1.4);
     return drawing.replace(/(<(?:wp:extent|a:ext) )cx="\d+" cy="\d+"/g, `$1cx="${Math.round(w * scale)}" cy="${Math.round(h * scale)}"`);
   });
 };
