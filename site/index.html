@@ -298,12 +298,14 @@ relationship Заказ N:M Товар "содержит"</code></pre>
           <thead>
             <tr>
               <th scope="col">Тариф</th>
+              <th scope="col">Цена без налога</th>
               <th scope="col">Что входит</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <th scope="row">Free</th>
+              <td>0 USD<span class="notations__about">бесплатно, с квотами</span></td>
               <td>
                 <ul class="pricing-table__list">
                   <li>До 5 диаграмм в день в бета-версии</li>
@@ -314,10 +316,41 @@ relationship Заказ N:M Товар "содержит"</code></pre>
             </tr>
             <tr>
               <th scope="row">Pro</th>
+              <td>36 USD<span class="notations__about">за пользователя в год</span></td>
               <td>
                 <ul class="pricing-table__list">
                   <li>Без дневного лимита</li>
                   <li>История версий</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Team</th>
+              <td>5 USD<span class="notations__about">за место в месяц</span></td>
+              <td>
+                <ul class="pricing-table__list">
+                  <li>Для команд</li>
+                  <li>Оплата по числу мест</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Enterprise</th>
+              <td>12 USD<span class="notations__about">за место в месяц</span></td>
+              <td>
+                <ul class="pricing-table__list">
+                  <li>Для компаний</li>
+                  <li>Лицензия на компанию</li>
+                  <li>Оплата по числу мест</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Для студентов</th>
+              <td>2,50 USD<span class="notations__about">за пользователя в месяц</span></td>
+              <td>
+                <ul class="pricing-table__list">
+                  <li>Для студентов</li>
                 </ul>
               </td>
             </tr>

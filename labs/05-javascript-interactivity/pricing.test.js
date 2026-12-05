@@ -99,3 +99,12 @@ test('a damaged or unknown saved currency gives US dollars, a page without the s
   }
   assert.equal(initPricing({ root: load('privacy.html') }), null);
 });
+
+test('the student plan costs 2.50 USD a month and is counted with tax in whole cents', () => {
+  assert.deepEqual(checkout(2.5, 'usd', 'BY'), { price: 2.5, rate: 20, tax: 0.5, total: 3 });
+  for (const page of ['site/pricing.html', 'site/en/pricing.html']) {
+    const html = readFileSync(page, 'utf8');
+    assert.match(html, /data-price="2\.5"/, page);
+    assert.match(html, /<option value="student" data-usd="2\.5">/, page);
+  }
+});

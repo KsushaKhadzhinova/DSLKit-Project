@@ -18,7 +18,7 @@ const TEXTS = {
   rate: { ru: '{amount} ({rate} %)', en: '{amount} ({rate}%)' },
 };
 
-const cents = (value) => Math.round(value * 100) / 100;
+const toCents = (value) => Math.round(value * 100);
 
 export const convert = (usd, currency) => {
   if (currency === 'byn') return usd * RATES.bynPerUsd;
@@ -38,16 +38,18 @@ const money = (value, currency, lang) => {
 };
 
 // A price given in US dollars as text in the chosen currency.
-export const formatPrice = (usd, currency, lang) => money(cents(convert(usd, currency)), currency, lang);
+export const formatPrice = (usd, currency, lang) => money(toCents(convert(usd, currency)) / 100, currency, lang);
 
 // The tax is counted from the rounded price in the chosen currency, so the three shown amounts always add up.
 // Without a known rate of the country the tax and the total are null.
 export const checkout = (usd, currency, country) => {
-  const price = cents(convert(usd, currency));
+  // The sums are counted in whole cents and divided back only for the answer.
+  const priceCents = toCents(convert(usd, currency));
+  const price = priceCents / 100;
   const rate = Object.hasOwn(TAX_RATES, country) ? TAX_RATES[country] : null;
   if (rate === null) return { price, rate, tax: null, total: null };
-  const tax = cents((price * rate) / 100);
-  return { price, rate, tax, total: cents(price + tax) };
+  const taxCents = Math.round((priceCents * rate) / 100);
+  return { price, rate, tax: taxCents / 100, total: (priceCents + taxCents) / 100 };
 };
 
 /** @param {{ root?: Document, storage?: any }} [options] */
