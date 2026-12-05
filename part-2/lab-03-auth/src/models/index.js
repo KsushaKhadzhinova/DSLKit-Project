@@ -9,6 +9,8 @@ const allConfigs = require('../../config/config');
 // Builds the connection from config/config.js; NODE_ENV picks the block.
 const createModels = (config = allConfigs[process.env.NODE_ENV || 'development']) => {
   const { use_env_variable: urlVariable, ...options } = config;
+  // SQLite has one writer: a statement that meets the lock of a running transaction is repeated for longer than by default.
+  if (options.dialect === 'sqlite') options.retry = { max: 40, match: [/SQLITE_BUSY/], backoffBase: 20, backoffExponent: 1.1 };
   const sequelize = urlVariable ? new Sequelize(process.env[urlVariable], options) : new Sequelize(options);
   const Diagram = defineDiagram(sequelize);
   const User = defineUser(sequelize);

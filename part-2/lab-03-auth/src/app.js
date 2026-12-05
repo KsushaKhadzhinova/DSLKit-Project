@@ -4,6 +4,7 @@ const { createTokenService, refreshSettings } = require('./services/tokens');
 const { createSecondFactor } = require('./services/second-factor');
 const { createTwoFactorController } = require('./controllers/twofactor.controller');
 const { createAudit } = require('./audit');
+const { createAtomic } = require('./transaction');
 const { createMailer } = require('./mailer');
 const { createRolesController } = require('./controllers/roles.controller');
 const { createAuthController } = require('./controllers/auth.controller');
@@ -53,6 +54,7 @@ const createApp = (models, settings) => {
   const tokens = createTokenService(models, { ...config, ...refreshSettings() });
   const secondFactor = createSecondFactor(models, config);
   const audit = createAudit(models);
+  const atomic = createAtomic(models.sequelize);
   const mailer = config.mailer || createMailer({ outboxFile: config.mailOutboxFile, production: process.env.NODE_ENV === 'production' });
   const authenticate = createAuthenticate(models, tokens);
   const loginGuard = createLoginGuard({ maxAttempts: config.loginMaxAttempts, lockMs: config.loginLockMs });
@@ -89,10 +91,10 @@ const createApp = (models, settings) => {
   // The limit is set explicitly (limits.json), so it does not change with the library default.
   app.use(express.json({ limit: LIMITS.bodyBytes }));
   app.use(requireJson);
-  const services = { tokens, secondFactor, audit, mailer };
+  const services = { tokens, secondFactor, audit, mailer, atomic };
   app.use('/auth', createAuthRouter(createAuthController(models, config, loginGuard, services), createTwoFactorController(models, loginGuard, services), limiters, authenticate));
   app.use('/diagrams', createDiagramsRouter(createDiagramsController(models), authenticate));
-  app.use(createUsersRouter(createUsersController(models, loginGuard, audit), authenticate, createRolesController(models, audit)));
+  app.use(createUsersRouter(createUsersController(models, loginGuard, audit, atomic), authenticate, createRolesController(models, audit, atomic)));
   app.use(routeNotFound);
   app.use(errorHandler);
   return app;

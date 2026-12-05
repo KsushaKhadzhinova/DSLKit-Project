@@ -116,3 +116,10 @@ Added beyond the task (owner request). All routes are below; security details fo
 - Roles and permissions live in the database: tables `Roles`, `RolePermissions`, foreign key `Users.roleId`. The roles `user`, `moderator`, `admin` are generated from `src/permissions.js` (a test compares the database with it); the first administrator comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. A caller cannot grant a permission they lack, delete a role in use or demote the last administrator.
 - Not done: real mail delivery (console and file only), a check against a large breached-password database, binding a session to a device.
 - Example: `curl -s -X POST http://localhost:3000/auth/refresh -H "Content-Type: application/json" -d '{"refreshToken":"<token>"}'`, the rest is in [`requests.http`](requests.http).
+
+## T37 additions
+
+- PostgreSQL is the main database (`docker compose up -d db`, `DATABASE_URL`). SQLite is the quick test mode. To test on PostgreSQL set `TEST_DATABASE_URL` to a server where databases can be created.
+- `npm test` requires 100% coverage. `npm run test:docx` checks the DOCX layout (fails for now, see `docs/audit/part2/lab-03-AUDIT.en.md`).
+- The journal is mandatory: when a write fails the answer is 500 and the action is not performed. Try: `ALTER TABLE "AuditEvents" RENAME TO ae_off;` then register; undo with `ALTER TABLE ae_off RENAME TO "AuditEvents";`.
+- Errors carry `error`, `code`, `message`, `requestId`; a browser gets an HTML page.

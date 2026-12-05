@@ -5,7 +5,8 @@ const bcrypt = require('bcrypt');
 const { createModels } = require('../src/models');
 const { ROWS } = require('../seed-data/diagrams');
 
-const db = createTempDatabase();
+// These tests read the SQLite schema, so they always use SQLite; PostgreSQL migrations are checked by every other test.
+const db = createTempDatabase({ sqlite: true });
 const open = () => createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
 const columns = async (sequelize) => Object.keys(await sequelize.getQueryInterface().describeTable('Diagrams'));
 

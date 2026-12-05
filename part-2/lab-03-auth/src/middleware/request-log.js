@@ -23,6 +23,7 @@ const createRequestLogger =
     } catch (error) {
       return next(error);
     }
+    res.locals.requestId = row.id;
     res.on('finish', () => {
       row.update({ status: res.statusCode }).catch((error) => console.error('Cannot save the response status to the request log:', error.message));
     });

@@ -116,3 +116,11 @@ npm start
 ```
 
 Requests in order: register, repeat the same email (409), log in, a request without a token (401), a request with a junk token (401), `GET /profile`, create a diagram, edit someone else's diagram (403), `GET /users` as a regular user (403) and as an admin, five wrong passwords in a row and then the right one (429). The seeds create an admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` and regular demo users with a shared password from `DEMO_USER_PASSWORD`; the values come from your `.env` (a template is in `.env.example`) and must not go into chat or commits. Postman screenshots are taken on your machine.
+
+## Mandatory journal and "write it in front of me" (T37)
+
+- The event and the action share one transaction (`src/transaction.js`, `atomic`). A failed insert into `AuditEvents` gives 500 and a rollback. Try: `ALTER TABLE "AuditEvents" RENAME TO ae_off;`, then register.
+- A new journal metric for the administrator: a migration adding the column, the field in `src/models/security.js`, a parameter of `record` in `src/audit.js`, pass the value at the call; `GET /admin/audit` returns it. Add a test.
+- A new right: a line in `PERMISSIONS`, `guard('right')` on the route, a migration calling `syncBuiltinRoles`.
+- A new field check: a validator in `validate-auth.js`, the limit in `limits.json`, a 400 test.
+- Error codes and page texts: `src/error-info.js`.

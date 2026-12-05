@@ -1,7 +1,7 @@
 const { notFound, conflict, forbidden } = require('../errors');
 const { PERMISSIONS } = require('../permissions');
 
-const createRolesController = ({ sequelize, Role, RolePermission, User }, audit) => {
+const createRolesController = ({ sequelize, Role, RolePermission, User }, audit, atomic) => {
   const view = (role, users = 0) => ({
     id: role.id,
     name: role.name,
@@ -27,12 +27,12 @@ const createRolesController = ({ sequelize, Role, RolePermission, User }, audit)
       const missing = permissions.filter((permission) => !req.user.permissions.includes(permission));
       if (missing.length > 0) return next(forbidden(`You cannot grant permissions you do not hold: ${missing.join(', ')}`));
       try {
-        const role = await sequelize.transaction(async (transaction) => {
-          const created = await Role.create({ name, description, builtIn: false }, { transaction });
-          await RolePermission.bulkCreate(permissions.map((permission) => ({ roleId: created.id, permission })), { transaction });
-          return Role.findByPk(created.id, { include: [RolePermission], transaction });
+        const role = await atomic(async () => {
+          const created = await Role.create({ name, description, builtIn: false });
+          await RolePermission.bulkCreate(permissions.map((permission) => ({ roleId: created.id, permission })));
+          await audit.record('role_created', { actorId: req.user.id, ip: req.ip, detail: `${name}: ${permissions.length} permissions` });
+          return Role.findByPk(created.id, { include: [RolePermission] });
         });
-        await audit.record('role_created', { actorId: req.user.id, ip: req.ip, detail: `${name}: ${permissions.length} permissions` });
         return res.status(201).location(`/admin/roles/${role.id}`).json(view(role));
       } catch (error) {
         if (error.name !== 'SequelizeUniqueConstraintError') throw error;
@@ -45,8 +45,10 @@ const createRolesController = ({ sequelize, Role, RolePermission, User }, audit)
       if (!role) return next(notFound(`Role ${req.roleId} not found`));
       if (role.builtIn) return next(conflict('A built-in role cannot be deleted'));
       if ((await User.count({ where: { roleId: role.id } })) > 0) return next(conflict('The role is in use, assign another role to its users first'));
-      await role.destroy();
-      await audit.record('role_deleted', { actorId: req.user.id, ip: req.ip, detail: role.name });
+      await atomic(async () => {
+        await role.destroy();
+        await audit.record('role_deleted', { actorId: req.user.id, ip: req.ip, detail: role.name });
+      });
       return res.status(204).end();
     },
   };
