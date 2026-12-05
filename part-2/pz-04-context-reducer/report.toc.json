@@ -1,0 +1,50 @@
+{
+  "base": "d1160b0c2285b7bf7b59546e1eab65d54547e748761c3b1fbfdbb515185c442a",
+  "pages": [
+    3,
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    6,
+    10,
+    12,
+    13,
+    14
+  ],
+  "fill": [
+    100,
+    31,
+    14,
+    96,
+    62,
+    96,
+    82,
+    82,
+    85,
+    97,
+    23,
+    17,
+    24,
+    99,
+    100,
+    100,
+    100,
+    100,
+    40
+  ],
+  "exempt": [
+    1,
+    2,
+    13,
+    19
+  ],
+  "edges": [
+    "figure 3 starts a page",
+    "figure 5 starts a page",
+    "figure 7 starts a page",
+    "figure 9 starts a page"
+  ]
+}

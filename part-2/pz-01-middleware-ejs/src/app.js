@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { createDiagramStore, validateDiagram, NOTATIONS } from './data/diagrams.js';
@@ -6,7 +7,7 @@ import { openRequestLog } from './data/requestLog.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { loadLimits } from './limits.js';
 import { fakeAuth, requireAuth } from './middleware/fakeAuth.js';
-import { notFound, serverError } from './middleware/errorHandlers.js';
+import { notFound, printError, serverError } from './middleware/errorHandlers.js';
 import { csrf, rateLimit, securityHeaders } from './middleware/security.js';
 import { i18n } from './i18n.js';
 
@@ -21,7 +22,7 @@ export const createApp = ({
   log = openRequestLog(DEFAULT_DB_FILE),
   logFile = process.env.LOG_EXPORT_FILE || DEFAULT_LOG_FILE,
   write = console.log,
-  writeError = console.error,
+  writeError = printError,
   now = Date.now,
 } = {}) => {
   const app = express();
@@ -46,6 +47,12 @@ export const createApp = ({
   // and hand over to the error handler), the body parser and the CSRF check (the token is a form field), then the routes.
   // The two error handlers are the very last, so every failure ends on a styled page.
   app.use(securityHeaders);
+  // A short identifier of this request: shown on every error page, sent as a header and written to the server log, so a visitor's report can be found.
+  app.use((req, res, next) => {
+    res.locals.requestId = randomBytes(4).toString('hex');
+    res.set('X-Request-Id', res.locals.requestId);
+    next();
+  });
   // Liveness probe for Docker and monitoring: placed before the rate limit and the log, so probes neither use up the quota nor fill the table.
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
   app.use(express.static(dir('../public')));

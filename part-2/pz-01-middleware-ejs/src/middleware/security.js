@@ -1,4 +1,5 @@
 import { randomBytes, timingSafeEqual, createHmac } from 'node:crypto';
+import { rateLimit as expressRateLimit } from 'express-rate-limit';
 import { translate } from '../i18n.js';
 
 // Security headers set by hand, no extra package. The pages use only files from the same origin,
@@ -95,27 +96,50 @@ export const csrf = (req, res, next) => {
 
 const tooMany = (retryAfter, t) => Object.assign(new Error('Too many requests'), { status: 429, retryAfter, publicMessage: t('error.tooManyRequests', { retryAfter }) });
 
-// Fixed-window rate limit per client address, kept in memory. `only` limits it to some methods.
-export const rateLimit = ({ windowMs, max, only, now = Date.now }) => {
+// The counters of the rate limit, in the shape express-rate-limit asks of a store: one fixed window per client.
+export const windowStore = ({ windowMs, now = Date.now }) => {
   const hits = new Map();
-  return (req, res, next) => {
-    if (only && !only.includes(req.method)) return next();
-    const time = now();
-    if (hits.size > 10000) for (const [key, entry] of hits) if (entry.reset <= time) hits.delete(key);
-    const key = req.ip ?? 'unknown';
-    let entry = hits.get(key);
-    if (!entry || entry.reset <= time) {
-      entry = { count: 0, reset: time + windowMs };
-      hits.set(key, entry);
-    }
-    entry.count += 1;
-    if (entry.count <= max) return next();
-    const retryAfter = Math.max(1, Math.ceil((entry.reset - time) / 1000));
-    res.set('Retry-After', String(retryAfter));
-    const t = res.locals?.t ?? ((key2, vars) => translate('en', key2, vars));
-    return next(tooMany(retryAfter, t));
+  return {
+    localKeys: true,
+    increment: (key) => {
+      const time = now();
+      if (hits.size > 10000) for (const [other, entry] of hits) if (entry.reset <= time) hits.delete(other);
+      let entry = hits.get(key);
+      if (!entry || entry.reset <= time) {
+        entry = { count: 0, reset: time + windowMs };
+        hits.set(key, entry);
+      }
+      entry.count += 1;
+      return { totalHits: entry.count, resetTime: new Date(entry.reset) };
+    },
+    decrement: (key) => {
+      const entry = hits.get(key);
+      if (entry) entry.count -= 1;
+    },
+    resetKey: (key) => {
+      hits.delete(key);
+    },
   };
 };
+
+// Fixed-window rate limit per client address (express-rate-limit with the store above). `only` limits it to some methods.
+export const rateLimit = ({ windowMs, max, only, now = Date.now }) =>
+  expressRateLimit({
+    windowMs,
+    limit: max,
+    store: windowStore({ windowMs, now }),
+    keyGenerator: (req) => req.ip ?? 'unknown',
+    skip: (req) => Boolean(only) && !only.includes(req.method),
+    standardHeaders: false,
+    legacyHeaders: false,
+    validate: false,
+    handler: (req, res, next) => {
+      const retryAfter = Math.max(1, Math.ceil((req.rateLimit.resetTime.getTime() - now()) / 1000));
+      res.set('Retry-After', String(retryAfter));
+      const t = res.locals?.t ?? ((key, vars) => translate('en', key, vars));
+      next(tooMany(retryAfter, t));
+    },
+  });
 
 // Control characters (line breaks, tabs, escape codes) in user input could forge extra lines in a log, so they are escaped.
 // The text is also cut, so one huge address cannot fill the log.

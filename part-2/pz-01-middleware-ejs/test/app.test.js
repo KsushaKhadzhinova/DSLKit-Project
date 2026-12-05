@@ -8,7 +8,7 @@ import { createDiagramStore, validateDiagram } from '../src/data/diagrams.js';
 import { openRequestLog } from '../src/data/requestLog.js';
 import { hideAuth, requestLogger } from '../src/middleware/requestLogger.js';
 import { loadLimits } from '../src/limits.js';
-import { serverError } from '../src/middleware/errorHandlers.js';
+import { printError, serverError } from '../src/middleware/errorHandlers.js';
 
 const start = async () => {
   const lines = [];
@@ -253,6 +253,14 @@ test('a 4xx error writes one line with no error object, a 5xx error still carrie
   assert.match(lines[0][0], /GET \/ 500/);
 });
 
+test('the error line of the console hides the sign-in flag like the request log does', () => {
+  const lines = [];
+  const res = { locals: {}, status: () => res, render: (view, locals, done) => done(null, 'page'), send: () => {}, set: () => {} };
+  serverError((line) => lines.push(line))(Object.assign(new Error('no token'), { status: 403 }), { method: 'POST', originalUrl: '/add?auth=1' }, res);
+  assert.match(lines[0], /POST \/add\?auth=\*\*\* 403/);
+  assert.doesNotMatch(lines[0], /auth=1/);
+});
+
 test('store hands out a unique, increasing creation time', () => {
   const store = createDiagramStore(() => Date.parse('2026-10-05T00:00:00.000Z'));
   const first = store.add({ title: 'a', notation: 'UML', description: 'd', code: '', revision: 0 });
@@ -384,4 +392,35 @@ withServer('signing in with a percent-encoded "auth" parameter name still hides 
   const row = log.recent(1)[0];
   assert.doesNotMatch(row.url, /auth=1/);
   assert.match(row.url, /auth=\*\*\*/);
+});
+
+// Decision: the request log is a row of the SQLite table `request_log`, not a line in a file. The check opens the
+// database file with a separate connection, so it reads what is really stored and not what the log object remembers.
+test('a served request is stored as a row of the SQLite table request_log', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const dir = mkdtempSync(join(tmpdir(), 'pz1-table-'));
+  const file = join(dir, 'log.db');
+  const log = openRequestLog(file);
+  const server = createApp({ log, write: () => {}, writeError: () => {} }).listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  try {
+    await fetch(`http://127.0.0.1:${server.address().port}/item/1`).then((res) => res.arrayBuffer());
+    const db = new DatabaseSync(file, { readOnly: true });
+    const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'request_log'").get();
+    const rows = db.prepare('SELECT method, url, status FROM request_log WHERE url = ?').all('/item/1');
+    db.close();
+    assert.equal(table?.name, 'request_log');
+    assert.deepEqual(rows.map((r) => ({ ...r })), [{ method: 'GET', url: '/item/1', status: 200 }]);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+    log.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the console printer never treats the request line as a format string', (t) => {
+  const printed = t.mock.method(console, 'error', () => {});
+  printError('GET /%s', 'rest');
+  assert.deepEqual(printed.mock.calls[0].arguments, ['%s', 'GET /%s', 'rest']);
 });
