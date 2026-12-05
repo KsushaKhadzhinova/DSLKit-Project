@@ -25,3 +25,11 @@ Set by the owner on 2026-12-03.
 Implementation: amounts and tax computed on the server; integer cents, documented and tested rounding; rates in one file with source and check date, no invented rates; unknown country blocks payment with a clear message; Russian and English pages.
 
 Open: provider choice (check where the owner can register), countries of the first version, legal texts (offer, refunds).
+
+## RU: дополнение 05.12.2026
+
+На главной и странице тарифов показывать также Enterprise и тариф для студентов. Цена и условия студенческого тарифа пока не заданы владелицей.
+
+## EN: addition 2026-12-05
+
+Show Enterprise and a student plan on the home and pricing pages. The student price and terms are not set yet.
