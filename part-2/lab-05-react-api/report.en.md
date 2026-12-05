@@ -56,6 +56,8 @@ If the server is unreachable, a message and a "Повторить" button that s
 
 Figure 4 – Error message for an unreachable server and the retry button
 
+Under the message a block explains the error in three parts: what it is, why it happened and how to solve it. The texts live in one catalogue, `src/errorCatalog.js`, and the `kindOfFailure` function picks the entry: no answer at all means a network failure, the codes 401, 403 and 404 have their own descriptions, and 5xx codes are described as a server failure. Codes such as 400 and 409 need no general description, because the server message is already exact. If the interface itself crashes, the error boundary shows the 500 page, and if a piece of code could not be downloaded, it shows the "No connection to the server" page with a retry button.
+
 ### 3.4 Adding, Editing and Deleting
 
 When a diagram is added, the record appears in the list at once with a temporary identifier and the "Сохраняется…" mark. The form and the list before sending are shown in figure 5.
@@ -116,7 +118,7 @@ The form checks the values before sending. The title and the source code cannot 
 
 ### 3.8 Testing
 
-The main component and its states are shown in Appendix C. The work is covered by 69 automated Vitest tests with a mocked server. The tests cover the loading and error states, retry, optimistic add, delete and edit with rollback, search with cancellation of the previous request, login and logout, the token header and the handling of code 401, a double click on delete, loading in parts (a double click, a page error, a late answer of the old search, duplicates, the offset shift), the progress indicator of edit and delete, the limit and the counter of the multi-line field, records with a temporary identifier, and server markup shown as plain text. The server part with CORS and search is covered by ten tests in laboratory work 3. For a manual check, start the server with `npm run dev` in the `part-2/lab-03-auth` folder and the client with the same command in the `part-2/lab-05-react-api` folder. The screenshots for figures 1–10 are taken by the `shots/shots.mjs` script.
+The main component and its states are shown in Appendix C. The work is covered by 125 automated Vitest tests with a mocked server. The tests cover the loading and error states, retry, optimistic add, delete and edit with rollback, search with cancellation of the previous request, login and logout, the token header and the handling of code 401, a double click on delete, loading in parts (a double click, a page error, a late answer of the old search, an add that finishes after the search text changed (the list is read again), duplicates, the offset shift), the progress indicator of edit and delete, the limit and the counter of the multi-line field, records with a temporary identifier, and server markup shown as plain text. The server part with CORS and search is covered by ten tests in laboratory work 3. For a manual check, start the server with `npm run dev` in the `part-2/lab-03-auth` folder and the client with the same command in the `part-2/lab-05-react-api` folder. The screenshots for figures 1–10 are taken by the `shots/shots.mjs` script.
 
 Repository branch: 25.
 
@@ -200,7 +202,6 @@ export const retryOptions = { attempts: limits.retry.attempts, delayMs: limits.r
 const isRetryable = (error) => (error.response ? error.response.status >= 500 : !axios.isCancel(error));
 const pause = (ms, signal) =>
   new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
     const timer = setTimeout(resolve, ms);
     signal?.addEventListener('abort', () => {
       clearTimeout(timer);
@@ -246,6 +247,7 @@ export default api;
 ```js
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { addDiagram, deleteDiagram, errorMessage, fetchDiagrams, isCanceled, updateDiagram } from '../api';
+import { kindOfFailure } from '../errorCatalog';
 import limits from '../limits.json';
 
 const isTemporary = (id) => typeof id === 'string' && id.startsWith('temp-');
@@ -280,6 +282,8 @@ function usePagedList(search, onNotice) {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
+  // Which explained error page fits the failure (see errorCatalog.js), null when the server message is enough.
+  const [errorKind, setErrorKind] = useState(null);
   const [attempt, setAttempt] = useState(0);
   // fetched: how many records of the server list are loaded (the offset of the next page), total: the size of the whole list.
   const [paging, setPaging] = useState({ fetched: 0, total: null });
@@ -292,21 +296,26 @@ function usePagedList(search, onNotice) {
   const localIds = useRef(new Set());
   const moreController = useRef(null);
   const loadingMoreRef = useRef(false);
+  // Counts the list reloads (new search text, retry). An add that started before a reload belongs to a list that is gone.
+  const generation = useRef(0);
 
   const changeTotal = (delta) => setPaging((current) => (current.total === null ? current : { ...current, total: Math.max(0, current.total + delta) }));
 
   useEffect(() => {
     const controller = new AbortController();
+    generation.current += 1;
     setLoading(true);
     setLoadingMore(false);
     loadingMoreRef.current = false;
     setError(null);
+    setErrorKind(null);
     fetchDiagrams(search, controller.signal, { limit: limits.pageSize, offset: 0 })
       .then((response) => {
         if (controller.signal.aborted) return;
         // A body that is not a list (HTML from a proxy, an empty answer) is an error, it must not reach the list and crash it.
         if (!Array.isArray(response.data)) {
           setError('Сервер вернул неожиданный ответ. Проверьте адрес сервера');
+          setErrorKind('network');
           return;
         }
         localIds.current.clear();
@@ -314,7 +323,10 @@ function usePagedList(search, onNotice) {
         setPaging({ fetched: response.data.length, total: readTotal(response) });
       })
       .catch((failure) => {
-        if (!isCanceled(failure) && !controller.signal.aborted) setError(errorMessage(failure));
+        if (!isCanceled(failure) && !controller.signal.aborted) {
+          setError(errorMessage(failure));
+          setErrorKind(kindOfFailure(failure));
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -356,7 +368,7 @@ function usePagedList(search, onNotice) {
     }
   }, [search, onNotice]);
 
-  return { items, setItems, itemsRef, paging, setPaging, changeTotal, localIds, loading, loadingMore, error, retry, loadMore };
+  return { items, setItems, itemsRef, paging, setPaging, changeTotal, localIds, generation, loading, loadingMore, error, errorKind, retry, loadMore };
 }
 
 // Owns the server state of the list: the pages plus the optimistic add, delete and edit.
@@ -365,7 +377,7 @@ export function useDiagrams(search) {
   const tempCounter = useRef(0);
   const { busy, isBusy, markBusy, unmarkBusy } = useBusyIds();
   const list = usePagedList(search, setNotice);
-  const { items, setItems, itemsRef, paging, setPaging, changeTotal, localIds } = list;
+  const { items, setItems, itemsRef, paging, setPaging, changeTotal, localIds, generation, retry } = list;
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 
@@ -373,16 +385,26 @@ export function useDiagrams(search) {
   const add = useCallback(async (fields) => {
     tempCounter.current += 1;
     const tempId = `temp-${tempCounter.current}`;
+    const startedIn = generation.current;
     setItems((current) => [...current, { ...fields, id: tempId, createdAt: new Date().toISOString(), pending: true }]);
     changeTotal(1);
     try {
       const { data } = await addDiagram(fields);
+      // The list was reloaded while the request was in flight (the search text changed): the temporary row is gone and
+      // the new list may have been read before the record existed, so read it again instead of patching a list that is not there.
+      if (generation.current !== startedIn) {
+        retry();
+        return true;
+      }
       localIds.current.add(data.id);
       setItems((current) => current.map((item) => (item.id === tempId ? data : item)));
       return true;
     } catch (failure) {
-      setItems((current) => current.filter((item) => item.id !== tempId));
-      changeTotal(-1);
+      // After a reload the temporary row and its +1 belong to the old list, the new total must stay as the server sent it.
+      if (generation.current === startedIn) {
+        setItems((current) => current.filter((item) => item.id !== tempId));
+        changeTotal(-1);
+      }
       setNotice(`Не удалось добавить диаграмму. ${errorMessage(failure)}`);
       return false;
     }
@@ -444,6 +466,7 @@ export function useDiagrams(search) {
     loading: list.loading,
     loadingMore: list.loadingMore,
     error: list.error,
+    errorKind: list.errorKind,
     notice,
     busy,
     syncing,

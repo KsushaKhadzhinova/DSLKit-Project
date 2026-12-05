@@ -2,11 +2,11 @@
 
 The DSLKit project (diagrams as code, SaaS). Assignment: `materials/text/part-2/Модуль 01…/36. Лабораторная работа 1…`. Reports: [`report.md`](report.md) in Russian, [`report.en.md`](report.en.md) in English (templates `report.tpl.md` and `report.en.tpl.md`, built with `node tools/build.js part-2/lab-01-node-server` from the repository root). The Russian version of this file is [`README.md`](README.md).
 
-By the assignment the branch of this work is called `lab21`; here the work lives in the working branch of the server part, and the owner picks the branch name for submission.
+The submission branch by the assignment is `lab21` (do not rename). The working branch of this change is `wip/t37-lab1`.
 
 ## 1 What is done
 
-A REST API for the `diagrams` resource on Express 5 with data in an in-memory array. A diagram stores `title`, `notation`, `sourceCode`, `priority`, `owner` and the creation time `createdAt`.
+A REST API for the `diagrams` resource on Express 5. Owner decision: data is written to an in-memory array and no database is used in this lab (after a server restart only the two sample records remain). A diagram stores `title`, `notation`, `sourceCode`, `priority`, `owner` and the creation time `createdAt`.
 
 | Method   | Path                         | Success            | Errors                                      |
 | -------- | ---------------------------- | ------------------ | ------------------------------------------- |
@@ -71,7 +71,7 @@ The store is passed to `createApp` as a parameter, so tests work with clean data
 
 `npm test` runs 64 tests on the built-in `node:test` with real HTTP requests to a server on a free port: 35 in `diagrams.test.js`, 5 in `paging.test.js`, 1 in `health.test.js`, 21 in `negative.test.js` and 2 in `report.test.mjs`, which checks that the reports build and follow the formatting rules.
 
-A known remark: `npm audit` shows a vulnerability of the `braces` dependency in the `nodemon` chain. It is a development tool and does not reach the production run.
+A known remark: `npm audit` reports a moderate `minimatch` vulnerability in the `nodemon` chain. It is a development tool and does not reach the production run (`npm start`).
 
 ## 5 Limits and protocol
 
@@ -80,3 +80,7 @@ Length limits (`title` 80, `owner` 60, `sourceCode` 10000) and the body size (`1
 ## 6 The real 500
 
 In this lab the store is an array in memory, so a real failure cannot come from a database. The 500 answer comes from a real failure of the store (a test replaces a store method with one that throws) and from an unexpected exception in a handler. The client then sees `{ "error": "Internal server error" }` and the details stay in the server console. From lab 2 on, the 500 is caused by a real database failure, see the README of lab 2.
+
+## Report for submission
+
+[`report.docx`](report.docx) (Russian only), title page data in `report.meta.json`. Rebuild from the repository root: `node tools/build.js part-2/lab-01-node-server`, then `node tools/docx-cli.js part-2/lab-01-node-server` (Microsoft Word is needed). `npm test` checks that the DOCX is current and follows the layout rules.

@@ -1,6 +1,6 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer } = require('./harness');
+const { shown, startServer } = require('./harness');
 
 const valid = { title: 'Login flow', notation: 'UML', sourceCode: 'user -> server', priority: 'low' };
 const strip = ({ createdAt, updatedAt, ...rest }) => rest;
@@ -166,7 +166,7 @@ test('an unexpected failure answers 500 without leaking the message', async (t) 
   });
   const { res, body } = await app.call('GET', '/diagrams', { token: alice });
   assert.equal(res.status, 500);
-  assert.deepEqual(body, { error: 'Internal server error' });
+  assert.deepEqual(shown(body), { error: 'Internal server error' });
 });
 
 test('the title is trimmed before saving', async () => {
@@ -240,10 +240,10 @@ test('a real database failure gives 500 without internals: the diagrams table is
   const other = await startServer();
   try {
     const token = await other.tokenFor('real@example.com');
-    await other.models.sequelize.query('DROP TABLE Diagrams');
+    await other.models.sequelize.query('DROP TABLE "Diagrams"');
     const { res, body } = await other.call('GET', '/diagrams', { token });
     assert.equal(res.status, 500);
-    assert.deepEqual(body, { error: 'Internal server error' });
+    assert.deepEqual(shown(body), { error: 'Internal server error' });
   } finally {
     await other.close();
   }

@@ -10,13 +10,15 @@ import { consolePage, ensureDir, exchange, exchangePage, here, isUp, launch, run
 const lab = here(import.meta.url);
 const out = ensureDir(path.join(lab, 'figures'));
 const png = (name) => path.join(out, `${name}.png`);
-const ORIGIN = 'http://localhost:3000';
+const PORT = process.env.SHOTS_PORT || '3000';
+const ORIGIN = `http://localhost:${PORT}`;
+
 const secret = () => randomBytes(24).toString('hex');
 const admin = { email: 'admin@example.com', password: secret() };
 const env = {
   SQLITE_STORAGE: path.join(mkdtempSync(path.join(tmpdir(), 'lab3-')), 'lab3.sqlite'),
   DATABASE_URL: '',
-  PORT: '3000',
+  PORT,
   JWT_SECRET: secret() + secret(),
   ADMIN_EMAIL: admin.email,
   ADMIN_PASSWORD: admin.password,
@@ -46,7 +48,7 @@ const user = { email: 'kate@example.com', password: 'correct horse 42' };
 const registered = await exchange(ORIGIN, 'POST', '/auth/register', { label: 'Register', body: user });
 const duplicate = await exchange(ORIGIN, 'POST', '/auth/register', { label: 'The same email in another letter case', body: { ...user, email: 'Kate@Example.com' } });
 const weak = await exchange(ORIGIN, 'POST', '/auth/register', { label: 'A short password', body: { email: 'bob@example.com', password: 'short' } });
-await shootHtml(page, show('Registration', [registered, duplicate, weak]), png('03-register'));
+await shootHtml(page, show('Registration', [registered, duplicate, weak]), png('03-register'), 1600);
 
 const login = await exchange(ORIGIN, 'POST', '/auth/login', { label: 'Log in', body: user });
 const wrong = await exchange(ORIGIN, 'POST', '/auth/login', { label: 'Wrong password', body: { ...user, password: 'wrong password' } });
@@ -58,7 +60,7 @@ const good = await exchange(ORIGIN, 'GET', '/profile', { label: 'Profile with a 
 const none = await exchange(ORIGIN, 'GET', '/profile', { label: 'Profile without a token' });
 const forged = token.slice(0, -2) + (token.endsWith('AA') ? 'BB' : 'AA');
 const bad = await exchange(ORIGIN, 'GET', '/profile', { label: 'Profile with a changed token', ...withToken(forged) });
-await shootHtml(page, show('The protected route /profile', [good, none, bad]), png('05-profile-401'), 1000);
+await shootHtml(page, show('The protected route /profile', [good, none, bad]), png('05-profile-401'), 1200);
 await shootUrl(page, `${ORIGIN}/profile`, png('06-browser-401'));
 
 // Diagrams of the owner, other people's diagrams and the administrator.
@@ -66,7 +68,7 @@ const created = await exchange(ORIGIN, 'POST', '/diagrams', { label: 'Create a d
 const id = JSON.parse(created.text).id;
 const patched = await exchange(ORIGIN, 'PATCH', `/diagrams/${id}`, { label: 'Change one field of my diagram', body: { priority: 'high' }, ...withToken(token) });
 const emptyPatch = await exchange(ORIGIN, 'PATCH', `/diagrams/${id}`, { label: 'PATCH with an empty body', body: {}, ...withToken(token) });
-await shootHtml(page, show('Diagrams of the owner', [created, patched, emptyPatch]), png('07-diagrams-patch'), 1000);
+await shootHtml(page, show('Diagrams of the owner', [created, patched, emptyPatch]), png('07-diagrams-patch'), 1700);
 
 await exchange(ORIGIN, 'POST', '/auth/register', { body: { email: 'bob@example.com', password: 'another long pass 7' } });
 const bobToken = JSON.parse((await exchange(ORIGIN, 'POST', '/auth/login', { body: { email: 'bob@example.com', password: 'another long pass 7' } })).text).token;
@@ -74,7 +76,7 @@ const adminToken = JSON.parse((await exchange(ORIGIN, 'POST', '/auth/login', { b
 const foreign = await exchange(ORIGIN, 'DELETE', `/diagrams/${id}`, { label: 'Another user deletes my diagram', ...withToken(bobToken) });
 const usersUser = await exchange(ORIGIN, 'GET', '/users', { label: 'List of users for a regular user', ...withToken(bobToken) });
 const usersAdmin = await exchange(ORIGIN, 'GET', '/users', { label: 'List of users for the administrator', ...withToken(adminToken) });
-await shootHtml(page, show('Roles: owner, outsider and administrator', [foreign, usersUser, usersAdmin]), png('08-roles-403'), 1000);
+await shootHtml(page, show('Roles: owner, outsider and administrator', [foreign, usersUser, usersAdmin]), png('08-roles-403'), 1500);
 
 const paged = await exchange(ORIGIN, 'GET', '/diagrams?limit=2&offset=0&sort=title&order=desc', { label: 'First page of two, sorted by title descending', ...withToken(token) });
 await shootHtml(page, show('Paging and sorting', [paged]), png('10-paging'), 1000);
@@ -87,7 +89,7 @@ await shootHtml(page, consolePage({ title: 'Console of the server after the real
 server.stop();
 await server.exited;
 
-const tests = await runToEnd(lab, ['--test', '--experimental-test-coverage', '--test-coverage-include=src/**', 'tests/*.test.js', 'report.test.mjs']);
+const tests = await runToEnd(lab, ['--test', '--experimental-test-coverage', '--test-coverage-include=src/**', 'tests/*.test.js']);
 await shootHtml(page, consolePage({ title: 'Result of npm test', note: `Console output captured from node --test, the tail of the output (summary and coverage), exit code ${tests.code}.`, lines: ['> npm test', '...', ...testTail(tests.lines)] }), png('09-tests'), 1100);
 
 await browser.close();

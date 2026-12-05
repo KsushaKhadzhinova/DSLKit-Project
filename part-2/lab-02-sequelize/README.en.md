@@ -23,12 +23,14 @@ cd part-2/lab-02-sequelize
 npm install
 cp .env.example .env     # optional
 npm run db:migrate       # create the tables, add priority, revision, projectId
-npm run db:seed          # three demo diagrams
+npm run db:seed          # 32 demo diagrams and 4 projects
 npm run dev              # nodemon; npm start for a plain start
 npm test                 # tests
 ```
 
 Database commands: `db:migrate:undo` rolls back the last migration, `db:seed:undo` removes the demo data, `db:reset` recreates everything from scratch.
+
+**Demo data.** The seed has two files. `…-demo-diagrams.js` adds 32 diagrams owned by `demo` over six notations (BPMN, ERD, UML, DFD, IDEF0, Petri) and five awkward rows (Unicode, markup, SQL-like text, maximum length). `…-demo-projects.js` creates four `Demo: …` projects and links the diagrams to them by notation (one-to-many); the awkward diagrams stay without a project. Running it again duplicates nothing: an existing row is left alone, a deleted one comes back, a diagram the user moved to another project stays there. The undo (`db:seed:undo`) removes only the demo rows. This lab has no passwords, so the seed needs no environment variables.
 
 ## 3 What changed compared with lab 1
 
@@ -40,7 +42,7 @@ Database commands: `db:migrate:undo` rolls back the last migration, `db:seed:und
 | `migrations/…-add-revision-to-diagrams.js`      | A numeric `revision` column with a `CHECK` from 0 to 100000                                                  |
 | `migrations/…-create-projects.js`               | The `Projects` table with a unique name and the foreign key `Diagrams.projectId`                             |
 | `src/models/project.js`                         | The project model, the one-to-many link is set in `src/models/index.js`                                      |
-| `seeders/…-demo-diagrams.js`                    | Initial data                                                                                                 |
+| `seeders/…-demo-diagrams.js`, `…-demo-projects.js` | Initial data: diagrams and projects (the data is in `seed-data/`)                                         |
 | `src/models/diagram.js`, `diagram.constants.js` | The Sequelize model and the allowed field values                                                             |
 | `src/models/index.js`                           | `createModels(config)`: creates the connection and the models                                                |
 | `src/controllers/diagrams.controller.js`        | Calls of `findAll`, `findByPk`, `create`, `update`, `destroy` instead of the array                           |
@@ -50,7 +52,9 @@ Routes, data validation, the error format and the response codes stay as in lab 
 
 ## 4 Checking
 
-`npm test` runs 98 tests: each check works with a temporary SQLite file on which the real migrations and seeds run. The same run includes the check of the report build and formatting (`report.test.mjs`).
+`npm test` runs 129 tests on a temporary SQLite file (the fast mode) with a 100 % line, branch and function coverage threshold and checks the reports. The main scenarios on PostgreSQL: `PG_TEST_URL=postgres://… npm run test:pg` (use a throwaway database, the test undoes all migrations).
+
+Failure on PostgreSQL: `docker compose stop db` gives 503 on routes and `GET /health` and nothing is performed. A broken log (`docker compose exec db psql -U dslkit -c 'DROP TABLE "RequestLogs"'`) gives 500 on any request and the data does not change; restore with `npm run db:reset`.
 
 A known remark: `npm audit` shows vulnerabilities in the `nodemon` and `sequelize-cli` chains (development tools). The production run does not use them.
 
@@ -73,3 +77,5 @@ The 500 answer is caused by a database failure, not by a button.
 - SQLite: run `npm start`, and in a second window run `npx sequelize-cli db:migrate:undo:all`. The tables vanish under the running server, the very first request (`GET /diagrams`) cannot write a row to `RequestLogs` and gets 500 with the body `{ "error": "Internal server error" }`, the details appear only in the server console (`GET /health` stays 200 with SQLite). To restore work: `npm run db:migrate`.
 - PostgreSQL (Neon, Supabase or local): stop the database service or container, requests give 500, and `GET /health` answers 503.
 - A start with an unreachable database (`SQLITE_STORAGE=/no/such/dir/db.sqlite npm start`) ends with exit code 1 and a message, and the server does not come up.
+
+If `db:migrate` answers `password authentication failed`, a database volume from an earlier run with another password exists: restore that password or remove the volume with `docker compose down -v` (the data is lost).
