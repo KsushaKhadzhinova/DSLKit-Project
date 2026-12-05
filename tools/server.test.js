@@ -3,9 +3,11 @@ import { Readable } from 'node:stream';
 import * as realFs from 'node:fs';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
+import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
 import { after, before, mock, test } from 'node:test';
 import { SECURITY_HEADERS, staticServer } from './server.js';
@@ -159,9 +161,44 @@ test('serve script starts the server on the requested port', async () => {
   process.argv.splice(2, 2, root, '0');
   const { server } = await import('./serve.js');
   await once(server, 'listening');
-  assert.match(log.mock.calls[0].arguments[0], /^http:\/\/localhost:\d+$/);
+  assert.match(log.mock.calls[0].arguments[0], /^http:\/\/127\.0\.0\.1:\d+$/);
   server.close();
   log.mock.restore();
+});
+
+test('serve script listens on the SERVE_HOST address when the owner sets it', async () => {
+  assert.equal(await serveHostOf('0.0.0.0'), '0.0.0.0');
+});
+
+test('listenHost is loopback unless SERVE_HOST is set', async () => {
+  process.argv.splice(2, 2, root, '0');
+  const { listenHost } = await import('./serve.js');
+  assert.equal(listenHost({}), '127.0.0.1');
+  assert.equal(listenHost({ SERVE_HOST: '0.0.0.0' }), '0.0.0.0');
+});
+
+// Runs the real command line (as the owner does) and returns the host it reports listening on.
+const serveHostOf = (serveHost) =>
+  new Promise((ok, fail) => {
+    const env = { ...process.env };
+    delete env.SERVE_HOST;
+    if (serveHost) env.SERVE_HOST = serveHost;
+    const child = spawn(process.execPath, [fileURLToPath(new URL('./serve.js', import.meta.url)), root, '0'], { env });
+    let out = '';
+    child.stdout.on('data', (chunk) => {
+      out += chunk;
+      const match = out.match(/^http:\/\/(.+):\d+$/m);
+      if (match) {
+        child.kill();
+        ok(match[1]);
+      }
+    });
+    child.on('error', fail);
+    child.on('exit', () => fail(new Error(`serve.js exited early: ${out}`)));
+  });
+
+test('serve script listens on 127.0.0.1 only by default, not on every interface', async () => {
+  assert.equal(await serveHostOf(undefined), '127.0.0.1');
 });
 
 test('every answer carries the security headers, also errors and HEAD requests', async () => {
