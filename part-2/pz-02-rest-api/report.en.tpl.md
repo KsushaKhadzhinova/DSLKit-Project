@@ -8,7 +8,7 @@ To reach the purpose, the following tasks are solved: the resources of the subje
 
 The work is carried out on the Node.js platform of version 22 or newer with the Express 5 framework. The data of the resources is kept in memory, the request journal is placed in an SQLite database through the built-in module `node:sqlite`, so no extra packages for the database are needed. All limits of length, page size, body size and request rate are moved to the separate file `limits.json`.
 
-The results of the work are confirmed by automatic tests whose code coverage is 100 percent and by the figures of the Postman, browser and console windows. The report consists of the brief theory, the course of the work, the answers to the control questions 25, 26 and 27, the conclusion and six appendices with listings. Each of these tasks is checked by a separate group of tests. The DSLKit project is chosen because its theme, a diagram-as-code editor, matches the SaaS direction, and the resources of users, projects and diagrams form the base of the future course project.
+The results of the work are confirmed by automatic tests whose code coverage is 100 percent and by the figures of the Postman, browser and console windows. The report consists of the brief theory, the course of the work, the answers to the control questions 25, 26 and 27, the conclusion and six appendices with listings. The DSLKit project is chosen because its theme, a diagram-as-code editor, matches the SaaS direction, and the resources of users, projects and diagrams form the base of the future course project.
 
 The order of the sections of the report follows the order of the work.
 
