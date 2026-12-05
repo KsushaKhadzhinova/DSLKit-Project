@@ -202,7 +202,6 @@ export const retryOptions = { attempts: limits.retry.attempts, delayMs: limits.r
 const isRetryable = (error) => (error.response ? error.response.status >= 500 : !axios.isCancel(error));
 const pause = (ms, signal) =>
   new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
     const timer = setTimeout(resolve, ms);
     signal?.addEventListener('abort', () => {
       clearTimeout(timer);
