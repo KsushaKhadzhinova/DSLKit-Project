@@ -42,3 +42,9 @@ EN: finish everything required to submit the course project, including the proje
 RU: рисунки и скриншоты по лабораторным не переснимать; снять скриншоты по ПЗ, курсовому и для диплома.
 
 EN: do not retake lab figures; take screenshots for the practicals, the course project and the diploma.
+
+## 05.12.2026: скриншоты для диплома / diploma screenshots
+
+RU: редактор и весь сайт (все страницы и состояния редактора); снимать после курсового, когда интерфейс не будет меняться.
+
+EN: the editor and the whole site (all pages and editor states); take them after the course project, once the interface is stable.
