@@ -560,7 +560,7 @@ const handleConnection = (hub, socket) => {
   socket.on('disconnect', () => {
     [...conn.joined].forEach(roomActions.leave);
     hub.online.delete(socket.id);
-    const left = (hub.perAddress.get(address) ?? 1) - 1;
+    const left = hub.perAddress.get(address) - 1;
     if (left > 0) hub.perAddress.set(address, left);
     else hub.perAddress.delete(address);
     socket.broadcast.emit('user:offline', { id: user.id, username: user.username, at: Date.now() });
