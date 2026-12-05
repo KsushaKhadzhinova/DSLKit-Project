@@ -15,3 +15,9 @@
 ## EN
 
 Owner, 2026-12-05: add more integrity constraints to every database of the project (course project, editor server, labs 2 and 3, other works with a database). NOT NULL, UNIQUE, foreign keys with explicit delete and update rules, CHECK constraints, defaults and foreign key indexes; limits shared with `limits.json`. New reversible migrations only, existing data checked first, PostgreSQL and SQLite, violations answer 400 or 409 rather than 500, a database-level test per constraint, ER diagrams and reports updated. Order: after the Part 2 integration; the course project part goes into the course project work.
+
+## Защита от инъекций (дополнение 05.12.2026) / Injection protection
+
+RU: во всем проекте поставить и проверить защиту от инъекций: SQL (только параметры и построители запросов, никакой склейки строк; `LIKE` с экранированием), NoSQL (в MongoDB не принимать объекты вместо строк, запретить операторы `$`), XSS (вывод только как текст или с экранированием, строгая Content-Security-Policy, очистка SVG и импорта), инъекции в команды и пути (нет `eval`, `new Function`, запуска оболочки с данными пользователя; проверка путей), инъекции в заголовки и журналы (переводы строк), CSV и формулы при экспорте. На каждый вид тест с вредоносной строкой; найденное сначала воспроизводится тестом, потом исправляется.
+
+EN: add and verify injection protection across the project: SQL (parameters only), NoSQL operator injection, XSS with a strict CSP and sanitised SVG and imports, command and path injection, header and log injection, spreadsheet formula injection. One hostile-input test per kind; reproduce a finding with a test before fixing it.
