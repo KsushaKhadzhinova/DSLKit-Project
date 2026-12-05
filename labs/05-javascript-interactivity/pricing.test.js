@@ -44,7 +44,7 @@ test('both pages carry the written prices and offer every country that has a rat
     const root = load(page);
     assert.deepEqual(
       texts(root, '[data-price]'),
-      [0, 36, 5, 12].map((usd) => plain(formatPrice(usd, 'usd', lang))),
+      [0, 5, 36, 5, 12, 2.5].map((usd) => plain(formatPrice(usd, 'usd', lang))),
       page,
     );
     const offered = [...root.querySelectorAll('#checkout-country option')].map((option) => option.value);
@@ -63,13 +63,16 @@ test('the buttons change every price, announce the prices and remember the choic
   press(page, 'byn');
   assert.equal(storage.get(CURRENCY_KEY), 'byn');
   assert.equal(pressed(page), 'byn');
-  assert.equal(texts(page, '[data-price]')[1], '107,79 BYN');
-  assert.match(plain(page.querySelector('[data-price-status]').textContent), /^Цены пересчитаны\. Free: 0 BYN; Pro: 107,79 BYN;/);
+  assert.equal(texts(page, '[data-price]')[2], '107,79 BYN');
+  assert.match(
+    plain(page.querySelector('[data-price-status]').textContent),
+    /^Цены пересчитаны\. Free: 0 BYN; Pro \(за пользователя в месяц\): 14,97 BYN; Pro \(за пользователя в год при оплате за год\): 107,79 BYN;/,
+  );
 
   const again = load('en/pricing.html');
   initPricing({ root: again, storage });
   assert.equal(pressed(again), 'byn');
-  assert.equal(texts(again, '[data-price]')[2], 'BYN 14.97');
+  assert.equal(texts(again, '[data-price]')[3], 'BYN 14.97');
 });
 
 test('the checkout summary shows the price, the tax and the total for the chosen plan, country and currency', () => {
@@ -95,7 +98,43 @@ test('a damaged or unknown saved currency gives US dollars, a page without the s
     const root = load('en/pricing.html');
     initPricing({ root, storage: createStorage(backend) });
     assert.equal(pressed(root), 'usd', raw);
-    assert.equal(texts(root, '[data-price]')[1], 'USD 36', raw);
+    assert.equal(texts(root, '[data-price]')[2], 'USD 36', raw);
   }
   assert.equal(initPricing({ root: load('privacy.html') }), null);
+});
+
+test('the student plan costs 2.50 USD a month and is counted with tax in whole cents', () => {
+  assert.deepEqual(checkout(2.5, 'usd', 'BY'), { price: 2.5, rate: 20, tax: 0.5, total: 3 });
+  for (const page of ['site/pricing.html', 'site/en/pricing.html']) {
+    const html = readFileSync(page, 'utf8');
+    assert.match(html, /data-price="2\.5"/, page);
+    assert.match(html, /<option value="student" data-usd="2\.5">/, page);
+  }
+});
+
+const names = (page) => texts(load(page.replace('index', 'pricing')), '.plan__title');
+
+test('every page shows the same two Pro prices, and the student plan is half of the monthly one', () => {
+  const pro = { month: 5, year: 36 };
+  for (const page of ['pricing.html', 'en/pricing.html']) {
+    const document = load(page);
+    const card = document.querySelector('[aria-labelledby="plan-pro"]');
+    assert.deepEqual(
+      [...card.querySelectorAll('[data-price]')].map((item) => Number(item.dataset.price)),
+      [pro.month, pro.year],
+      page,
+    );
+    assert.equal(Number(document.querySelector('option[value="pro"]').dataset.usd), pro.year, page);
+    assert.equal(Number(document.querySelector('option[value="pro-month"]').dataset.usd), pro.month, page);
+    assert.equal(Number(document.querySelector('option[value="student"]').dataset.usd), pro.month / 2, page);
+  }
+  for (const page of ['index.html', 'en/index.html']) {
+    const cards = [...load(page).querySelectorAll('#pricing .plan')];
+    assert.deepEqual(texts({ querySelectorAll: () => cards.map((card) => card.querySelector('.plan__title')) }, ''), names(page), page);
+    assert.deepEqual(
+      cards.flatMap((card) => texts(card, '.plan__amount')),
+      texts(load(page.replace('index', 'pricing')), '.plan__amount'),
+      page,
+    );
+  }
 });
