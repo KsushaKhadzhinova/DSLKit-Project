@@ -30,3 +30,33 @@ Rule: every new owner request is written into the specs (new task, update or rew
 ## EN: queue
 
 Same items and order: close PRs in the owner's browser after confirming merge or close; interface scale and responsiveness; remove generated-look markers; detailed site error pages; previews, notation icons and favourites; checkout with location tax (T46); Figma and design mock-ups; check waves; layout, accessibility and platform checks; breaker, reliability and DSL checks; security, privacy and performance; verification of findings; synthetic focus group; defence rehearsal and report reading; coursework reports; dependency vulnerabilities; spec tasks T05, T06, T10, T07, T08, T24-T36.
+
+## 05.12.2026
+
+RU: доделать все, что нужно к сдаче курсового, и сам курсовой (записка по структуре кафедры, приложение, запуск, проверки); открыть в браузере владелицы сайты, где нужно ввести свои учетные данные или взять сведения. Приоритет выше остальной очереди.
+
+EN: finish everything required to submit the course project, including the project and the explanatory note; open in the owner's browser the sites where she must sign in or collect information. Higher priority than the rest of the queue.
+
+## 05.12.2026: скриншоты / screenshots
+
+RU: рисунки и скриншоты по лабораторным не переснимать; снять скриншоты по ПЗ, курсовому и для диплома.
+
+EN: do not retake lab figures; take screenshots for the practicals, the course project and the diploma.
+
+## 05.12.2026: скриншоты для диплома / diploma screenshots
+
+RU: редактор и весь сайт (все страницы и состояния редактора); снимать после курсового, когда интерфейс не будет меняться.
+
+EN: the editor and the whole site (all pages and editor states); take them after the course project, once the interface is stable.
+
+## 05.12.2026: задачи спеки до курсового / spec tasks before the course project
+
+RU: курсовой начинать после задач спеки, нужных до его сдачи: T37 (ЛР1-ЛР5, ПЗ1-ПЗ3), ЛР6-ЛР8 и ПЗ4 по условиям, T38 (правила и отчеты), T39 (конкурс по взлому ПЗ1 и ПЗ2). T40, T41, T43, T45 охватывают весь проект и идут после курсового, кроме их частей о курсовом. Толкование ведущего чата, владелица может изменить.
+
+EN: start the course project only after the spec tasks needed before submitting it: T37, labs 6-8 and practical 4, T38, T39. T40, T41, T43, T45 cover the whole project and follow the course project. This is the lead chat reading; the owner may change it.
+
+## 05.12.2026: Juice
+
+RU: использовать для дизайна также https://tryjuice.ai/ (внешний сервис, исследовательская версия; вход в учетную запись делает владелица; данные проекта наружу только после ее согласия).
+
+EN: also use https://tryjuice.ai/ for design (external research preview; the owner signs in; project data leaves only with her consent).
