@@ -154,6 +154,27 @@ test('deleting a tag is for admins only and removes it from every diagram', asyn
   }
 });
 
+test('an admin renames a tag with PUT or PATCH; others, bad names, duplicates and unknown ids are refused', async () => {
+  const { app, owner, diagram } = await setup();
+  try {
+    const admin = await app.tokenFor('admin@example.test', 'admin');
+    const tag = (await attach(app, owner, diagram.id, 'old')).body;
+    await attach(app, owner, diagram.id, 'taken');
+    const rename = (method, id, name, token = admin) => app.call(method, `/tags/${id}`, { token, body: { name } });
+    assert.equal((await rename('PUT', tag.id, 'new', owner)).res.status, 403);
+    assert.equal((await rename('PATCH', tag.id, 'new', null)).res.status, 401);
+    assert.equal((await rename('PUT', tag.id, '<b>')).res.status, 400);
+    assert.equal((await rename('PUT', tag.id, 'Taken')).res.status, 409);
+    assert.equal((await rename('PUT', 9999, 'new')).res.status, 404);
+    assert.equal((await rename('PUT', tag.id, '  New  Name ')).body.name, 'new name');
+    assert.equal((await rename('PATCH', tag.id, 'final')).res.status, 200);
+    const list = await app.call('GET', `/diagrams/${diagram.id}/tags`, { token: owner });
+    assert.deepEqual(list.body.map((t) => t.name), ['final', 'taken']);
+  } finally {
+    await app.close();
+  }
+});
+
 test('deleting a diagram removes its links and keeps the tag for others', async () => {
   const { app, owner, diagram } = await setup();
   try {

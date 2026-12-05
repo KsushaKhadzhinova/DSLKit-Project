@@ -76,8 +76,14 @@ test('russian rules', () => {
   has(lintReport('## Выводы\n', 'ru'), 'Цель работы');
   has(lintReport('## Выводы\n', 'ru'), 'Заключение');
   has(lintReport('## Выводы\n', 'ru'), 'нужно назвать');
-  has(lintReport(`${ru}Пакеты были загружены.
-`, 'ru'), 'также');
+  has(
+    lintReport(
+      `${ru}Пакеты были загружены.
+`,
+      'ru',
+    ),
+    'также',
+  );
   has(lintReport(`${ru}Это видно (см. рис. 1).\n`, 'ru'), 'скобках');
   has(lintReport(`${ru}Он сказал "да".\n`, 'ru'), 'кавычки');
   assert.deepEqual(lintReport(`${ru}Слово табличка и забыли.\n`, 'ru'), []);
@@ -204,7 +210,10 @@ test('strict mode applies the language rules of the owner: no «я, мы, вы»
   has(lintReport(strictRu.replace('Текст.', 'Запустите сервер и откройте страницу.'), 'ru', strict), 'Повелительное наклонение');
   has(lintReport(strictRu.replace('Текст.', 'Здесь middleware вызывает handler и пишет request в журнал.'), 'ru', strict), 'латиницы');
   // quotations, identifiers in code marks and the allowed terms are not counted, the short passive participle is the style
-  assert.deepEqual(lintReport(strictRu.replace('Текст.', 'Пакет установлен, а ответ «What happened» разобран для API и JSON через `request`.'), 'ru', strict), []);
+  assert.deepEqual(
+    lintReport(strictRu.replace('Текст.', 'Пакет установлен, а ответ «What happened» разобран для API и JSON через `request`.'), 'ru', strict),
+    [],
+  );
   assert.deepEqual(lintReport(`${ru}Мы запустите.`, 'ru'), []);
 });
 
@@ -224,5 +233,22 @@ test('the language rules reach tables, captions, headings and answers to the que
   has(lintReport(strictEn.replace('Text.', 'The server was started.'), 'en', strict), 'Filler words');
   has(lintReport(strictEn.replace('Text.', 'Open the page.'), 'en', strict), 'Imperative');
   // listings are not checked
-  assert.deepEqual(lintReport(strictRu.replace('Текст приложения.', ['Текст приложения.', '', '```', '// we was here, запустите', '```'].join(String.fromCharCode(10))), 'ru', strict), []);
+  assert.deepEqual(
+    lintReport(
+      strictRu.replace('Текст приложения.', ['Текст приложения.', '', '```', '// we was here, запустите', '```'].join(String.fromCharCode(10))),
+      'ru',
+      strict,
+    ),
+    [],
+  );
+});
+
+test('a work not yet rewritten keeps the earlier words rule', () => {
+  for (const [lang, word] of [
+    ['ru', 'было'],
+    ['en', 'was'],
+  ]) {
+    const errors = (legacy) => lintReport(word, lang, { strict: true, legacy }).length;
+    assert.ok(errors(true) < errors(false));
+  }
 });

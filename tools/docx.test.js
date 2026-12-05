@@ -243,10 +243,7 @@ test('an appendix that no subsection mentions has no place in the contents', () 
       .replace('## 1 Цель работы\n\n', '## 1 Цель работы\n\nПриложение А описано здесь.\n\n'),
   );
   assert.match(xmlOf(inSection), /Приложение А \(обязательное\) Листинг файла app\.js \(к разделу 1\)/);
-  assert.match(
-    xmlOf(build(en.replace('Listings are given in appendix A, in appendix B and in appendix C.', 'Nothing.').replace('## 1 Purpose', '## 1 Purpose'), 'en')),
-    /Appendix A \(mandatory\)/,
-  );
+  assert.match(xmlOf(build(en.replace('Listings are given in appendix A, in appendix B and in appendix C.', 'Nothing.'), 'en')), /Appendix A \(mandatory\)/);
 });
 
 test('the title page takes the student and the group from the meta data, blanks stay lines', () => {
@@ -289,11 +286,7 @@ test('table columns follow the length of their text and fill the text width', ()
     9355,
   );
   assert.ok(widths[0] < widths[1] && widths[1] < widths[2]);
-  const equal = [
-    ...[...xmlOf(build(ru)).matchAll(/<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/g)]
-      .at(-1)[1]
-      .matchAll(/w:w="(\d+)"/g),
-  ].map((m) => Number(m[1]));
+  const equal = [...[...xmlOf(build(ru)).matchAll(/<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/g)].at(-1)[1].matchAll(/w:w="(\d+)"/g)].map((m) => Number(m[1]));
   assert.deepEqual(equal, [4677, 4678]);
 });
 test('the English build uses the English title page and names', () => {
@@ -324,7 +317,10 @@ test('lintDocx reports every rule it knows', () => {
     );
   has(rezip(base, { 'word/document.xml': (x) => x.replace('<w:i/><w:iCs/>', '') }), 'not in italic');
   has(rezip(base, { 'word/styles.xml': (x) => x.replace('<w:b/>', '<w:i/>') }), 'Italic in a style');
-  has(rezip(base, { 'word/document.xml': (x) => x.replace('Вторая строка', 'Вторая' + String.fromCharCode(160) + 'строка') }), 'Non-breaking spaces in the text');
+  has(
+    rezip(base, { 'word/document.xml': (x) => x.replace('Вторая строка', 'Вторая' + String.fromCharCode(160) + 'строка') }),
+    'Non-breaking spaces in the text',
+  );
   has(rezip(base, { 'word/document.xml': (x) => x.replace('Вторая строка', 'Вторая</w:t><w:br/><w:t>строка') }), 'Manual line breaks');
   has(rezip(base, { 'word/document.xml': (x) => x.replace('Вторая строка', 'Вторая ' + String.fromCharCode(0x2014) + ' строка') }), 'Long dash');
   has(rezip(base, { 'word/document.xml': (x) => x.replace('Вторая строка', '<w:tab/>Вторая') }), 'Tab');
@@ -332,7 +328,10 @@ test('lintDocx reports every rule it knows', () => {
   has(rezip(base, { 'word/document.xml': (x) => x.replace('<w:titlePg/>', '') }), 'title page');
   has(rezip(base, { 'word/document.xml': (x) => x.replace('TOC \\o', 'XX \\o') }), 'table of contents');
   has(rezip(base, { 'word/styles.xml': (x) => x.replace('Times New Roman', 'Calibri') }), 'Fonts');
-  has(rezip(base, { 'word/styles.xml': (x) => x.replace(/(w:styleId="Heading1">[^]*?)<w:pPr>/, '$1<w:pPr><w:pageBreakBefore/>') }), 'must not start a new page');
+  has(
+    rezip(base, { 'word/styles.xml': (x) => x.replace(/(w:styleId="Heading1">[^]*?)<w:pPr>/, '$1<w:pPr><w:pageBreakBefore/>') }),
+    'must not start a new page',
+  );
   const noPages = build(ru, 'ru', { pages: undefined });
   has(noPages, 'page number');
   assert.deepEqual(lintDocx(noPages, { pages: false }), []);
@@ -351,7 +350,10 @@ test('lintDocx reports every rule it knows', () => {
     'Courier New outside',
   );
   has(rezip(base, { 'word/document.xml': (x) => x.replace('</w:t></w:r></w:p>', `${NBSP}</w:t></w:r></w:p>`) }), 'Non-breaking spaces in the text');
-  has(rezip(base, { 'word/document.xml': (x) => x.replace(/(<w:pStyle w:val="Code"\/>(?:(?!<\/w:p>)[^])*?<w:t xml:space="preserve">)/, `$1${'1'.repeat(90)}`) }), 'hanging indent');
+  has(
+    rezip(base, { 'word/document.xml': (x) => x.replace(/(<w:pStyle w:val="Code"\/>(?:(?!<\/w:p>)[^])*?<w:t xml:space="preserve">)/, `$1${'1'.repeat(90)}`) }),
+    'hanging indent',
+  );
   // a tall figure is scaled by the height limit of a figure (7.6 cm), so it is never taller than 60 percent of the page
   assert.deepEqual(lintDocx(build(ru.replace('![Большая](big.png)', '![Высокая](tall.png)'))), []);
   assert.deepEqual(lintDocx(build(ru.replace('![Большая](big.png)', '![Высокая](tall.png)')), { figureHeight: false }), []);
@@ -394,4 +396,32 @@ test('the kind of the work on the title page comes from the meta data or the tit
   const raw = rawXmlOf(build(ru, 'ru', { meta: { workType: 'lab' } }));
   for (const [, pr, text] of raw.matchAll(/<w:r>(<w:rPr>[^]*?<\/w:rPr>)?<w:t[^>]*>([^<]*)<\/w:t><\/w:r>/g))
     assert.equal(/<w:i\/>/.test(pr ?? ''), /[A-Za-z]/.test(text.replace(/&[a-z]+;/g, '')), text);
+});
+
+test('a table whose longest words do not fit keeps room for the short columns and still fits the page', () => {
+  const long = 'x'.repeat(50);
+  const md = `# T\n\n## 1 A\n\nText.\n\nTable 1 – Long\n\n| id | address | example |\n| --- | --- | --- |\n| 1 | ${long} | ${long} |\n\nText.\n`;
+  const widths = [...rawXmlOf(build(md, 'en')).matchAll(/<w:gridCol w:w="(\d+)"/g)].map((m) => Number(m[1]));
+  const [short, first, second] = widths.slice(-3);
+  assert.ok(short < first && Math.abs(first - second) <= 1, widths.join(' '));
+  assert.ok(widths.slice(-3).reduce((x, y) => x + y, 0) <= 9640, widths.join(' '));
+});
+
+test('an English laboratory report, a figure of a set height and the remaining layout checks', () => {
+  const small = build(en.replace(/(big.png)/g, '(a.png)'), 'en', { meta: { workType: 'lab', figureCm: { 'a.png': 5 } } });
+  assert.match(xmlOf(small), /on laboratory work No\. /);
+  assert.match(rawXmlOf(small), /<wp:extent cx="\d+" cy="1800000"\/>/);
+  const heading = (text) => `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`;
+  const broken = (extra) => lintDocx(rezip(small, { 'word/document.xml': (x) => x.replace('<w:body>', `<w:body>${extra}`) }));
+  const has = (errors, part) => errors.some((e) => e.includes(part));
+  assert.ok(has(broken('<w:r><w:t xml:space="preserve">abc &amp;</w:t></w:r>'), 'not in italic'));
+  assert.ok(has(broken(heading('ДЛИННЫЙ ПОДРАЗДЕЛ ПРОПИСНЫМИ')), 'subsections'));
+  assert.ok(!has(broken(heading('2.1 &amp;')), 'subsections'));
+  assert.ok(!has(broken(heading('КОРОТКИЙ')), 'subsections'));
+  assert.ok(has(broken('<wp:extent cx="100" cy="99999999"/>'), 'taller than'));
+});
+
+test('a long address may break after a slash', () => {
+  const xml = xmlOf(build(en.replace('## Conclusion', 'See https://example.org/a/b for the code.\n\n## Conclusion'), 'en'));
+  assert.ok(xml.includes('\u200b'), 'a zero width space after every slash');
 });

@@ -1,18 +1,19 @@
+const helmet = require('helmet');
 const { HttpError } = require('../errors');
 
 // Headers for a JSON API: nothing it returns is meant to be framed, sniffed, cached or executed.
+const protect = helmet({
+  contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+  frameguard: { action: 'deny' },
+  referrerPolicy: { policy: 'no-referrer' },
+  strictTransportSecurity: false,
+});
+const hsts = helmet.hsts({ maxAge: 15552000, includeSubDomains: true });
+
 const securityHeaders = (req, res, next) => {
-  res.set({
-    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer',
-    'Cross-Origin-Resource-Policy': 'same-origin',
-    'Cache-Control': 'no-store',
-  });
+  res.set('Cache-Control', 'no-store');
   // HSTS only makes sense (and is only honoured) on an HTTPS connection.
-  if (req.secure) res.set('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
-  next();
+  protect(req, res, () => (req.secure ? hsts(req, res, next) : next()));
 };
 
 const BODY_METHODS = ['POST', 'PUT', 'PATCH'];

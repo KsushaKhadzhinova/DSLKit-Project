@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth';
+import AdminTags from '../components/AdminTags';
 import Alert from '../components/Alert';
 import ErrorHelp from '../components/ErrorHelp';
 import Progress from '../components/Progress';
@@ -112,6 +113,7 @@ export default function AdminPage() {
           <span className="note__text">Пользователей нет.</span>
         </p>
       )}
+      <AdminTags />
     </>
   );
 }

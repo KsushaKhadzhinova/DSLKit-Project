@@ -108,6 +108,11 @@ export const fetchDiagramTags = (diagramId, signal) => withRetry(() => api.get(`
 export const addDiagramTag = (diagramId, name) => api.post(`/diagrams/${diagramId}/tags`, { name });
 export const removeDiagramTag = (diagramId, tagId) => api.delete(`/diagrams/${diagramId}/tags/${tagId}`);
 
+// All tags with the number of diagrams; renaming and deleting a tag is for administrators only.
+export const fetchTags = (signal) => withRetry(() => api.get('/tags', { params: { limit: 100 }, signal }), signal);
+export const renameTag = (id, name) => api.put(`/tags/${id}`, { name });
+export const deleteTag = (id) => api.delete(`/tags/${id}`);
+
 // Administration: the same endpoints that an admin used from a REST client before.
 export const fetchUsers = (signal) => withRetry(() => api.get('/users', { signal }), signal);
 export const setUserRole = (id, role) => api.patch(`/users/${id}/role`, { role });

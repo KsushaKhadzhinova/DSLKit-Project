@@ -8,7 +8,7 @@
 | `client/` | React 19, React Router 7, Vite, axios. Вход, список и страница диаграммы, комментарии, теги, `/admin` |
 | `docker/` | `docker-compose.yml`, Dockerfile сервера и клиента, Nginx                                           |
 
-Что добавлено по сравнению с лабораторными: сущность `Comment` (миграция, модель, `GET` и `POST /diagrams/:id/comments`, `PATCH` и `DELETE /comments/:id`, сид), сущность `Tag` (миграция, модели `Tag` и `DiagramTag`, `GET /tags`, `GET` и `POST /diagrams/:id/tags`, `DELETE /diagrams/:id/tags/:tagId`, `DELETE /tags/:id`, фильтр `GET /diagrams?tag=`, сид, раздел «Теги» на странице диаграммы), маршрутизация клиента, страницы ошибок 401, 403, 404, 500, экран администратора.
+Что добавлено по сравнению с лабораторными: сущность `Comment` (миграция, модель, `GET` и `POST /diagrams/:id/comments`, `PATCH` и `DELETE /comments/:id`, сид), сущность `Tag` (миграция, модели `Tag` и `DiagramTag`, `GET /tags`, `GET` и `POST /diagrams/:id/tags`, `DELETE /diagrams/:id/tags/:tagId`, `PUT`, `PATCH` и `DELETE /tags/:id` (администратор), фильтр `GET /diagrams?tag=`, сид, раздел «Теги» на странице диаграммы), маршрутизация клиента, страницы ошибок 401, 403, 404, 500, экран администратора.
 
 ## Запуск в Docker
 

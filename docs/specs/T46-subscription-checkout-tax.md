@@ -25,3 +25,17 @@ Set by the owner on 2026-12-03.
 Implementation: amounts and tax computed on the server; integer cents, documented and tested rounding; rates in one file with source and check date, no invented rates; unknown country blocks payment with a clear message; Russian and English pages.
 
 Open: provider choice (check where the owner can register), countries of the first version, legal texts (offer, refunds).
+
+## RU: дополнение 05.12.2026
+
+На главной и странице тарифов показывать также Enterprise и тариф для студентов. Цена и условия студенческого тарифа пока не заданы владелицей.
+
+## EN: addition 2026-12-05
+
+Show Enterprise and a student plan on the home and pricing pages. The student price and terms are not set yet.
+
+RU: цена тарифа для студентов 2,50 $ в месяц (скидка 50 % от Pro), налог при оплате. Способ подтверждения статуса не задан.
+EN: student plan 2.50 USD per month (50% off Pro), tax added at checkout. Verification method not set.
+
+RU: Pro: 5 $ в месяц или 36 $ за пользователя в год. Годовая цена для студентов не задана.
+EN: Pro: 5 USD per month or 36 USD per user per year. No yearly student price set.

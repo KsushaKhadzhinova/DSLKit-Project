@@ -64,15 +64,15 @@ const RECENT_PROJECTS = [
   { id: 'p2', title: 'Согласование заказа', notation: 'BPMN' },
 ];
 
-export function DashboardProjects() {
+export function DashboardProjects({ projects = RECENT_PROJECTS }) {
   return (
     <>
       <h2 className="page__subtitle">Проекты</h2>
-      {RECENT_PROJECTS.length === 0 ? (
+      {projects.length === 0 ? (
         <p className="empty">Пока нет ни одного проекта.</p>
       ) : (
         <ul className="cards">
-          {RECENT_PROJECTS.map((p) => (
+          {projects.map((p) => (
             <li className="cards__item" key={p.id}>
               <article className="card">
                 <h3 className="card__title">{p.title}</h3>

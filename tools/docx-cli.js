@@ -25,7 +25,9 @@ if (!result.current || flag === '--repaginate') {
   const edges = counted.edges ?? [];
   // The pages that may stay short: the title page, the contents, the last page, and every page that ends a part before an appendix starts a page.
   const appendixPages = counted.titles.map((title, k) => (/^(?:Приложение|Appendix) /i.test(title) ? pages[k] : 0)).filter(Boolean);
-  const exempt = [...new Set([1, 2, fill.length, ...appendixPages.map((p) => p - 1), ...appendixPages.map((p, k) => (appendixPages[k + 1] ?? fill.length + 1) - 1)])].sort((a, b) => a - b);
+  const exempt = [
+    ...new Set([1, 2, fill.length, ...appendixPages.map((p) => p - 1), ...appendixPages.map((p, k) => (appendixPages[k + 1] ?? fill.length + 1) - 1)]),
+  ].sort((a, b) => a - b);
   writeFileSync(join(dir, 'report.toc.json'), `${JSON.stringify({ base: hashOf(result.base), pages, fill, exempt, edges }, null, 2)}\n`);
   result = reportDocx(dir, text, readFileSync);
 }

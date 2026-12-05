@@ -15,7 +15,9 @@ const syncBuiltinRoles = async (queryInterface) => {
       await queryInterface.bulkInsert('Roles', [{ name, description, builtIn: true, createdAt: now, updatedAt: now }]);
       id = await queryInterface.rawSelect('Roles', { where: { name } }, ['id']);
     }
-    const rows = await sequelize.query('SELECT permission FROM RolePermissions WHERE roleId = ?', { replacements: [id], type: 'SELECT' });
+    // The names are quoted: PostgreSQL folds an unquoted name to lower case and would not find the table (SQLite accepts both).
+    const permissionSql = 'SELECT "permission" FROM "RolePermissions" WHERE "roleId" = ?';
+    const rows = await sequelize.query(permissionSql, { replacements: [id], type: 'SELECT' });
     const have = new Set(rows.map((row) => row.permission));
     const missing = permissions.filter((permission) => !have.has(permission));
     if (missing.length > 0) await queryInterface.bulkInsert('RolePermissions', missing.map((permission) => ({ roleId: id, permission, createdAt: now, updatedAt: now })));

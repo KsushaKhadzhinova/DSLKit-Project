@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 export const LANGUAGE_KEY = 'dslkit.language';
 
-const DICTIONARY = {
+export const DICTIONARY = {
   ru: {
     title: 'Шаблоны диаграмм',
     docTitle: 'DSLKit: состояние приложения',

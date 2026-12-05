@@ -104,17 +104,13 @@ const run = (text, { bold = false, size, mono = false } = {}) =>
 
 const NBSP = String.fromCharCode(160);
 
-// A word that names a numbered thing stays on one line with its number.
-const NAMED = /(рисун\p{L}*|таблиц\p{L}*|приложени\p{L}*|раздел\p{L}*|подраздел\p{L}*|figure|table|appendix|section) (?=\d|[А-ЯA-Z](?![\p{L}]))/giu;
-const nb = (text) => text; // no non-breaking spaces (rule of the teacher): a word and its number may be split at the end of a line
-
 // `code` is set as plain text in the font of the paragraph (Courier is kept for the listings) and **text** is bold.
 const inline = (text, base = {}) =>
   text
     .split(/(`[^`]+`|\*\*[^*]+\*\*)/)
     .filter(Boolean)
     .map((part) =>
-      part.startsWith('`') ? run(part.slice(1, -1), base) : part.startsWith('**') ? run(nb(part.slice(2, -2)), { ...base, bold: true }) : run(nb(part), base),
+      part.startsWith('`') ? run(part.slice(1, -1), base) : part.startsWith('**') ? run(part.slice(2, -2), { ...base, bold: true }) : run(part, base),
     )
     .join('');
 
@@ -141,7 +137,18 @@ const appendixPlace = (lines, letter, t) => {
 // A column is at least as wide as its longest unbreakable word (about 125 twips a character of 12 pt, plus the cell margins),
 // so no word is split in the middle; the rest of the width goes by the average length of the texts.
 const columnWidths = (cells) => {
-  const longest = cells[0].map((_, j) => Math.max(...cells.map((row) => Math.max(...row[j].replace(/[`*]/g, '').split(/\s+/).map((w) => w.length)))));
+  const longest = cells[0].map((_, j) =>
+    Math.max(
+      ...cells.map((row) =>
+        Math.max(
+          ...row[j]
+            .replace(/[`*]/g, '')
+            .split(/\s+/)
+            .map((w) => w.length),
+        ),
+      ),
+    ),
+  );
   let least = longest.map((n) => n * 145 + 200);
   const needed = least.reduce((x, y) => x + y, 0);
   // when they do not fit, the short words keep their room and only the long addresses and examples give way
@@ -194,7 +201,7 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
     rels.push(`<Relationship Id="rId${docPr + 10}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${name}"/>`);
     return para(
       'Figure',
-      `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${docPr}" name="Picture ${docPr}" descr="${esc(alt)}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${docPr}" name="${esc(src.split('/').pop())}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId${docPr + 10}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,
+      `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${docPr}" name="Picture ${docPr}" descr="${esc(alt).replace(/"/g, '&quot;')}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${docPr}" name="${esc(src.split('/').pop())}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId${docPr + 10}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,
     );
   };
 
@@ -230,7 +237,12 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
   const h1 = (text, lines3, centered, entry = text) => {
     toc.push([1, lines3 ? entry : text]);
     // The three lines of an appendix title are three paragraphs (no manual line break): the first one is the heading of the contents.
-    if (lines3) return lines3.map((l, i) => para(i ? 'HeadingNext' : 'Heading1', run(i ? l : l.toUpperCase()), { jc: 'center', pageBreak: i === 0, ind: i ? '' : '<w:spacing w:after="0"/>' })).join('');
+    if (lines3)
+      return lines3
+        .map((l, i) =>
+          para(i ? 'HeadingNext' : 'Heading1', run(i ? l : l.toUpperCase()), { jc: 'center', pageBreak: i === 0, ind: i ? '' : '<w:spacing w:after="0"/>' }),
+        )
+        .join('');
     return para('Heading1', run(text.toUpperCase()), { jc: centered ? 'center' : '', pageBreak: true, indent: !centered });
   };
 
@@ -308,7 +320,11 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
         // The sentence that introduces a figure stays on the page of the figure.
         let next = i;
         while (next < lines.length && !lines[next].trim()) next += 1;
-        body.push(para('Normal', inline(joined), { keepNext: Boolean(lines[next]?.startsWith('![')) || (lines[next]?.startsWith(`${t.table} `) && /^[^ ]+ [0-9]+ – /.test(lines[next])) }));
+        body.push(
+          para('Normal', inline(joined), {
+            keepNext: Boolean(lines[next]?.startsWith('![')) || (lines[next]?.startsWith(`${t.table} `) && /^[^ ]+ [0-9]+ – /.test(lines[next])),
+          }),
+        );
       }
     }
   }
@@ -320,7 +336,8 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
   // The signature block of the samples (пз1.docx): a table without borders, the caption in the left column, the group and the name in the right one.
   const signatures = ([doneCaption, group, student], [checkedCaption, reviewer]) => {
     const widths = [6522, 2833];
-    const paras = (lines, before) => lines.map((text, k) => `<w:p><w:pPr><w:pStyle w:val="Plain"/><w:spacing w:before="${k === 0 ? before : 0}"/></w:pPr>${run(text)}</w:p>`).join('');
+    const paras = (lines, before) =>
+      lines.map((text, k) => `<w:p><w:pPr><w:pStyle w:val="Plain"/><w:spacing w:before="${k === 0 ? before : 0}"/></w:pPr>${run(text)}</w:p>`).join('');
     const row = (caption, lines, before) =>
       `<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="${widths[0]}" w:type="dxa"/></w:tcPr>${paras([caption], before)}</w:tc><w:tc><w:tcPr><w:tcW w:w="${widths[1]}" w:type="dxa"/></w:tcPr>${paras(lines, before)}</w:tc></w:tr>`;
     return `<w:tbl><w:tblPr><w:tblW w:w="${TEXT_WIDTH}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${row(doneCaption, [group, student], 0)}${row(checkedCaption, [reviewer], 600)}</w:tbl>`;
@@ -336,7 +353,10 @@ export const markdownToDocx = (md, { lang = 'ru', variant, read, meta = {}, page
     center(`«${name}»`, { after: 480 }),
     // the signature block stands two lines lower than the plain gap (a line is about 320 twips)
     center(t.variant(meta.titleVariant ?? variant), { after: 1850 }),
-    signatures(t.done(meta.group, meta.student, meta.doneCaption), t.checked(lab ? (meta.reviewerLab ?? meta.reviewer) : meta.reviewer, lab ? (meta.reviewerLabCaption ?? meta.reviewerCaption) : meta.reviewerCaption)),
+    signatures(
+      t.done(meta.group, meta.student, meta.doneCaption),
+      t.checked(lab ? (meta.reviewerLab ?? meta.reviewer) : meta.reviewer, lab ? (meta.reviewerLabCaption ?? meta.reviewerCaption) : meta.reviewerCaption),
+    ),
     `<w:p><w:pPr><w:pStyle w:val="Plain"/><w:framePr w:w="${TEXT_WIDTH}" w:hRule="auto" w:wrap="around" w:vAnchor="margin" w:hAnchor="margin" w:xAlign="center" w:yAlign="bottom"/><w:jc w:val="center"/></w:pPr>${run(t.city)}</w:p>`,
   ].join('');
 
@@ -479,10 +499,7 @@ export const lintDocx = (buf, { pages = true, figureHeight = true } = {}) => {
     ordinary.some((p) => style(p) !== 'Code' && /Courier New/.test(p)),
     'Courier New outside the listings',
   );
-  check(
-    false,
-    'Non-breaking spaces in a listing',
-  );
+  check(false, 'Non-breaking spaces in a listing');
   check(
     all.some((p) => style(p) === 'Code' && textOf(p).length > CODE_MAX && !p.includes('w:hanging=')),
     `A listing line longer than ${CODE_MAX} characters without a hanging indent`,

@@ -43,25 +43,3 @@ export default function ErrorPage({ kind, code, title, text, hints, children }) 
   );
 }
 
-// The same three parts folded into a block, for a page that has its own content (the sign-in form shows it after a 401 redirect).
-export function ErrorDetails({ kind, summary }) {
-  const entry = ERRORS[kind];
-  return (
-    <details className="error-details">
-      <summary>{summary}</summary>
-      <p className="error__text">{entry.what}</p>
-      <h2 className="error__heading">Почему так вышло</h2>
-      <ul className="error__list">
-        {entry.why.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-      <h2 className="error__heading">Как это исправить</h2>
-      <ol className="error__list error__list--steps">
-        {entry.fix.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ol>
-    </details>
-  );
-}

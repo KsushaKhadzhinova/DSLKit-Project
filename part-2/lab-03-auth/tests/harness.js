@@ -12,7 +12,7 @@ const SETTINGS = { jwtSecret: SECRET, bcryptRounds: 4, generalRateMax: 1000000, 
 const startServer = async (settings = {}) => {
   const db = createTempDatabase();
   db.cli('db:migrate');
-  const models = createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
+  const models = createModels(db.config);
   // The mailer of the tests keeps the messages in a list, so a test can read the reset token the way a user reads the mail.
   const outbox = [];
   const mailer = async (message) => outbox.push(message);
@@ -47,4 +47,7 @@ const startServer = async (settings = {}) => {
   return { models, call, tokenFor, close, outbox, port: server.address().port };
 };
 
-module.exports = { startServer, SECRET, PASSWORD };
+// The parts of an error answer that depend on the case; code, message and requestId are checked in journal.test.js.
+const shown = ({ code: _code, message: _message, requestId: _id, ...rest }) => rest;
+
+module.exports = { shown, startServer, SECRET, PASSWORD };

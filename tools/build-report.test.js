@@ -27,7 +27,7 @@ test('build fills {{meta:key}} from the meta file and fails on a missing value',
 
 test('metaOf reads the meta file or gives an empty object', () => {
   assert.deepEqual(
-    metaOf('d', (p) => (p === 'd/report.meta.json' ? '{"a":"b"}' : ''), 1),
+    metaOf('d', (p) => (p === 'd/report.meta.json' ? '{"a":"b"}' : '')),
     { a: 'b' },
   );
   assert.deepEqual(

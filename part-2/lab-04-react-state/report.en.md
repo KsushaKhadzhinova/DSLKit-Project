@@ -10,7 +10,11 @@ The application shows the list of a user's diagrams. A diagram has a title, a no
 
 The project is created on Vite with `npm create vite@latest` and the React template, tests use Vitest and React Testing Library. Running instructions are in the `README.md` of the work.
 
+The source code is placed in the repository https://github.com/KsushaKhadzhinova/DSLKit-Project in the branch 24.
+
 ## 3 Work Progress
+
+The work is described in the order of its steps: state, storage, list processing, checks, appearance and testing.
 
 ### 3.1 Component State
 
@@ -48,97 +52,99 @@ The top of the page with the header and the add form is shown in the upper part 
 
 ![Main page of the application](figures/01-list-desktop.png)
 
-Figure 1 – Header, title and the add diagram form in the light theme
+Figure 1 – Header and add form in the light theme
 
 The reaction to an input made of spaces is visible under the field in figure 2.
 
 ![Input error message](figures/02-validation-error.png)
 
-Figure 2 – The message "Введите название диаграммы" under the field with a red border
+Figure 2 – Error message under the title field
 
 The new diagram appears first in the list, and the statistics line shows the record count in figure 3.
 
 ![List after adding](figures/03-after-add.png)
 
-Figure 3 – Diagram list with the new record and the statistics line
+Figure 3 – List with the new record and statistics
 
 Right after a record is added, the statistics line shows "Сохранение…", as in figure 4. After 500 ms of quiet the text changes to "Сохранено".
 
 ![Autosave status](figures/09-autosave-saving.png)
 
-Figure 4 – Statistics line with the saving mark right after a change
+Figure 4 – Saving mark after a change
 
 The status filter keeps only published diagrams in the list, as figure 5 shows.
 
 ![Status filter](figures/04-filter-published.png)
 
-Figure 5 – List after choosing the status "Опубликованные"
+Figure 5 – List of published diagrams
 
 Choosing the sort by title puts the cards in alphabetical order, as in figure 6.
 
 ![Sort by title](figures/10-sort-title.png)
 
-Figure 6 – Diagram list with the sort "По названию"
+Figure 6 – Diagrams sorted by title
 
 The search by a part of the title keeps the matching records, and the result is visible in figure 7.
 
 ![Search by title](figures/11-search.png)
 
-Figure 7 – Diagram list after the word "схема" is typed into the search field
+Figure 7 – Search by a part of the title
 
 The "Изменить" button turns the title into an input and the "Сохранить" button replaces it, as in figure 8.
 
 ![Edit mode](figures/12-edit-mode.png)
 
-Figure 8 – Diagram card in the title edit mode
+Figure 8 – Title editing in a card
 
 If the title is erased and Enter is pressed, a message appears under the field and the record stays unchanged, as figure 9 shows. The Esc key cancels the edit.
 
 ![Edit error](figures/13-edit-error.png)
 
-Figure 9 – Error message under the edit field for an empty title
+Figure 9 – Error for an empty new title
 
 After "Удалить" is pressed, the record disappears from the list and from the statistics, and figure 10 shows the result.
 
 ![List after delete](figures/14-after-delete.png)
 
-Figure 10 – Diagram list after one record is deleted
+Figure 10 – List after a record is deleted
 
 After the page is reloaded the list stays the same, as figure 11 shows.
 
 ![List after reload](figures/05-after-reload.png)
 
-Figure 11 – Diagram list after a page reload
+Figure 11 – List after a page reload
 
 If the list has no records, a message is shown instead of cards, as in figure 12.
 
 ![Empty list](figures/15-empty-list.png)
 
-Figure 12 – The message "Диаграммы не найдены" for an empty list
+Figure 12 – Message for an empty list
 
 On a phone width of 375 pixels the layout turns into one column, as in figure 13.
 
 ![Page on a phone](figures/06-list-mobile.png)
 
-Figure 13 – Application page on a screen 375 pixels wide
+Figure 13 – Page on a screen 375 pixels wide
 
 The phone menu opens with the three bar button and is shown in figure 14.
 
 ![Menu on a phone](figures/07-menu-mobile.png)
 
-Figure 14 – Opened menu on a screen 375 pixels wide
+Figure 14 – Opened menu on a narrow screen
 
 The dark theme is switched on with the moon icon in the header and is shown in figure 15.
 
 ![Dark theme](figures/08-list-dark.png)
 
-Figure 15 – Application page in the dark theme
+Figure 15 – Page in the dark theme
+
+The dark theme keeps the same layout of the page and changes the colours.
 
 ### 3.9 Testing
 
 This work has no server and no routes, so the pages 401, 403 and 404 are not needed, and for the errors of the application itself there are two pages built from the catalogue of texts `src/shell/errorCatalog.js`. The 500 page is shown when an unexpected error occurs while rendering, and the "No connection to the server" page with a retry button is shown when a part of the code could not be downloaded. Each answers three questions: what the error is, why it happened and how to solve it. The technical text of the error goes to the console only and never reaches the page.
 
-104 automated tests check the pure functions, both hooks and the application behaviour: adding, deleting, editing with Enter and Esc, status switching, filters, sorting, list restoring, whitespace and huge values, unique creation time, broken storage data, markup rendered as text, the theme switch and the 500 page, and the 1-second simulated load with the indicator on fake timers. The manual check is described in `README.md`, the content of `localStorage` is viewed in the Application tab of the developer tools.
+114 automated tests check the pure functions, both hooks and the application behaviour: adding, deleting, editing with Enter and Esc, status switching, filters, sorting, list restoring, whitespace and huge values, unique creation time, broken storage data, markup rendered as text, the theme switch and the 500 page, and the 1-second simulated load with the indicator on fake timers. The manual check is described in `README.md`, the content of `localStorage` is viewed in the Application tab of the developer tools.
 
 ## Conclusion
 
@@ -146,9 +152,9 @@ The Vite application implements adding, deleting and editing diagrams, filtering
 
 ## Answers to Control Questions
 
-9. **How to save an object or an array to `localStorage`?** Serialize it with `JSON.stringify` and read it with `JSON.parse` inside `try/catch` with a check of the data shape.
-10. **What happens if the state is changed right after `setState`?** The value in the current call does not change, because updates are batched and applied at the next render. For a chain, the functional form is used.
-11. **How to imitate loading from a server?** Start a `setTimeout` in `useEffect` that writes the data to the state after a second, and call `clearTimeout` in the cleanup.
+9. **How can an object or an array be saved to `localStorage` and restored?** The storage accepts strings only, so the value is converted with `JSON.stringify` and written with `setItem`. It is read with `getItem` and parsed with `JSON.parse`. A missing key gives `null` and a damaged string throws, so parsing is wrapped in `try/catch` and the shape of the data is checked.
+10. **What happens if the state is changed right after `setState`? Is the component rerendered at once?** No immediate rerender takes place. Updates are queued and batched, and the variable keeps the old value in the current call. Consecutive changes use the functional form `(prev) => ...`, which receives the latest value.
+11. **How can asynchronous loading from a server be simulated with `setTimeout` in `useEffect`?** A loading flag is kept in state. The effect starts a one second `setTimeout` that clears the flag, and the cleanup calls `clearTimeout` so the timer does not fire after unmount. The `useServerLoad` hook works this way.
 
 ## Appendix A (mandatory) Key Code Fragments
 

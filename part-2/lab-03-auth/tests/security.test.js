@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const { createApp } = require('../src/app');
 const { checkJwtSettings, lifetimeSeconds } = require('../src/settings');
 const { createRateLimiter, createLoginGuard } = require('./../src/middleware/rate-limit');
-const { startServer, SECRET, PASSWORD } = require('./harness');
+const { shown, startServer, SECRET, PASSWORD } = require('./harness');
 
 const creds = (email, password = PASSWORD) => ({ body: { email, password } });
 const pause = (ms = 150) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -105,7 +105,7 @@ test('a login with an over-long email or password gets the usual 401 without has
   const long = await app.call('POST', '/auth/login', creds(`${'x'.repeat(300)}@example.com`));
   const wrong = await app.call('POST', '/auth/login', creds('nobody@example.com'));
   assert.equal(long.res.status, 401);
-  assert.deepEqual(long.body, wrong.body);
+  assert.deepEqual(shown(long.body), shown(wrong.body));
   assert.equal((await app.call('POST', '/auth/login', creds('nobody@example.com', 'p'.repeat(5000)))).res.status, 401);
 });
 
@@ -272,7 +272,7 @@ test('the general limiter refuses a flood before the request log, counts it once
     for (let i = 0; i < 20; i += 1) {
       const { res, body } = await strict.call('GET', '/x', { headers: from('203.0.113.9') });
       assert.equal(res.status, 429);
-      assert.deepEqual(body, { error: 'Too many requests, try again later' });
+      assert.deepEqual(shown(body), { error: 'Too many requests, try again later' });
       assert.ok(Number(res.headers.get('retry-after')) > 0);
     }
     await pause();
@@ -337,7 +337,7 @@ test('repeated wrong passwords lock the email, even for the right password, and 
     const ghost = await strict.call('POST', '/auth/login', creds('ghost@example.com'));
     assert.equal(locked.res.status, 429);
     assert.equal(ghost.res.status, 429);
-    assert.deepEqual(locked.body, ghost.body);
+    assert.deepEqual(shown(locked.body), shown(ghost.body));
     assert.ok(Number(locked.res.headers.get('retry-after')) > 50);
     // The case of the email does not give a second chance.
     assert.equal((await strict.call('POST', '/auth/login', creds('VICTIM@example.com'))).res.status, 429);
@@ -402,7 +402,7 @@ test('when the log cannot be written the client gets 500 without internals', asy
   });
   const { res, body } = await app.call('GET', '/diagrams');
   assert.equal(res.status, 500);
-  assert.deepEqual(body, { error: 'Internal server error' });
+  assert.deepEqual(shown(body), { error: 'Internal server error' });
 });
 
 test('a database failure behind a valid token gives 500 without internals', async (t) => {

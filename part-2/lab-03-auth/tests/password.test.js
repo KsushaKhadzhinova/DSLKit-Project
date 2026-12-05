@@ -1,6 +1,6 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, PASSWORD } = require('./harness');
+const { shown, startServer, PASSWORD } = require('./harness');
 const { sha256 } = require('../src/security/crypto-box');
 const { createMailer } = require('../src/mailer');
 const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
@@ -80,7 +80,7 @@ test('a reset request answers the same 202 for a known and an unknown address an
   const unknown = await app.call('POST', '/auth/password-reset/request', { body: { email: 'nobody-here@example.com' } });
   assert.equal(known.res.status, 202);
   assert.equal(unknown.res.status, 202);
-  assert.deepEqual(known.body, unknown.body);
+  assert.deepEqual(shown(known.body), shown(unknown.body));
   assert.equal(app.outbox.length, before + 1, 'only the known address got a message');
   assert.equal(app.outbox.at(-1).to, 'pr1@example.com');
   assert.equal(JSON.stringify(known.body).includes(resetTokenFrom(app.outbox.at(-1))), false);
@@ -116,7 +116,7 @@ test('an expired, unknown or malformed reset token gives one 400', async () => {
     assert.equal(res.status, 400);
     answers.push(body);
   }
-  assert.deepEqual(answers[0], answers[1]);
+  assert.deepEqual(shown(answers[0]), shown(answers[1]));
   for (const body of [{}, { token: 5 }, []]) assert.equal((await app.call('POST', '/auth/password-reset/confirm', { body })).res.status, 400);
 });
 
