@@ -60,3 +60,15 @@ EN: start the course project only after the spec tasks needed before submitting 
 RU: использовать для дизайна также https://tryjuice.ai/ (внешний сервис, исследовательская версия; вход в учетную запись делает владелица; данные проекта наружу только после ее согласия).
 
 EN: also use https://tryjuice.ai/ for design (external research preview; the owner signs in; project data leaves only with her consent).
+
+## 05.12.2026: отчеты по лабораторным / lab reports
+
+RU: отчеты по лабораторным работам не писать и не доделывать. Код, тесты и README лабораторных остаются; отчеты по ПЗ и записка курсового нужны.
+
+EN: do not write or finish lab reports. Lab code, tests and README stay; practical reports and the course note are still needed.
+
+## 05.12.2026: подтвержденная очередь / confirmed queue
+
+RU: до курсового: PR 122, ЛР5, ПЗ3 и ПЗ4 с отчетами и скриншотами, ЛР6-ЛР8, T39, T50. Затем курсовой. Затем T10, T07, T08, T11, T40, T41, T43, T45, T24-T36, T46, T48, T49, превью и звездочки, Figma, фокус-группа, волны проверок 3-5, репетиция защиты. Отчеты по лабораторным не нужны.
+
+EN: before the course project: PR 122, lab 5, practicals 3 and 4 with reports and screenshots, labs 6-8, T39, T50; then the course project; then the remaining tasks listed above. No lab reports.
