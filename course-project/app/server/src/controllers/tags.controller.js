@@ -1,5 +1,5 @@
 const { fn } = require('sequelize');
-const { notFound, forbidden, badRequest } = require('../errors');
+const { notFound, forbidden, badRequest, HttpError } = require('../errors');
 const { parseListQuery } = require('../middleware/list-query');
 const { LIMITS } = require('../models/diagram.constants');
 
@@ -64,6 +64,19 @@ const createTagsController = ({ Diagram, Tag, DiagramTag }) => {
       if (!mayChange(req.user, diagram)) return next(forbidden('Only the owner or an admin can change the tags of this diagram'));
       const removed = await DiagramTag.destroy({ where: { diagramId: diagram.id, tagId: req.tagId } });
       return removed ? res.status(204).end() : next(notFound(`Diagram ${diagram.id} has no tag ${req.tagId}`));
+    },
+
+    // Admin only: renames the tag on every diagram that carries it. A name that another tag already has is 409.
+    update: async (req, res, next) => {
+      const tag = await Tag.findByPk(req.tagId);
+      if (!tag) return next(tagMissing(req.tagId));
+      try {
+        await tag.update(req.tagFields);
+      } catch (error) {
+        if (error.name !== 'SequelizeUniqueConstraintError') throw error;
+        return next(new HttpError(409, `Tag "${req.tagFields.name}" already exists`));
+      }
+      return res.json(tag);
     },
 
     // Admin only: removes the tag from every diagram.

@@ -10,8 +10,10 @@ const createTagsRouter = (controller, authenticate) => {
   router.route('/tags').get(authenticate, controller.list).all(allowMethods(['GET']));
   router
     .route('/tags/:id')
+    .put(authenticate, requireRole('admin'), parseId('tagId', 'Tag'), validateTag, controller.update)
+    .patch(authenticate, requireRole('admin'), parseId('tagId', 'Tag'), validateTag, controller.update)
     .delete(authenticate, requireRole('admin'), parseId('tagId', 'Tag'), controller.remove)
-    .all(allowMethods(['DELETE']));
+    .all(allowMethods(['PUT', 'PATCH', 'DELETE']));
   router
     .route('/diagrams/:id/tags')
     .get(authenticate, parseId(), controller.listForDiagram)
