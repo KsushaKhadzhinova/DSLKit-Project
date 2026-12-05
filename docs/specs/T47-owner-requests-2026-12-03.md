@@ -60,3 +60,9 @@ EN: start the course project only after the spec tasks needed before submitting 
 RU: использовать для дизайна также https://tryjuice.ai/ (внешний сервис, исследовательская версия; вход в учетную запись делает владелица; данные проекта наружу только после ее согласия).
 
 EN: also use https://tryjuice.ai/ for design (external research preview; the owner signs in; project data leaves only with her consent).
+
+## 05.12.2026: отчеты по лабораторным / lab reports
+
+RU: отчеты по лабораторным работам не писать и не доделывать. Код, тесты и README лабораторных остаются; отчеты по ПЗ и записка курсового нужны.
+
+EN: do not write or finish lab reports. Lab code, tests and README stay; practical reports and the course note are still needed.
