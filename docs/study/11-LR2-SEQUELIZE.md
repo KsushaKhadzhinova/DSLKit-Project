@@ -120,3 +120,12 @@ npm start
 ```
 
 Запросы из `requests.http` или `postman_collection.json`: список и страница `?limit=2&offset=2`, POST проекта, повтор того же имени (409), диаграмма с несуществующим `projectId` (400), `GET /projects/1/diagrams`, PATCH, DELETE проекта и проверка, что диаграммы остались. Скриншоты Postman и структуры БД (pgAdmin или DBeaver) для отчёта снимаются на вашей машине.
+
+## Допиши при мне: новое поле в журнале запросов для администратора
+
+1. Новая миграция `migrations/<дата>-add-agent-to-request-logs.js`: `up` вызывает `addColumn('RequestLogs', 'userAgent', { type: Sequelize.STRING(200) })`, `down` вызывает `removeColumn`.
+2. Поле в `src/models/request-log.js`.
+3. В `src/middleware/request-log.js` в `RequestLog.create` добавить `userAgent: clean(req.get('User-Agent') ?? '', 200)`. Поле пишется до маршрута, поэтому сбой записи даёт 500 и действие не выполняется.
+4. `npm run db:migrate`, проверить `SELECT * FROM "RequestLogs"`; в тесте `tests/failures.test.js` убедиться, что сломанный журнал по-прежнему даёт 500.
+
+Ответ на вопрос «почему не транзакция»: строка журнала фиксируется до действия, поэтому действие без записи в журнал невозможно, а запись о неудачном действии сохраняется.

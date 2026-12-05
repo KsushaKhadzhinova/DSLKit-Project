@@ -17,7 +17,7 @@ module.exports = {
       const name = projectFor(row);
       if (!name) continue;
       await sequelize.query(
-        'UPDATE Diagrams SET projectId = (SELECT id FROM Projects WHERE name = :name) WHERE owner = :owner AND title = :title AND projectId IS NULL',
+        'UPDATE "Diagrams" SET "projectId" = (SELECT id FROM "Projects" WHERE name = :name) WHERE owner = :owner AND title = :title AND "projectId" IS NULL',
         { replacements: { name, owner: MARKER, title: row.title } },
       );
     }
