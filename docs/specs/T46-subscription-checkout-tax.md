@@ -33,3 +33,6 @@ Open: provider choice (check where the owner can register), countries of the fir
 ## EN: addition 2026-12-05
 
 Show Enterprise and a student plan on the home and pricing pages. The student price and terms are not set yet.
+
+RU: цена тарифа для студентов 2,50 $ в месяц (скидка 50 % от Pro), налог при оплате. Способ подтверждения статуса не задан.
+EN: student plan 2.50 USD per month (50% off Pro), tax added at checkout. Verification method not set.
