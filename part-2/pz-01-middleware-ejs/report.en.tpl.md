@@ -14,11 +14,13 @@ The purpose is to learn the middleware concept in Express.js and the EJS templat
 
 ## 3 Course of the Work
 
+The work consists of nine steps: the structure of the project is described, then the request log, the simulated authorization, the routes, the 500 page, the field checks and the protection are implemented, and finally the pages are styled and the automatic verification is run. The results of each step are given in subsections 3.1–3.9.
+
 ### 3.1 Project structure
 
 The project lives in `part-2/pz-01-middleware-ejs` and runs on Express 5 with the EJS template engine. The structure is shown in table 1.
 
-Table 1 – Structure of the practical session 1 project
+Table 1 – Project structure
 
 | File | Purpose |
 |---|---|
@@ -53,7 +55,7 @@ The `fakeAuth` middleware checks the parameter `?auth=1`. When it is present, th
 
 The four routes from the task and three service routes are implemented, and Table 2 lists them. The code of the routes is given in appendix F.
 
-Table 2 – Application routes
+Table 2 – Routes of the application
 
 | Route | Result |
 |---|---|
@@ -81,7 +83,7 @@ The 500 page is shown when a request ends with a server error. The error handler
 
 The add form is validated on the server, and the same limits are passed to the markup as the attributes `maxlength`, `min` and `max`. Values are trimmed first, so a field of only spaces counts as empty. The rules are listed in table 3.
 
-Table 3 – Checks of the add form fields
+Table 3 – Form field checks
 
 | Field | Rule |
 |---|---|
@@ -103,43 +105,43 @@ The pages take their design from Part 1 of the project: the header with the logo
 
 ![Diagram list](figures/list.png)
 
-Figure 1 – Home page with diagram cards and creation times
+Figure 1 – List of diagrams
 
 The detail page of one record with its revision and code is shown in figure 2.
 
 ![Detail page](figures/detail.png)
 
-Figure 2 – Diagram page with the description, the revision and the source code
+Figure 2 – Diagram page
 
 The empty add form before any input is shown in figure 3.
 
 ![Empty add form](figures/form-empty.png)
 
-Figure 3 – Add form with no entered values and no error messages
+Figure 3 – Empty add form
 
 The form after sending a whitespace-only title and a negative revision is shown in figure 4. A message stands under every wrong field and the entered values are kept.
 
 ![Form with errors](figures/form-errors.png)
 
-Figure 4 – Add form with messages about the empty title and the negative revision
+Figure 4 – Form with an error message
 
 The request log table from the database is shown in figure 5.
 
 ![Request log](figures/log.png)
 
-Figure 5 – Log page with the latest rows of the request_log table
+Figure 5 – Request log
 
 The 404 page for an unknown address is shown in figure 6.
 
 ![404 page](figures/not-found.png)
 
-Figure 6 – The 404 error page in the site design
+Figure 6 – Error page 404
 
-The 500 page during a real failure is shown in figure 7. The server was started with a database file that cannot be created, so the log write failed.
+The 500 page during a real failure is shown in figure 7. The server is started with a database file that cannot be created, so the log write failed.
 
 ![500 page](figures/server-error.png)
 
-Figure 7 – The 500 error page with an explanation about the unavailable log table
+Figure 7 – Error page 500
 
 The log can be exported to a text file and downloaded. The button "Export the log to a file" writes the rows of the table through a stream (`pipeline` with `createWriteStream`) into a temporary file and renames it to the final one only when the whole file is written, so a failure in the middle does not damage the earlier file. The code of the streams is in appendix O. The button "Download the file" sends the file through `createReadStream`. If the file is deleted, moved or unreadable, the person sees a page that explains what happened, why and how to fix it, not a cut connection and not an unnamed 500 error. A failure in the middle of the transfer closes the connection and is written to the console of the server, and the server goes on working. The texts of all error pages live in one catalogue, `src/errors.js`, and each page answers three questions: what it is, why it happened and how to fix it.
 
@@ -147,23 +149,23 @@ The same form with correct values saves the record, and the home page shows the 
 
 ![Record after adding](figures/added.png)
 
-Figure 8 – Home page after a diagram is added through the form
+Figure 8 – List after adding
 
 The «Edit» button on the detail page opens the edit form with the current field values, shown in figure 9.
 
 ![Edit form](figures/edit.png)
 
-Figure 9 – Edit form of the added diagram with the current values and a new revision
+Figure 9 – Edit form
 
 After the changes are saved the detail page opens with the new revision, and the creation time stays the same, as in figure 10.
 
 ![Record after editing](figures/edited.png)
 
-Figure 10 – Detail page of the diagram after editing with the new revision
+Figure 10 – Page after editing
 
 Besides the pages 404 and 500 the site shows styled pages for the codes 400, 403, 405, 413 and 429. Each page explains what happened, why and what to do, and all texts are kept in one catalogue, `src/errors.js`. The codes and the cases are listed in table 4.
 
-Table 4 – Error pages of the site
+Table 4 – Error pages
 
 | Code | Page heading | When it is shown |
 | --- | --- | --- |
@@ -179,19 +181,21 @@ The page 403 for a form without the protection token is shown in figure 11.
 
 ![Page 403](figures/error-403.png)
 
-Figure 11 – The error page 403 after a form is sent without the protection token
+Figure 11 – Error page 403
 
 The page 429 for too many requests is shown in figure 12.
 
 ![Page 429](figures/error-429.png)
 
-Figure 12 – The error page 429 after too frequent requests
+Figure 12 – Error page 429
 
-The log failure was checked by stopping the database: the request gets the page 500 with an explanation that the log database is unavailable, and a line about the error goes to the console. The database tables are shown in figure 13.
+The log failure is checked by stopping the database: the request gets the page 500 with an explanation that the log database is unavailable, and a line about the error goes to the console. The database tables are shown in figure 13.
 
 ![Database tables](figures/db-tables.png)
 
-Figure 13 – The tables diagrams and request_log in the SQLite database
+Figure 13 – Rows of the database tables
+
+The rows match what the pages of the application show.
 
 ### 3.9 Automatic verification
 
@@ -201,23 +205,25 @@ The console of the server started with `npm start` and after the requests is sho
 
 ![Server console](figures/console.png)
 
-Figure 14 – Console output of the server with the request log lines (process output captured as text)
+Figure 14 – Server console
 
 The result of the `npm test` command with the number of tests and the code coverage is shown in figure 15.
 
 ![Test result](figures/tests.png)
 
-Figure 15 – End of the npm test output: the number of passed tests and the coverage table (process output captured as text)
+Figure 15 – Result of the npm test command
+
+All 212 tests pass and the coverage of the folder `src` is 100 %.
 
 ## 4 Answers to the Control Questions
 
 The number in the group list is 26, so the answers are given to the questions 25, 26 and 27.
 
-25. How do you protect an Express application from CSRF with middleware (in theory)?
+25. How is an Express application protected from CSRF with middleware (in theory)?
 
-    A browser attaches cookies to a request to our site by itself, even when the form was sent by a page of another site, so a cookie alone is not enough. The middleware issues a random token and puts it into a cookie with the `HttpOnly` and `SameSite=Strict` flags and into a hidden field of every form. A request that changes data (`POST`, `PUT`, `PATCH`, `DELETE`) is accepted only when the field value matches the cookie and the `Origin` header, when present, points to this very site. A page of another site can neither read the cookie nor guess the token. The comparison uses `timingSafeEqual`. The order matters: the middleware is mounted after the form parser, because the token is in the body, and before the routes. In the work this is the `csrf` function in `security.js`, and the add, edit and delete forms carry the hidden field. The scheme is a double submit cookie together with the check of the `Origin` header, and the token is signed with a key made at the start of the server, so a home-made value planted into the cookie fails the signature check. Safe methods such as `GET` are not checked, so they must not change data. The package `csurf` is deprecated and its successor `csrf-csrf` uses the same scheme, so here it is written by hand. The token is not bound to a session, because the application has none: it separates this site from another site, not one user from another. For this reason an attacker on a sibling subdomain could plant a genuine signed token that the site gave to the attacker and put the same value into the form: the signature does not reject it, and only the `Origin` check and `SameSite=Strict` protect against that. After a server restart the key changes and open forms must be loaded again.
+    A browser attaches cookies to a request to the site by itself, even when the form is sent by a page of another site, so a cookie alone is not enough. The middleware issues a random token and puts it into a cookie with the `HttpOnly` and `SameSite=Strict` flags and into a hidden field of every form. A request that changes data (`POST`, `PUT`, `PATCH`, `DELETE`) is accepted only when the field value matches the cookie and the `Origin` header, when present, points to this very site. A page of another site can neither read the cookie nor guess the token. The comparison uses `timingSafeEqual`. The order matters: the middleware is mounted after the form parser, because the token is in the body, and before the routes. In the work this is the `csrf` function in `security.js`, and the add, edit and delete forms carry the hidden field. The scheme is a double submit cookie together with the check of the `Origin` header, and the token is signed with a key made at the start of the server, so a home-made value planted into the cookie fails the signature check. Safe methods such as `GET` are not checked, so they must not change data. The package `csurf` is deprecated and its successor `csrf-csrf` uses the same scheme, so here it is written by hand. The token is not bound to a session, because the application has none: it separates this site from another site, not one user from another. For this reason an attacker on a sibling subdomain could plant a genuine signed token that the site gave to the attacker and put the same value into the form: the signature does not reject it, and only the `Origin` check and `SameSite=Strict` protect against that. After a server restart the key changes and open forms must be loaded again.
 
-26. How do you use a helper function (for example, a date formatter) in an EJS template?
+26. How is a helper function (for example, a date formatter) used in an EJS template?
 
     The function is put into `app.locals` and becomes available in all templates, or into `res.locals` for one request, or it is passed as the second argument of `res.render()`. In the work `app.locals.formatTime` turns an ISO string such as `2026-10-01T09:00:00.000Z` into the readable "2026-10-01 09:00:00.000 UTC". In the template the call looks like this: `<%= formatTime(item.createdAt) %>`. The `<%=` tag escapes the result, and the exact machine value stays in the `datetime` attribute of the `time` element.
 
@@ -227,66 +233,66 @@ The number in the group list is 26, so the answers are given to the questions 25
 
 ## Conclusion
 
-For the DSLKit project an Express application with EJS templates was built: the list of diagrams, the detail page and the add form take data from the `diagrams` table of a SQLite database. By the rules of the even variant the request log is written to the `request_log` table of the same database, and its failure is shown by the styled 500 page while the action is not done. The form rejects empty and whitespace values, too long text and negative numbers by the limits from the separate file `limits.json`, and every record has a unique creation time. Records can be edited and deleted with the buttons on the detail page, and deleting is a `POST` form. The form is protected by a CSRF token, and the server by security headers and a rate limit. The error pages 400, 403, 404, 405, 413, 429 and 500 follow the site style and explain what happened, why and how to fix it. The look is taken from Part 1 of the project. The automatic tests on `node:test` check the pages, the forms, the protection and the log failure, and the application code is covered by the tests completely, as figure 15 shows. The screenshots are given in the text and the listings in the appendices. The answers to the control questions 25, 26 and 27 are given in section 4. The work was done in the branch {{meta:branch}} of the project repository.
+For the DSLKit project an Express application with EJS templates is built: the list of diagrams, the detail page and the add form take data from the `diagrams` table of a SQLite database. By the rules of the even variant the request log is written to the `request_log` table of the same database, and its failure is shown by the styled 500 page while the action is not done. The form rejects empty and whitespace values, too long text and negative numbers by the limits from the separate file `limits.json`, and every record has a unique creation time. Records can be edited and deleted with the buttons on the detail page, and deleting is a `POST` form. The form is protected by a CSRF token, and the server by security headers and a rate limit. The error pages 400, 403, 404, 405, 413, 429 and 500 follow the site style and explain what happened, why and how to fix it. The look is taken from Part 1 of the project. The automatic tests on `node:test` check the pages, the forms, the protection and the log failure, and the application code is covered by the tests completely, as figure 15 shows. The screenshots are given in the text and the listings in the appendices. The answers to the control questions 25, 26 and 27 are given in section 4. The work is done in the branch {{meta:branch}} of the project repository.
 
-## Appendix A (mandatory) Listing of index.ejs
+## Appendix A (mandatory) index.ejs
 
 The comments in the listings of all appendices are in English, as in the source files of the project.
 
 {{code:part-2/pz-01-middleware-ejs/views/index.ejs}}
 
-## Appendix B (mandatory) Listing of app.js, middleware and shared functions
+## Appendix B (mandatory) app.js, assembly
 
 {{code:part-2/pz-01-middleware-ejs/src/app.js#1-97}}
 
-## Appendix C (mandatory) Listing of requestLogger.js
+## Appendix C (mandatory) requestLogger.js
 
 {{code:part-2/pz-01-middleware-ejs/src/middleware/requestLogger.js#11-56}}
 
-## Appendix D (mandatory) Listing of requestLog.js with the log table
+## Appendix D (mandatory) requestLog.js
 
 {{code:part-2/pz-01-middleware-ejs/src/data/requestLog.js}}
 
-## Appendix E (mandatory) Listing of fakeAuth.js
+## Appendix E (mandatory) fakeAuth.js
 
 {{code:part-2/pz-01-middleware-ejs/src/middleware/fakeAuth.js}}
 
-## Appendix F (mandatory) Listing of app.js, routes of the application
+## Appendix F (mandatory) app.js, routes
 
 {{code:part-2/pz-01-middleware-ejs/src/app.js#99-197}}
 
-## Appendix G (mandatory) Listing of item.ejs
+## Appendix G (mandatory) item.ejs
 
 {{code:part-2/pz-01-middleware-ejs/views/item.ejs}}
 
-## Appendix H (mandatory) Listing of errorHandlers.js
+## Appendix H (mandatory) errorHandlers.js
 
 {{code:part-2/pz-01-middleware-ejs/src/middleware/errorHandlers.js}}
 
-## Appendix I (mandatory) Listing of diagrams.js, form field checks
+## Appendix I (mandatory) diagrams.js, checks
 
 {{code:part-2/pz-01-middleware-ejs/src/data/diagrams.js#142-181}}
 
-## Appendix J (mandatory) Listing of diagrams.js, initial records
+## Appendix J (mandatory) diagrams.js, data
 
 {{code:part-2/pz-01-middleware-ejs/src/data/diagrams.js#8-40}}
 
-## Appendix K (mandatory) Listing of diagrams.js, table and record store
+## Appendix K (mandatory) diagrams.js, store
 
-{{code:part-2/pz-01-middleware-ejs/src/data/diagrams.js#41-140}}
+{{code:part-2/pz-01-middleware-ejs/src/data/diagrams.js#47-140}}
 
-## Appendix L (mandatory) The limits file limits.json
+## Appendix L (mandatory) limits.json
 
 {{code:part-2/pz-01-middleware-ejs/limits.json}}
 
-## Appendix M (mandatory) Listing of security.js, headers and CSRF protection
+## Appendix M (mandatory) security.js, headers
 
 {{code:part-2/pz-01-middleware-ejs/src/middleware/security.js#1-94}}
 
-## Appendix N (mandatory) Listing of security.js, rate limit and escaping
+## Appendix N (mandatory) security.js, limits
 
 {{code:part-2/pz-01-middleware-ejs/src/middleware/security.js#96-130}}
 
-## Appendix O (mandatory) Listing of logFile.js, log export with streams
+## Appendix O (mandatory) logFile.js
 
 {{code:part-2/pz-01-middleware-ejs/src/data/logFile.js}}

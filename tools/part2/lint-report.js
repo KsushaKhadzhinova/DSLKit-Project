@@ -129,7 +129,7 @@ export const lintReport = (text, lang = 'ru', { strict = false, variant, questio
     check(/;/.test(prose), m.semicolon);
     check(r.forbidden.test(whole), m.forbidden);
     if (lang === 'en') {
-      const said = whole.replace(/"[^"\n]*"/g, '');
+      const said = whole.replace(/"[^"\n]*"/g, '').replace(/Appendix [A-Z](?![A-Za-z])/g, ''); // an appendix letter (Appendix I) is not the pronoun
       check(/(?<![A-Za-z])(I|we|you|our|your|my)(?![A-Za-z])/i.test(said), 'First or second person (I, we, you), use the passive voice');
       check(/(?:^|[.!?]\s+)(Run|Add|Open|Start|Check|Set|Use|Press|Install|Create|Enter|Send|Click|Go|See|Note|Make|Take|Replace|Remove)\s/m.test(said), 'Imperative, the text describes work that is done');
     }
