@@ -36,7 +36,7 @@ const isCheckViolation = (error) => /CHECK constraint/i.test(error.original?.mes
 
 test('undoing migrations one by one drops the auth tables, the log table, then the priority column, and keeps every CHECK and the foreign key rule', async () => {
   // The four migrations of the extended authentication come off first: roles, role id, auth tables, security columns.
-  for (let i = 0; i < 4; i += 1) db.cli('db:migrate:undo');
+  for (let i = 0; i < 4 + 1; i += 1) db.cli('db:migrate:undo');
   let { sequelize } = open();
   assert.deepEqual((await sequelize.getQueryInterface().showAllTables()).sort(), ['Diagrams', 'RequestLogs', 'SequelizeMeta', 'Users']);
   assert.match(await tableSql(sequelize, 'Users'), /users_role_check/, 'the old role column and its CHECK are back');

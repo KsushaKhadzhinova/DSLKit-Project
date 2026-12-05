@@ -73,7 +73,7 @@ curl -s http://localhost:3000/profile -H "Authorization: Bearer <token>"
 
 ## 5 Проверка
 
-`npm test` запускает 193 теста на временной базе SQLite с настоящими миграциями (bcrypt с 4 раундами для скорости) и проверку отчётов (`report.test.mjs`). Подключение к настоящему PostgreSQL не проверялось. `npm audit` показывает замечания в инструментах разработки (`nodemon`, `sequelize-cli`).
+`npm test` запускает 270 тестов на временной базе SQLite с настоящими миграциями (bcrypt с 4 раундами для скорости) и проверку отчётов (`report.test.mjs`). Подключение к настоящему PostgreSQL не проверялось. `npm audit` показывает замечания в инструментах разработки (`nodemon`, `sequelize-cli`).
 
 ## 6 PUT и PATCH
 
@@ -123,6 +123,7 @@ curl -s http://localhost:3000/profile -H "Authorization: Bearer <token>"
 
 ## Дополнения T37
 
+- Миграция `20261205000009` добавляет в базу пределы длин, порядок дат, непустые поля и диапазон статуса журнала; нарушение отвечает кодом 400. На PostgreSQL она не запускалась.
 - Основная база PostgreSQL (`docker compose up -d db`, `DATABASE_URL`). SQLite служит быстрым режимом тестов. Тесты на PostgreSQL: переменная `TEST_DATABASE_URL` с адресом сервера, где можно создавать базы.
 - `npm test` требует 100% покрытия. `npm run test:docx` проверяет оформление DOCX (пока не проходит, см. аудит `docs/audit/part2/lab-03-AUDIT.md`).
 - Журнал обязателен: при сбое записи ответ 500, действие не выполняется. Воспроизведение: `ALTER TABLE "AuditEvents" RENAME TO ae_off;` и регистрация; вернуть: `ALTER TABLE ae_off RENAME TO "AuditEvents";`.
