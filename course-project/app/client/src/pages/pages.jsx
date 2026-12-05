@@ -6,6 +6,7 @@ import Alert from '../components/Alert';
 import AuthForm from '../components/AuthForm';
 import CommentsSection from '../components/CommentsSection';
 import DiagramsScreen from '../components/DiagramsScreen';
+import DiagramPreview from '../components/DiagramPreview';
 import TagsSection from '../components/TagsSection';
 import ErrorHelp from '../components/ErrorHelp';
 import ErrorPage from '../components/ErrorPage';
@@ -107,6 +108,7 @@ export function DiagramPage() {
           Создана: {formatTime(diagram.createdAt)}. Владелец: пользователь №{diagram.ownerId}
         </p>
       </div>
+      <DiagramPreview source={diagram.sourceCode} />
       <section aria-labelledby="source-title">
         <h2 id="source-title">Исходный код</h2>
         <pre className="source">
