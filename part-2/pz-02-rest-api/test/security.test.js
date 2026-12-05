@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { core } from './helpers.js';
 import { createApp } from '../src/app.js';
-import { logSafe, rateLimit, securityHeaders } from '../src/security.js';
+import { logSafe, printError, rateLimit, securityHeaders } from '../src/security.js';
 
 const start = async (options = {}) => {
   const errors = [];
@@ -123,7 +123,11 @@ test('rate limit sweeps expired entries when the table grows', () => {
   assert.equal(results.every((err) => err === undefined), true);
 });
 
-test('log lines cannot be forged with line breaks, the text is quoted and cut', () => {
+test('log lines cannot be forged with line breaks, the text is quoted and cut', (t) => {
+  const printed = t.mock.method(console, 'error', () => {});
+  printError('GET /%s', 'rest');
+  assert.deepEqual(printed.mock.calls[0].arguments, ['%s', 'GET /%s', 'rest']);
+  printed.mock.restore();
   const out = logSafe('/a' + String.fromCharCode(13, 10) + '[error] GET /forged');
   assert.equal(out.includes(String.fromCharCode(10)), false);
   assert.equal(out, '"/a' + String.fromCharCode(92) + 'r' + String.fromCharCode(92) + 'n[error] GET /forged"');

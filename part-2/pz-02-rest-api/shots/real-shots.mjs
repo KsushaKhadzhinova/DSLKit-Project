@@ -3,7 +3,7 @@
 // window. Ports 4230 to 4232 are used and every process is stopped at the end.
 // Run from the folder of the work, with the screen unlocked: node shots/real-shots.mjs [name ...]
 // Console windows and Postman windows are not made here: a console window cannot be opened from a tool process, see SCREENSHOTS-TODO.md.
-import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -63,7 +63,7 @@ const terminal = async (file, title, command, wait, size = '') => {
 Set-Location '${work}'
 ${command}
 `);
-  spawn('cmd.exe', ['/c', 'start', '', process.env.SHOT_SHELL ?? 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-File', scriptFile], { stdio: 'ignore' });
+  spawn('cmd.exe', ['/c', 'start', '', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-NoExit', '-File', scriptFile], { stdio: 'ignore' });
   await pause(wait);
   try {
     capture(file, `*${title}*`);

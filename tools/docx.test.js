@@ -243,10 +243,7 @@ test('an appendix that no subsection mentions has no place in the contents', () 
       .replace('## 1 Цель работы\n\n', '## 1 Цель работы\n\nПриложение А описано здесь.\n\n'),
   );
   assert.match(xmlOf(inSection), /Приложение А \(обязательное\) Листинг файла app\.js \(к разделу 1\)/);
-  assert.match(
-    xmlOf(build(en.replace('Listings are given in appendix A, in appendix B and in appendix C.', 'Nothing.').replace('## 1 Purpose', '## 1 Purpose'), 'en')),
-    /Appendix A \(mandatory\)/,
-  );
+  assert.match(xmlOf(build(en.replace('Listings are given in appendix A, in appendix B and in appendix C.', 'Nothing.'), 'en')), /Appendix A \(mandatory\)/);
 });
 
 test('the title page takes the student and the group from the meta data, blanks stay lines', () => {

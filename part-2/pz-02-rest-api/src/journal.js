@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { ApiError } from './errors.js';
-import { logSafe } from './security.js';
+import { logSafe, printError } from './security.js';
 
 // The request journal lives in a database table (variant 26 is even: a table, not a file). A request is written
 // to the table BEFORE it is carried out. If that write fails the request is refused with 500 and the action is
@@ -31,7 +31,7 @@ export const createJournal = (file = ':memory:') => {
 };
 
 // Express middleware. The path is cut so one huge URL cannot fill the table.
-export const journaling = (journal, writeError = console.error) => (req, res, next) => {
+export const journaling = (journal, writeError = printError) => (req, res, next) => {
   let id;
   try {
     id = journal.begin({ method: req.method, path: req.originalUrl.slice(0, 300), ip: req.ip ?? 'unknown', requestId: res.locals.requestId });

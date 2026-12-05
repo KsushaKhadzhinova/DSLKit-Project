@@ -1,7 +1,7 @@
 import express from 'express';
 import { ApiError, errorBody, forbidden, notFound, routeNotFound } from './errors.js';
 import { createResourceRouter, listItems, methodsOnly, parseId } from './resource.js';
-import { identify, logSafe, rateLimit, requestId, securityHeaders } from './security.js';
+import { identify, logSafe, printError, rateLimit, requestId, securityHeaders } from './security.js';
 import { PAGE_CSP, renderErrorPage, wantsHtml } from './error-page.js';
 import { buildOpenApi } from './openapi.js';
 import { createJournal, journaling } from './journal.js';
@@ -64,7 +64,7 @@ const BODYLESS_METHODS = new Set(['GET', 'HEAD', 'DELETE']);
 
 export const createApp = ({
   stores = createStores(undefined, LIMITS.maxRecordsPerCollection),
-  writeError = console.error,
+  writeError = printError,
   limit = { windowMs: LIMITS.rateWindowMs, max: LIMITS.rateMax, maxClients: LIMITS.rateMaxClients },
   now = Date.now,
   journal = createJournal(),

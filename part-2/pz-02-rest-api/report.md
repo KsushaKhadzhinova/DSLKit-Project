@@ -385,7 +385,7 @@
 ```js
 export const createApp = ({
   stores = createStores(undefined, LIMITS.maxRecordsPerCollection),
-  writeError = console.error,
+  writeError = printError,
   limit = { windowMs: LIMITS.rateWindowMs, max: LIMITS.rateMax, maxClients: LIMITS.rateMaxClients },
   now = Date.now,
   journal = createJournal(),
@@ -934,6 +934,9 @@ export const identify = (findUser) => (req, res, next) => {
   req.actor = { userId: Number(raw), role };
   return next();
 };
+
+// The message carries parts of the request, so it is never used as a format string of the console.
+export const printError = (message, ...rest) => console.error('%s', message, ...rest);
 ```
 
 ## Приложение Е (обязательное) journal.js
@@ -964,7 +967,7 @@ export const createJournal = (file = ':memory:') => {
 };
 
 // Express middleware. The path is cut so one huge URL cannot fill the table.
-export const journaling = (journal, writeError = console.error) => (req, res, next) => {
+export const journaling = (journal, writeError = printError) => (req, res, next) => {
   let id;
   try {
     id = journal.begin({ method: req.method, path: req.originalUrl.slice(0, 300), ip: req.ip ?? 'unknown', requestId: res.locals.requestId });

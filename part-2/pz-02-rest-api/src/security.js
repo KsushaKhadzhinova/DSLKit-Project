@@ -94,3 +94,6 @@ export const identify = (findUser) => (req, res, next) => {
   req.actor = { userId: Number(raw), role };
   return next();
 };
+
+// The message carries parts of the request, so it is never used as a format string of the console.
+export const printError = (message, ...rest) => console.error('%s', message, ...rest);
