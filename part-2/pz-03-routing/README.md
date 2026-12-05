@@ -23,7 +23,7 @@
 cd part-2/pz-03-routing
 npm install
 npm run dev      # http://localhost:5176
-npm test         # Vitest, React Testing Library и MemoryRouter (164 теста)
+npm test         # Vitest, React Testing Library и MemoryRouter (190 тестов, покрытие 100 %)
 npm run build
 ```
 
