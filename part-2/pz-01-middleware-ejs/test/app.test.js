@@ -8,7 +8,7 @@ import { createDiagramStore, validateDiagram } from '../src/data/diagrams.js';
 import { openRequestLog } from '../src/data/requestLog.js';
 import { hideAuth, requestLogger } from '../src/middleware/requestLogger.js';
 import { loadLimits } from '../src/limits.js';
-import { serverError } from '../src/middleware/errorHandlers.js';
+import { printError, serverError } from '../src/middleware/errorHandlers.js';
 
 const start = async () => {
   const lines = [];
@@ -417,4 +417,10 @@ test('a served request is stored as a row of the SQLite table request_log', asyn
     log.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the console printer never treats the request line as a format string', (t) => {
+  const printed = t.mock.method(console, 'error', () => {});
+  printError('GET /%s', 'rest');
+  assert.deepEqual(printed.mock.calls[0].arguments, ['%s', 'GET /%s', 'rest']);
 });

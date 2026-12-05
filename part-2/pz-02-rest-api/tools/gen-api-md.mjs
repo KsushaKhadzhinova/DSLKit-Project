@@ -103,7 +103,7 @@ export const RU = {
   'The copy': 'Копия',
 };
 
-const cell = (value) => String(value).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+const cell = (value) => String(value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 const table = (header, rows) => [`| ${header.join(' | ')} |`, `| ${header.map(() => '---').join(' | ')} |`, ...rows.map((row) => `| ${row.map(cell).join(' | ')} |`)].join('\n');
 
 const refName = (ref) => ref.split('/').pop();

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { rateLimit as expressRateLimit } from 'express-rate-limit';
 import { ApiError } from './errors.js';
 
 // Headers for a JSON-only API, set by hand without extra packages. The API sends no HTML, so the policy forbids everything.
@@ -17,7 +18,7 @@ export const securityHeaders = (req, res, next) => {
 // plain "<ipv4>" on others; without this the same client gets two separate buckets and can double its quota.
 const bucketKey = (ip) => (typeof ip === 'string' && ip.startsWith('::ffff:') ? ip.slice(7) : ip ?? 'unknown');
 
-// Fixed-window rate limit per client address, kept in memory. The answer is the usual JSON error with Retry-After.
+// The counters of the rate limit, in the shape express-rate-limit asks of a store: one fixed window per client.
 //
 // Cleanup is amortized, not a periodic full scan: every call walks at most SWEEP_BATCH map entries (resuming
 // where the previous call left off) and drops the ones that expired, so the per-request cost stays bounded
@@ -27,7 +28,7 @@ const bucketKey = (ip) => (typeof ip === 'string' && ip.startsWith('::ffff:') ? 
 // without bound even if the sweep never catches up (for example many different IPv6 addresses, each used once).
 const SWEEP_BATCH = 500;
 
-export const rateLimit = ({ windowMs, max, now = Date.now, maxClients = 50000 }) => {
+export const windowStore = ({ windowMs, now = Date.now, maxClients = 50000 }) => {
   const hits = new Map();
   let cursor = null;
 
@@ -45,26 +46,50 @@ export const rateLimit = ({ windowMs, max, now = Date.now, maxClients = 50000 })
     cursor = iterator;
   };
 
-  return (req, res, next) => {
-    const time = now();
-    sweep(time);
-    const key = bucketKey(req.ip);
-    let entry = hits.get(key);
-    if (!entry || entry.reset <= time) {
-      if (!entry && hits.size >= maxClients) {
-        const oldest = hits.keys().next().value;
-        if (oldest !== undefined) hits.delete(oldest);
+  return {
+    localKeys: true,
+    increment: (key) => {
+      const time = now();
+      sweep(time);
+      let entry = hits.get(key);
+      if (!entry || entry.reset <= time) {
+        if (!entry && hits.size >= maxClients) {
+          const oldest = hits.keys().next().value;
+          if (oldest !== undefined) hits.delete(oldest);
+        }
+        entry = { count: 0, reset: time + windowMs };
+        hits.set(key, entry);
       }
-      entry = { count: 0, reset: time + windowMs };
-      hits.set(key, entry);
-    }
-    entry.count += 1;
-    if (entry.count <= max) return next();
-    const retryAfter = Math.max(1, Math.ceil((entry.reset - time) / 1000));
-    res.set('Retry-After', String(retryAfter));
-    return next(new ApiError(429, 'too_many_requests', `Too many requests, try again in ${retryAfter} s`));
+      entry.count += 1;
+      return { totalHits: entry.count, resetTime: new Date(entry.reset) };
+    },
+    decrement: (key) => {
+      const entry = hits.get(key);
+      if (entry) entry.count -= 1;
+    },
+    resetKey: (key) => {
+      hits.delete(key);
+    },
   };
 };
+
+// Fixed-window rate limit per client address (express-rate-limit with the store above). The answer is the usual JSON
+// error with Retry-After.
+export const rateLimit = ({ windowMs, max, now = Date.now, maxClients }) =>
+  expressRateLimit({
+    windowMs,
+    limit: max,
+    store: windowStore({ windowMs, now, maxClients }),
+    keyGenerator: (req) => bucketKey(req.ip),
+    standardHeaders: false,
+    legacyHeaders: false,
+    validate: false,
+    handler: (req, res, next) => {
+      const retryAfter = Math.max(1, Math.ceil((req.rateLimit.resetTime.getTime() - now()) / 1000));
+      res.set('Retry-After', String(retryAfter));
+      next(new ApiError(429, 'too_many_requests', `Too many requests, try again in ${retryAfter} s`));
+    },
+  });
 
 // Request data in a log line could carry line breaks and forge extra lines, so it is written as a JSON string (escaped and quoted).
 export const logSafe = (text) => JSON.stringify(String(text)).slice(0, 300);

@@ -55,7 +55,7 @@ for (const lang of ['en']) {
       assert.ok((html.match(/<li>/g) ?? []).length >= 2, 'reasons and steps are listed');
       assert.match(html, /href="\/(\?auth=1)?"/);
       assert.ok(html.includes(id), 'the page shows the request id');
-      assert.doesNotMatch(html.replace(/<style[\s\S]*?<\/style>/g, ''), LEAKS);
+      assert.doesNotMatch(html, LEAKS);
       server.close();
       assert.ok(Array.isArray(lines));
     });

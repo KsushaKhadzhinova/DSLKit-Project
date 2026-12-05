@@ -88,7 +88,7 @@ test('requestLogger turns a failing log into an error even without response loca
   assert.ok(received.publicMessage);
 });
 
-test('csrf and rateLimit work without a translator on the response', () => {
+test('csrf and rateLimit work without a translator on the response', async () => {
   let err;
   const res = bareRes();
   delete res.locals;
@@ -97,7 +97,7 @@ test('csrf and rateLimit work without a translator on the response', () => {
   const limit = rateLimit({ windowMs: 1000, max: 0 });
   const res2 = bareRes();
   delete res2.locals;
-  limit({ method: 'GET' }, res2, (e) => (err = e));
+  await limit({ method: 'GET' }, res2, (e) => (err = e));
   assert.equal(err.status, 429);
 });
 

@@ -13,7 +13,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5"
   },
   "engines": {
     "node": ">=22.5"

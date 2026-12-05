@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { core } from './helpers.js';
 import { createApp } from '../src/app.js';
-import { logSafe, printError, rateLimit, securityHeaders } from '../src/security.js';
+import { logSafe, printError, rateLimit, windowStore, securityHeaders } from '../src/security.js';
 
 const start = async (options = {}) => {
   const errors = [];
@@ -68,59 +68,69 @@ test('too many requests give a JSON 429 with Retry-After, in the same error shap
   await close();
 });
 
-test('rate limit counts per address and opens again after the window', () => {
+test('rate limit counts per address and opens again after the window', async () => {
   let time = 0;
   const limit = rateLimit({ windowMs: 1000, max: 1, now: () => time });
-  const run = (req) => {
+  const run = async (req) => {
     const out = { headers: {} };
-    limit(req, { set: (k, v) => (out.headers[k] = v) }, (err) => (out.err = err));
+    await limit(req, { set: (k, v) => (out.headers[k] = v) }, (err) => (out.err = err));
     return out;
   };
-  assert.equal(run({ ip: 'a' }).err, undefined);
-  assert.equal(run({ ip: 'a' }).err.status, 429);
-  assert.equal(run({ ip: 'b' }).err, undefined);
-  assert.equal(run({}).err, undefined);
+  assert.equal((await run({ ip: 'a' })).err, undefined);
+  assert.equal((await run({ ip: 'a' })).err.status, 429);
+  assert.equal((await run({ ip: 'b' })).err, undefined);
+  assert.equal((await run({})).err, undefined);
   time = 1001;
-  assert.equal(run({ ip: 'a' }).err, undefined);
+  assert.equal((await run({ ip: 'a' })).err, undefined);
 });
 
-test('F8: an IPv4-mapped IPv6 address shares the same bucket as the plain IPv4 address', () => {
+test('F8: an IPv4-mapped IPv6 address shares the same bucket as the plain IPv4 address', async () => {
   const time = 0;
   const limit = rateLimit({ windowMs: 1000, max: 1, now: () => time });
-  const run = (ip) => {
+  const run = async (ip) => {
     const out = { headers: {} };
-    limit({ ip }, { set: (k, v) => (out.headers[k] = v) }, (err) => (out.err = err));
+    await limit({ ip }, { set: (k, v) => (out.headers[k] = v) }, (err) => (out.err = err));
     return out;
   };
-  assert.equal(run('127.0.0.1').err, undefined);
-  assert.equal(run('::ffff:127.0.0.1').err.status, 429, 'same client, should already be over the limit');
-  assert.equal(run('::1').err, undefined, 'a real (non-mapped) IPv6 address is still its own bucket');
+  assert.equal((await run('127.0.0.1')).err, undefined);
+  assert.equal((await run('::ffff:127.0.0.1')).err.status, 429, 'same client, should already be over the limit');
+  assert.equal((await run('::1')).err, undefined, 'a real (non-mapped) IPv6 address is still its own bucket');
 });
 
-test('F8: the client map is bounded; past maxClients the oldest tracked client is evicted', () => {
+test('F8: the client map is bounded; past maxClients the oldest tracked client is evicted', async () => {
   const time = 0;
   const limit = rateLimit({ windowMs: 100000, max: 1, now: () => time, maxClients: 3 });
-  const run = (ip) => {
+  const run = async (ip) => {
     const out = {};
-    limit({ ip }, {}, (err) => (out.err = err));
+    await limit({ ip }, {}, (err) => (out.err = err));
     return out;
   };
-  run('a');
-  run('b');
-  run('c');
-  run('d'); // map is full (3), so inserting a 4th evicts the oldest tracked client ('a')
+  await run('a');
+  await run('b');
+  await run('c');
+  await run('d'); // map is full (3), so inserting a 4th evicts the oldest tracked client ('a')
   // 'a' was evicted, so it is treated as a brand-new client, not as still being within its old window.
-  assert.equal(run('a').err, undefined);
+  assert.equal((await run('a')).err, undefined);
 });
 
-test('rate limit sweeps expired entries when the table grows', () => {
+test('rate limit sweeps expired entries when the table grows', async () => {
   let time = 0;
   const limit = rateLimit({ windowMs: 10, max: 1, now: () => time });
   const results = [];
-  for (let i = 0; i < 10002; i += 1) limit({ ip: `ip${i}` }, {}, (err) => results.push(err));
+  for (let i = 0; i < 10002; i += 1) await limit({ ip: `ip${i}` }, {}, (err) => results.push(err));
   time = 100;
-  limit({ ip: 'fresh' }, {}, (err) => results.push(err));
+  await limit({ ip: 'fresh' }, {}, (err) => results.push(err));
   assert.equal(results.every((err) => err === undefined), true);
+});
+
+test('the store can take a hit back and forget one client', () => {
+  const store = windowStore({ windowMs: 1000, now: () => 0 });
+  assert.equal(store.increment('a').totalHits, 1);
+  store.decrement('a');
+  store.decrement('nobody');
+  assert.equal(store.increment('a').totalHits, 1);
+  store.resetKey('a');
+  assert.equal(store.increment('a').totalHits, 1);
 });
 
 test('log lines cannot be forged with line breaks, the text is quoted and cut', (t) => {

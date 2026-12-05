@@ -7,7 +7,7 @@ import { openRequestLog } from './data/requestLog.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { loadLimits } from './limits.js';
 import { fakeAuth, requireAuth } from './middleware/fakeAuth.js';
-import { notFound, serverError } from './middleware/errorHandlers.js';
+import { notFound, printError, serverError } from './middleware/errorHandlers.js';
 import { csrf, rateLimit, securityHeaders } from './middleware/security.js';
 import { i18n } from './i18n.js';
 
@@ -22,7 +22,7 @@ export const createApp = ({
   log = openRequestLog(DEFAULT_DB_FILE),
   logFile = process.env.LOG_EXPORT_FILE || DEFAULT_LOG_FILE,
   write = console.log,
-  writeError = console.error,
+  writeError = printError,
   now = Date.now,
 } = {}) => {
   const app = express();

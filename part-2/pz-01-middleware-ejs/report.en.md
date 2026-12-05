@@ -283,7 +283,7 @@ import { openRequestLog } from './data/requestLog.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { loadLimits } from './limits.js';
 import { fakeAuth, requireAuth } from './middleware/fakeAuth.js';
-import { notFound, serverError } from './middleware/errorHandlers.js';
+import { notFound, printError, serverError } from './middleware/errorHandlers.js';
 import { csrf, rateLimit, securityHeaders } from './middleware/security.js';
 import { i18n } from './i18n.js';
 
@@ -298,7 +298,7 @@ export const createApp = ({
   log = openRequestLog(DEFAULT_DB_FILE),
   logFile = process.env.LOG_EXPORT_FILE || DEFAULT_LOG_FILE,
   write = console.log,
-  writeError = console.error,
+  writeError = printError,
   now = Date.now,
 } = {}) => {
   const app = express();
@@ -702,10 +702,13 @@ const fallbackPage = (status) =>
   `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${status} – DSLKit</title><link rel="stylesheet" href="/dslkit.css"><link rel="stylesheet" href="/pz.css"></head>` +
   `<body class="page"><main class="main"><section class="error"><p class="error__code">Error code: ${status}</p><h1 class="error__title">${status} – server error</h1><p class="error__text">The error page could not be drawn. The error was logged.</p><a class="button button--primary" href="/">Back to the list</a></section></main></body></html>`;
 
+// The line carries parts of the request, so it is never used as a format string of the console.
+export const printError = (message, ...rest) => console.error('%s', message, ...rest);
+
 // Four parameters mark this as the error-handling middleware. It is mounted after every route and
 // middleware, so any failure ends on the 500 page (or the 4xx variant for client errors).
 export const serverError =
-  (write = console.error) =>
+  (write = printError) =>
   (err, req, res, _next) => {
     // Errors from body-parser and others carry their own 4xx/5xx status.
     const status = err.status >= 400 && err.status < 600 ? err.status : 500;
@@ -951,6 +954,7 @@ export const createDiagramStore = (now = Date.now, file = ':memory:') => {
 
 ```js
 import { randomBytes, timingSafeEqual, createHmac } from 'node:crypto';
+import { rateLimit as expressRateLimit } from 'express-rate-limit';
 import { translate } from '../i18n.js';
 
 // Security headers set by hand, no extra package. The pages use only files from the same origin,
@@ -1043,47 +1047,46 @@ export const csrf = (req, res, next) => {
   }
   res.locals.csrfToken = token;
   next();
-};
 ```
 
 ## Appendix N (mandatory) security.js, limits
 
 ```js
+
 const tooMany = (retryAfter, t) => Object.assign(new Error('Too many requests'), { status: 429, retryAfter, publicMessage: t('error.tooManyRequests', { retryAfter }) });
 
-// Fixed-window rate limit per client address, kept in memory. `only` limits it to some methods.
-export const rateLimit = ({ windowMs, max, only, now = Date.now }) => {
+// The counters of the rate limit, in the shape express-rate-limit asks of a store: one fixed window per client.
+export const windowStore = ({ windowMs, now = Date.now }) => {
   const hits = new Map();
-  return (req, res, next) => {
-    if (only && !only.includes(req.method)) return next();
-    const time = now();
-    if (hits.size > 10000) for (const [key, entry] of hits) if (entry.reset <= time) hits.delete(key);
-    const key = req.ip ?? 'unknown';
-    let entry = hits.get(key);
-    if (!entry || entry.reset <= time) {
-      entry = { count: 0, reset: time + windowMs };
-      hits.set(key, entry);
-    }
-    entry.count += 1;
-    if (entry.count <= max) return next();
-    const retryAfter = Math.max(1, Math.ceil((entry.reset - time) / 1000));
-    res.set('Retry-After', String(retryAfter));
-    const t = res.locals?.t ?? ((key2, vars) => translate('en', key2, vars));
-    return next(tooMany(retryAfter, t));
+  return {
+    localKeys: true,
+    increment: (key) => {
+      const time = now();
+      if (hits.size > 10000) for (const [other, entry] of hits) if (entry.reset <= time) hits.delete(other);
+      let entry = hits.get(key);
+      if (!entry || entry.reset <= time) {
+        entry = { count: 0, reset: time + windowMs };
+        hits.set(key, entry);
+      }
+      entry.count += 1;
+      return { totalHits: entry.count, resetTime: new Date(entry.reset) };
+    },
+    decrement: (key) => {
+      const entry = hits.get(key);
+      if (entry) entry.count -= 1;
+    },
+    resetKey: (key) => {
+      hits.delete(key);
+    },
   };
 };
 
-// Control characters (line breaks, tabs, escape codes) in user input could forge extra lines in a log, so they are escaped.
-// The text is also cut, so one huge address cannot fill the log.
-export const safeLogText = (text, max = 500) => {
-  let escaped = '';
-  for (const char of String(text)) {
-    const code = char.codePointAt(0);
-    const control = code < 32 || (code >= 127 && code <= 159) || code === 0x2028 || code === 0x2029;
-    escaped += control ? `\\u${code.toString(16).padStart(4, '0')}` : char;
-  }
-  return escaped.length > max ? `${escaped.slice(0, max)}…` : escaped;
-};
+// Fixed-window rate limit per client address (express-rate-limit with the store above). `only` limits it to some methods.
+export const rateLimit = ({ windowMs, max, only, now = Date.now }) =>
+  expressRateLimit({
+    windowMs,
+    limit: max,
+    store: windowStore({ windowMs, now }),
 ```
 
 ## Appendix O (mandatory) logFile.js

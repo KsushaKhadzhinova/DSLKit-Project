@@ -15,10 +15,13 @@ const fallbackPage = (status) =>
   `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${status} – DSLKit</title><link rel="stylesheet" href="/dslkit.css"><link rel="stylesheet" href="/pz.css"></head>` +
   `<body class="page"><main class="main"><section class="error"><p class="error__code">Error code: ${status}</p><h1 class="error__title">${status} – server error</h1><p class="error__text">The error page could not be drawn. The error was logged.</p><a class="button button--primary" href="/">Back to the list</a></section></main></body></html>`;
 
+// The line carries parts of the request, so it is never used as a format string of the console.
+export const printError = (message, ...rest) => console.error('%s', message, ...rest);
+
 // Four parameters mark this as the error-handling middleware. It is mounted after every route and
 // middleware, so any failure ends on the 500 page (or the 4xx variant for client errors).
 export const serverError =
-  (write = console.error) =>
+  (write = printError) =>
   (err, req, res, _next) => {
     // Errors from body-parser and others carry their own 4xx/5xx status.
     const status = err.status >= 400 && err.status < 600 ? err.status : 500;

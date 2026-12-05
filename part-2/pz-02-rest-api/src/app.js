@@ -95,8 +95,13 @@ export const createApp = ({
   // A declared charset other than UTF-8 is rejected up front with 415, instead of being read as UTF-8 anyway
   // and failing JSON parsing later with the unrelated 400 invalid_json.
   app.use((req, res, next) => {
-    const match = /charset=("?)([^;"]+)\1/i.exec(req.headers['content-type'] ?? '');
-    if (match && match[2].trim().toLowerCase() !== 'utf-8') return next(new ApiError(415, 'unsupported_media_type', 'Only charset=utf-8 is supported'));
+    // Split into parameters instead of matching one expression over the whole header: linear for any input.
+    const parameter = (req.headers['content-type'] ?? '')
+      .split(';')
+      .map((part) => part.trim().toLowerCase())
+      .find((part) => part.startsWith('charset='));
+    const charset = parameter?.slice('charset='.length).replaceAll('"', '').trim();
+    if (charset && charset !== 'utf-8') return next(new ApiError(415, 'unsupported_media_type', 'Only charset=utf-8 is supported'));
     return next();
   });
   app.use(express.json({ limit: LIMITS.bodyBytes }));
