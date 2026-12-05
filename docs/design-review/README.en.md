@@ -38,3 +38,15 @@
 | settings        | ![](pairs/app_settings-light-1280-before.jpg) | ![](pairs/app_settings-light-1280-after.jpg) |
 | 404             | ![](pairs/errors_404-light-768-before.jpg)    | ![](pairs/errors_404-light-768-after.jpg)    |
 | thank you       | ![](pairs/thanks-light-360-before.jpg)        | ![](pairs/thanks-light-360-after.jpg)        |
+
+## Home page, 5 December 2026
+
+The first screen shows an editor window (the ERD template, drawn by the project renderer), a notation table with small schemes (34 in the code), a pricing table, one primary button. Pictures are rebuilt with `node tools/home-diagrams-cli.js`. The beta form is unchanged.
+
+| Screen          | Before                                    | After                                    |
+| --------------- | ----------------------------------------- | ---------------------------------------- |
+| ru, light, 1366 | ![](pairs/juice-ru-light-1366-before.jpg) | ![](pairs/juice-ru-light-1366-after.jpg) |
+| en, light, 1366 | ![](pairs/juice-en-light-1366-before.jpg) | ![](pairs/juice-en-light-1366-after.jpg) |
+| ru, light, 768  | ![](pairs/juice-ru-light-768-before.jpg)  | ![](pairs/juice-ru-light-768-after.jpg)  |
+| ru, dark, 320   | ![](pairs/juice-ru-dark-320-before.jpg)   | ![](pairs/juice-ru-dark-320-after.jpg)   |
+| ru, dark, 1920  | ![](pairs/juice-ru-dark-1920-before.jpg)  | ![](pairs/juice-ru-dark-1920-after.jpg)  |

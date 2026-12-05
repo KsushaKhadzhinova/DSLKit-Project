@@ -26,7 +26,7 @@ const createChip = (doc, name, text) => {
 
 export const initNotationFilter = ({ root = document, storage } = {}) => {
   const list = root.querySelector('#notations-list');
-  const items = list ? [...list.querySelectorAll('li[data-status]')] : [];
+  const items = list ? [...list.querySelectorAll('[data-status]')] : [];
   if (items.length === 0) return null;
 
   const labels = LABELS[pageLanguage(root)];
@@ -43,7 +43,7 @@ export const initNotationFilter = ({ root = document, storage } = {}) => {
   status.className = 'visually-hidden';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  list.before(group, status);
+  (list.closest('table') ?? list).before(group, status);
 
   let current = 'all';
 

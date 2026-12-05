@@ -63,10 +63,9 @@ test('the golden ratio is the base of the scales', () => {
 });
 
 test('the hero, the pricing and the work area are split by the golden columns', () => {
-  assert.match(sheets['adaptive.css'], /\.hero\s*\{[^}]*grid-template-columns:\s*var\(--columns-golden\)/);
+  assert.match(sheets['adaptive.css'], /\.demo\s*\{[^}]*grid-template-columns:\s*var\(--columns-golden\)/);
   assert.match(sheets['adaptive.css'], /\.plans\s*\{[^}]*grid-template-columns:\s*var\(--columns-golden\)/);
   assert.match(sheets['editor.css'], /\.editor-main\s*\{[^}]*grid-template-columns:\s*var\(--columns-golden\)/);
-  assert.match(sheets['main.css'], /\.hero__image\s*\{[^}]*aspect-ratio:\s*1\.618/);
 });
 
 test('the colour tokens match the design tokens of the project', () => {
@@ -180,10 +179,9 @@ test('the navigation is a horizontal menu from 768 px and a burger below it', ()
   assert.match(sheets['adaptive.css'], /@media \(min-width: 768px\)\s*\{[\s\S]*?\.nav\s*\{[^}]*display:\s*block/);
 });
 
-test('the cards use one column on a phone, two on a tablet and three on a desktop', () => {
-  assert.match(sheets['components.css'], /\.cards\s*\{[^}]*grid-template-columns:\s*1fr/);
-  assert.match(sheets['adaptive.css'], /@media \(min-width: 576px\)\s*\{[\s\S]*?\.cards\s*\{[^}]*repeat\(2,/);
-  assert.match(sheets['adaptive.css'], /@media \(min-width: 1024px\)\s*\{[\s\S]*?\.cards\s*\{[^}]*repeat\(3,/);
+test('the notation table fills its container and the editor window stacks on a phone', () => {
+  assert.match(sheets['components.css'], /\.table\s*\{[^}]*width:\s*100%/);
+  assert.match(sheets['main.css'], /\.demo\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
 });
 
 test('every colour mix has a fallback for browsers without color-mix', () => {

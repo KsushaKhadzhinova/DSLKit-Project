@@ -50,7 +50,7 @@
             <li class="nav__item nav__item--auth">
               <div class="auth" data-auth data-home="./">
                 <a class="button auth__button" href="app/login.html" data-auth-guest>Sign in</a>
-                <a class="button button--primary auth__button" href="app/register.html" data-auth-guest>Sign up</a>
+                <a class="button auth__button" href="app/register.html" data-auth-guest>Sign up</a>
                 <a class="auth__link" href="app/dashboard.html" data-auth-user hidden><span data-auth-name>Account</span></a>
                 <button type="button" class="button auth__button" data-auth-logout data-auth-user hidden>Sign out</button>
               </div>
@@ -81,7 +81,7 @@
               /></svg
             ><span class="theme__label">Dark theme</span></label
           >
-          <a class="button button--primary header__cta" href="#waitlist">Join the beta</a>
+          <a class="button header__cta" href="#waitlist">Join the beta</a>
         </div>
       </div>
     </header>
@@ -112,77 +112,175 @@
           </p>
         </div>
         <figure class="hero__figure">
-          <img
-            class="hero__image"
-            src="../images/hero-diagram.svg"
-            alt="The DSLKit editor: DSL code on the left, an IDEF0 diagram with blocks A0 and A1 on the right"
-            width="809"
-            height="500"
-            itemprop="image"
-          />
-          <figcaption class="hero__caption">The code on the left turns into the diagram on the right</figcaption>
+          <div class="demo">
+            <div class="demo__pane demo__pane--code">
+              <p class="demo__label">DSL code</p>
+              <pre class="demo__code" tabindex="0"><code>diagram erd "Shop"
+entity Customer {
+  id: int pk
+  email: string unique
+}
+entity Order {
+  id: int pk
+  customer_id: int fk -&gt; Customer
+  total: decimal
+}
+entity Product {
+  id: int pk
+  name: string
+}
+relationship Customer 1:N Order "places"
+relationship Order N:M Product "contains"</code></pre>
+            </div>
+            <div class="demo__pane">
+              <p class="demo__label">Diagram</p>
+              <div class="demo__paper">
+                <img
+                  class="hero__image"
+                  src="../images/home/hero-en.svg"
+                  alt="The ERD drawn from this code: the entities Customer, Order and Product and their relationships"
+                  width="600"
+                  height="206"
+                  itemprop="image"
+                />
+              </div>
+            </div>
+          </div>
+          <figcaption class="hero__caption">The ERD template of the editor and the diagram drawn by the same renderer</figcaption>
         </figure>
       </section>
 
       <section class="section" id="notations" aria-labelledby="notations-title">
         <h2 class="section__title" id="notations-title">Notations</h2>
-        <p class="section__lead">Six notations in one editor. IDEF0, DFD and ERD arrive first in the beta.</p>
-        <ul class="cards" id="notations-list">
-          <li class="cards__item" data-status="planned">
-            <article class="card">
-              <img class="card__icon" src="../images/notations/uml.svg" alt="" width="48" height="48" />
-              <h3 class="card__title">UML</h3>
-              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
-              <p class="card__text">Classes, sequences and other diagrams of the object model.</p>
-              <a class="card__link" href="#waitlist">Join the beta: UML</a>
-            </article>
-          </li>
-          <li class="cards__item" data-status="planned">
-            <article class="card">
-              <img class="card__icon" src="../images/notations/bpmn.svg" alt="" width="48" height="48" />
-              <h3 class="card__title">BPMN</h3>
-              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
-              <p class="card__text">Business processes: events, tasks and gateways.</p>
-              <a class="card__link" href="#waitlist">Join the beta: BPMN</a>
-            </article>
-          </li>
-          <li class="cards__item" data-status="beta">
-            <article class="card">
-              <img class="card__icon" src="../images/notations/erd.svg" alt="" width="48" height="48" />
-              <h3 class="card__title">ERD</h3>
-              <p class="card__meta"><span class="badge">in beta</span></p>
-              <p class="card__text">Entities and relationships for database design.</p>
-              <a class="card__link" href="#waitlist">Join the beta: ERD</a>
-            </article>
-          </li>
-          <li class="cards__item" data-status="beta">
-            <article class="card">
-              <img class="card__icon" src="../images/notations/dfd.svg" alt="" width="48" height="48" />
-              <h3 class="card__title">DFD</h3>
-              <p class="card__meta"><span class="badge">in beta</span></p>
-              <p class="card__text">Data flow diagrams: processes, data stores and the links between them.</p>
-              <a class="card__link" href="#waitlist">Join the beta: DFD</a>
-            </article>
-          </li>
-          <li class="cards__item" data-status="beta">
-            <article class="card">
-              <img class="card__icon" src="../images/notations/idef0.svg" alt="" width="48" height="48" />
-              <h3 class="card__title">IDEF0</h3>
-              <p class="card__meta"><span class="badge">in beta</span></p>
-              <p class="card__text">Functional modelling: blocks, inputs, controls, outputs and mechanisms.</p>
-              <a class="card__link" href="#waitlist">Join the beta: IDEF0</a>
-            </article>
-          </li>
-          <li class="cards__item" data-status="planned">
-            <article class="card">
-              <img class="card__icon" src="../images/notations/petri.svg" alt="" width="48" height="48" />
-              <h3 class="card__title">Petri nets</h3>
-              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
-              <p class="card__text">Concurrent processes: places, transitions and tokens.</p>
-              <a class="card__link" href="#waitlist">Join the beta: Petri nets</a>
-            </article>
-          </li>
-        </ul>
+        <p class="section__lead">The editor has 34 notations. IDEF0, DFD and ERD arrive first in the beta.</p>
+        <table class="table notations">
+          <thead>
+            <tr>
+              <th scope="col">Notation</th>
+              <th scope="col">Example</th>
+              <th scope="col">Beta</th>
+            </tr>
+          </thead>
+          <tbody id="notations-list">
+            <tr data-status="beta">
+              <th scope="row"><span class="notations__name">IDEF0</span> <span class="notations__about">function modelling</span></th>
+              <td>
+                <img
+                  class="notations__scheme"
+                  src="../images/home/idef0-en.svg"
+                  alt="Small scheme: IDEF0, function modelling"
+                  width="450"
+                  height="302"
+                  loading="lazy"
+                />
+              </td>
+              <td>first beta wave</td>
+            </tr>
+            <tr data-status="beta">
+              <th scope="row"><span class="notations__name">DFD</span> <span class="notations__about">data flow diagram</span></th>
+              <td>
+                <img
+                  class="notations__scheme"
+                  src="../images/home/dfd-en.svg"
+                  alt="Small scheme: DFD, data flow diagram"
+                  width="376"
+                  height="208"
+                  loading="lazy"
+                />
+              </td>
+              <td>first beta wave</td>
+            </tr>
+            <tr data-status="beta">
+              <th scope="row"><span class="notations__name">ERD</span> <span class="notations__about">entity-relationship diagram</span></th>
+              <td>
+                <img
+                  class="notations__scheme"
+                  src="../images/home/erd-en.svg"
+                  alt="Small scheme: ERD, entity-relationship diagram"
+                  width="334"
+                  height="170"
+                  loading="lazy"
+                />
+              </td>
+              <td>first beta wave</td>
+            </tr>
+            <tr data-status="planned">
+              <th scope="row"><span class="notations__name">UML</span> <span class="notations__about">class diagram</span></th>
+              <td>
+                <img
+                  class="notations__scheme"
+                  src="../images/home/uml-class-en.svg"
+                  alt="Small scheme: UML, class diagram"
+                  width="366"
+                  height="178"
+                  loading="lazy"
+                />
+              </td>
+              <td>planned for the beta</td>
+            </tr>
+            <tr data-status="planned">
+              <th scope="row"><span class="notations__name">BPMN</span> <span class="notations__about">business processes</span></th>
+              <td>
+                <img
+                  class="notations__scheme"
+                  src="../images/home/bpmn-en.svg"
+                  alt="Small scheme: BPMN, business processes"
+                  width="442"
+                  height="162"
+                  loading="lazy"
+                />
+              </td>
+              <td>planned for the beta</td>
+            </tr>
+            <tr data-status="planned">
+              <th scope="row"><span class="notations__name">Petri nets</span></th>
+              <td>
+                <img class="notations__scheme" src="../images/home/petri-en.svg" alt="Small scheme: Petri nets" width="360" height="160" loading="lazy" />
+              </td>
+              <td>planned for the beta</td>
+            </tr>
+          </tbody>
+        </table>
+        <details class="notations__all">
+          <summary>All notations of the editor: 34</summary>
+          <ul class="notations__names">
+            <li>IDEF0</li>
+            <li>IDEF1</li>
+            <li>IDEF1X</li>
+            <li>IDEF3</li>
+            <li>IDEF4</li>
+            <li>IDEF5</li>
+            <li>DFD</li>
+            <li>ERD</li>
+            <li>BPMN</li>
+            <li>Petri</li>
+            <li>GOST</li>
+            <li>Graph</li>
+            <li>DAG</li>
+            <li>UML · Class</li>
+            <li>UML · Object</li>
+            <li>UML · Component</li>
+            <li>UML · Composite</li>
+            <li>UML · Deployment</li>
+            <li>UML · Package</li>
+            <li>UML · Profile</li>
+            <li>UML · Use case</li>
+            <li>UML · Activity</li>
+            <li>UML · State</li>
+            <li>UML · Sequence</li>
+            <li>UML · Communication</li>
+            <li>UML · Timing</li>
+            <li>UML · Overview</li>
+            <li>Mind map</li>
+            <li>Org chart</li>
+            <li>C4</li>
+            <li>Network</li>
+            <li>Decision</li>
+            <li>eEPC</li>
+            <li>Gantt</li>
+          </ul>
+        </details>
+        <p><a class="link" href="#waitlist">Join the beta</a></p>
       </section>
 
       <section class="section" id="how" aria-labelledby="how-title">
@@ -205,26 +303,38 @@
 
       <section class="section" id="pricing" aria-labelledby="pricing-title">
         <h2 class="section__title" id="pricing-title">Pricing</h2>
-        <div class="plans">
-          <article class="plan">
-            <h3 class="plan__title">Free</h3>
-            <ul class="plan__list">
-              <li>Up to 5 diagrams per day in the beta</li>
-              <li>All available notations</li>
-              <li>Export to SVG and PNG</li>
-            </ul>
-          </article>
-          <article class="plan">
-            <h3 class="plan__title">Pro</h3>
-            <ul class="plan__list">
-              <li>No daily limit</li>
-              <li>Version history</li>
-            </ul>
-          </article>
-        </div>
-        <aside class="note" aria-label="Pricing note">
-          <p class="note__text">Pricing terms may change after the beta. Updated <time datetime="2026-10-11">October 11, 2026</time>.</p>
-          <p class="note__text"><a class="form__link" href="pricing.html">All plans and prices in USD, EUR and BYN</a></p>
+        <table class="table pricing-table">
+          <thead>
+            <tr>
+              <th scope="col">Plan</th>
+              <th scope="col">What is included</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Free</th>
+              <td>
+                <ul class="pricing-table__list">
+                  <li>Up to 5 diagrams per day in the beta</li>
+                  <li>All available notations</li>
+                  <li>Export to SVG and PNG</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Pro</th>
+              <td>
+                <ul class="pricing-table__list">
+                  <li>No daily limit</li>
+                  <li>Version history</li>
+                </ul>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <aside class="footnote" aria-label="Pricing note">
+          <p class="footnote__text">Pricing terms may change after the beta. Updated <time datetime="2026-10-11">October 11, 2026</time>.</p>
+          <p class="footnote__text"><a class="form__link" href="pricing.html">All plans and prices in USD, EUR and BYN</a></p>
         </aside>
       </section>
 
@@ -251,7 +361,9 @@
         <details class="faq__item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
           <summary class="faq__question" itemprop="name">Which notations will be supported?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
-            <p itemprop="text">Six notations are planned: UML, BPMN, ERD, DFD, IDEF0 and Petri nets. IDEF0, DFD and ERD arrive first in the beta.</p>
+            <p itemprop="text">
+              The editor has 34 notations, including UML, BPMN, ERD, DFD, IDEF0 and Petri nets. IDEF0, DFD and ERD arrive first in the beta.
+            </p>
           </div>
         </details>
         <details class="faq__item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">

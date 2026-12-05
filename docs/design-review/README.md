@@ -38,3 +38,15 @@
 | настройки            | ![](pairs/app_settings-light-1280-before.jpg) | ![](pairs/app_settings-light-1280-after.jpg) |
 | 404                  | ![](pairs/errors_404-light-768-before.jpg)    | ![](pairs/errors_404-light-768-after.jpg)    |
 | спасибо              | ![](pairs/thanks-light-360-before.jpg)        | ![](pairs/thanks-light-360-after.jpg)        |
+
+## Главная, 05.12.2026
+
+Первый экран с окном редактора (шаблон ERD, картинка построена рендером проекта), таблица нотаций с мини-схемами (всего 34 по коду), тарифы таблицей, одна основная кнопка. Картинки пересобираются `node tools/home-diagrams-cli.js`. Форма беты не менялась.
+
+| Экран             | До                                        | После                                    |
+| ----------------- | ----------------------------------------- | ---------------------------------------- |
+| ru, светлая, 1366 | ![](pairs/juice-ru-light-1366-before.jpg) | ![](pairs/juice-ru-light-1366-after.jpg) |
+| en, светлая, 1366 | ![](pairs/juice-en-light-1366-before.jpg) | ![](pairs/juice-en-light-1366-after.jpg) |
+| ru, светлая, 768  | ![](pairs/juice-ru-light-768-before.jpg)  | ![](pairs/juice-ru-light-768-after.jpg)  |
+| ru, тёмная, 320   | ![](pairs/juice-ru-dark-320-before.jpg)   | ![](pairs/juice-ru-dark-320-after.jpg)   |
+| ru, тёмная, 1920  | ![](pairs/juice-ru-dark-1920-before.jpg)  | ![](pairs/juice-ru-dark-1920-after.jpg)  |

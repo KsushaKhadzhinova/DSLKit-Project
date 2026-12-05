@@ -8,7 +8,7 @@ import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.
 const load = (page) => new JSDOM(readFileSync(`site/${page}`, 'utf8'), { url: 'http://localhost/' }).window;
 const memory = () => createStorage(createMemoryBackend());
 const click = (window, element) => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-const visible = (document) => [...document.querySelectorAll('#notations-list li')].filter((item) => !item.hidden).length;
+const visible = (document) => [...document.querySelectorAll('#notations-list [data-status]')].filter((item) => !item.hidden).length;
 const chip = (document, name) => document.querySelector(`.filter__chip[data-filter="${name}"]`);
 
 test('without the notation list nothing is built', () => {
@@ -21,7 +21,7 @@ test('a list without status items is ignored', () => {
   assert.equal(initNotationFilter({ root: document, storage: memory() }), null);
 });
 
-test('the Russian page gets three chips and a live region and shows all six cards', () => {
+test('the Russian page gets three chips and a live region and shows all six rows', () => {
   const { document } = load('index.html');
   const api = initNotationFilter({ root: document, storage: memory() });
   const group = document.querySelector('.filter');
