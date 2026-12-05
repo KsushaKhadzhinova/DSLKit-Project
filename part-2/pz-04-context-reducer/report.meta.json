@@ -1,4 +1,15 @@
 {
+  "student": "К. А. Хаджинова",
+  "group": "320604",
+  "doneCaption": "Выполнила",
+  "reviewer": "А. Л. Гончаревич",
+  "reviewerCaption": "Проверил",
+  "reviewerLab": "Н. В. Хаджинова",
+  "reviewerLabCaption": "Проверила",
+  "titleVariant": "100",
+  "listNumber": "26",
+  "repository": "https://github.com/KsushaKhadzhinova/DSLKit-Project",
+  "branch": "pz24",
   "ordinals": false,
   "note": "ordinals is false until the executor of this practical rewrites the ordinal numerals written as words (rule added in T38), then remove this file"
 }
