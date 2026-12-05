@@ -107,7 +107,10 @@
           </article>
           <article class="plan" aria-labelledby="plan-pro">
             <h2 class="plan__title" id="plan-pro">Pro</h2>
-            <p class="plan__price"><span class="plan__amount" data-price="36">36 USD</span> <span class="plan__period">за пользователя в год</span></p>
+            <p class="plan__price"><span class="plan__amount" data-price="5">5 USD</span> <span class="plan__period">за пользователя в месяц</span></p>
+            <p class="plan__price">
+              <span class="plan__amount" data-price="36">36 USD</span> <span class="plan__period">за пользователя в год при оплате за год</span>
+            </p>
             <ul class="plan__list">
               <li>Без дневного лимита</li>
               <li>История версий</li>
@@ -137,7 +140,7 @@
             <h2 class="plan__title" id="plan-student">Для студентов</h2>
             <p class="plan__price"><span class="plan__amount" data-price="2.5">2,50 USD</span> <span class="plan__period">за пользователя в месяц</span></p>
             <ul class="plan__list">
-              <li>Для студентов</li>
+              <li>На 50% дешевле помесячного Pro</li>
             </ul>
             <a class="button plan__action" href="#checkout" data-choose="student" data-needs-script hidden>Рассчитать с налогом: Для студентов</a>
           </article>
@@ -156,7 +159,8 @@
           <div class="form__field">
             <label class="form__label" for="checkout-plan">Тариф</label>
             <select class="form__input" id="checkout-plan">
-              <option value="pro" data-usd="36">Pro, за пользователя в год</option>
+              <option value="pro" data-usd="36">Pro, за пользователя в год при оплате за год</option>
+              <option value="pro-month" data-usd="5">Pro, за пользователя в месяц</option>
               <option value="team" data-usd="5">Team, за место в месяц</option>
               <option value="enterprise" data-usd="12">Enterprise, за место в месяц</option>
               <option value="student" data-usd="2.5">Для студентов, за пользователя в месяц</option>

@@ -108,3 +108,23 @@ test('the student plan costs 2.50 USD a month and is counted with tax in whole c
     assert.match(html, /<option value="student" data-usd="2\.5">/, page);
   }
 });
+
+test('every page shows the same two Pro prices, and the student plan is half of the monthly one', () => {
+  const pro = { month: 5, year: 36 };
+  for (const page of ['pricing.html', 'en/pricing.html']) {
+    const document = load(page);
+    const card = document.querySelector('[aria-labelledby="plan-pro"]');
+    assert.deepEqual(
+      [...card.querySelectorAll('[data-price]')].map((item) => Number(item.dataset.price)),
+      [pro.month, pro.year],
+      page,
+    );
+    assert.equal(Number(document.querySelector('option[value="pro"]').dataset.usd), pro.year, page);
+    assert.equal(Number(document.querySelector('option[value="pro-month"]').dataset.usd), pro.month, page);
+    assert.equal(Number(document.querySelector('option[value="student"]').dataset.usd), pro.month / 2, page);
+  }
+  for (const page of ['index.html', 'en/index.html']) {
+    const row = [...load(page).querySelectorAll('.pricing-table tbody tr')].find((item) => item.querySelector('th').textContent === 'Pro');
+    assert.match(row.cells[1].textContent, new RegExp(`\b${pro.month}\b[\s\S]*\b${pro.year}\b`), page);
+  }
+});
