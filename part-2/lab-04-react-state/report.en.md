@@ -138,7 +138,7 @@ Figure 15 – Application page in the dark theme
 
 This work has no server and no routes, so the pages 401, 403 and 404 are not needed, and for the errors of the application itself there are two pages built from the catalogue of texts `src/shell/errorCatalog.js`. The 500 page is shown when an unexpected error occurs while rendering, and the "No connection to the server" page with a retry button is shown when a part of the code could not be downloaded. Each answers three questions: what the error is, why it happened and how to solve it. The technical text of the error goes to the console only and never reaches the page.
 
-104 automated tests check the pure functions, both hooks and the application behaviour: adding, deleting, editing with Enter and Esc, status switching, filters, sorting, list restoring, whitespace and huge values, unique creation time, broken storage data, markup rendered as text, the theme switch and the 500 page, and the 1-second simulated load with the indicator on fake timers. The manual check is described in `README.md`, the content of `localStorage` is viewed in the Application tab of the developer tools.
+114 automated tests check the pure functions, both hooks and the application behaviour: adding, deleting, editing with Enter and Esc, status switching, filters, sorting, list restoring, whitespace and huge values, unique creation time, broken storage data, markup rendered as text, the theme switch and the 500 page, and the 1-second simulated load with the indicator on fake timers. The manual check is described in `README.md`, the content of `localStorage` is viewed in the Application tab of the developer tools.
 
 ## Conclusion
 
@@ -146,9 +146,9 @@ The Vite application implements adding, deleting and editing diagrams, filtering
 
 ## Answers to Control Questions
 
-9. **How to save an object or an array to `localStorage`?** Serialize it with `JSON.stringify` and read it with `JSON.parse` inside `try/catch` with a check of the data shape.
-10. **What happens if the state is changed right after `setState`?** The value in the current call does not change, because updates are batched and applied at the next render. For a chain, the functional form is used.
-11. **How to imitate loading from a server?** Start a `setTimeout` in `useEffect` that writes the data to the state after a second, and call `clearTimeout` in the cleanup.
+9. **How can an object or an array be saved to `localStorage` and restored?** The storage accepts strings only, so the value is converted with `JSON.stringify` and written with `setItem`. It is read with `getItem` and parsed with `JSON.parse`. A missing key gives `null` and a damaged string throws, so parsing is wrapped in `try/catch` and the shape of the data is checked.
+10. **What happens if the state is changed right after `setState`? Is the component rerendered at once?** No immediate rerender takes place. Updates are queued and batched, and the variable keeps the old value in the current call. Consecutive changes use the functional form `(prev) => ...`, which receives the latest value.
+11. **How can asynchronous loading from a server be simulated with `setTimeout` in `useEffect`?** A loading flag is kept in state. The effect starts a one second `setTimeout` that clears the flag, and the cleanup calls `clearTimeout` so the timer does not fire after unmount. The `useServerLoad` hook works this way.
 
 ## Appendix A (mandatory) Key Code Fragments
 
