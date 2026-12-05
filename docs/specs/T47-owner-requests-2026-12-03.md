@@ -36,3 +36,9 @@ Same items and order: close PRs in the owner's browser after confirming merge or
 RU: доделать все, что нужно к сдаче курсового, и сам курсовой (записка по структуре кафедры, приложение, запуск, проверки); открыть в браузере владелицы сайты, где нужно ввести свои учетные данные или взять сведения. Приоритет выше остальной очереди.
 
 EN: finish everything required to submit the course project, including the project and the explanatory note; open in the owner's browser the sites where she must sign in or collect information. Higher priority than the rest of the queue.
+
+## 05.12.2026: скриншоты / screenshots
+
+RU: рисунки и скриншоты по лабораторным не переснимать; снять скриншоты по ПЗ, курсовому и для диплома.
+
+EN: do not retake lab figures; take screenshots for the practicals, the course project and the diploma.
