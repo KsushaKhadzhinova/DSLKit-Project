@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const { createApp } = require('../src/app');
 const { createModels } = require('../src/models');
 const { createTempDatabase } = require('./helpers');
-const { startServer, SECRET, PASSWORD } = require('./harness');
+const { shown, startServer, SECRET, PASSWORD } = require('./harness');
 
 // Mistakes a user or a grader makes on purpose: broken bodies, odd values, odd addresses, bad or stolen tokens,
 // repeated requests, parallel requests and a stopped database. The answers must be a clear 4xx or 5xx without internals, never a crash.
@@ -258,14 +258,14 @@ test('a database failure on POST answers 500 without the internal message', asyn
   });
   const { res, body } = await app.call('POST', '/diagrams', { token, body: valid });
   assert.equal(res.status, 500);
-  assert.deepEqual(body, { error: 'Internal server error' });
+  assert.deepEqual(shown(body), { error: 'Internal server error' });
 });
 
 test('a closed database answers 500 on the API and 503 on the health check, without file paths', async (t) => {
   const token = await app.tokenFor('closed@example.com');
   t.mock.method(console, 'error', () => {});
   const db = createTempDatabase();
-  const closed = createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
+  const closed = createModels(db.config);
   await closed.sequelize.close();
   const server = createApp(closed, { jwtSecret: SECRET, bcryptRounds: 4 }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
@@ -273,7 +273,7 @@ test('a closed database answers 500 on the API and 503 on the health check, with
   try {
     const list = await fetch(`${url}/diagrams`, { headers: { Authorization: `Bearer ${token}` } });
     assert.equal(list.status, 500);
-    assert.deepEqual(await list.json(), { error: 'Internal server error' });
+    assert.deepEqual(shown(await list.json()), { error: 'Internal server error' });
     const health = await fetch(`${url}/health`);
     assert.equal(health.status, 503);
   } finally {

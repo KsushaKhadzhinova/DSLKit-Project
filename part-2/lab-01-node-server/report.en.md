@@ -2,7 +2,7 @@
 
 ## 1 Purpose of the Work
 
-To gain practical skills in building a server application on Node.js with the Express framework: routing, handling GET, POST, PUT and DELETE requests, and forming server responses. The work is done for DSLKit, a web editor for diagrams as code that fits the SaaS direction. The server is the base for the database, authentication and the React client in the next labs.
+To gain practical skills in building a server application on Node.js with the Express framework: routing, handling GET, POST, PUT and DELETE requests, and forming server responses. The work is done for DSLKit, a web editor for diagrams as code that fits the SaaS direction. The server is the base for the database, authentication and the React client in the next labs. The source code is in the repository https://github.com/KsushaKhadzhinova/DSLKit-Project, branch lab21.
 
 ## 2 Brief Theory
 
@@ -16,6 +16,8 @@ To gain practical skills in building a server application on Node.js with the Ex
 
 ## 3 Work Progress
 
+The work follows the order of the assignment: project setup, routes and error handling, then verification with requests and automated tests.
+
 ### 3.1 Domain and routes
 
 For DSLKit the collection is `diagrams`. A diagram has the fields `title`, `notation` (UML, BPMN, ERD, DFD, IDEF0 or Petri), `sourceCode` (the diagram text in the DSL), `priority` (`low`, `normal` or `high`) and `owner`. The server assigns the `id` and the creation time `createdAt`. Routes, status codes and examples are listed in table 1.
@@ -24,17 +26,19 @@ Table 1 – Routes of the diagrams API
 
 | Method | Path            | Success                                     | Errors                             | Example request                    |
 | ------ | --------------- | ------------------------------------------- | ---------------------------------- | ---------------------------------- |
-| GET    | `/diagrams`     | 200, array of diagrams                      | none                               | `GET /diagrams`                    |
+| GET    | `/diagrams`     | 200, array of diagrams                      | –                                  | `GET /diagrams`                    |
 | GET    | `/diagrams/:id` | 200, object                                 | 400 bad id, 404 no diagram         | `GET /diagrams/1`                  |
 | POST   | `/diagrams`     | 201, created object and a `Location` header | 400 bad data or JSON               | `POST /diagrams` with a JSON body  |
 | PUT    | `/diagrams/:id` | 200, updated object                         | 400 bad id or data, 404 no diagram | `PUT /diagrams/1` with a JSON body |
 | PATCH  | `/diagrams/:id` | 200, object with the changed fields         | 400 bad id, data or empty body, 404 | `PATCH /diagrams/1` with one field |
 | DELETE | `/diagrams/:id` | 204, empty body                             | 400 bad id, 404 no diagram         | `DELETE /diagrams/2`               |
-| any    | any other path  | none                                        | 404 as JSON                        | `GET /projects`                    |
+| any    | any other path  | –                                           | 404 as JSON                        | `GET /projects`                    |
+
+An unsupported method on a known address gets 405 with an `Allow` header.
 
 ### 3.2 Project setup
 
-The project was created with `npm init`, with `express` as a dependency and `nodemon` as a development dependency. The `package.json` file has the scripts `start` (`node server.js`), `dev` (`nodemon server.js`) and `test`. The port comes from the `PORT` variable in the `.env` file, and only the `.env.example` template is committed. The code layout follows the advice of the assignment and is listed in table 2.
+The project is created with `npm init`, with `express` as a dependency and `nodemon` as a development dependency. The `package.json` file has the scripts `start` (`node server.js`), `dev` (`nodemon server.js`) and `test`. The port comes from the `PORT` variable in the `.env` file, and only the `.env.example` template is committed. The code layout follows the advice of the assignment and is listed in table 2.
 
 Table 2 – Project structure
 
@@ -49,9 +53,11 @@ Table 2 – Project structure
 | `src/middleware/error-handler.js`        | 404 for unknown paths and the global error handler                             |
 | `src/errors.js`                          | The `HttpError` class with a status code                                       |
 
+The length limits are read from `limits.json` at start, and a corrupt file stops the start with a clear message.
+
 ### 3.3 Store and handlers
 
-Owner decision: data is written to an in-memory array and there is no database in this lab. Data lives in an array inside the `createDiagramStore` function, which returns the methods `findAll`, `findById`, `create`, `replace` and `remove`. The id counter only grows and never reuses the numbers of deleted records. The store is passed to `createApp` as a parameter, so tests get clean data, and when a database arrives only the model changes, not the routes. On start the store holds two sample diagrams.
+By the assignment, data is kept temporarily in an in-memory array and there is no database. Data lives in an array inside the `createDiagramStore` function, which returns the methods `findAll`, `findById`, `create`, `replace` and `remove`. The id counter only grows and never reuses the numbers of deleted records. The store is passed to `createApp` as a parameter, so tests get clean data, and when a database arrives only the model changes, not the routes. On start the store holds two sample diagrams.
 
 Handlers do not validate data themselves. Parsing the address and the body is moved to `validate.js`: `parseId` accepts only a positive integer, and `validateDiagram` checks that the body is an object, that `title`, `sourceCode` and `owner` are non-empty strings, and that `notation` and `priority` belong to the allowed lists. The `priority` field is optional and defaults to `normal`. Unknown fields are dropped, so a client cannot store arbitrary keys or set the `id`. The `PUT` method replaces a diagram as a whole and requires the same fields as `POST`. The `PATCH` method changes only the fields that are sent and leaves the rest unchanged. Every sent field goes through the same rules, and a body without a single known field gives 400. The creation time `createdAt` is set by the server when the record is created, as an ISO 8601 string. It is unique for every record: if two records are created in the same millisecond, the second one gets a value one millisecond later. A client cannot set it, and `PUT` and `PATCH` do not change it. The list can be sorted by it.
 
@@ -61,7 +67,7 @@ Every error is returned in one shape, `{ "error": "message" }`, and invalid data
 
 ### 3.5 Verification
 
-I checked the requests with `curl` and the `requests.http` file for the REST Client extension of VS Code, and then locked them in with automated tests. The tests use the built-in `node:test` module and real HTTP requests to a server on a free port. There are 64 tests in total: 35 in `diagrams.test.js` (reading the list and one diagram, the creation time and its uniqueness, the partial update with `PATCH`, creation with the `Location` header check, the default priority, dropping unknown fields, data errors, bad and malformed JSON, replacement, deletion with a repeated deletion, rejecting odd id values, an oversized body with status 413, unsupported methods with status 405, blank and overlong values, the content type with status 415, the idempotence of `PUT`, security headers, an unknown route and a failure with status 500), 5 in `paging.test.js` (pages and sorting of the list), 1 in `health.test.js` (the `/health` check), 21 in `negative.test.js` (wrong user behaviour: deep nesting, repeated keys, `__proto__`, control characters, a huge body, parallel requests) and 2 in `report.test.mjs` (a check of the report text). Results of real requests are in table 3.
+The requests are checked with `curl` and the `requests.http` file and then locked in with automated tests. The tests use the built-in `node:test` module and real HTTP requests to a server on a free port. There are 88 tests, and line, branch and function coverage of the source code is 100 %. They cover all routes, data errors, blank and overlong values, control characters, a huge body, parallel requests, a corrupt limits file, a start without `.env` and the exact shape of answers. Results of real requests are in table 3.
 
 Table 3 – Results of requests to the running server
 
@@ -77,93 +83,145 @@ Table 3 – Results of requests to the running server
 | `DELETE /diagrams/2` again                               | 404    | `{"error":"Diagram 2 not found"}`                           |
 | `GET /diagrams/abc`                                      | 400    | `{"error":"Diagram id must be a positive integer"}`         |
 
-Listing of server.js is given in appendix A. Listing of app.js is given in appendix B. Listing of diagrams.routes.js is given in appendix C. Listing of diagrams.controller.js is given in appendix D. Listing of diagram.model.js is given in appendix E. Listing of validate.js is given in appendix F. Listing of error-handler.js is given in appendix G.
+The listings are given in appendix A, appendix B, appendix C, appendix D, appendix E, appendix F, appendix G and appendix H.
 
 The server is started with `npm start`, and the console message is shown in figure 1.
 
-![Server console](figures/01-server-start.png)
+![Console message after the server starts](figures/01-server-start.png)
 
-Figure 1 – Console message after the server starts on port 3000 (process output captured as text)
+Figure 1 – Console message after the server starts
 
-The `GET /diagrams` request is opened in the browser at `http://localhost:3000/diagrams`, and the answer with the two initial diagrams is shown in figure 2.
+The message confirms that the server accepts requests on port 3000.
+
+The list opened in the browser is shown in figure 2.
 
 ![List of diagrams in the browser](figures/02-get-list.png)
 
-Figure 2 – Answer to GET /diagrams in a browser window: an array of two diagrams with the createdAt field
+Figure 2 – List of diagrams in the browser
 
-A single record at `http://localhost:3000/diagrams/1` is shown in figure 3.
+Both initial diagrams have a unique `createdAt` value.
+
+A single record is shown in figure 3.
 
 ![One diagram in the browser](figures/03-get-one.png)
 
-Figure 3 – Answer to GET /diagrams/1 in a browser window: the object of one diagram
+Figure 3 – One diagram in the browser
 
-A request for a missing record at `http://localhost:3000/diagrams/99` gives the error shown in figure 4.
+An id returns one object, not an array.
 
-![Answer 404](figures/04-get-404.png)
+A request for a missing record is shown in figure 4.
 
-Figure 4 – Answer to GET /diagrams/99 in a browser window: JSON saying that the diagram is not found (code 404)
+![Answer 404 for a missing diagram](figures/04-get-404.png)
 
-A wrong number in the address `http://localhost:3000/diagrams/abc` is refused, as in figure 5.
+Figure 4 – Answer 404 for a missing diagram
 
-![Answer 400](figures/05-get-400.png)
+The body names the id that is not found.
 
-Figure 5 – Answer to GET /diagrams/abc in a browser window: JSON with a message about a wrong id (code 400)
+A wrong id is refused, as in figure 5.
 
-A browser does not send `POST`, `PUT`, `PATCH` and `DELETE` from the address bar, so the script `shots/shots.mjs` sent them, and the real requests and server answers are drawn on a page. Creation, replacement and a partial change are shown in figure 6.
+![Answer 400 for a wrong id](figures/05-get-400.png)
 
-![POST, PUT and PATCH requests](figures/06-post-put-patch.png)
+Figure 5 – Answer 400 for a wrong id
 
-Figure 6 – POST, PUT and PATCH requests and the server answers recorded by a script (not a Postman window)
+A value that is not made of digits is refused before the store is read.
 
-The answers to wrong data and to an empty `PATCH` body are recorded the same way and shown in figure 7.
+Other methods are sent by the script `shots/shots.mjs`, the request on the left and the answer on the right. Creation is shown in figure 6.
 
-![Requests with wrong data](figures/07-validation-400.png)
+![Creating a diagram with POST](figures/06-post.png)
 
-Figure 7 – Answers 400 with the list of field problems recorded by a script (not a Postman window)
+Figure 6 – Creating a diagram with POST
 
-Deleting a record and deleting the same record again are shown in figure 8.
+The server answers 201 with the new object and its address in `Location`.
 
-![Deleting a record](figures/08-delete-204-404.png)
+A full replacement is shown in figure 7.
 
-Figure 8 – DELETE requests: the answer 204 without a body and the answer 404 on a repeat, recorded by a script (not a Postman window)
+![Full replacement with PUT](figures/07-put.png)
 
-The result of the `npm test` command with the number of tests and the code coverage is shown in figure 9.
+Figure 7 – Full replacement with PUT
 
-![Test result](figures/09-tests.png)
+The id and the creation time stay the same.
 
-Figure 9 – End of the npm test output: the number of passed tests and the coverage table (process output captured as text)
+A change of one field is shown in figure 8.
+
+![Changing the priority with PATCH](figures/08-patch.png)
+
+Figure 8 – Changing the priority with PATCH
+
+Fields that are not sent keep their values.
+
+Refusal of bad data is shown in figure 9.
+
+![Answer 400 for bad data](figures/09-post-invalid.png)
+
+Figure 9 – Answer 400 for bad data
+
+Every wrong field gets its reason.
+
+An empty partial change is shown in figure 10.
+
+![Answer 400 for an empty PATCH body](figures/10-patch-empty.png)
+
+Figure 10 – Answer 400 for an empty PATCH body
+
+The message lists the allowed fields.
+
+Removal is shown in figure 11.
+
+![Deleting a diagram](figures/11-delete.png)
+
+Figure 11 – Deleting a diagram
+
+A successful removal answers 204 without a body.
+
+A repeated removal is shown in figure 12.
+
+![Repeated deletion](figures/12-delete-again.png)
+
+Figure 12 – Repeated deletion
+
+The record is gone, so the answer is 404.
+
+The result of `npm test` is shown in figure 13.
+
+![Test result](figures/13-tests.png)
+
+Figure 13 – Test result
+
+All tests pass and the coverage is complete.
 
 ### 3.6 Paging and sorting
 
 The list accepts the `limit`, `offset`, `sort` and `order` parameters. `limit` sets the page size from 1 to 100, `offset` sets the shift from 0 to 1000000, `sort` picks a field from a whitelist and `order` takes `asc` or `desc`. Without parameters the whole list is returned in ascending `id` order, so the clients of the earlier works keep working. The answer stays an array and the full size of the selection comes in the `X-Total-Count` header. Numbers are read as strings of at most nine digits, so `-1`, `1e9`, `0x10` and huge numbers get a 400 answer with a list of errors by field. The sort field name is checked against the whitelist and never reaches the database query unchecked. Equal values are ordered by `id`, so pages do not overlap. Parsing of the parameters is moved to a separate module, it is given in Appendix H. The `notation` parameter keeps the records of one notation, and the `q` parameter searches a part of the title ignoring case. An invalid value gives 400, and the `X-Total-Count` header counts the filtered list.
 
-### 3.7 Answers to the control questions
+### 3.7 Architecture and trade-offs
+
+The code is split into layers: routes connect a path to a function, the controller decides what to answer, the model keeps the data, and the middleware checks the input and turns errors into one response. Dependencies point one way. A route knows the controller, the controller knows the store, and the store knows nothing about HTTP. This is the dependency rule from Robert Martin's Clean Architecture: inner layers do not depend on outer ones, so the array can be replaced by a database without touching the routes. The store is passed to `createApp` as a parameter, and the tests give it a fresh one for every check.
+
+The trade-off is that for a teaching resource of one entity this layout gives more files than needed. A controller of six functions fits right in the routes. The layers are justified by the next lab, where the array is replaced by a database. In Fowler's Patterns of Enterprise Application Architecture this is a split into layers with a separate data access layer. There are almost no business rules here, so a separate service layer is not introduced, to avoid complexity with no benefit. Checks live in small functions and the limits live in `limits.json`. This is a technique from Fowler's Refactoring: replace a magic number with a named constant.
+
+Sources: Martin R. Clean Architecture: A Craftsman's Guide to Software Structure and Design. Prentice Hall, 2017. Fowler M. Patterns of Enterprise Application Architecture. Addison-Wesley, 2002. Fowler M. Refactoring: Improving the Design of Existing Code, 2nd ed. Addison-Wesley, 2018.
+
+## 4 Answers to the Control Questions
+
+The list number is 26, so questions 9, 10 and 11 of 16 are answered.
 
 9. What advantages does nodemon give during development?
 
    Nodemon watches the project files and restarts the server by itself after every save, so the process does not need to be stopped and started by hand. A change is visible in the very next request, and the loop of editing and checking gets shorter. The package is a development dependency and runs with `npm run dev`. It is not used in production, where `npm start` runs and a process manager restarts the server after a crash.
 
-10. What is the difference between PUT and PATCH? Which one did you implement and why?
+10. What is the difference between PUT and PATCH? Which one is implemented and why?
 
     `PUT` replaces the resource as a whole: the client sends all required fields, and omitted optional ones get their defaults. `PATCH` changes only the fields that are sent, the others keep their values. `PUT` is idempotent, repeating the same request leaves the same state. `PATCH` does not have to be idempotent, for example the command "increase by 1" changes the result when repeated. Both methods are implemented: `PUT` is required by the assignment, and `PATCH` is added for small edits such as changing the priority, when there is no need to resend the whole diagram text. Neither method changes `id` or `createdAt`.
 
-11. How can CORS support be added to your application? (In theory)
+11. How can CORS support be added to the application?
 
-    Under the same-origin policy a browser does not hand a page the response of a server on another origin, that is another scheme, domain or port, unless the server allows it explicitly. The permission comes from the `Access-Control-Allow-Origin` header with the client address. For methods such as `PUT` or for the header `Content-Type: application/json`, the browser first sends a preflight `OPTIONS` request, and the server answers 204 with the headers `Access-Control-Allow-Methods` and `Access-Control-Allow-Headers`. In Express the `cors` package does this, or a handler of ten lines mounted before the routes. A wildcard cannot be combined with cookies, and the list of allowed origins is better read from an environment variable. In this lab the client and the server share one address for now, so CORS is not enabled.
-
-### 3.8 Architecture and trade-offs
-
-The code is split into layers: routes connect a path to a function, the controller decides what to answer, the model keeps the data, and the middleware checks the input and turns errors into one response. Dependencies point one way. A route knows the controller, the controller knows the store, and the store knows nothing about HTTP. This is the dependency rule from Robert Martin's Clean Architecture: inner layers do not depend on outer ones, so the array can be replaced by a database without touching the routes. The store is passed to `createApp` as a parameter, and the tests give it a fresh one for every check.
-
-The trade-off is that for a teaching resource of one entity this layout gives more files than needed. A controller of six functions could be written right in the routes. The layers are justified by the next lab, where the array is replaced by a database. In Fowler's Patterns of Enterprise Application Architecture this is a split into layers with a separate data access layer. There are almost no business rules here, so a separate service layer was not introduced, to avoid complexity with no benefit. Checks live in small functions and the limits live in `limits.json`. This is a technique from Fowler's Refactoring: replace a magic number with a named constant.
-
-Sources: Martin R. Clean Architecture: A Craftsman's Guide to Software Structure and Design. Prentice Hall, 2017. Fowler M. Patterns of Enterprise Application Architecture. Addison-Wesley, 2002. Fowler M. Refactoring: Improving the Design of Existing Code, 2nd ed. Addison-Wesley, 2018.
+    The answer is theoretical. Under the same-origin policy a browser does not hand a page the response of a server on another origin, that is another scheme, domain or port, unless the server allows it explicitly. The permission comes from the `Access-Control-Allow-Origin` header with the client address. For methods such as `PUT` or for the header `Content-Type: application/json`, the browser first sends a preflight `OPTIONS` request, and the server answers 204 with the headers `Access-Control-Allow-Methods` and `Access-Control-Allow-Headers`. In Express the `cors` package does this, or a handler of ten lines mounted before the routes. A wildcard cannot be combined with cookies, and the list of allowed origins is better read from an environment variable. In this lab the client and the server share one address for now, so CORS is not enabled.
 
 ## Conclusion
 
-For DSLKit, a REST API for the `diagrams` resource was built on Express: six routes read the list and a single record, create, replace, partially update and delete, every record has a unique creation time, and the data temporarily lives in an in-memory array. Errors are unified into one JSON shape with the codes 400, 404 and 500 through a global handler, development mode runs on `nodemon`, and automated tests confirm the behavior of every route. The split into routes, controllers and a model lets the next lab swap the array for a database without rewriting the rest of the code. The requests are confirmed by browser screenshots and by an exchange recorded with a script.
+For DSLKit, a REST API for the `diagrams` resource is built on Express: six routes read the list and a single record, create, replace, partially update and delete, every record has a unique creation time, and the data temporarily lives in an in-memory array. Errors are unified into one JSON shape with the codes 400, 404 and 500 through a global handler, development mode runs on `nodemon`, and automated tests confirm the behavior of every route. The split into routes, controllers and a model lets the next lab swap the array for a database without rewriting the rest of the code. The requests are confirmed by browser screenshots and by an exchange recorded with a script.
 
-## Appendix A (mandatory) Listing of server.js
+## Appendix A (mandatory) Start
 
 ```js
 const { createApp } = require('./src/app');
@@ -190,7 +248,7 @@ process.on('SIGINT', () => stop('SIGINT'));
 process.on('SIGTERM', () => stop('SIGTERM'));
 ```
 
-## Appendix B (mandatory) Listing of app.js
+## Appendix B (mandatory) Application
 
 ```js
 const express = require('express');
@@ -219,7 +277,7 @@ const createApp = (store = createDiagramStore()) => {
 module.exports = { createApp };
 ```
 
-## Appendix C (mandatory) Listing of diagrams.routes.js
+## Appendix C (mandatory) Routes
 
 ```js
 const { Router } = require('express');
@@ -246,7 +304,7 @@ const createDiagramsRouter = (controller) => {
 module.exports = { createDiagramsRouter };
 ```
 
-## Appendix D (mandatory) Listing of diagrams.controller.js
+## Appendix D (mandatory) Controller
 
 ```js
 const { notFound } = require('../errors');
@@ -301,11 +359,19 @@ const createDiagramsController = (store) => ({
 module.exports = { createDiagramsController };
 ```
 
-## Appendix E (mandatory) Listing of diagram.model.js
+## Appendix E (mandatory) Model
 
 ```js
 // Length limits live in limits.json, so they are not scattered over the code.
 const LIMITS = require('../../limits.json');
+
+// A corrupt limits.json must stop the start with a clear message, not leave the app running with NaN limits.
+const assertLimits = (limits) => {
+  const bad = ['title', 'owner', 'sourceCode'].filter((name) => !Number.isSafeInteger(limits?.[name]) || limits[name] < 1);
+  if (typeof limits?.bodyBytes !== 'string' || !/^\d+(b|kb|mb)$/i.test(limits.bodyBytes)) bad.push('bodyBytes');
+  if (bad.length > 0) throw new Error(`limits.json is invalid, check: ${bad.join(', ')}`);
+};
+assertLimits(LIMITS);
 
 const NOTATIONS = ['UML', 'BPMN', 'ERD', 'DFD', 'IDEF0', 'Petri'];
 const PRIORITIES = ['low', 'normal', 'high'];
@@ -363,10 +429,10 @@ const createDiagramStore = (initial = SEED) => {
   };
 };
 
-module.exports = { NOTATIONS, PRIORITIES, DEFAULT_PRIORITY, LIMITS, createDiagramStore };
+module.exports = { assertLimits, NOTATIONS, PRIORITIES, DEFAULT_PRIORITY, LIMITS, createDiagramStore };
 ```
 
-## Appendix F (mandatory) Listing of validate.js
+## Appendix F (mandatory) Validation
 
 ```js
 const { badRequest } = require('../errors');
@@ -442,7 +508,7 @@ const validatePartial = (req, _res, next) => {
 module.exports = { parseId, validateDiagram, validatePartial };
 ```
 
-## Appendix G (mandatory) Listing of error-handler.js
+## Appendix G (mandatory) Errors
 
 ```js
 const { notFound } = require('../errors');
@@ -466,7 +532,7 @@ const errorHandler = (err, _req, res, next) => {
 module.exports = { routeNotFound, errorHandler };
 ```
 
-## Appendix H (mandatory) Listing of list-query.js
+## Appendix H (mandatory) List query
 
 ```js
 const { badRequest } = require('../errors');

@@ -54,3 +54,22 @@
 Urgent; runs before T37 resumes. **Goal.** Record the formatting rules from STP 01-2024 and the coursework checklist in the project with three explicit levels: A = general (any report: Times New Roman 14, 1.15 spacing, 1.25 cm indent, headings, captions, tables, listings, appendices, characters), B = practicals and labs (the teacher's rules: numbered goal, "Заключение", code at most one page in the text, no "см. рис.", control questions n−1, n, n+1 = 25, 26, 27 for variant 26), C = coursework only (structure, 20–30 pages, sources, appendices А–Г, per-section figure numbering). Conflicts (the checklist wants "(см. рисунок 2.1)" and per-section numbering; the teacher wants no "см. рис." and flat numbering) are resolved in favour of the teacher for practicals and labs. Documents: `docs/notes/20-report-rules-stp-2024.md` (+ `.en.md`) and `docs/notes/21-course-report-checklist.md` (+ `.en.md`). Extend `tools/lint-report.js` with mechanically checkable A and B rules (with tests, 100% coverage), no level C rules for practicals.
 
 **Reports.** Rebuild the reports of practicals 1 (`pz-01-middleware-ejs`) and 2 (`pz-02-rest-api`) for variant 26, answers only to questions 25, 26 and 27, in the structure each condition requires. Practical 1: title, goal, middleware listing, one EJS template listing, screenshots (home, detail, add form, 404), answers (25 CSRF protection middleware, 26 EJS helper function, 27 static middleware before routes), conclusion. Practical 2: title, goal, endpoint table, API documentation screenshots, at least five Postman screenshots, answers (25–27 from the condition text), conclusion. RU and EN, built with `node tools/build.js`, linter clean, per-folder tests green. Owner-only screenshots get a formatted placeholder and an exact list for the owner. **Done:** rules recorded with levels, linter extended and covered, both reports rebuilt in RU and EN with only questions 25–27, owner-only list handed over, independent reviewer accepts, then merge.
+
+## Дополнение: инструменты и правила от 2026-11-28
+
+Более поздние решения владельца о прописных, знаках и потоке страниц записаны в `docs/notes/06-teacher-requirements.md` и при расхождении действуют они.
+
+Короткая спецификация. Подробные таблицы правил: `docs/notes/20-report-rules-stp-2024.md`, требования преподавателя: `docs/notes/06-teacher-requirements.md`, что остаётся владельцу: `docs/notes/22-t38-owner-only.md`.
+
+### Инструменты
+
+- `tools/build.js`, `tools/build-report.js`: сборка `report.md` из шаблона.
+- `tools/docx.js`, `tools/docx-cli.js`: DOCX только на русском; номера страниц содержания считает Word.
+- `tools/part2/lint-report.js`: проверка текста отчёта, вызывается из `report.test.mjs` каждой работы.
+
+### Правила, добавленные 2026-11-28
+
+- Без прописных в заголовках, содержании и приложениях.
+- Титульный лист по образцу (подписи слева, группа и фамилия в правой колонке).
+- Язык: минимум латиницы, без «я, мы, вы», безличный стиль краткими страдательными причастиями, слова «был, была, было, были» и «также» запрещены (как и «was», «were», «also» в английской версии), прошедшее время, без повелительного наклонения.
+- Линтер для языковых правил: `person`, `verb1`, `imperative`, `latin` (допустимые латинские термины в `LATIN_OK`).

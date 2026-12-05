@@ -8,7 +8,7 @@ import { createDiagramStore, validateDiagram } from '../src/data/diagrams.js';
 import { openRequestLog } from '../src/data/requestLog.js';
 import { hideAuth, requestLogger } from '../src/middleware/requestLogger.js';
 import { loadLimits } from '../src/limits.js';
-import { serverError } from '../src/middleware/errorHandlers.js';
+import { printError, serverError } from '../src/middleware/errorHandlers.js';
 
 const start = async () => {
   const lines = [];
@@ -253,6 +253,14 @@ test('a 4xx error writes one line with no error object, a 5xx error still carrie
   assert.match(lines[0][0], /GET \/ 500/);
 });
 
+test('the error line of the console hides the sign-in flag like the request log does', () => {
+  const lines = [];
+  const res = { locals: {}, status: () => res, render: (view, locals, done) => done(null, 'page'), send: () => {}, set: () => {} };
+  serverError((line) => lines.push(line))(Object.assign(new Error('no token'), { status: 403 }), { method: 'POST', originalUrl: '/add?auth=1' }, res);
+  assert.match(lines[0], /POST \/add\?auth=\*\*\* 403/);
+  assert.doesNotMatch(lines[0], /auth=1/);
+});
+
 test('store hands out a unique, increasing creation time', () => {
   const store = createDiagramStore(() => Date.parse('2026-10-05T00:00:00.000Z'));
   const first = store.add({ title: 'a', notation: 'UML', description: 'd', code: '', revision: 0 });
@@ -409,4 +417,10 @@ test('a served request is stored as a row of the SQLite table request_log', asyn
     log.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the console printer never treats the request line as a format string', (t) => {
+  const printed = t.mock.method(console, 'error', () => {});
+  printError('GET /%s', 'rest');
+  assert.deepEqual(printed.mock.calls[0].arguments, ['%s', 'GET /%s', 'rest']);
 });

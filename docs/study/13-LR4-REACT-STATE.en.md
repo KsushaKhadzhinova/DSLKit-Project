@@ -9,7 +9,7 @@ A "My diagrams" page: an add form (title and notation), a list of cards, search 
 ## 2 Project layout
 
 ```
-src/main.jsx                      entry point, ErrorBoundary around the app
+src/main.jsx                      entry point, shell/ErrorBoundary around the app
 src/App.jsx                       main component: state and actions
 src/components/DiagramForm.jsx    add form
 src/components/DiagramItem.jsx    card: rename, publish, delete
@@ -92,7 +92,7 @@ The assignment has 16 questions; for variant 26 these are 9–11 (n−1, n, n+1 
 
 1. **"Clear all" button.** A function `clearAll = () => setDiagrams([])` in `App` and a button near the statistics; the write of `[]` to `localStorage` happens by itself through the effect.
 2. **"Description" field.** State in `DiagramForm`, a length check next to `validateTitle`, the field in the record in `addDiagram`, a type check in `isDiagram` (old records without the field must still pass), display in the card.
-3. **Notation filter.** Add `notation` to `App` state, a `<select>` in `DiagramFilters`, a condition in `filterDiagrams`.
+3. **"Drafts only" button.** One click calls `setStatus('draft')`; no new state is needed.
 4. **Found counter.** Show `visible.length` of `total` in `StatsBar`.
 5. **Persist the theme or a filter.** Use `useLocalStorage` once more with another key.
 6. **"Why an infinite loop":** look at the dependency array and at an object or function recreated on every render.

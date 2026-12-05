@@ -79,6 +79,8 @@ const base = `
   .res.bad { background: #fdecec; border-left-color: #c0392b; }
   .label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #4a5368; margin: 10px 0 4px; }
   .pair { background: #fff; border: 1px solid #d8deea; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  .pair.side { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; align-items: start; }
+  .pair.side .label { grid-column: 1 / -1; margin: 0; }
   .term { background: #12161f; color: #d6deeb; border-radius: 8px; }
 `;
 
@@ -91,6 +93,12 @@ ${items
 <pre class="res${item.status >= 400 ? ' bad' : ''}">${escapeHtml(item.response)}</pre></div>`,
   )
   .join('\n')}`;
+
+// One exchange with the request on the left and the answer on the right, so the figure stays wide and readable.
+export const sidePage = (item) => `<!doctype html><meta charset="utf-8"><style>${base}</style>
+<div class="pair side"><div class="label">${escapeHtml(item.label)}</div>
+<pre class="req">${escapeHtml(item.request)}</pre>
+<pre class="res${item.status >= 400 ? ' bad' : ''}">${escapeHtml(item.response.replace(/\{\n\s+"field": ("[^"]*"),\n\s+"message": ("[^\n]*")\n\s+\}/g, '{ "field": $1, "message": $2 }'))}</pre></div>`;
 
 export const consolePage = ({ title, note, lines }) => `<!doctype html><meta charset="utf-8"><style>${base}</style>
 <h1>${escapeHtml(title)}</h1><p class="note">${escapeHtml(note)}</p>
@@ -120,9 +128,10 @@ export const exchange = async (origin, method, url, { headers = {}, body, label,
 
 // Takes a PNG of the whole page.
 export const shootPage = async (page, file, width = 900) => {
-  await page.setViewport({ width, height: 400 });
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  await page.setViewport({ width, height: Math.max(height, 200) });
+  await page.setViewport({ width, height: 100 });
+  // The height of the content, not of the window: no empty space below it.
+  const height = await page.evaluate(() => Math.ceil(document.body.getBoundingClientRect().bottom) + 24);
+  await page.setViewport({ width, height });
   await page.screenshot({ path: file });
 };
 
@@ -139,9 +148,9 @@ export const shootHtml = async (page, html, file, width = 900) => {
 export const shootUrl = async (page, url, file, { width = 900, headers } = {}) => {
   if (headers) await page.setExtraHTTPHeaders(headers);
   await page.goto(url, { waitUntil: 'networkidle0' });
-  await page.setViewport({ width, height: 300 });
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  await page.setViewport({ width, height: Math.min(Math.max(height + 16, 120), 1600) });
+  await page.setViewport({ width, height: 60 });
+  const height = await page.evaluate(() => Math.ceil(document.body.getBoundingClientRect().bottom) + 16);
+  await page.setViewport({ width, height: Math.min(height, 1600) });
   await page.screenshot({ path: file });
   if (headers) await page.setExtraHTTPHeaders({});
 };

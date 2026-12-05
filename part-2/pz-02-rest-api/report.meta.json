@@ -1,0 +1,24 @@
+{
+  "student": "К. А. Хаджинова",
+  "group": "320604",
+  "doneCaption": "Выполнила",
+  "reviewer": "А. Л. Гончаревич",
+  "reviewerCaption": "Проверил",
+  "reviewerLab": "Н. В. Хаджинова",
+  "reviewerLabCaption": "Проверила",
+  "titleVariant": "100",
+  "listNumber": "26",
+  "repository": "https://github.com/KsushaKhadzhinova/DSLKit-Project",
+  "branch": "pz22",
+  "final": true,
+  "figureCm": {
+    "error-404.png": 9.4,
+    "postman-put.png": 10.5,
+    "postman-delete.png": 10.5,
+    "postman-validation.png": 10.5,
+    "postman-403.png": 10.5,
+    "api-docs.png": 10.5,
+    "postman-get.png": 9.4,
+    "postman-delete-409.png": 8.6
+  }
+}

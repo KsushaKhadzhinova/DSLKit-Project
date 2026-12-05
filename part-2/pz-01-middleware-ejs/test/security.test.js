@@ -4,7 +4,7 @@ import { createApp } from '../src/app.js';
 import { openRequestLog } from '../src/data/requestLog.js';
 import { loadLimits } from '../src/limits.js';
 import { requestLogger } from '../src/middleware/requestLogger.js';
-import { csrf, rateLimit, safeLogText, securityHeaders } from '../src/middleware/security.js';
+import { csrf, rateLimit, windowStore, safeLogText, securityHeaders } from '../src/middleware/security.js';
 
 const valid = { title: 'ok', notation: 'ERD', description: 'd', code: '', revision: '0' };
 
@@ -183,33 +183,33 @@ test('securityHeaders sets the headers and passes on', () => {
   assert.equal(set['X-Frame-Options'], 'DENY');
 });
 
-test('rate limit counts per address, refuses over the maximum and opens again after the window', () => {
+test('rate limit counts per address, refuses over the maximum and opens again after the window', async () => {
   let time = 1000;
   const limit = rateLimit({ windowMs: 1000, max: 2, only: ['POST'], now: () => time });
-  const run = (req) => {
+  const run = async (req) => {
     const out = { headers: {} };
-    limit(req, { set: (k, v) => (out.headers[k] = v) }, (err) => (out.err = err));
+    await limit(req, { set: (k, v) => (out.headers[k] = v) }, (err) => (out.err = err));
     return out;
   };
-  assert.equal(run({ method: 'GET', ip: 'a' }).err, undefined);
-  assert.equal(run({ method: 'POST', ip: 'a' }).err, undefined);
-  assert.equal(run({ method: 'POST', ip: 'a' }).err, undefined);
-  const refused = run({ method: 'POST', ip: 'a' });
+  assert.equal((await run({ method: 'GET', ip: 'a' })).err, undefined);
+  assert.equal((await run({ method: 'POST', ip: 'a' })).err, undefined);
+  assert.equal((await run({ method: 'POST', ip: 'a' })).err, undefined);
+  const refused = await run({ method: 'POST', ip: 'a' });
   assert.equal(refused.err.status, 429);
   assert.equal(refused.headers['Retry-After'], '1');
-  assert.equal(run({ method: 'POST', ip: 'b' }).err, undefined);
-  assert.equal(run({ method: 'POST' }).err, undefined);
+  assert.equal((await run({ method: 'POST', ip: 'b' })).err, undefined);
+  assert.equal((await run({ method: 'POST' })).err, undefined);
   time += 1001;
-  assert.equal(run({ method: 'POST', ip: 'a' }).err, undefined);
+  assert.equal((await run({ method: 'POST', ip: 'a' })).err, undefined);
 });
 
-test('rate limit sweeps expired entries when the table grows', () => {
+test('rate limit sweeps expired entries when the table grows', async () => {
   let time = 0;
   const limit = rateLimit({ windowMs: 10, max: 1, now: () => time });
   const results = [];
-  for (let i = 0; i < 10002; i += 1) limit({ method: 'GET', ip: `ip${i}` }, {}, (err) => results.push(err));
+  for (let i = 0; i < 10002; i += 1) await limit({ method: 'GET', ip: `ip${i}` }, {}, (err) => results.push(err));
   time = 100;
-  limit({ method: 'GET', ip: 'fresh' }, {}, (err) => results.push(err));
+  await limit({ method: 'GET', ip: 'fresh' }, {}, (err) => results.push(err));
   assert.equal(results.every((err) => err === undefined), true);
 });
 
@@ -320,4 +320,14 @@ withServer('the item number is plain digits only', async ({ base }) => {
     assert.equal((await fetch(`${base}/item/${id}`)).status, 404, id);
   }
   assert.equal((await fetch(`${base}/item/1`)).status, 200);
+});
+
+test('the store can take a hit back and forget one client', () => {
+  const store = windowStore({ windowMs: 1000 });
+  assert.equal(store.increment('a').totalHits, 1);
+  store.decrement('a');
+  store.decrement('nobody');
+  assert.equal(store.increment('a').totalHits, 1);
+  store.resetKey('a');
+  assert.equal(store.increment('a').totalHits, 1);
 });

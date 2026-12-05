@@ -1,6 +1,14 @@
 // Length limits live in limits.json, so they are not scattered over the code.
 const LIMITS = require('../../limits.json');
 
+// A corrupt limits.json must stop the start with a clear message, not leave the app running with NaN limits.
+const assertLimits = (limits) => {
+  const bad = ['title', 'owner', 'sourceCode'].filter((name) => !Number.isSafeInteger(limits?.[name]) || limits[name] < 1);
+  if (typeof limits?.bodyBytes !== 'string' || !/^\d+(b|kb|mb)$/i.test(limits.bodyBytes)) bad.push('bodyBytes');
+  if (bad.length > 0) throw new Error(`limits.json is invalid, check: ${bad.join(', ')}`);
+};
+assertLimits(LIMITS);
+
 const NOTATIONS = ['UML', 'BPMN', 'ERD', 'DFD', 'IDEF0', 'Petri'];
 const PRIORITIES = ['low', 'normal', 'high'];
 const DEFAULT_PRIORITY = 'normal';
@@ -57,4 +65,4 @@ const createDiagramStore = (initial = SEED) => {
   };
 };
 
-module.exports = { NOTATIONS, PRIORITIES, DEFAULT_PRIORITY, LIMITS, createDiagramStore };
+module.exports = { assertLimits, NOTATIONS, PRIORITIES, DEFAULT_PRIORITY, LIMITS, createDiagramStore };

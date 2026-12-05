@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const { createApp } = require('../src/app');
-const { startServer, SECRET, PASSWORD } = require('./harness');
+const { shown, startServer, SECRET, PASSWORD } = require('./harness');
 
 let app;
 const creds = (email = 'carol@example.com', password = PASSWORD) => ({ body: { email, password } });
@@ -78,7 +78,7 @@ test('login answers 401 with the same message for a wrong password and an unknow
   const unknown = await app.call('POST', '/auth/login', creds('nobody@example.com'));
   assert.equal(wrong.res.status, 401);
   assert.equal(unknown.res.status, 401);
-  assert.deepEqual(wrong.body, unknown.body);
+  assert.deepEqual(shown(wrong.body), shown(unknown.body));
 });
 
 test('login answers 400 when email or password is missing or not a string', async () => {

@@ -3,4 +3,4 @@ import { reportSuite } from '../../tools/part2/report-suite.js';
 
 // The suite reads files relative to the repository root, so `npm test` works from this folder too.
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
-reportSuite('part-2/lab-03-auth');
+reportSuite('part-2/lab-03-auth', { questions: 16 });
