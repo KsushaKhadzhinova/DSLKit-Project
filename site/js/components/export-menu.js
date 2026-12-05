@@ -2,6 +2,8 @@
 import { NOTATIONS, parseDiagram } from '../notations/index.js';
 import { exportText } from '../export/text-formats.js';
 import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from '../utils/exporters.js';
+import { createFontStore } from '../storage/fonts.js';
+import { embedFont } from '../utils/fonts.js';
 import { readCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { pageLanguage } from '../utils/lang.js';
@@ -10,7 +12,10 @@ const TEXT = {
   ru: {
     none: 'Нет диаграммы для экспорта: сначала нажмите «Запустить».',
     saved: (name) => `Файл ${name} сохранён.`,
+    fontMissing: 'Шрифт не удалось вложить в файл: будет показан шрифт по умолчанию.',
     failed: 'Не удалось подготовить файл. Попробуйте ещё раз.',
+    colorDropped: 'Цвет блоков не попадёт в файл.',
+    colorNote: 'У этой нотации цвет блоков не попадёт в PlantUML и Mermaid: файл будет без цвета.',
     refusal: {
       empty: 'Нет диаграммы для экспорта в текст: введите код диаграммы.',
       errors: (name) => `В коде диаграммы (${name}) есть ошибки: исправьте их, иначе файл был бы неполным. Экспорт в текст отключён.`,
@@ -20,7 +25,10 @@ const TEXT = {
   en: {
     none: 'There is no diagram to export: press Run first.',
     saved: (name) => `File ${name} saved.`,
+    fontMissing: 'The font could not be put into the file: the default font will be shown.',
     failed: 'The file could not be prepared. Try again.',
+    colorDropped: 'The colour of blocks is not in the file.',
+    colorNote: 'In this notation the colours of blocks are not carried to PlantUML and Mermaid: the file has no colour.',
     refusal: {
       empty: 'There is no diagram to export as text: enter the diagram code.',
       errors: (name) => `The diagram code (${name}) has errors: fix them, or the file would be incomplete. The text export is switched off.`,
@@ -60,8 +68,22 @@ const FORMATS = {
   },
 };
 
+// The files of the built-in fonts lie next to the folder of the style sheets, whatever the address of the page is.
+const fontSources = (root) => {
+  const view = root.defaultView;
+  return {
+    store: createFontStore({ indexedDB: view.indexedDB }),
+    fetchFile: async (name) => {
+      const sheet = root.querySelector('link[rel="stylesheet"]');
+      const response = await view.fetch(new view.URL(`../fonts/${name}`, sheet?.href ?? root.baseURI).href);
+      if (!response.ok) throw new Error(`The font file ${name} is not available.`);
+      return response.arrayBuffer();
+    },
+  };
+};
+
 // Export buttons of the editor: the diagram that is on the canvas now becomes a file in the chosen format.
-export const initExport = ({ root = document, save = download(root) } = {}) => {
+export const initExport = ({ root = document, save = download(root), fonts = fontSources(root) } = {}) => {
   const page = root.querySelector('.app-page--editor');
   const buttons = page ? [...page.querySelectorAll('[data-export]')] : [];
   if (buttons.length === 0) return null;
@@ -93,6 +115,9 @@ export const initExport = ({ root = document, save = download(root) } = {}) => {
       button.title = reason;
       shown ||= reason;
     });
+    // Not an error: the file is made, only the colour is left out, so the note says it in advance.
+    const dropsColor = shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text).colorIgnored);
+    if (dropsColor) shown = TEXT[lang].colorNote;
     if (note) note.textContent = shown;
     return shown;
   };
@@ -105,7 +130,7 @@ export const initExport = ({ root = document, save = download(root) } = {}) => {
     }
     const name = fileName(parseDiagram(sourceNow()).title, result.extension);
     save(new root.defaultView.Blob([result.text], { type: result.mime }), name);
-    say(TEXT[lang].saved(name));
+    say(result.colorIgnored ? `${TEXT[lang].saved(name)} ${TEXT[lang].colorDropped}` : TEXT[lang].saved(name));
     return true;
   };
 
@@ -119,10 +144,17 @@ export const initExport = ({ root = document, save = download(root) } = {}) => {
     const source = readCode(page.querySelector('.code__lines'));
     const { title } = parseDiagram(source);
     try {
-      const blob = await FORMATS[format].make({ svg, window: root.defaultView, title, source, lang });
+      let drawing = svg;
+      let missing = false;
+      try {
+        drawing = await embedFont(svg, fonts);
+      } catch {
+        missing = true;
+      }
+      const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang });
       const name = fileName(title, FORMATS[format].extension);
       save(blob, name);
-      say(TEXT[lang].saved(name));
+      say(missing ? `${TEXT[lang].saved(name)} ${TEXT[lang].fontMissing}` : TEXT[lang].saved(name));
       return true;
     } catch {
       say(TEXT[lang].failed);

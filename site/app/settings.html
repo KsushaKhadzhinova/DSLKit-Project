@@ -6,7 +6,7 @@
     <script src="../js/early.js"></script>
     <meta name="robots" content="noindex" />
     <meta name="description" content="Настройки редактора DSLKit: тема, редактор и холст." />
-    <title>Настройки редактора — DSLKit</title>
+    <title>Настройки редактора – DSLKit</title>
     <link rel="icon" href="../images/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="../manifest.webmanifest" />
     <meta name="theme-color" content="#2563eb" />
@@ -130,7 +130,7 @@
     <div class="app-nav__quota">
       <p class="app-nav__quota-text" id="quota-text">Бета: 3 из 5 диаграмм в день</p>
       <progress class="app-nav__progress" aria-labelledby="quota-text" max="5" value="3">3 из 5</progress>
-      <p class="app-nav__quota-plan">Pro — без лимитов</p>
+      <p class="app-nav__quota-plan">Pro – без лимитов</p>
     </div>
 
     <main id="main" class="settings">
@@ -210,10 +210,42 @@
               </select>
             </li>
             <li class="settings-row">
+              <label class="settings-row__label" for="diagram-font">Шрифт диаграмм</label>
+              <select id="diagram-font" class="settings-row__select" name="diagram-font" data-font-choice>
+                <option value="default">Как в движке</option>
+                <option value="kubik-sans">Kubik Sans</option>
+                <option value="kubik-mono">Kubik Mono</option>
+                <option value="serif">С засечками (системный)</option>
+                <option value="system-sans">Системный без засечек</option>
+              </select>
+            </li>
+            <li class="settings-row">
+              <label class="settings-row__label" for="ui-font">Шрифт интерфейса</label>
+              <select id="ui-font" class="settings-row__select" name="ui-font" data-font-choice>
+                <option value="default">По умолчанию (Kubik Sans)</option>
+                <option value="kubik-mono">Kubik Mono</option>
+                <option value="serif">С засечками (системный)</option>
+                <option value="system-sans">Системный без засечек</option>
+              </select>
+            </li>
+            <li class="settings-row">
               <label class="settings-row__label" for="guides">Направляющие и отступы</label>
               <input id="guides" class="switch__input" type="checkbox" role="switch" name="guides" checked />
             </li>
           </ul>
+        </section>
+
+        <section class="settings-group" aria-labelledby="fonts-title" data-fonts>
+          <h2 class="settings-group__title" id="fonts-title">Свои шрифты</h2>
+          <div class="form__field">
+            <label class="form__label" for="font-file">Загрузить шрифт (woff2, woff, ttf, otf, до 2 МБ)</label>
+            <input class="form__input" id="font-file" type="file" accept=".woff2,.woff,.ttf,.otf" aria-describedby="font-licence" data-font-file />
+            <p class="form__hint" id="font-licence">
+              Загружайте только те шрифты, лицензия которых это разрешает: в экспортированный файл вкладывается копия шрифта. Файл остаётся только в этом
+              браузере.
+            </p>
+          </div>
+          <ul class="security-list" data-font-list></ul>
         </section>
 
         <div id="theme" class="settings-group">

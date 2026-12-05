@@ -1,6 +1,6 @@
 # DSLKit language reference
 
-DSLKit describes a diagram as text: the first line names the notation, the other lines declare elements and links. One line is one element or one link. Lines starting with "//" are comments, blank lines are ignored. Labels go in double quotes; inside quotes backslash-quote and backslash-n work as usual. The place of a block on the board is the optional attribute pos=XxY.
+DSLKit describes a diagram as text: the first line names the notation, the other lines declare elements and links. One line is one element or one link. Lines starting with "//" are comments, blank lines are ignored. Labels go in double quotes; inside quotes backslash-quote and backslash-n work as usual. The place of a block on the board is the optional attribute pos=XxY. The colour of a block in graph notations (DFD, BPMN, GOST, state machines and others whose blocks are drawn from shapes) is the optional attribute color=#rrggbb or color=#rgb, for example process 2 "Pay" color=#ffcc00. Only this form is accepted: colour names and functions such as rgb() are rejected with an error. The text colour is chosen automatically (black or white, contrast at least 4.5). In PlantUML and Mermaid the colour is carried for flowcharts (a node style); other notations do not carry it, and the editor says so.
 
 ## How it works
 
@@ -1450,4 +1450,53 @@ flow e2 -> f2
 flow e3 -> f3
 flow f2 -> e4
 flow f3 -> e5
+```
+
+### Gantt chart
+
+- Header: `diagram gantt`
+- Elements: `task`, `milestone`, `group`
+- Links: `depends`
+- Export: plantuml, mermaid
+
+`task id "Name"` declares a task. Its start is `start=3` (a day number) or `start=2026-03-02`. Its length is `days=5`, or give the end with `end=`. A date in `end` is the last day of work, a number is the point on the axis where the task stops. Without `start` a task follows the latest task it depends on.
+
+`done=40` shows progress in percent, `color=#rrggbb` sets the colour, `milestone id` is a point without length.
+
+`group id "Name"` is a group heading, a task joins it with `group=id`. `depends a -> b`: b comes after a.
+
+Errors with line numbers: a loop of dependencies, an end before the start, an unknown task or group, a dependency on a group.
+
+The axis shows days, or dates when the code has dates. The critical path is highlighted. In the dark theme the canvas adapts the colours, as for the other notations; an export has white paper.
+
+Example:
+
+```
+diagram gantt "Release plan"
+group prep "Preparation"
+task design "Design" days=5 done=100 group=prep
+task build "Build" days=10 done=40 group=prep
+task test "Test" days=6
+task docs "Write docs" start=4 days=7
+milestone release "Release"
+depends design -> build
+depends build -> test
+depends test -> release
+depends docs -> release
+```
+
+The same example in Russian:
+
+```
+diagram gantt "План выпуска"
+group prep "Подготовка"
+task design "Проектирование" days=5 done=100 group=prep
+task build "Разработка" days=10 done=40 group=prep
+task test "Тестирование" days=6
+task docs "Документация" start=4 days=7
+milestone release "Выпуск"
+depends design -> build
+depends build -> test
+depends test -> release
+depends docs -> release
 ```

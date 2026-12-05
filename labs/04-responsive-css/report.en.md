@@ -238,8 +238,8 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --shadow-small: 0 1px 2px rgb(28 31 46 / 0.06), 0 1px 3px rgb(28 31 46 / 0.1);
   --shadow-large: 0 8px 24px rgb(28 31 46 / 0.08), 0 24px 64px rgb(28 31 46 / 0.12);
 
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+  --font-sans: 'Kubik Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Kubik Mono', ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
 
   --step--1: calc(1rem / var(--phi-root));
   --step-0: 1rem;
@@ -279,6 +279,14 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --header-height: 4rem;
   --target-size: max(3rem, 48px);
   --target-size-small: max(2.75rem, 44px);
+  /* One scale of control heights: compact (application and editor), regular (site buttons and fields), large (first screen). */
+  --control-compact: var(--target-size-small);
+  --control-regular: max(3.25rem, 48px);
+  --control-large: max(4rem, 60px);
+  /* One radius per kind of surface: controls, panels (cards, forms, dialogs), pills. */
+  --radius-control: var(--radius-small);
+  --radius-panel: var(--radius-medium);
+  --radius-pill: 62.4375rem;
   --focus-ring: 0 0 0 3px var(--color-background), 0 0 0 5px var(--color-primary);
 
   --breakpoint-small: 576px;
@@ -544,7 +552,7 @@ time {
   display: inline-flex;
   align-items: center;
   padding: 0.125rem var(--space-1);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-secondary);
   color: var(--color-link);
   font-size: var(--text-small);
@@ -641,9 +649,6 @@ label > span {
   z-index: 100;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  backdrop-filter: saturate(1.4) blur(14px);
 }
 
 .header__inner {
@@ -840,7 +845,7 @@ label > span {
   height: var(--target-size);
   padding: 0;
   border: 1px solid var(--color-border-strong);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   color: var(--color-text-light);
   cursor: pointer;
   font-size: 0.75rem;
@@ -930,20 +935,6 @@ label > span {
   padding-block: var(--space-5) var(--space-4);
 }
 
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0 -50vw;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse 55% 70% at 78% 18%, var(--color-glow), transparent 70%),
-    radial-gradient(ellipse 40% 50% at 8% 0%, var(--color-glow), transparent 70%), radial-gradient(circle, var(--color-border) 1.4px, transparent 1.6px);
-  background-size:
-    auto,
-    auto,
-    24px 24px;
-}
-
 .hero__content {
   display: grid;
   justify-items: start;
@@ -956,7 +947,7 @@ label > span {
   gap: var(--space-1);
   padding: 0.25rem var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text-light);
   font-size: var(--text-small);
@@ -969,7 +960,6 @@ label > span {
   height: 0.5rem;
   border-radius: 50%;
   background: var(--color-accent);
-  box-shadow: 0 0 0 4px var(--color-glow);
 }
 
 .hero__title {
@@ -1000,10 +990,6 @@ label > span {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.hero__actions .button {
-  flex: 1 1 100%;
 }
 
 .hero__note {
@@ -1092,7 +1078,7 @@ label > span {
 ```css
 .footer {
   grid-area: footer;
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -1139,6 +1125,10 @@ label > span {
 /* Mobile first: the base styles describe a phone, wider screens add to them.
    Breakpoints: 576, 768 and 1024 px. */
 @media (min-width: 576px) {
+  .plans--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .error {
     margin-inline: auto;
   }
@@ -1165,6 +1155,14 @@ label > span {
 }
 
 @media (min-width: 768px) {
+  .page {
+    --header-height: 7.5rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 9rem;
+  }
+
   .header__lang,
   .header__cta {
     display: inline-flex;
@@ -1222,6 +1220,14 @@ label > span {
 }
 
 @media (min-width: 1024px) {
+  .page {
+    --header-height: 4rem;
+  }
+
+  html:has(.page) {
+    scroll-padding-top: 6rem;
+  }
+
   .header__inner {
     gap: var(--space-3);
   }
@@ -1249,6 +1255,10 @@ label > span {
 
   .plans {
     grid-template-columns: var(--columns-golden);
+  }
+
+  .plans--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .cards {
@@ -1281,8 +1291,7 @@ label > span {
 .editor-tabs__tab,
 .problems__tab,
 .editor-segmented__button,
-.canvas__history-item,
-.button {
+.canvas__history-item {
   min-height: var(--target-size-small);
 }
 
@@ -1290,15 +1299,9 @@ label > span {
 .app-topbar__search-button,
 .project-card__menu,
 .editor-activity__button,
-.editor-tabs__close,
-.button--icon {
+.editor-tabs__close {
   min-width: var(--target-size-small);
   min-height: var(--target-size-small);
-}
-
-.form__checkbox {
-  width: 1.5rem;
-  height: 1.5rem;
 }
 
 .app-topbar__logo {
@@ -1315,12 +1318,41 @@ label > span {
 .template-card__link {
   min-width: var(--target-size-small);
 }
+
+/* Below 1024 px the header of the site takes two rows: a control scrolled into view must stop under it, not behind its links. */
+
+/* A group of settings is already a panel: a form inside it has no second frame. */
+.settings-group .form {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.docs__article {
+  padding-block: var(--space-2) var(--space-4);
+}
+
+.settings-row__select {
+  max-width: 100%;
+  min-width: min(14rem, 100%);
+}
+
+.decision__head,
+.decision__row-head {
+  overflow-wrap: anywhere;
+}
+
+/* Titles of inner pages are calmer than the first screen, so long words do not break. */
+.page h1.section__title {
+  font-size: var(--step-3);
+}
 ```
 
 ## Appendix G – Listing of style.css
 
 ```css
 @import url('variables.css');
+@import url('fonts.css');
 @import url('base.css');
 @import url('components.css');
 @import url('header.css');

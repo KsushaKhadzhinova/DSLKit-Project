@@ -6,7 +6,7 @@ const TEXT = {
   ru: {
     title: 'Справочник языка DSLKit',
     intro:
-      'DSLKit описывает диаграмму текстом: первая строка называет нотацию, остальные строки объявляют элементы и связи. Одна строка, один элемент или одна связь. Строки с «//» это комментарии, пустые строки игнорируются. Подписи пишутся в двойных кавычках, внутри кавычек «\\"» и «\n» работают как обычно. Положение блока на доске задаётся необязательным атрибутом pos=XxY.',
+      'DSLKit описывает диаграмму текстом: первая строка называет нотацию, остальные строки объявляют элементы и связи. Одна строка, один элемент или одна связь. Строки с «//» это комментарии, пустые строки игнорируются. Подписи пишутся в двойных кавычках, внутри кавычек «\\"» и «\n» работают как обычно. Положение блока на доске задаётся необязательным атрибутом pos=XxY. Цвет блока графовых нотаций (DFD, BPMN, ГОСТ, состояния и других, где блоки рисуются из фигур) задаётся необязательным атрибутом color=#rrggbb или color=#rgb, например process 2 "Оплата" color=#ffcc00. Допустим только такой вид: названия цветов и функции вроде rgb() отклоняются ошибкой. Цвет текста выбирается автоматически (чёрный или белый, контраст не ниже 4,5). В PlantUML и Mermaid цвет попадает у блок-схем (стиль узла); у остальных нотаций он не переносится, и редактор сообщает об этом.',
     grammar: 'Грамматика',
     pipeline: 'Как это работает',
     steps: [
@@ -24,6 +24,15 @@ const TEXT = {
     example: 'Пример',
     exampleOther: 'Тот же пример на английском',
     none: 'пишутся в коде, см. пример',
+    notes: {
+      gantt: [
+        '`task id "Название"` задаёт задачу. Начало: `start=3` (номер дня) или `start=2026-03-02`. Длительность: `days=5`; вместо неё можно задать конец `end=`. Дата в `end` это последний день работы, число это точка на оси, где задача заканчивается. Без `start` задача начинается после самой поздней задачи, от которой зависит.',
+        '`done=40` показывает готовность в процентах, `color=#rrggbb` задаёт цвет, `milestone id` это веха без длительности.',
+        '`group id "Название"` задаёт заголовок группы, задача входит в неё через `group=id`. `depends a -> b`: b выполняется после a.',
+        'Ошибки с номером строки: цикл зависимостей, конец раньше начала, неизвестная задача или группа, зависимость от группы.',
+        'Шкала показывает дни, а если в коде есть даты, то даты. Критический путь выделен цветом. В тёмной теме холст подбирает цвета, как у остальных нотаций; в экспорте лист белый.',
+      ],
+    },
     imports: 'Импорт файлов и картинок',
     importsIntro:
       'Мастер «Автоматическое построение» принимает файлы до 10 МБ. Формат определяется по содержимому, затем по расширению. Структурные форматы читает детерминированный импортёр без ключа ИИ (site/js/utils/diagram-file-import.js), картинки и PDF читает только ИИ сервера.',
@@ -42,7 +51,7 @@ const TEXT = {
   en: {
     title: 'DSLKit language reference',
     intro:
-      'DSLKit describes a diagram as text: the first line names the notation, the other lines declare elements and links. One line is one element or one link. Lines starting with "//" are comments, blank lines are ignored. Labels go in double quotes; inside quotes backslash-quote and backslash-n work as usual. The place of a block on the board is the optional attribute pos=XxY.',
+      'DSLKit describes a diagram as text: the first line names the notation, the other lines declare elements and links. One line is one element or one link. Lines starting with "//" are comments, blank lines are ignored. Labels go in double quotes; inside quotes backslash-quote and backslash-n work as usual. The place of a block on the board is the optional attribute pos=XxY. The colour of a block in graph notations (DFD, BPMN, GOST, state machines and others whose blocks are drawn from shapes) is the optional attribute color=#rrggbb or color=#rgb, for example process 2 "Pay" color=#ffcc00. Only this form is accepted: colour names and functions such as rgb() are rejected with an error. The text colour is chosen automatically (black or white, contrast at least 4.5). In PlantUML and Mermaid the colour is carried for flowcharts (a node style); other notations do not carry it, and the editor says so.',
     grammar: 'Grammar',
     pipeline: 'How it works',
     steps: [
@@ -60,6 +69,15 @@ const TEXT = {
     example: 'Example',
     exampleOther: 'The same example in Russian',
     none: 'written in the code, see the example',
+    notes: {
+      gantt: [
+        '`task id "Name"` declares a task. Its start is `start=3` (a day number) or `start=2026-03-02`. Its length is `days=5`, or give the end with `end=`. A date in `end` is the last day of work, a number is the point on the axis where the task stops. Without `start` a task follows the latest task it depends on.',
+        '`done=40` shows progress in percent, `color=#rrggbb` sets the colour, `milestone id` is a point without length.',
+        '`group id "Name"` is a group heading, a task joins it with `group=id`. `depends a -> b`: b comes after a.',
+        'Errors with line numbers: a loop of dependencies, an end before the start, an unknown task or group, a dependency on a group.',
+        'The axis shows days, or dates when the code has dates. The critical path is highlighted. In the dark theme the canvas adapts the colours, as for the other notations; an export has white paper.',
+      ],
+    },
     imports: 'Importing files and pictures',
     importsIntro:
       'The wizard "Automatic build" takes files up to 10 MB. The format is found by the content first, then by the extension. Structured formats are read by the deterministic importer without an AI key (site/js/utils/diagram-file-import.js); pictures and PDF are read only by the AI of the server.',
@@ -141,6 +159,7 @@ export const buildReference = (lang = 'ru') => {
       `- ${t.formats}: ${item.formats.join(', ')}`,
       '',
     );
+    if (Object.hasOwn(t.notes, item.id)) lines.push(...t.notes[item.id].flatMap((note) => [note, '']));
     const key = item.id;
     const [own, other] = lang === 'en' ? [TEMPLATES, TEMPLATES_RU] : [TEMPLATES_RU, TEMPLATES];
     if (own[key]) lines.push(`${t.example}:`, '', '```', own[key], '```', '', `${t.exampleOther}:`, '', '```', other[key], '```', '');

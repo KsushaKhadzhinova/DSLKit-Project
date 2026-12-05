@@ -11,6 +11,7 @@ import { TEMPLATES_RU } from './templates.ru.js';
 import { renderIdef0 } from './idef0-render.js';
 import { generators as sequenceGenerators, parseSequence, render as renderSequence } from './sequence.js';
 import { activity, bpmn, dfd, gostFlow, idef3, petri, state, usecase } from './specs.js';
+import { gantt } from './specs-gantt.js';
 import { c4, decision, epc, mindmap, network, orgchart } from './specs-more.js';
 import { communication, component, composite, deployment, idef5, object, overview, packages, profile } from './specs-uml.js';
 import { generators as timingGenerators, parseTiming, render as renderTiming } from './timing.js';
@@ -31,7 +32,14 @@ export const templateFor = (key, lang = 'en') => {
 };
 
 // A graph notation also tells its node and edge keywords, the palette of the editor is built from them.
-const fromSpec = (impl) => ({ parse: impl.parse, generators: impl.generators, render: impl.render, nodes: impl.spec?.nodes, edges: impl.spec?.edges });
+const fromSpec = (impl) => ({
+  parse: impl.parse,
+  generators: impl.generators,
+  render: impl.render,
+  nodes: impl.spec?.nodes,
+  edges: impl.spec?.edges,
+  colors: true,
+});
 const entry = (short, ru, en, impl) => ({ short, name: { ru, en }, ...impl });
 
 const idef4 = (lines, header) => {
@@ -100,6 +108,7 @@ export const NOTATIONS = {
   network: entry('Network', 'Схема компьютерной сети', 'Network diagram', fromSpec(network)),
   decision: entry('Decision', 'Дерево решений', 'Decision tree', fromSpec(decision)),
   epc: entry('eEPC', 'eEPC — цепочка процессов по событиям', 'eEPC — event-driven process chain', fromSpec(epc)),
+  gantt: entry('Gantt', 'Диаграмма Ганта', 'Gantt chart', gantt),
 };
 
 export const NOTATION_KEYS = Object.keys(NOTATIONS);
