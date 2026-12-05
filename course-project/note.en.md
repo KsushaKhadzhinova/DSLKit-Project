@@ -118,19 +118,19 @@ Requirements NFR1 to NFR5 are confirmed by the automated server tests, requireme
 
 **Logical architecture.** The actors of the system are shown in Figure 1. A guest can only register and log in. A user works with their own diagrams and profile. An administrator inherits the rights of a user and additionally manages records and accounts of other people. The source text of the diagram is given in appendix E.
 
-![Use case diagram](diagrams/usecase.svg)
+![Use case diagram](diagrams/usecase.png)
 
 Figure 1 – Use case diagram of DSLKit for a guest, a user and an administrator
 
 **Physical architecture.** The system is described with the C4 model at two levels. The system context is shown in Figure 2: two kinds of people work with one system, and a cloud PostgreSQL database can be connected on request instead of the container.
 
-![System context](diagrams/c4-context.svg)
+![System context](diagrams/c4-context.png)
 
 Figure 2 – C4 level 1 diagram: the context of the DSLKit system
 
 The internal structure is shown in Figure 3. The browser talks to a single address, to Nginx on port 8080. Nginx serves the built React files and forwards requests with the `/api/` prefix to the Express server. Only the server talks to the PostgreSQL database. The database sits in an internal Docker network with no access from outside.
 
-![System containers](diagrams/c4-containers.svg)
+![System containers](diagrams/c4-containers.png)
 
 Figure 3 – C4 level 2 diagram: containers of DSLKit and the protocols between them
 
@@ -158,6 +158,7 @@ Table 3 – Main REST API endpoints
 | GET    | `/diagrams/:id/tags` | token               | Tags of a diagram in alphabetical order, 200, 400, 404                                                          |
 | POST   | `/diagrams/:id/tags` | owner or admin     | Body `{"name"}` (up to 30 characters, letters, digits, space, `-`, `_`), the name is lowercased, the tag is created on first use. Answer 201 or 200 (already set), 400 (including more than 10 tags), 403, 404 |
 | DELETE | `/diagrams/:id/tags/:tagId` | owner or admin | Remove a tag from the diagram, the tag itself stays, 204, 400, 403, 404                                          |
+| PUT, PATCH | `/tags/:id`          | admin               | Rename a tag, 200, 400, 403, 404, 409 |
 | DELETE | `/tags/:id`          | admin               | Delete a tag from all diagrams, 204, 403, 404                                                                   |
 | GET    | `/users`             | admin               | List of users without hashes, 200, 403                                                                          |
 | PATCH  | `/users/:id/role`    | admin               | Role change. Body `{"role":"admin"}`, 200, 400 (own role or bad value), 404                                     |
@@ -170,7 +171,7 @@ An example request body for creating a diagram is `{"title":"Order","notation":"
 
 The database has five entities and one link table, `DiagramTags`. The ER diagram is shown in Figure 4, its source text is in appendix E.
 
-![ER diagram](diagrams/er.svg)
+![ER diagram](diagrams/er.png)
 
 Figure 4 – ER diagram of the database: users, diagrams, comments, tags and the request log
 
@@ -200,6 +201,8 @@ Table 4 – Technology choice and justification
 | Tools             | Git, Postman and REST Client, VS Code | –                | Version control, manual API checks, code editor                                                      |
 
 The main database of the application is PostgreSQL 16: the connection is set by the `DATABASE_URL` variable, a local instance is started by the container `docker compose up -d db`. SQLite stays only as the test mode (`SQLITE_STORAGE`), so the test suite needs no server. Work on a real PostgreSQL was checked by running the container stack of lab 8 again: migrations apply, the seed fills the tables, filters and access checks work.
+
+The AI tool Claude Code was used during development.
 
 ### 2.2 Server Side Implementation
 
@@ -236,7 +239,7 @@ The diagram controller (a fragment in appendix A) performs the CRUD operations. 
 Input validation runs before the controller (appendix A): the title and the code are required, blank values are rejected, the length is measured after trimming, the notation and the priority are matched against a list, unknown fields are dropped. The identifier in the address is checked with a strict regular expression, because `Number()` would accept the values `0x1` and `1e0`, and numbers above the `INTEGER` range would cause a PostgreSQL error and a 500 answer. The validation error answer lists the fields with an explanation.
 Comments (appendix A) are connected by a separate router: `GET` and `POST /diagrams/:id/comments`, `PATCH` and `DELETE /comments/:id`. The list is paged, oldest comments first, the total is in `X-Total-Count`. The text is checked after trimming: it is not empty, not longer than 1000 characters and has no control characters except a line break and a tab. Any signed-in user can read and write comments, the author or an administrator can edit and delete them. A missing diagram or comment gives 404, someone else's comment gives 403.
 
-Tags are connected the same way: `GET /tags`, `GET` and `POST /diagrams/:id/tags`, `DELETE /diagrams/:id/tags/:tagId` and `DELETE /tags/:id`. The tag name is trimmed, inner spaces are squeezed and letters are lowercased, so "Billing" and "billing " are one tag. A tag is created when it is first added (`findOrCreate`), adding the same name again answers 200 and changes nothing. A diagram can have at most 10 tags. The owner of a diagram or an administrator can set and remove tags, any signed-in user can read them, and only an administrator can delete a tag completely. The diagram list accepts the `tag` parameter: it finds the diagrams with that tag, and an unknown tag gives an empty list.
+Tags are connected the same way: `GET /tags`, `GET` and `POST /diagrams/:id/tags`, `DELETE /diagrams/:id/tags/:tagId` and `DELETE /tags/:id`. The tag name is trimmed, inner spaces are squeezed and letters are lowercased, so "Billing" and "billing " are one tag. A tag is created when it is first added (`findOrCreate`), adding the same name again answers 200 and changes nothing. A diagram can have at most 10 tags. The owner of a diagram or an administrator can set and remove tags, any signed-in user can read them, and only an administrator can delete a tag completely. The diagram list accepts the `tag` parameter: it finds the diagrams with that tag, and an unknown tag gives an empty list. An administrator renames a tag with `PUT` or `PATCH /tags/:id`; a taken name gives 409.
 
 #### 2.2.4 Authentication and Authorization
 
@@ -266,7 +269,7 @@ Table 6 – Security measures of the server side
 | Foreign comments, a forged author | The author comes from the token, not from the body, only the author or an administrator can change and delete, others get 403, extra body fields are dropped |
 | Common headers                   | `x-powered-by` is disabled, security headers are added                                                   |
 
-The `helmet` package is not used: the set of security headers is assembled by hand in `src/middleware/http.js`. The decision is deliberate: the needed headers (content policy, no framing, `nosniff`, no cache) are written in one file and covered by tests, and no extra dependency is added. Passwords are written neither to the log nor to answers.
+Security headers are set by the `helmet` package (content policy, no framing, `nosniff`), `no-store` is added separately in `src/middleware/http.js`, and the `cors` package allows the client origin. Passwords are written neither to the log nor to answers.
 The dependencies were checked with `npm audit --omit=dev`. There are no high or critical vulnerabilities in the server or the client. Two moderate ones remain in the transitive dependency `uuid` of Sequelize 6 (the fix needs Sequelize 3, so it is not applied) and two moderate ones in React Router 6 (an open redirect through a backslash in `Link` and `navigate`, and deserialization in server rendering, the fix exists only in version 7). The first one is closed because the client never passes an address typed by the user to `Link` or `navigate`, and the return address goes through `safeReturnPath`. The second one does not apply, there is no server rendering.
 
 ### 2.3 Client Side Implementation
