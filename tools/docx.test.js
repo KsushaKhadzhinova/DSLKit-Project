@@ -409,3 +409,22 @@ test('a table whose longest words do not fit keeps room for the short columns an
   assert.ok(short < first && Math.abs(first - second) <= 1, widths.join(' '));
   assert.ok(widths.slice(-3).reduce((x, y) => x + y, 0) <= 9640, widths.join(' '));
 });
+
+test('an English laboratory report, a figure of a set height and the remaining layout checks', () => {
+  const small = build(en.replace(/(big.png)/g, '(a.png)'), 'en', { meta: { workType: 'lab', figureCm: { 'a.png': 5 } } });
+  assert.match(xmlOf(small), /on laboratory work No\. /);
+  assert.match(rawXmlOf(small), /<wp:extent cx="\d+" cy="1800000"\/>/);
+  const heading = (text) => `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>${text}</w:t></w:r></w:p>`;
+  const broken = (extra) => lintDocx(rezip(small, { 'word/document.xml': (x) => x.replace('<w:body>', `<w:body>${extra}`) }));
+  const has = (errors, part) => errors.some((e) => e.includes(part));
+  assert.ok(has(broken('<w:r><w:t xml:space="preserve">abc &amp;</w:t></w:r>'), 'not in italic'));
+  assert.ok(has(broken(heading('ДЛИННЫЙ ПОДРАЗДЕЛ ПРОПИСНЫМИ')), 'subsections'));
+  assert.ok(!has(broken(heading('2.1 &amp;')), 'subsections'));
+  assert.ok(!has(broken(heading('КОРОТКИЙ')), 'subsections'));
+  assert.ok(has(broken('<wp:extent cx="100" cy="99999999"/>'), 'taller than'));
+});
+
+test('a long address may break after a slash', () => {
+  const xml = xmlOf(build(en.replace('## Conclusion', 'See https://example.org/a/b for the code.\n\n## Conclusion'), 'en'));
+  assert.ok(xml.includes('\u200b'), 'a zero width space after every slash');
+});
