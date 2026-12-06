@@ -5,6 +5,10 @@ export const ZOOM_MAX = 8;
 export const ZOOM_STEP = 1.25;
 // A small diagram is enlarged when it is fitted, but a single block must not fill the whole screen.
 export const FIT_MAX = 2;
+// On a phone or in a low window a diagram is not shrunk below this scale, so its smallest labels (11 px at the natural size) stay about 10 px: the canvas scrolls and zooms instead.
+export const FIT_MIN_SMALL = 0.95;
+const SMALL_WIDTH = 576;
+const SMALL_HEIGHT = 500;
 const WHEEL_SPEED = 0.002;
 const LINE_HEIGHT = 16;
 const HAND_SLOP = 3;
@@ -37,7 +41,9 @@ export const createCanvasView = ({ root, page }) => {
     const free = { width: space(remote.clientWidth, 'paddingLeft', 'paddingRight'), height: space(remote.clientHeight, 'paddingTop', 'paddingBottom') };
     // A hidden canvas has no size yet; it is fitted when it is shown.
     if (free.width <= 0 || free.height <= 0) return null;
-    const next = clamp(Math.min(FIT_MAX, free.width / width, free.height / height));
+    const fits = Math.min(FIT_MAX, free.width / width, free.height / height);
+    const small = view.innerWidth < SMALL_WIDTH || view.innerHeight < SMALL_HEIGHT;
+    const next = clamp(small ? Math.max(fits, FIT_MIN_SMALL) : fits);
     return { scale: next, spare: Math.max(0, free.height - height * next) };
   };
 

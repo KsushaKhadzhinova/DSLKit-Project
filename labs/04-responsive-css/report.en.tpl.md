@@ -72,7 +72,7 @@ The file `base.css` resets margins, sets `box-sizing: border-box`, the font, the
 
 ### 3.5 Header and Burger Menu
 
-The header is fixed with `position: sticky`. On screens narrower than 768 pixels the navigation is hidden, and the Menu button opens it without JavaScript: the hidden checkbox `burger__input` is a sibling of the label and the list, so the rule `.burger__input:checked ~ .nav` shows the menu. The checkbox stays reachable by keyboard and the focus is drawn on the label. From 768 pixels the burger disappears and the navigation becomes a horizontal Flexbox menu.
+The header is fixed with `position: sticky`. On screens narrower than 1024 pixels the navigation is hidden, and the Menu button opens it without JavaScript: the hidden checkbox `burger__input` is a sibling of the label and the list, so the rule `.burger__input:checked ~ .nav` shows the menu. The checkbox stays reachable by keyboard and the focus is drawn on the label. From 1024 pixels the burger disappears and the navigation becomes a horizontal Flexbox menu.
 
 ### 3.6 Flexbox and Grid Layouts
 
@@ -87,7 +87,7 @@ Flexbox is used where items sit side by side or one under another and align alon
 - the list of footer links (`.footer__list`);
 - the title and the meta line of a card (`.card__title`, `.card__meta`) and the accordion question (`.faq__question`).
 
-On a phone the navigation is a column, and from 768 pixels it is a wrapping row (`flex-flow: row wrap`).
+On a phone the navigation is a column, and from 1024 pixels it is a single row (`flex-flow: row nowrap`).
 
 #### 3.6.2 CSS Grid
 
@@ -108,8 +108,8 @@ Three states are implemented with the mobile-first approach and listed in table 
 The breakpoints follow the page content and typical devices, not particular phone models:
 
 - 576 pixels: the border between a narrow and a wide phone, for example after a screen rotation. From here the cards have room for two columns, and the burger caption becomes visible;
-- 768 pixels: the width of a tablet in portrait orientation. Five menu items, the language switch and the button fit in one row, so the burger is replaced by a horizontal menu. The assignment names the same border as the limit for the burger;
-- 1024 pixels: a tablet in landscape orientation and a laptop. There is room for three columns of cards and for the hero block in the proportion 1 to 1.618.
+- 768 pixels: the width of a tablet in portrait orientation. The header stays in one row with the Menu button, because five menu items, the language switch and the button do not fit beside the logo;
+- 1024 pixels: a tablet in landscape orientation and a laptop. There is room for three columns of cards, for the hero block in the proportion 1 to 1.618 and for the horizontal menu, so the burger is replaced by it.
 
 The mobile-first approach is used: base styles describe a phone and each `min-width` query only adds rules. A phone never receives desktop rules that would have to be cancelled, and the cascade has fewer overrides than with desktop-first `max-width` queries. The breakpoints are in pixels because dependence on the user's font size is not needed here. The assignment text names 992 pixels for the desktop, and the project uses 1024 as in the media query example of the same assignment. Every query is written in `adaptive.css` as one block, and a test forbids repeats.
 
@@ -119,8 +119,8 @@ Table 3 – Breakpoints and page behaviour
 |---|---|---|
 | below 576 pixels | Phone (base styles) | One column of cards, burger menu, full-width buttons |
 | from 576 pixels | Large phone and tablet | Two columns of cards |
-| from 768 pixels | Tablet | Horizontal menu, three facts in a row, form with larger padding |
-| from 1024 pixels | Desktop | Three columns of cards, hero and pricing in the golden ratio, theme switch |
+| from 768 pixels | Tablet | Burger menu in one row with the logo, three facts in a row, form with larger padding |
+| from 1024 pixels | Desktop | Horizontal menu, three columns of cards, hero and pricing in the golden ratio, theme switch |
 
 The mobile version of the page is shown in figure 1.
 

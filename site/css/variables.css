@@ -65,7 +65,8 @@
   --radius-medium: 1rem;
   --radius-large: 1.5rem;
 
-  --container: 1200px;
+  /* A wide screen gets a wider column, so the page does not float as a narrow strip in the middle */
+  --container: clamp(1200px, 75vw, 1920px);
   --measure: 62ch;
   --header-height: 4rem;
   --target-size: max(3rem, 48px);

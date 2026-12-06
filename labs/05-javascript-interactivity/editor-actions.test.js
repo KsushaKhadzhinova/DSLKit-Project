@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mock, test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { readCode, showCode } from '../../site/js/components/code-lines.js';
-import { FIT_MAX, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '../../site/js/components/canvas-view.js';
+import { FIT_MAX, FIT_MIN_SMALL, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '../../site/js/components/canvas-view.js';
 import { codeFromHash, initEditorActions } from '../../site/js/components/editor-actions.js';
 import { initEditor } from '../../site/js/components/editor.js';
 import { clearPositions, formatCode } from '../../site/js/utils/format-code.js';
@@ -249,6 +249,30 @@ test('a new drawing is fitted to the canvas, a chosen scale stays until another 
   size.width = 0;
   press('[data-action="zoom-fit"]');
   assert.equal('fit' in remote.dataset, false);
+});
+
+test('on a phone and in a low window a wide drawing is not shrunk below the readable scale, a small one is still fitted', async () => {
+  const { window, api, press, remote, size } = await drawn();
+  assert.equal(api.zoom(), 0.5);
+  Object.defineProperty(window, 'innerWidth', { value: 375, configurable: true });
+  press('[data-action="zoom-fit"]');
+  assert.equal(api.zoom(), FIT_MIN_SMALL);
+  assert.equal(remote.dataset.fit, String(FIT_MIN_SMALL));
+  // A drawing that fits at a larger scale keeps it.
+  size.width = 2000;
+  size.height = 2000;
+  press('[data-action="zoom-fit"]');
+  assert.equal(api.zoom(), 2);
+  // A wide window that is low (a phone on its side) is small as well.
+  Object.defineProperty(window, 'innerWidth', { value: 844, configurable: true });
+  Object.defineProperty(window, 'innerHeight', { value: 390, configurable: true });
+  size.width = 400;
+  size.height = 300;
+  press('[data-action="zoom-fit"]');
+  assert.equal(api.zoom(), FIT_MIN_SMALL);
+  Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
+  press('[data-action="zoom-fit"]');
+  assert.equal(api.zoom(), 0.5);
 });
 
 test('editing keeps the place of a fitted drawing while it fits, opening and Fit centre it', async () => {
