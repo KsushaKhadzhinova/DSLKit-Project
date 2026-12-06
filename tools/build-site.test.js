@@ -58,3 +58,9 @@ test('the build writes the files it produced and a content version into the work
   await buildSite({ from, to: join(root, 'dist') });
   assert.notEqual(readFileSync(join(root, 'dist', 'sw.js'), 'utf8'), first);
 });
+
+test('a worker that cannot be read for another reason than being absent is an error', () => {
+  const root = mkdtempSync(join(tmpdir(), 'build-sw-dir-'));
+  mkdirSync(join(root, 'sw.js'));
+  assert.throws(() => stampWorker(root), { code: 'EISDIR' });
+});

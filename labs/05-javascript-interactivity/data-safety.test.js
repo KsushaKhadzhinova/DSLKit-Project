@@ -355,3 +355,16 @@ test('a draft of a template of the user has its own slot, and a project of the o
   assert.equal(createProjectStore({ storage }).get('old').rev, 1);
   assert.equal(createProjectStore({ storage }).get('old').source, 'changed');
 });
+
+test('1: a starter picked in the address (?template=) is not put behind the draft of an earlier new diagram', async () => {
+  const storage = memory();
+  createDraftStore({ storage }).set('new', 'left over from before');
+  const page = open({ storage, search: '?template=erd' });
+  await tick();
+  assert.equal(page.asked.length, 0);
+  assert.notEqual(page.code(), 'left over from before');
+  assert.ok(createDraftStore({ storage }).get('new'), 'the draft is not deleted');
+  const plain = open({ storage, answers: ['restore'] });
+  await tick();
+  assert.equal(plain.asked.length, 1);
+});

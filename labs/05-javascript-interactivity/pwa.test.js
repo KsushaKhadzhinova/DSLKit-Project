@@ -48,7 +48,7 @@ const load = ({ failing = new Set() } = {}) => {
     self: {
       addEventListener: (type, handler) => (listeners[type] = handler),
       skipWaiting: () => void calls.skipWaiting++,
-      clients: { claim: async () => void calls.claim++ },
+      clients: { claim: async () => void calls.claim++, matchAll: async () => [{ id: 'page-1' }] },
       location: new URL(`${ORIGIN}/sw.js`),
     },
     caches,
@@ -86,10 +86,20 @@ test('the worker installs the shell of the site, one missing file does not stop 
   assert.ok(saved.includes(`${ORIGIN}/js/script.js`));
   assert.ok(!saved.includes(`${ORIGIN}/app/welcome.html`), 'the failing file is skipped');
   assert.equal(worker.calls.skipWaiting, 0, 'a new version does not take over by itself');
-  worker.dispatch('message', { data: 'something else' });
+  const ask = async (extra) => {
+    worker.dispatch('message', extra);
+    await worker.settle();
+  };
+  await ask({ data: 'something else', source: { id: 'page-1' } });
   assert.equal(worker.calls.skipWaiting, 0);
-  worker.dispatch('message', { data: 'skip-waiting' });
-  assert.equal(worker.calls.skipWaiting, 1, 'it takes over when the page asks');
+  await ask({ data: 'skip-waiting', source: { id: 'unknown' } });
+  await ask({ data: 'skip-waiting' });
+  await ask({ data: 'skip-waiting', origin: 'https://other.test', source: { id: 'page-1' } });
+  assert.equal(worker.calls.skipWaiting, 0, 'only a window of this scope may ask');
+  await ask({ data: 'skip-waiting', origin: ORIGIN, source: { id: 'page-1' } });
+  await ask({ data: 'skip-waiting', origin: '', source: { id: 'page-1' } });
+  await ask({ data: 'skip-waiting', source: { id: 'page-1' } });
+  assert.equal(worker.calls.skipWaiting, 3, 'it takes over when the page asks');
 });
 
 test('on activation the caches of older versions are deleted and the open pages are claimed', async () => {

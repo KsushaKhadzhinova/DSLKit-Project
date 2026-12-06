@@ -102,8 +102,14 @@ self.addEventListener('install', (event) => {
   event.waitUntil(precache());
 });
 
+// Only a page of this site (a window client of this scope) may tell a waiting worker to take over.
 self.addEventListener('message', (event) => {
-  if (event.data === 'skip-waiting') self.skipWaiting();
+  if (event.data !== 'skip-waiting' || (event.origin !== undefined && event.origin !== '' && event.origin !== self.location.origin)) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((windows) => {
+      if (windows.some((client) => client.id === event.source?.id)) self.skipWaiting();
+    }),
+  );
 });
 
 self.addEventListener('activate', (event) => {

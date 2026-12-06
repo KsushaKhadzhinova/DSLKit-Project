@@ -151,6 +151,8 @@ export const initEditorProjects = ({
   };
   // A draft that differs from what is open is offered back, never applied silently: it may be older or newer than the saved text.
   const offerDraft = () => {
+    // A starter picked in the address (?template=) is a new beginning on purpose: the draft of the earlier new diagram is not put in front of it.
+    if (!project && !template && params.has('template')) return null;
     const draft = drafts.get(slotOf());
     if (!draft) return null;
     if (draft.source === readCode(codeLines)) {

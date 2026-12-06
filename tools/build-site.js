@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 
 // The files the worker keeps for offline work: pages, styles, scripts, fonts, images and manifests of the built site.
@@ -24,8 +24,14 @@ export const stampWorker = (to) => {
   files.forEach((path) => hash.update(path).update(readFileSync(join(to, path))));
   const version = `dslkit-${hash.digest('hex').slice(0, 10)}`;
   const worker = join(to, 'sw.js');
-  if (!existsSync(worker)) return null;
-  const source = readFileSync(worker, 'utf8')
+  let text;
+  try {
+    text = readFileSync(worker, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+  const source = text
     .replace(/const VERSION = '[^']*';/, () => `const VERSION = '${version}';`)
     .replace(/const SHELL = \[[\s\S]*?\n\];/, () => `const SHELL = ${JSON.stringify(['./', ...files], null, 2)};`);
   writeFileSync(worker, source);
