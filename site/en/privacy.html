@@ -43,7 +43,6 @@
           <ul class="nav__list">
             <li class="nav__item"><a class="nav__link" href="./#notations">Notations</a></li>
             <li class="nav__item"><a class="nav__link" href="./#how">How it works</a></li>
-            <li class="nav__item"><a class="nav__link" href="./#audience">Who it is for</a></li>
             <li class="nav__item"><a class="nav__link" href="./#pricing">Pricing</a></li>
             <li class="nav__item"><a class="nav__link" href="./#faq">FAQ</a></li>
             <li class="nav__item nav__item--auth">
@@ -80,59 +79,58 @@
               /></svg
             ><span class="theme__label">Dark theme</span></label
           >
-          <a class="button header__cta" href="./#waitlist">Join the beta</a>
+          <a class="button header__cta" href="app/editor.html">Create</a>
         </div>
       </div>
     </header>
     <main class="main" id="main">
       <article class="policy" aria-labelledby="policy-title">
         <h1 class="policy__title" id="policy-title">Privacy policy</h1>
-        <p class="policy__updated">Updated <time datetime="2026-10-13">October 13, 2026</time></p>
+        <p class="policy__updated">Updated <time datetime="2026-12-06">December 6, 2026</time></p>
         <p class="policy__text">
           DSLKit is a student project in beta development. This page explains what data we receive through the website, why we need it and how we handle it.
         </p>
 
         <section class="policy__section" aria-labelledby="policy-data">
-          <h2 class="policy__heading" id="policy-data">What data we collect</h2>
+          <h2 class="policy__heading" id="policy-data">What is kept in your browser</h2>
           <p class="policy__text">
-            Through the beta sign-up form we ask for: name, email address, chosen notation, team size and a comment. The comment is optional; the other fields
-            are needed to complete the form. While no server is connected, the request is stored only in your browser's local storage (LocalStorage) and is not
-            sent anywhere.
+            The account (name, email address and a protected fingerprint of the password; the password itself is not stored), sign-in sessions, your projects
+            and templates, settings and the security journal (sign-ins and sign-outs on this device). All of it lies in the memory of your browser
+            (LocalStorage) and is not sent to any server of ours: DSLKit has no server with accounts yet.
           </p>
         </section>
 
-        <section class="policy__section" aria-labelledby="policy-purpose">
-          <h2 class="policy__heading" id="policy-purpose">Why we use the data</h2>
+        <section class="policy__section" aria-labelledby="policy-request">
+          <h2 class="policy__heading" id="policy-request">The access request</h2>
           <p class="policy__text">
-            The data is needed only to invite you to the beta version and to send messages about the launch of access. We do not use it for other purposes
-            without separate consent.
+            If you left a request (name, email, notation, team size, comment), it is written only in your browser. No emails are sent and there is no mailing
+            list.
           </p>
         </section>
 
-        <section class="policy__section" aria-labelledby="policy-storage">
-          <h2 class="policy__heading" id="policy-storage">Retention period</h2>
+        <section class="policy__section" aria-labelledby="policy-render">
+          <h2 class="policy__heading" id="policy-render">Drawing and the AI assistant</h2>
           <p class="policy__text">
-            The data is kept until the beta version opens or until you ask us to delete it, but no longer than needed to launch the project. We will specify the
-            exact period before access opens and inform you about it by email.
+            By default a diagram is drawn in your browser. If the Kroki engine is chosen, the text of the diagram is sent to the kroki.io service so that it
+            returns the picture. The AI assistant works only when the server is started with a provider key: then the text of your question and diagram goes to
+            the chosen AI provider. Without a key the AI is off.
           </p>
         </section>
 
         <section class="policy__section" aria-labelledby="policy-third-parties">
-          <h2 class="policy__heading" id="policy-third-parties">Sharing with third parties</h2>
-          <p class="policy__text">We do not share your personal data with third parties and do not sell it.</p>
-        </section>
-
-        <section class="policy__section" aria-labelledby="policy-rights">
-          <h2 class="policy__heading" id="policy-rights">Your rights</h2>
+          <h2 class="policy__heading" id="policy-third-parties">Sharing with others</h2>
           <p class="policy__text">
-            You can ask for access to your data, its correction or deletion, and withdraw your consent to emails about the beta launch. To do so, write to
-            <a class="policy__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a>. We will reply within a reasonable time.
+            We do not sell data and do not pass it to anyone except in the two cases above, Kroki and the AI provider, and only when you use those features.
           </p>
         </section>
 
-        <section class="policy__section" aria-labelledby="policy-contact">
-          <h2 class="policy__heading" id="policy-contact">Contact</h2>
-          <p class="policy__text">For questions about data processing, write to <a class="policy__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a>.</p>
+        <section class="policy__section" aria-labelledby="policy-rights">
+          <h2 class="policy__heading" id="policy-rights">How to delete your data</h2>
+          <p class="policy__text">
+            A project can be moved to the trash and then deleted for good, the account can be deleted in the settings, and all site data can be erased by
+            clearing the site data in your browser. You do not need to write to us to delete: we hold no copy of your data. Questions can be sent to
+            <a class="policy__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a>.
+          </p>
         </section>
       </article>
     </main>

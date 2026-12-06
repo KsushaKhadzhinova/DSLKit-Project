@@ -30,7 +30,7 @@
           </svg>
         </button>
       </div>
-      <a class="app-topbar__new" href="welcome.html">
+      <a class="app-topbar__new" href="editor.html">
         <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M10 4v12M4 10h12" />
         </svg>
@@ -110,7 +110,7 @@
           </a>
         </li>
         <li class="app-nav__item">
-          <a class="app-nav__link" href="expert.html">
+          <a class="app-nav__link" title="Эксперт: помощник проверяет диаграмму и подсказывает, что исправить" href="expert.html">
             <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
               <path d="M10 3a4 4 0 00-2 7.5V13h4v-2.5A4 4 0 0010 3zM8 16h4" />
             </svg>
@@ -118,7 +118,7 @@
           </a>
         </li>
         <li class="app-nav__item">
-          <a class="app-nav__link" href="decision.html">
+          <a class="app-nav__link" title="Решения: помощь в выборе нотации и сравнении вариантов" href="decision.html">
             <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
               <path d="M10 3v13M5 16h10M10 6H4l-2 5h6zM10 6h6l-2 5h6z" />
             </svg>
@@ -201,13 +201,16 @@
             </li>
             <li class="settings-row">
               <label class="settings-row__label" for="diagram-engine">Движок генерации диаграмм</label>
-              <select id="diagram-engine" class="settings-row__select" name="diagram-engine">
+              <select id="diagram-engine" aria-describedby="diagram-engine-note" class="settings-row__select" name="diagram-engine">
                 <option value="graphviz">Kroki · Graphviz</option>
                 <option value="mermaid">Kroki · Mermaid</option>
                 <option value="plantuml">Kroki · PlantUML</option>
                 <option value="dslkit">Сервер DSLKit (свой API)</option>
                 <option value="local" selected>Собственный движок (в браузере)</option>
               </select>
+              <p class="settings-row__note" id="diagram-engine-note">
+                Kroki – внешний сервис отрисовки: текст диаграммы отправляется на kroki.io. «Собственный движок» рисует в вашем браузере и ничего не отправляет.
+              </p>
             </li>
             <li class="settings-row">
               <label class="settings-row__label" for="diagram-font">Шрифт диаграмм</label>

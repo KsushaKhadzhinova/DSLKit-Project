@@ -1,4 +1,5 @@
 import { pick } from '../utils/lang.js';
+import { starterProjects } from './seeds.js';
 
 const KEY = 'projects';
 const LIMIT = 200;
@@ -205,4 +206,24 @@ export const showQuota = (text, bar, used, lang, unlimited = false) => {
     bar.value = Math.min(used, DAILY_LIMIT);
     bar.textContent = `${used} / ${DAILY_LIMIT}`;
   }
+};
+
+// A guest may try the editor and save; when the guest registers, the projects and templates saved as a guest move to the new account,
+// so nothing made before the registration is lost. The ready examples of the guest stay behind. Returns how many items moved.
+export const adoptGuestWork = ({ storage, owner }) => {
+  const stored = (key) => {
+    const saved = storage.get(key, []);
+    return Array.isArray(saved) ? saved : [];
+  };
+  const mine = (key) => stored(key).filter((item) => item !== null && typeof item === 'object' && !item.seed);
+  const move = (guestKey, ownKey, keep) => {
+    const items = mine(guestKey);
+    if (items.length === 0) return 0;
+    if (!storage.set(ownKey, [...items, ...stored(ownKey)].slice(0, LIMIT))) return 0;
+    storage.set(guestKey, stored(guestKey).filter(keep));
+    return items.length;
+  };
+  // The new account still gets its ready examples first, as an account without guest work does.
+  if (mine(KEY).length > 0) createProjectStore({ storage, owner }).seed(starterProjects());
+  return move(KEY, `${KEY}.${owner}`, (item) => item?.seed === true) + move('templates', `templates.${owner}`, () => false);
 };

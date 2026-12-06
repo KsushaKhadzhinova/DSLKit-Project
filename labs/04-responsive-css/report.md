@@ -1235,7 +1235,7 @@ label > span {
 
   .nav__link {
     min-height: var(--target-size-small);
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-1);
     font-size: var(--text-small);
     white-space: nowrap;
   }

@@ -6,7 +6,7 @@
     <title>DSLKit: диаграммы как код. UML, BPMN, ERD, DFD, IDEF0</title>
     <meta
       name="description"
-      content="DSLKit – веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Запишитесь в закрытую бета-версию."
+      content="DSLKit – веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Пробуйте без регистрации и бесплатно."
     />
     <meta name="theme-color" content="#2563eb" />
     <link rel="canonical" href="https://dslkit.io/" />
@@ -15,7 +15,7 @@
     <meta property="og:title" content="DSLKit: диаграммы как код. UML, BPMN, ERD, DFD, IDEF0" />
     <meta
       property="og:description"
-      content="DSLKit – веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Запишитесь в закрытую бета-версию."
+      content="DSLKit – веб-редактор диаграмм как кода. Опишите схему текстом на DSL и получите UML, BPMN, ERD, DFD, IDEF0 и сети Петри. Пробуйте без регистрации и бесплатно."
     />
     <meta property="og:url" content="https://dslkit.io/" />
     <meta property="og:locale" content="ru_RU" />
@@ -45,6 +45,7 @@
           <ul class="nav__list">
             <li class="nav__item"><a class="nav__link" href="#notations">Нотации</a></li>
             <li class="nav__item"><a class="nav__link" href="#how">Как это работает</a></li>
+            <li class="nav__item"><a class="nav__link" href="#tools">Разделы</a></li>
             <li class="nav__item"><a class="nav__link" href="#pricing">Тарифы</a></li>
             <li class="nav__item"><a class="nav__link" href="#faq">Вопросы и ответы</a></li>
             <li class="nav__item nav__item--auth">
@@ -98,13 +99,14 @@
           </p>
           <div class="hero__cta">
             <a class="button button--primary button--hero" href="app/editor.html">Создать диаграмму</a>
-            <p class="hero__cta-note">Откроется редактор: слева код, справа диаграмма</p>
+            <p class="hero__cta-note">
+              Откроется редактор: на широком экране код слева, диаграмма справа, на телефоне два режима, «Код» и «Холст». Регистрация не нужна.
+            </p>
           </div>
           <p class="hero__note" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
             <meta itemprop="price" content="0" />
             <meta itemprop="priceCurrency" content="USD" />
             <link itemprop="availability" href="https://schema.org/PreOrder" />
-            <link itemprop="url" href="https://dslkit.io/#waitlist" />
             Бесплатно: до 5 диаграмм в день.
           </p>
         </div>
@@ -221,6 +223,36 @@
         </ol>
       </section>
 
+      <section class="section" id="tools" aria-labelledby="tools-title">
+        <h2 class="section__title" id="tools-title">Что ещё внутри</h2>
+        <p class="section__lead">
+          Редактор открыт без регистрации: попробуйте, а когда понадобится сохранить проекты, создайте аккаунт. Остальные разделы доступны так же.
+        </p>
+        <ul class="cards">
+          <li class="cards__item">
+            <article class="card">
+              <h3 class="card__title">Документация</h3>
+              <p class="card__text">Как писать код диаграмм, какие есть нотации и что означают сообщения об ошибках.</p>
+              <a class="card__link" href="app/docs.html">Открыть документацию</a>
+            </article>
+          </li>
+          <li class="cards__item">
+            <article class="card">
+              <h3 class="card__title">Эксперт</h3>
+              <p class="card__text">Помощник проверяет диаграмму по правилам нотации, задаёт уточняющие вопросы и подсказывает, что исправить.</p>
+              <a class="card__link" href="app/expert.html">Открыть помощника</a>
+            </article>
+          </li>
+          <li class="cards__item">
+            <article class="card">
+              <h3 class="card__title">Решения</h3>
+              <p class="card__text">Помогает выбрать подходящую нотацию и сравнить варианты по понятным критериям.</p>
+              <a class="card__link" href="app/decision.html">Открыть выбор решений</a>
+            </article>
+          </li>
+        </ul>
+      </section>
+
       <section class="section" id="pricing" aria-labelledby="pricing-title">
         <h2 class="section__title" id="pricing-title">Тарифы</h2>
         <div class="plans plans--four">
@@ -301,97 +333,12 @@
         <details class="faq__item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
           <summary class="faq__question" itemprop="name">Сколько это стоит?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
-            <p itemprop="text">Бесплатно, до пяти диаграмм в день. Платный тариф Pro с расширенными возможностями появится позже.</p>
-          </div>
-        </details>
-      </section>
-
-      <section class="section" id="waitlist" aria-labelledby="waitlist-title">
-        <h2 class="section__title" id="waitlist-title">Записаться в бету</h2>
-        <p class="section__lead">Оставьте контакты, и мы сообщим, когда откроется доступ. Все поля, кроме комментария, обязательны.</p>
-        <form class="form" id="waitlist-form" action="#waitlist" method="get">
-          <fieldset class="form__group">
-            <legend class="form__legend">Контакты</legend>
-            <div class="form__field">
-              <label class="form__label" for="name">Имя</label>
-              <input
-                class="form__input"
-                id="name"
-                name="name"
-                type="text"
-                required
-                minlength="2"
-                maxlength="60"
-                pattern="\p{L}[\p{L}' ’\-]{1,59}"
-                autocomplete="name"
-                aria-describedby="name-hint"
-              />
-              <p class="form__hint" id="name-hint">От 2 до 60 букв. Допустимы пробел, дефис и апостроф.</p>
-              <p class="form__error" role="alert" id="name-error" hidden>
-                Имя не принято: поле пустое, короче двух символов или содержит цифры и знаки. Введите от 2 до 60 букв, например «Ксения».
-              </p>
-            </div>
-            <div class="form__field">
-              <label class="form__label" for="email">Электронная почта</label>
-              <input class="form__input" id="email" name="email" type="email" required maxlength="120" autocomplete="email" aria-describedby="email-hint" />
-              <p class="form__hint" id="email-hint">Адрес вида name@example.com. На него придёт приглашение.</p>
-              <p class="form__error" role="alert" id="email-error" hidden>
-                Адрес не принят: он пустой или не похож на электронную почту. Проверьте, что есть символ «@» и домен после него.
-              </p>
-            </div>
-          </fieldset>
-          <fieldset class="form__group">
-            <legend class="form__legend">Ваш проект</legend>
-            <div class="form__field">
-              <label class="form__label" for="notation">Нотация</label>
-              <select class="form__input" id="notation" name="notation" required>
-                <option value="" selected disabled>Выберите нотацию</option>
-                <option value="idef0">IDEF0</option>
-                <option value="dfd">DFD</option>
-                <option value="erd">ERD</option>
-                <option value="bpmn">BPMN</option>
-                <option value="uml">UML</option>
-                <option value="petri">Сети Петри</option>
-              </select>
-              <p class="form__error" role="alert" id="notation-error" hidden>Нотация не выбрана. Выберите одну из шести нотаций в списке.</p>
-            </div>
-            <div class="form__field">
-              <label class="form__label" for="team">Размер команды</label>
-              <input
-                class="form__input"
-                id="team"
-                name="team"
-                type="number"
-                required
-                min="0"
-                max="500"
-                step="1"
-                inputmode="numeric"
-                value="0"
-                aria-describedby="team-hint"
-              />
-              <p class="form__hint" id="team-hint">Целое число от 0 до 500. Укажите 0, если работаете один.</p>
-              <p class="form__error" role="alert" id="team-error" hidden>
-                Число не принято: допустимы целые значения от 0 до 500, отрицательные числа и дроби запрещены.
-              </p>
-            </div>
-            <div class="form__field">
-              <label class="form__label" for="comment">Комментарий (по желанию)</label>
-              <textarea class="form__input" id="comment" name="comment" rows="4" maxlength="500" aria-describedby="comment-hint"></textarea>
-              <p class="form__hint" id="comment-hint">До 500 символов.</p>
-            </div>
-          </fieldset>
-          <div class="form__field form__field--checkbox">
-            <input class="form__checkbox" id="consent" name="consent" type="checkbox" required />
-            <label class="form__label" for="consent"
-              >Согласен получать письма о запуске и с <a class="form__link" href="privacy.html">политикой конфиденциальности</a></label
-            >
-            <p class="form__error" role="alert" id="consent-error" hidden>
-              Без согласия мы не можем отправить приглашение. Поставьте галочку, чтобы продолжить.
+            <p itemprop="text">
+              Бесплатно, до пяти диаграмм в день. Платный тариф Pro с расширенными возможностями появится позже. Попробовать можно без регистрации; аккаунт
+              нужен, чтобы проекты были привязаны к вам, а не только к этому браузеру.
             </p>
           </div>
-          <button class="button button--primary form__submit" type="submit">Отправить</button>
-        </form>
+        </details>
       </section>
     </main>
     <footer class="footer">
@@ -399,6 +346,7 @@
         <nav class="footer__nav" aria-label="Нижняя навигация">
           <ul class="footer__list">
             <li class="footer__item"><a class="footer__link" href="#notations">Нотации</a></li>
+            <li class="footer__item"><a class="footer__link" href="app/docs.html">Документация</a></li>
             <li class="footer__item"><a class="footer__link" href="#pricing">Тарифы</a></li>
             <li class="footer__item"><a class="footer__link" href="#faq">Вопросы и ответы</a></li>
             <li class="footer__item"><a class="footer__link" href="privacy.html">Политика конфиденциальности</a></li>

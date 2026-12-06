@@ -6,7 +6,7 @@ import { COMPONENTS, boot } from '../../site/js/script.js';
 
 const load = (page) => new JSDOM(readFileSync(`site/${page}`, 'utf8'), { url: 'http://localhost/' }).window.document;
 
-test('the landing page starts the theme, burger, FAQ, filter and form components', () => {
+test('the landing page starts the theme, burger, FAQ and filter components', () => {
   assert.deepEqual(boot(load('index.html')), [
     'initTheme',
     'initLangSwitch',
@@ -15,13 +15,11 @@ test('the landing page starts the theme, burger, FAQ, filter and form components
     'initAuthMenu',
     'initAccordion',
     'initNotationFilter',
-    'initWaitlistForm',
-    'initNativeValidation',
   ]);
 });
 
 test('the English landing page starts the same components', () => {
-  assert.equal(boot(load('en/index.html')).length, 9);
+  assert.equal(boot(load('en/index.html')).length, 7);
 });
 
 test('the dashboard, the settings and the editor start their own components', () => {
@@ -98,7 +96,7 @@ test('a failing component is reported and the others still start', () => {
   const started = boot(load('index.html'), { components: [broken, ...COMPONENTS], logger });
   assert.equal(logger.error.mock.callCount(), 1);
   assert.match(logger.error.mock.calls[0].arguments[0], /brokenComponent failed/);
-  assert.equal(started.length, 9);
+  assert.equal(started.length, 7);
 });
 
 test('the expert and decision pages start their own components', () => {

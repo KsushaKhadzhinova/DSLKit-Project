@@ -5,7 +5,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { initWaitlistForm } from '../../site/js/components/waitlist-form.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
-const html = readFileSync('site/index.html', 'utf8');
+const html = readFileSync('labs/05-javascript-interactivity/fixtures/waitlist-form.html', 'utf8');
 const load = () => {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', () => {});

@@ -118,7 +118,10 @@ test('the unsaved changes window has a close button and a press on the backdrop 
     assert.equal(dialog.close.mock.callCount(), 0, 'a press inside the window keeps it');
     dialog.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     assert.equal(dialog.close.mock.callCount(), 1);
-    assert.match(document.querySelector('[href="dashboard.html"][aria-label]').getAttribute('aria-label'), /DSLKit: (Мои проекты|My projects)/);
+    // One rule for the logo: it leads to the home page; the project list stays one step away in the menu.
+    const logo = document.querySelector('.editor-toolbar__logo');
+    assert.equal(logo.getAttribute('href'), '../index.html');
+    assert.match(logo.getAttribute('aria-label'), /DSLKit: (на главную|home)/);
     assert.match(document.querySelector('.editor-menu a[href="dashboard.html"]').textContent, /← (Мои проекты|My projects)/);
   }
 });

@@ -1144,3 +1144,33 @@
   cursor: default;
   text-decoration: none;
 }
+
+/* The picture of a saved diagram inside a preview box; a box without a picture keeps the grid and shows a short caption. */
+.project-card__preview,
+.template-card__preview {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.project-card__image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  background-color: var(--color-diagram-paper);
+}
+
+.project-card__placeholder {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  background-color: var(--color-background);
+  color: var(--color-muted);
+  font-size: var(--step--1);
+}
+
+/* A short plain-language note under a setting. */
+.settings-row__note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: var(--step--1);
+}
