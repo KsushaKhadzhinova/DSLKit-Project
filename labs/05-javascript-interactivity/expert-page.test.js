@@ -40,13 +40,13 @@ test('the dialog asks, takes the answers, shows the ranking and the trace of the
   assert.equal(t.api.kb(), 'notation');
   assert.equal(t.$('.expert__title').textContent, 'Какую нотацию выбрать');
   assert.match(t.$('.expert__ask').textContent, /Что вы описываете/);
-  assert.match(t.$('[data-expert-results]').textContent, /Пока нет вывода/);
+  assert.match(t.$('[data-expert-results]').textContent, /Пока нет результата/);
   assert.equal(t.$$('.expert__choices button').length, 9);
   t.click(t.$$('.expert__choices button')[0]);
   assert.match(t.$('[data-expert-answers]').textContent, /Что вы описываете\? — Процесс или алгоритм по шагам/);
   assert.match(t.$('.expert__ask').textContent, /алгоритм программы/);
   t.click(t.$$('.expert__choices button')[0]);
-  assert.match(t.$('[data-expert-results]').textContent, /Блок-схемы по ГОСТ 19\.701-90 — уверенность \d+ %/);
+  assert.match(t.$('[data-expert-results]').textContent, /Блок-схемы по ГОСТ 19\.701-90.*уверенность \d+ %/);
   assert.match(t.$('.expert__why').textContent, /n-algorithm: Алгоритм программы принято рисовать/);
   let guard = 0;
   while (t.$('.expert__choices') && guard < 10) {
@@ -76,10 +76,10 @@ test('the review base checks a code and shows the reasons', () => {
   assert.equal(t.$('.expert__title').textContent, 'Рецензия диаграммы');
   assert.equal(t.$('[data-expert-restart]').hidden, true);
   t.click('[data-expert-run]');
-  assert.equal(t.status(), 'Вставьте код диаграммы.');
+  assert.equal(t.status(), 'Вставьте код диаграммы: поле пустое.');
   t.$('.expert__text').value = 'diagram bpmn "x"' + NL + 'task a "A"' + NL + 'task b "B"' + NL + 'flow a -> b';
   t.click('[data-expert-run]');
-  assert.match(t.$('[data-expert-results]').textContent, /важно: /);
+  assert.match(t.$('[data-expert-results]').textContent, /Важно/);
   assert.match(t.$('.expert__why').textContent, /Парсер нашёл ошибки|Это процесс/);
   t.$('.expert__text').value =
     'diagram erd "A"' + NL + 'entity A {' + NL + 'id: int pk' + NL + '}' + NL + 'entity B {' + NL + 'id: int pk' + NL + '}' + NL + 'relationship A 1:N B "has"';
@@ -87,7 +87,7 @@ test('the review base checks a code and shows the reasons', () => {
   assert.match(t.$('[data-expert-results]').textContent, /Замечаний нет/);
   t.$('.expert__text').value = 'diagram dag "A"' + NL + 'task a "A"' + NL + 'task b "B"' + NL + 'depend a -> b' + NL + 'depend b -> a';
   t.click('[data-expert-run]');
-  assert.match(t.$('[data-expert-results]').textContent, /\(стр\. /);
+  assert.match(t.$('.expert__where').textContent, /^Где в коде: \d/);
   t.click('[data-expert-kb="notation"]');
   assert.equal(t.api.kb(), 'notation');
   assert.equal(t.$('[data-expert-restart]').hidden, false);
@@ -202,7 +202,43 @@ test('the role form turns the developer role on and off, and says why it fails',
 test('the English page speaks English', () => {
   const t = open({ lang: 'en', search: '?kb=review' });
   t.click('[data-expert-run]');
-  assert.equal(t.status(), 'Paste the code of a diagram.');
+  assert.equal(t.status(), 'Paste the code of a diagram: the field is empty.');
   assert.equal(t.$('.expert__title').textContent, 'Diagram review');
   assert.match(t.$('[data-expert-rules] li').textContent, /r-empty: if empty then advice:r-empty/);
+});
+
+test('an empty review shows an inline error that the next typing clears, and a tip points at its line', () => {
+  const t = open({ search: '?kb=review' });
+  t.click('[data-expert-run]');
+  assert.equal(t.$('[data-expert-error]').hidden, false);
+  assert.equal(t.$('[data-expert-error]').getAttribute('role'), 'alert');
+  assert.equal(t.$('.expert__text').getAttribute('aria-invalid'), 'true');
+  assert.match(t.$('[data-expert-results]').textContent, /Вставьте код диаграммы и нажмите/);
+  t.$('.expert__text').dispatchEvent(new t.window.Event('input', { bubbles: true }));
+  assert.equal(t.$('[data-expert-error]').hidden, true);
+  assert.equal(t.$('.expert__text').hasAttribute('aria-invalid'), false);
+  const code = ['diagram dag "A"', 'task a "A"', 'task b "B"', 'depend a -> b', 'depend b -> a'].join(NL);
+  t.$('.expert__text').value = code;
+  t.click('[data-expert-run]');
+  const where = t.$('.expert__where');
+  assert.match(where.getAttribute('aria-label'), /^Показать в коде: /);
+  const line = Number(/\d+/.exec(where.textContent)[0]);
+  where.click();
+  const box = t.$('.expert__text');
+  assert.equal(box.value.slice(box.selectionStart, box.selectionEnd), code.split(NL)[line - 1]);
+  assert.ok(t.$('.expert__badge'));
+  assert.ok(t.$('.expert__result--high, .expert__result--medium, .expert__result--low'));
+});
+
+test('the page says what the expert is, hides the answers until there are some and marks the best fit', () => {
+  const t = open();
+  assert.match(t.$('[data-expert-lead]').textContent, /Нотация – это набор правил/);
+  assert.equal(t.$('[data-expert-answers-box]').hidden, true);
+  assert.match(t.$('[data-expert-rules-summary]').textContent, /Как эксперт принимает решения/);
+  t.$('.expert__choices button').click();
+  assert.equal(t.$('[data-expert-answers-box]').hidden, false);
+  assert.match(t.$('.expert__badge--best').textContent, /Лучший вариант/);
+  const en = open({ lang: 'en' });
+  assert.match(en.$('[data-expert-lead]').textContent, /A notation is a set of rules/);
+  assert.equal(en.$('.expert__h1').textContent, 'Expert: a helper for diagrams');
 });

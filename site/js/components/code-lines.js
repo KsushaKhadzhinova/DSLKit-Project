@@ -20,3 +20,13 @@ export const createCodeLine = (root, text) => {
 export const showCode = (root, codeLines, text) => codeLines.replaceChildren(...text.split('\n').map((line) => createCodeLine(root, line)));
 
 export const readCode = (codeLines) => [...codeLines.querySelectorAll('.code__line code')].map((line) => line.textContent).join('\n');
+
+// Marks one line (counted from 1) as the found one and brings it into view; returns false when there is no such line.
+export const revealLine = (codeLines, number) => {
+  const line = codeLines.querySelectorAll('.code__line')[number - 1];
+  codeLines.querySelectorAll('.code__line--found').forEach((node) => node.classList.remove('code__line--found'));
+  if (!line) return false;
+  line.classList.add('code__line--found');
+  line.scrollIntoView?.({ block: 'center' });
+  return true;
+};
