@@ -121,7 +121,12 @@ test('a failing service or an answer that is not JSON leaves the deterministic r
 // ----- through the handler of the server
 const run = async (handler, body) => {
   const raw = JSON.stringify(body);
-  const req = Object.assign(Readable.from([Buffer.from(raw)]), { method: 'POST', url: '/api/ai/generate', socket: { remoteAddress: '9.9.9.9' } });
+  const req = Object.assign(Readable.from([Buffer.from(raw)]), {
+    method: 'POST',
+    url: '/api/ai/generate',
+    headers: { host: '127.0.0.1:5173' },
+    socket: { remoteAddress: '9.9.9.9', localPort: 5173 },
+  });
   const out = { status: 0, text: '' };
   const res = {
     writeHead: (status) => (out.status = status),

@@ -10,7 +10,8 @@ const run = async (handler, body) => {
   const req = Object.assign(Readable.from([Buffer.from(JSON.stringify(body))]), {
     method: 'POST',
     url: '/api/ai/generate',
-    socket: { remoteAddress: '2.2.2.2' },
+    headers: { host: '127.0.0.1:5173' },
+    socket: { remoteAddress: '2.2.2.2', localPort: 5173 },
   });
   const out = { status: 0, text: '' };
   const res = { writeHead: (status) => (out.status = status), end: (text) => (out.text = text) };

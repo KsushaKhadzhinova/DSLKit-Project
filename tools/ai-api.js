@@ -91,6 +91,23 @@ const readBody = (req, limit) =>
     req.on('error', reject);
   });
 
+// Who may call the proxy: a page served from this server (127.0.0.1, localhost or [::1] with the port the server listens on)
+// and the hosts named in AI_ALLOWED_HOSTS (a comma list of host:port, for a real deployment). Compared by strict equality of the
+// whole header, never by a substring or a pattern, so "localhost.evil.com" or a DNS-rebinding name cannot pass.
+export const allowedHosts = (port, extra = '') =>
+  new Set(
+    [`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`, ...String(extra).split(',')]
+      .map((item) => item.trim().toLowerCase())
+      .filter((item) => item !== ''),
+  );
+export const originAllowed = (req, hosts) => {
+  const host = req.headers?.host;
+  if (typeof host !== 'string' || !hosts.has(host.toLowerCase())) return false;
+  const { origin } = req.headers;
+  if (origin === undefined) return true;
+  return typeof origin === 'string' && [...hosts].some((item) => origin.toLowerCase() === `http://${item}` || origin.toLowerCase() === `https://${item}`);
+};
+
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 // The handler keeps its own counters, so a test (or a second server) never shares the limits of another.
@@ -204,6 +221,8 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
     try {
       const { pathname } = new URL(req.url, 'http://localhost');
       if (pathname !== '/api/ai' && !pathname.startsWith('/api/ai/')) return false;
+      if (!originAllowed(req, allowedHosts(req.socket?.localPort, env.AI_ALLOWED_HOSTS)))
+        return fail(res, 403, 'origin', 'This address or page is not allowed to use the AI');
       const config = settings();
       if (pathname === '/api/ai/status') {
         if (req.method !== 'GET') return fail(res, 405, 'method', 'Use GET', {}, { Allow: 'GET' });
