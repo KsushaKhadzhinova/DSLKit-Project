@@ -130,7 +130,7 @@ export const initEditorLayout = ({ root = document, storage } = {}) => {
   const byProblems = makeSeparator(root, 'problems', 'horizontal');
   sidebar.after(bySidebar);
   problems.after(byProblems);
-  bySidebar.setAttribute('aria-controls', sidebar.id || 'editor-sidebar');
+  bySidebar.setAttribute('aria-controls', sidebar.id);
   byProblems.setAttribute('aria-controls', problems.id);
 
   const room = (size) => size || FALLBACK_ROOM;

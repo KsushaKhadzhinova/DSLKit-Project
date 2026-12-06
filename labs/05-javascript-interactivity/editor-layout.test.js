@@ -86,7 +86,8 @@ for (const [lang, names] of Object.entries({
     assert.equal(byProblems.getAttribute('aria-valuemin'), '96');
     assert.equal(byProblems.getAttribute('aria-valuemax'), '480');
     assert.equal(byProblems.getAttribute('aria-valuenow'), '144');
-    assert.equal(bySidebar.getAttribute('aria-controls'), document.querySelector('.editor-sidebar').id || 'editor-sidebar');
+    assert.equal(bySidebar.getAttribute('aria-controls'), 'editor-sidebar');
+    assert.ok(document.getElementById('editor-sidebar'), 'aria-controls points at an existing element');
     assert.equal(byProblems.getAttribute('aria-controls'), 'problems-panel');
   });
 }
