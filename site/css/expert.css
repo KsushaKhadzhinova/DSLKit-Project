@@ -521,16 +521,16 @@
 }
 
 @media (min-width: 48rem) {
+  .auto {
+    inset-block-start: var(--toolbar-height);
+    inset-inline-start: auto;
+    inline-size: 26rem;
+  }
   .expert__kinds {
     inline-size: fit-content;
   }
   .expert__kinds .button {
     flex: none;
-  }
-  .auto {
-    inset-block-start: var(--toolbar-height);
-    inset-inline-start: auto;
-    inline-size: 26rem;
   }
   .decision__pair {
     grid-template-columns: minmax(0, 1fr) 8rem;
