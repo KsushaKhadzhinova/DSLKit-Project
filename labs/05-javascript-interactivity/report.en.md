@@ -125,6 +125,7 @@ Modular JavaScript is written for the DSLKit project: an entry point, storage an
 ```js
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { initAccordion } from './components/accordion.js';
+import { initBackLink } from './components/back-link.js';
 import { initAutomation } from './components/automation.js';
 import { initClarify } from './components/clarify-panel.js';
 import { initReviewPanel } from './components/review-panel.js';
@@ -172,6 +173,7 @@ export const COMPONENTS = [
   initLangSwitch,
   initToasts,
   initBurger,
+  initBackLink,
   initAuthGate,
   initAuthMenu,
   initAccordion,
@@ -1224,6 +1226,10 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
     }
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
+  });
+  // A press on the backdrop is the same as Cancel: the file stays open and nothing is lost.
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close('');
   });
   dialog?.addEventListener('close', () => {
     if (dialog.returnValue === 'save') {

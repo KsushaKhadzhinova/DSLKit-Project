@@ -122,3 +122,47 @@
   color: var(--color-link);
   font-weight: 600;
 }
+
+/* A way back at the top of every inner page */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-size);
+  margin-inline-end: var(--space-2);
+  color: var(--color-text-light);
+  text-decoration: none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+/* On a phone only the arrow stays: the top bar has no room for the word */
+.back-link__word {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.back-link {
+  min-inline-size: var(--target-size);
+  justify-content: center;
+}
+
+@media (min-width: 576px) {
+  .back-link__word {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .back-link {
+    justify-content: flex-start;
+  }
+}

@@ -20,7 +20,7 @@
       <h1 class="visually-hidden">Редактор order.dsl</h1>
 
       <div class="editor-toolbar__row">
-        <a class="editor-toolbar__logo" href="dashboard.html"
+        <a class="editor-toolbar__logo" href="dashboard.html" aria-label="DSLKit: Мои проекты"
           ><img class="app-topbar__logo-image" src="../images/logo-editor.svg" alt="" width="24" height="24" /><span class="app-topbar__logo-text"
             >DSLKit</span
           ></a
@@ -84,6 +84,7 @@
             </div>
             <div class="editor-menu__group" role="group" aria-label="Файл">
               <p class="editor-menu__title" aria-hidden="true">Файл</p>
+              <a class="button button--ghost" href="dashboard.html">← Мои проекты</a>
               <button type="button" class="button button--ghost" data-action="share">Поделиться</button>
               <button type="button" class="button button--ghost" data-action="save-template">Сохранить как шаблон</button>
               <button type="button" class="button button--ghost" data-import="file">Импорт из файла</button>
@@ -573,7 +574,10 @@
     </footer>
 
     <dialog class="modal" id="close-tab-modal" aria-labelledby="close-tab-title">
-      <h2 class="modal__title" id="close-tab-title">Несохранённые изменения</h2>
+      <form method="dialog" class="modal__head">
+        <h2 class="modal__title" id="close-tab-title">Несохранённые изменения</h2>
+        <button type="submit" value="cancel" class="button button--icon modal__close" aria-label="Закрыть окно">×</button>
+      </form>
       <p class="modal__text">В файле order.dsl есть несохранённые изменения.</p>
       <form method="dialog" class="modal__actions">
         <button type="submit" value="save" class="button button--primary">Сохранить</button>

@@ -20,7 +20,7 @@
       <h1 class="visually-hidden">Editor order.dsl</h1>
 
       <div class="editor-toolbar__row">
-        <a class="editor-toolbar__logo" href="dashboard.html"
+        <a class="editor-toolbar__logo" href="dashboard.html" aria-label="DSLKit: My projects"
           ><img class="app-topbar__logo-image" src="../../images/logo-editor.svg" alt="" width="24" height="24" /><span class="app-topbar__logo-text"
             >DSLKit</span
           ></a
@@ -84,6 +84,7 @@
             </div>
             <div class="editor-menu__group" role="group" aria-label="File">
               <p class="editor-menu__title" aria-hidden="true">File</p>
+              <a class="button button--ghost" href="dashboard.html">← My projects</a>
               <button type="button" class="button button--ghost" data-action="share">Share</button>
               <button type="button" class="button button--ghost" data-action="save-template">Save as a template</button>
               <button type="button" class="button button--ghost" data-import="file">Import from a file</button>
@@ -589,7 +590,10 @@
     </footer>
 
     <dialog class="modal" id="close-tab-modal" aria-labelledby="close-tab-title">
-      <h2 class="modal__title" id="close-tab-title">Unsaved changes</h2>
+      <form method="dialog" class="modal__head">
+        <h2 class="modal__title" id="close-tab-title">Unsaved changes</h2>
+        <button type="submit" value="cancel" class="button button--icon modal__close" aria-label="Close the window">×</button>
+      </form>
       <p class="modal__text">The file order.dsl has unsaved changes.</p>
       <form method="dialog" class="modal__actions">
         <button type="submit" value="save" class="button button--primary">Save</button>

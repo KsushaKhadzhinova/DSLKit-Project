@@ -814,8 +814,19 @@
   background: color-mix(in srgb, var(--color-text) 45%, transparent);
 }
 
-.modal__title {
+.modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
   margin-bottom: var(--space-2);
+}
+
+.modal__close {
+  flex: none;
+}
+
+.modal__title {
   font-size: var(--step-2);
 }
 
@@ -2068,6 +2079,11 @@ html.js:not(.is-ready)
   visibility: hidden;
   animation: dslkit-reveal 0s 3s forwards;
 }
+/* The whole content of an inner page is hidden the same way: the sample markup is replaced by the real one in the first frames, and the visitor must not see it move. */
+html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
+  visibility: hidden;
+  animation: dslkit-reveal 0s 3s forwards;
+}
 @keyframes dslkit-reveal {
   to {
     visibility: visible;
@@ -2365,8 +2381,20 @@ html.js:not(.is-ready)
   box-shadow: var(--shadow-large);
 }
 
+.dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.dialog__close {
+  flex: none;
+}
+
 .dialog__message {
-  margin: 0 0 var(--space-3);
+  margin: 0;
   font-weight: 600;
 }
 

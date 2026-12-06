@@ -6,6 +6,7 @@ const TEXTS = {
   ok: { ru: 'Подтвердить', en: 'Confirm' },
   save: { ru: 'Сохранить', en: 'Save' },
   cancel: { ru: 'Отмена', en: 'Cancel' },
+  close: { ru: 'Закрыть окно', en: 'Close the window' },
 };
 
 const open = (root, { message, value = null, accept }) =>
@@ -47,7 +48,15 @@ const open = (root, { message, value = null, accept }) =>
     ok.textContent = pick(field ? TEXTS.save : TEXTS.ok, lang);
     actions.append(cancel, ok);
     form.append(actions);
-    box.append(text, form);
+    const head = root.createElement('div');
+    head.className = 'dialog__head';
+    const x = root.createElement('button');
+    x.type = 'button';
+    x.className = 'button button--icon dialog__close';
+    x.setAttribute('aria-label', pick(TEXTS.close, lang));
+    x.textContent = '×';
+    head.append(text, x);
+    box.append(head, form);
     overlay.append(box);
 
     const finish = (answer) => {
@@ -73,6 +82,7 @@ const open = (root, { message, value = null, accept }) =>
       finish(accept(field ? field.value : null, true));
     });
     cancel.addEventListener('click', () => finish(accept(null, false)));
+    x.addEventListener('click', () => finish(accept(null, false)));
     overlay.addEventListener('click', (event) => {
       if (event.target === overlay) finish(accept(null, false));
     });
