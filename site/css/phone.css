@@ -21,7 +21,7 @@
 
   .app-page:not(.app-page--editor) .app-topbar__search {
     flex: 1 1 0;
-    min-inline-size: 4rem;
+    min-inline-size: 1.5rem;
     margin-inline: 0;
   }
 
@@ -250,5 +250,71 @@
   .board-tools .palette__link {
     min-inline-size: 0;
     max-inline-size: 6.5rem;
+  }
+}
+
+/* Long code lines scroll sideways inside the code pane, and the edges show it: a shadow appears on the side where there is more to see */
+.editor-panel {
+  background-color: var(--color-code-background);
+  background-image:
+    linear-gradient(to right, var(--color-code-background), var(--color-code-background)),
+    linear-gradient(to left, var(--color-code-background), var(--color-code-background)), linear-gradient(to right, rgb(148 163 184 / 0.45), transparent),
+    linear-gradient(to left, rgb(148 163 184 / 0.45), transparent);
+  background-position:
+    0 0,
+    100% 0,
+    0 0,
+    100% 0;
+  background-size:
+    1.5rem 100%,
+    1.5rem 100%,
+    0.75rem 100%,
+    0.75rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* A drawing fitted into a small canvas keeps its labels readable: the small texts are enlarged as much as the drawing is shrunk, down to 8 px on the screen (the whole text can then reach beyond the frame of the drawing, which stays visible) */
+.canvas__remote svg text[font-size='11'],
+.canvas__remote svg text[font-size='12'] {
+  font-size: max(11px, calc(8px / var(--canvas-zoom, 1)));
+}
+
+.canvas__remote svg {
+  overflow: visible;
+}
+
+/* A header that does not have room for the menu, the language, the theme and the signed-in user: the menu items come closer */
+.header {
+  container-type: inline-size;
+}
+
+@container (max-width: 72rem) {
+  .header__inner {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+
+  .header__lang,
+  .header__cta {
+    padding-inline: 0.5rem;
+  }
+
+  .nav__link {
+    padding-inline: 0.25rem;
+  }
+}
+
+/* On a touch screen the round buttons of the top bar are 44 px themselves, not only through their invisible hit area */
+@media (pointer: coarse) {
+  .app-topbar .app-topbar__avatar,
+  .app-topbar .app-topbar__theme,
+  .editor-toolbar__row .editor-toolbar__avatar {
+    inline-size: var(--target-size-small);
+    block-size: var(--target-size-small);
+    width: var(--target-size-small);
+    height: var(--target-size-small);
+    min-width: var(--target-size-small);
+    min-height: var(--target-size-small);
   }
 }

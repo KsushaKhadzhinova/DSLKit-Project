@@ -242,7 +242,7 @@ with sync_playwright() as p:
     s.step("Открывает главную и редактор, горизонтальной прокрутки нет", lambda: (pg.goto(base + "/app/editor.html?template=idef0&tl=en"), tour(pg), pg.wait_for_timeout(500), yes(pg.evaluate("document.documentElement.scrollWidth - innerWidth") <= 1, "есть прокрутка вбок")))
     s.step("Нижняя навигация переключает «Код» и «Холст»", lambda: (pg.click('.editor-bottom-nav [data-view="code"]'), pg.wait_for_timeout(300), yes(pg.locator("#editor-panel").is_visible(), "код не виден"), pg.click('.editor-bottom-nav [data-view="canvas"]'), pg.wait_for_timeout(300), yes(pg.locator(".canvas__remote svg").is_visible(), "холст не виден")))
     s.step("Кнопка «Меню» открывает проводник с шаблонами и палитрой", lambda: (pg.click('.editor-bottom-nav [data-action="sidebar"]'), pg.wait_for_timeout(300), yes(pal(pg).first.is_visible(), "палитра не видна")))
-    s.step("Нажимает элемент палитры: блок добавлен, затем сохраняет", lambda: (pal(pg).first.click(), pg.wait_for_timeout(500), yes("box A4" in code(pg), "блок не добавлен"), pg.click('[data-action="save"]'), pg.wait_for_timeout(400), yes(("?p=" in pg.url or "&p=" in pg.url), pg.url)))
+    s.step("Нажимает элемент палитры: блок добавлен, затем сохраняет", lambda: (pal(pg).first.click(), pg.wait_for_timeout(500), yes("box A4" in code(pg), "блок не добавлен"), open_menu(pg), pg.click('[data-action="save"]:visible'), pg.wait_for_timeout(400), yes(("?p=" in pg.url or "&p=" in pg.url), pg.url)))
     ctx.close()
     s.done()
 
