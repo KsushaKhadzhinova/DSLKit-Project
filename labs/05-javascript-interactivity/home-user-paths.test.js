@@ -14,6 +14,8 @@ import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.
 const read = (path) => readFileSync(`site/${path}`, 'utf8');
 const memory = () => createStorage(createMemoryBackend());
 const dom = (html, url = 'http://localhost/') => new JSDOM(html, { url }).window;
+// The texts name the service as a word; the words are compared whole, not searched as a substring.
+const words = (text) => text.split(/\s+/).map((word) => word.replace(/[.,;:()«»"]+$/g, ''));
 const LANGS = ['', 'en/'];
 const APP_PAGES = ['dashboard', 'decision', 'docs', 'expert', 'settings', 'welcome'];
 
@@ -185,11 +187,8 @@ test('the technical words have a short explanation', () => {
       assert.ok(document.querySelector('.app-nav__link[href="expert.html"]').title.length > 10);
       assert.ok(document.querySelector('.app-nav__link[href="decision.html"]').title.length > 10);
     }
-    assert.ok(
-      dom(read(`${lang}app/settings.html`))
-        .document.querySelector('#diagram-engine-note')
-        .textContent.includes('kroki.io'),
-    );
+    const note = dom(read(`${lang}app/settings.html`)).document.querySelector('#diagram-engine-note').textContent;
+    assert.ok(words(note).includes('kroki.io'));
     assert.match(dom(read(`${lang}app/editor.html`)).document.querySelector('.editor-status__branch').title, /main/);
   }
 });
@@ -207,7 +206,7 @@ test('the thank-you page does not promise an email and the policy matches what t
     assert.match(text.replace(/\s+/g, ' '), mail);
     assert.doesNotMatch(text, /свяжемся|we will contact|you are on the beta list|в списке беты/);
     const policy = dom(read(`${lang}privacy.html`)).document.querySelector('main').textContent;
-    assert.ok(policy.includes('kroki.io'));
+    assert.ok(words(policy).includes('kroki.io'));
     for (const word of [/LocalStorage/, /AI|ИИ/, /UML|password|парол/i]) assert.match(policy, word);
     assert.doesNotMatch(policy, /по электронной почте|отозвать согласие|withdraw your consent|ответим|We will answer/i);
   }
