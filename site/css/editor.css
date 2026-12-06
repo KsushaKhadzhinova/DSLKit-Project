@@ -1374,17 +1374,43 @@
 .tour {
   position: fixed;
   right: var(--space-2);
+  left: var(--space-2);
+  margin-inline-start: auto;
   /* above the zoom buttons of the canvas and the status bar */
   bottom: calc(var(--control-compact) + var(--space-5));
   z-index: 50;
-  width: min(92vw, 22rem);
-  max-height: 34dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 22rem;
+  /* always inside the screen: the text scrolls in .tour__body, the buttons stay in view */
+  max-height: calc(100dvh - 2 * var(--space-2));
   padding: var(--space-2) var(--space-3);
-  overflow-y: auto;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
   box-shadow: var(--shadow-large);
+}
+
+/* the outlined part is low on the screen: the card goes to the top */
+.tour[data-placement='top'] {
+  top: var(--space-2);
+  bottom: auto;
+}
+
+.tour[data-placement='bottom'] {
+  max-height: min(calc(100dvh - 2 * var(--space-2)), calc(100dvh - var(--control-compact) - var(--space-5) - var(--space-2)));
+}
+
+.tour__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tour__actions .button {
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .tour__title {
@@ -1398,7 +1424,7 @@
 }
 
 .tour__count {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   color: var(--color-text-light);
   font-size: var(--text-small);
 }
