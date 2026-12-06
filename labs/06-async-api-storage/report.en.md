@@ -595,6 +595,19 @@ export const initDiagramRunner = ({
     historyList.hidden = items.length === 0;
   };
 
+  // Kroki is an external service: it is asked about only when the user draws through it, never when the editor opens.
+  const checkService = () => {
+    if (!service) return;
+    Promise.resolve()
+      .then(() => api.checkHealth())
+      .then(() => {
+        service.textContent = '';
+      })
+      .catch(() => {
+        service.textContent = tr('Сервис Kroki недоступен, будут использованы сохранённые копии');
+      });
+  };
+
   const runUnsafe = async ({ refresh = false } = {}) => {
     showAction();
     const model = parseDiagram(source());
@@ -633,6 +646,7 @@ ${input}`);
 
     controller = new AbortController();
     const { signal } = controller;
+    checkService();
     setBusy(true);
     setStatus('Загрузка диаграммы…');
     let succeeded = false;
@@ -690,17 +704,6 @@ ${input}`);
     if (cached) show(cached.data, savedCopy(cached.savedAt));
     else setStatus('Сохранённая копия этой диаграммы уже удалена из кэша.');
   });
-
-  if (service) {
-    Promise.resolve()
-      .then(() => api.checkHealth())
-      .then(() => {
-        service.textContent = '';
-      })
-      .catch(() => {
-        service.textContent = tr('Сервис Kroki недоступен, будут использованы сохранённые копии');
-      });
-  }
 
   showAction();
   renderHistory();

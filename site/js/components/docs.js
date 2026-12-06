@@ -4,8 +4,6 @@ import { notify } from './toast.js';
 import { createAccountStore } from '../storage/accounts.js';
 import { can } from '../auth/permissions.js';
 import { createDocsStore } from '../storage/docs.js';
-import { DOCS as RU } from '../docs/content.ru.js';
-import { DOCS as EN } from '../docs/content.en.js';
 import { pageLanguage } from '../utils/lang.js';
 
 const KINDS = ['project', 'guides', 'code'];
@@ -40,13 +38,25 @@ const TEXTS = {
   },
 };
 
+// The texts of one language are a separate chunk of the built site: they are fetched when the documentation page is opened, not with every page.
+const LOADERS = { ru: () => import('../docs/content.ru.js'), en: () => import('../docs/content.en.js') };
+export const loadDocs = async (lang) => ({ [lang]: (await LOADERS[lang]()).DOCS });
+
 // The documentation page: sections of three kinds (program, guides, code) read from site/js/docs, and the editing of a section for the developer role.
-export const initDocs = ({ root = document, storage, developerHash, adminHash } = {}) => {
+// Without the texts in `defaults` the page loads the ones of its language first.
+export const initDocs = (options = {}) => {
+  const { root = document } = options;
+  if (!root.querySelector('.docs__article')) return null;
+  if (options.defaults) return mountDocs({ ...options, root });
+  loadDocs(pageLanguage(root)).then((defaults) => mountDocs({ ...options, root, defaults }));
+  return { loading: true };
+};
+
+const mountDocs = ({ root, storage, developerHash, adminHash, defaults }) => {
   const article = root.querySelector('.docs__article');
-  if (!article) return null;
   const lang = pageLanguage(root);
   const t = TEXTS[lang];
-  const docs = createDocsStore({ storage, defaults: { ru: RU, en: EN } });
+  const docs = createDocsStore({ storage, defaults });
   const accounts = createAccountStore({ storage, ...(developerHash ? { developerHash } : {}), ...(adminHash ? { adminHash } : {}) });
   const view = root.defaultView;
   const list = root.querySelector('.docs__list');

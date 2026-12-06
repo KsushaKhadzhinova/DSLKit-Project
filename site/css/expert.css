@@ -465,6 +465,7 @@
 
 /* The page of decision support */
 .decision__scroll {
+  position: relative; /* the hidden header texts of the table are placed inside, not at the edge of the page */
   max-inline-size: 100%;
   overflow-x: auto;
 }

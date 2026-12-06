@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { initDocs } from '../../site/js/components/docs.js';
+import { initDocs, loadDocs } from '../../site/js/components/docs.js';
 import { DOCS as EN } from '../../site/js/docs/content.en.js';
 import { DOCS as RU } from '../../site/js/docs/content.ru.js';
 import { createAccountStore } from '../../site/js/storage/accounts.js';
@@ -93,10 +93,20 @@ test('only a developer can write the documentation, and a change can be taken ba
   assert.deepEqual(failing.reset(dev, 'ru', 'project', 'a'), { ok: false, error: 'storage' });
 });
 
+test('without texts the page loads the ones of its language by itself, and only that language', async () => {
+  const window = new JSDOM(readFileSync('site/en/app/docs.html', 'utf8'), { url: 'http://localhost/en/app/docs.html' }).window;
+  const storage = createStorage(createMemoryBackend());
+  assert.deepEqual(initDocs({ root: window.document, storage }), { loading: true });
+  for (let tries = 0; tries < 200 && window.document.querySelector('.docs__article h2') === null; tries += 1)
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(window.document.querySelector('.docs__article h2').textContent, EN.project[0].title);
+  assert.equal(Object.keys(await loadDocs('ru')).join(), 'ru');
+});
+
 const open = ({ lang = 'ru', search = '', storage = createStorage(createMemoryBackend()), developerHash } = {}) => {
   const page = lang === 'ru' ? 'site/app/docs.html' : 'site/en/app/docs.html';
   const window = new JSDOM(readFileSync(page, 'utf8'), { url: `http://localhost/app/docs.html${search}` }).window;
-  const api = initDocs({ root: window.document, storage, developerHash });
+  const api = initDocs({ root: window.document, storage, developerHash, defaults: { ru: RU, en: EN } });
   const $ = (selector) => window.document.querySelector(selector);
   const press = (node) => node.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   return { window, api, $, press, storage };
@@ -216,7 +226,7 @@ test('the admin code turns the admin role on and says so', async () => {
   await createAccountStore({ storage }).register({ name: 'Boss', email: 'boss@example.com', password: 'correct horse' });
   const window = new JSDOM(readFileSync('site/app/docs.html', 'utf8'), { url: 'http://localhost/app/docs.html' }).window;
   const options = { root: window.document, storage };
-  initDocs({ ...options, developerHash: hashCode('dev-code-x'), adminHash: hashCode('admin-code-x') });
+  initDocs({ ...options, defaults: { ru: RU, en: EN }, developerHash: hashCode('dev-code-x'), adminHash: hashCode('admin-code-x') });
   window.document.querySelector('.docs__role-input').value = 'admin-code-x';
   window.document.querySelector('[data-docs-role]').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   const status = () => window.document.querySelector('.docs__status').textContent;
