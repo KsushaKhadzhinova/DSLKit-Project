@@ -425,3 +425,10 @@ test('a long address may break after a slash', () => {
   const xml = xmlOf(build(en.replace('## Conclusion', 'See https://example.org/a/b for the code.\n\n## Conclusion'), 'en'));
   assert.ok(xml.includes('\u200b'), 'a zero width space after every slash');
 });
+
+test('quotes, apostrophes and angle brackets in an image alt text and file name stay inside the XML attributes', () => {
+  const md = ru.replace('![Схема](a.png)', `![A "b" 'c' <d> & e](a.png)`);
+  const xml = rawXmlOf(build(md));
+  assert.ok(xml.includes('descr="A &quot;b&quot; &#39;c&#39; &lt;d&gt; &amp; e"'));
+  assert.ok(!xml.includes('descr="A "'));
+});

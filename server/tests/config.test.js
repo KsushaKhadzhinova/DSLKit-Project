@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadConfig } = require('../src/config');
+const { loadConfig, ConfigError } = require('../src/config');
 const { randomSecret } = require('./helpers');
 
 const base = () => ({ NODE_ENV: 'test', DB_DIALECT: 'sqlite', JWT_SECRET: randomSecret() });
@@ -47,4 +47,11 @@ test('tables are synced automatically outside production only, unless DB_SYNC sa
   assert.equal(loadConfig({ ...base(), NODE_ENV: 'production', BCRYPT_ROUNDS: '12' }).dbSync, false);
   assert.equal(loadConfig({ ...base(), DB_SYNC: 'false' }).dbSync, false);
   assert.equal(loadConfig({ ...base(), NODE_ENV: 'production', DB_SYNC: 'true' }).dbSync, true);
+});
+
+test('a bad config raises a ConfigError that names the variable only', () => {
+  assert.throws(
+    () => loadConfig({ JWT_SECRET: 'short' }),
+    (err) => err instanceof ConfigError && /^JWT_SECRET: /.test(err.message),
+  );
 });

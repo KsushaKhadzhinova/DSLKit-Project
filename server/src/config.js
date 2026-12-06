@@ -1,8 +1,16 @@
 'use strict';
 const defaultLimits = require('../limits.json');
 
+// Config errors carry only a variable name and a fixed reason, so they are safe to print.
+class ConfigError extends Error {
+  name = 'ConfigError';
+  variable = '';
+}
+
 const fail = (name, why) => {
-  throw new Error(`${name}: ${why}`);
+  const error = new ConfigError(`${name}: ${why}`);
+  error.variable = name;
+  throw error;
 };
 
 const parseInteger = (name, raw, fallback, min, max) => {
@@ -48,4 +56,4 @@ function loadConfig(env, limitsOverride = {}) {
   };
 }
 
-module.exports = { loadConfig };
+module.exports = { loadConfig, ConfigError };

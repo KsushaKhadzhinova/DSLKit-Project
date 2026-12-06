@@ -296,6 +296,8 @@ describe('projects: role x action', () => {
         `?q=${'q'.repeat(81)}`,
         '?visibility=public',
         '?page=1&page=2',
+        '?q=a&q=b',
+        '?sort=title&sort=title',
       ]) {
         const res = await list(a, qs);
         assert.equal(res.status, 400, qs);

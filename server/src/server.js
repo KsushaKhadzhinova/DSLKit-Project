@@ -1,6 +1,6 @@
 'use strict';
 // Process entry point: reads .env (via --env-file), opens the database and starts listening.
-const { loadConfig } = require('./config');
+const { loadConfig, ConfigError } = require('./config');
 const { createDatabase } = require('./db');
 const { createApp } = require('./app');
 const { bootstrapAdmin } = require('./bootstrap-admin');
@@ -21,7 +21,13 @@ async function main() {
   process.on('SIGTERM', stop);
 }
 
+// Only a name taken from this fixed list is printed, never text built from the environment.
+const VARIABLES = ['BCRYPT_ROUNDS', 'CORS_ORIGINS', 'DATABASE_URL', 'DB_DIALECT', 'JWT_SECRET', 'PORT', 'TRUST_PROXY'];
+
 main().catch((err) => {
-  console.error(`Startup failed: ${err.message}`);
+  const variable = err instanceof ConfigError ? VARIABLES.find((name) => name === err.variable) : undefined;
+  console.error(
+    variable ? `Startup failed: invalid configuration of ${variable}, see .env.example` : 'Startup failed: invalid configuration or unexpected error',
+  );
   process.exit(1);
 });
