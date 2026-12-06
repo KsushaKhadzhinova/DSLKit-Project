@@ -144,3 +144,53 @@ test('U2: a press outside the card closes the tour for good, a press inside or o
   document.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   assert.equal(api.isOpen(), false);
 });
+
+test('low screens: the card keeps its buttons outside the scrolling text and is placed away from the outlined part', () => {
+  const { document, window } = setup();
+  const view = card(document);
+  assert.ok(view.querySelector('.tour__body .tour__text'), 'the text scrolls in its own box');
+  assert.equal(view.querySelector('.tour__body .tour__actions'), null, 'the buttons stay reachable');
+  assert.ok(['top', 'bottom'].includes(view.dataset.placement));
+  window.HTMLElement.prototype.getBoundingClientRect = function rect() {
+    return this.classList.contains('tour__target') ? { top: 10, bottom: 50, left: 0, right: 10 } : { top: 0, bottom: 0, left: 0, right: 0 };
+  };
+  press(document, 'Далее');
+  assert.equal(card(document).dataset.placement, 'bottom', 'a target in the top half leaves the bottom for the card');
+  window.HTMLElement.prototype.getBoundingClientRect = function rect() {
+    return this.classList.contains('tour__target') ? { top: 600, bottom: 700, left: 0, right: 10 } : { top: 0, bottom: 0, left: 0, right: 0 };
+  };
+  press(document, 'Далее');
+  assert.equal(card(document).dataset.placement, 'top', 'a target in the bottom half leaves the top for the card');
+});
+
+test('low screens: the card is focusable and Tab stays inside it', () => {
+  const { document, window } = setup();
+  const view = card(document);
+  assert.equal(view.getAttribute('tabindex'), '-1');
+  const tab = (shiftKey) => {
+    const event = new window.KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+    document.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const [skip, next] = view.querySelectorAll('button');
+  next.focus();
+  assert.equal(tab(false), true, 'Tab from the last button wraps');
+  assert.equal(document.activeElement, skip);
+  assert.equal(tab(true), true, 'Shift+Tab from the first button wraps');
+  assert.equal(document.activeElement, next);
+  assert.equal(tab(false), true);
+  document.activeElement.blur();
+  assert.equal(tab(true), true, 'focus outside the card is brought back');
+  document.activeElement.blur();
+  assert.equal(tab(false), true, 'forward from outside lands on the first button');
+  assert.equal(document.activeElement, skip);
+  assert.equal(tab(false), false, 'Tab between the buttons is left to the browser');
+});
+
+test('low screens: the stylesheet fits the card to the viewport and gives touch buttons 44px', () => {
+  const css = readFileSync('site/css/editor.css', 'utf8');
+  const block = css.slice(css.indexOf('\n.tour {'), css.indexOf('.tour__target {'));
+  assert.match(block, /max-height:\s*calc\(100dvh/);
+  assert.match(block, /\.tour__body\s*{[^}]*overflow-y:\s*auto/);
+  assert.match(block, /min-height:\s*44px/);
+});

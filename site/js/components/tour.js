@@ -62,6 +62,24 @@ export const initTour = ({ root = document, storage } = {}) => {
   }
   function onKey(event) {
     if (event.key === 'Escape') close(true);
+    if (event.key === 'Tab' && card) keepFocus(event);
+  }
+  // Tab stays inside the card: it wraps at both ends and a focus that has left the card is brought back.
+  function keepFocus(event) {
+    const items = [...card.querySelectorAll('button')];
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = root.activeElement;
+    if (!card.contains(active)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   const show = (position) => {
@@ -98,7 +116,14 @@ export const initTour = ({ root = document, storage } = {}) => {
     actions.append(button(words.skip, 'button--quiet', () => close(true)));
     const forward = button(last ? words.done : words.next, 'button--primary', () => (last ? close(true) : show(index + 1)));
     actions.append(forward);
-    card.append(heading, body, count, actions);
+    const scroller = root.createElement('div');
+    scroller.className = 'tour__body';
+    scroller.append(heading, body, count);
+    card.append(scroller, actions);
+    // The card goes to the half of the screen the outlined part is not in.
+    const box = target.getBoundingClientRect();
+    const view = root.defaultView.innerHeight;
+    card.dataset.placement = (box.top + box.bottom) / 2 > view / 2 ? 'top' : 'bottom';
     forward.focus();
   };
 
@@ -108,6 +133,7 @@ export const initTour = ({ root = document, storage } = {}) => {
     card.className = 'tour';
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-labelledby', 'tour-title');
+    card.setAttribute('tabindex', '-1');
     root.body.append(card);
     root.addEventListener('keydown', onKey);
     root.addEventListener('click', onOutside, true);
