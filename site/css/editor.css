@@ -1022,6 +1022,13 @@
   .editor-activity__button {
     min-width: var(--target-size);
   }
+
+  .canvas .canvas__zoom .button {
+    min-width: var(--target-size-small);
+    min-height: var(--target-size-small);
+    width: var(--target-size-small);
+    height: var(--target-size-small);
+  }
 }
 
 .problems__icon {
@@ -1423,9 +1430,14 @@
   display: grid;
 }
 
-.canvas__remote[data-zoom] svg {
-  max-width: none;
-  zoom: var(--canvas-zoom, 1);
+.canvas__remote[data-fit] svg {
+  margin: var(--canvas-top, 0) auto auto;
+}
+
+.canvas__remote:is([data-fit], [data-zoom]) svg {
+  width: calc(var(--canvas-width) * var(--canvas-zoom));
+  height: auto;
+  max-width: none !important;
 }
 
 .problems--open {
@@ -1806,6 +1818,15 @@
   .props__hint {
     display: none;
   }
+  /* Every pixel of height counts for the drawing; the path and the buttons lie over it */
+  .canvas .canvas__remote {
+    padding: var(--space-1);
+  }
+
+  /* A short window already shows only the row of tabs */
+  .problems__collapse {
+    display: none;
+  }
 }
 .editor-menu__note {
   margin: 0;
@@ -1845,7 +1866,7 @@
 
 /* The panel under the code is small while the code has no problems, and tall again for the assistant, the output and the versions */
 .app-page--editor[data-clean='true']:not([data-tab='ai'], [data-tab='output'], [data-tab='versions'], [data-tab='expert']) {
-  --problems-height: 5.75rem;
+  --problems-height: 7rem;
 }
 .problems > .editor-tools__view {
   display: grid;
@@ -2333,4 +2354,136 @@ html.js:not(.is-ready)
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+/* The drawing takes the whole canvas and scrolls inside it; the path and the zoom buttons lie over it, so the dot grid goes on under them. */
+.canvas {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  align-content: stretch;
+  height: 60vh;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.canvas__toolbar {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+
+.canvas__remote {
+  display: grid;
+  align-self: stretch;
+  justify-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  padding: 3.5rem var(--space-2) var(--space-2);
+  overflow: auto;
+}
+
+/* Automatic margins centre a small drawing and still let a large one be scrolled to its left and top edges. */
+.canvas__remote svg {
+  margin: auto;
+}
+
+.canvas__diagram {
+  min-height: 0;
+  max-height: 100%;
+}
+
+/* On a phone the canvas reaches under the fixed bottom bar, so there the buttons lie at its top */
+.canvas__zoom {
+  z-index: 3;
+  top: var(--space-1);
+  right: var(--space-1);
+  bottom: auto;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.canvas__zoom .button {
+  min-width: 2rem;
+  min-height: 2rem;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  background: var(--color-surface);
+}
+
+.canvas__zoom .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.canvas__zoom [data-tip]::after {
+  top: calc(100% + 0.5rem);
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+@media (min-width: 576px), (orientation: landscape) and (max-height: 500px) {
+  .canvas {
+    height: auto;
+  }
+
+  .canvas__zoom {
+    top: auto;
+    bottom: var(--space-1);
+  }
+
+  .canvas__zoom [data-tip]::after {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+  }
+
+  .canvas__remote {
+    padding-block: 2rem 3rem;
+  }
+}
+
+/* The bottom panel: the button at the end of the tabs folds it to the row of tabs */
+.problems__collapse {
+  margin-inline-start: auto;
+}
+
+/* Six tabs stay in one row on a phone, and the tooltip of the last one opens inwards so it does not widen the page */
+.problems__tabs .problems__tab {
+  padding-inline: var(--space-1);
+}
+
+.problems__collapse[data-tip]::after {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.problems__collapse[aria-expanded='false'] .icon {
+  transform: rotate(180deg);
+}
+
+.app-page--editor[data-panel='collapsed'] {
+  --problems-height: calc(var(--target-size-small) + var(--space-2) + 1px) !important;
+}
+
+.app-page--editor[data-panel='collapsed'] .problems {
+  overflow: visible;
+}
+
+.app-page--editor[data-panel='collapsed'] .problems > :not(h2, .problems__tabs) {
+  display: none;
+}
+
+/* One thin scrollbar for the whole editor, in both themes (the thumb also reads on the dark code field) */
+.app-page--editor,
+.app-page--editor * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }

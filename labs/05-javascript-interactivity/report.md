@@ -1302,6 +1302,7 @@ const initTemplates = ({ page, root }) => {
     if (!codeLines || source === undefined) return false;
     showCode(root, codeLines, source);
     loaded = { key, source };
+    page.dispatchEvent(new root.defaultView.CustomEvent('dslkit:open', { bubbles: true }));
     announceRun(page, root);
     return true;
   };

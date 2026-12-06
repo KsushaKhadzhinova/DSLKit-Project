@@ -25,6 +25,8 @@ export const initOrientation = ({ root = document } = {}) => {
   const main = root.querySelector('.editor-main');
   const panel = main?.querySelector('.editor-panel');
   const canvas = main?.querySelector('.canvas');
+  // The drawing scrolls inside the canvas, under the buttons that lie over it.
+  const drawing = canvas?.querySelector('.canvas__remote') ?? canvas;
   const input = panel?.querySelector('.code__input');
   const lines = panel?.querySelector('.code__lines');
   const win = root.defaultView;
@@ -137,8 +139,8 @@ export const initOrientation = ({ root = document } = {}) => {
     panelTop: panel.scrollTop,
     panelLeft: panel.scrollLeft,
     focused: root.activeElement === input,
-    centreX: (canvas.scrollLeft + canvas.clientWidth / 2) / (canvas.scrollWidth || 1),
-    centreY: (canvas.scrollTop + canvas.clientHeight / 2) / (canvas.scrollHeight || 1),
+    centreX: (drawing.scrollLeft + drawing.clientWidth / 2) / (drawing.scrollWidth || 1),
+    centreY: (drawing.scrollTop + drawing.clientHeight / 2) / (drawing.scrollHeight || 1),
   });
   const restore = (saved) => {
     if (input.selectionStart !== saved.start || input.selectionEnd !== saved.end) input.setSelectionRange(saved.start, saved.end, saved.direction);
@@ -149,8 +151,8 @@ export const initOrientation = ({ root = document } = {}) => {
     panel.scrollLeft = saved.panelLeft;
     // A drawing that the user zoomed keeps its centre; a fitted drawing is fitted again, that is the top left corner of the fitted view.
     const manual = Boolean(root.querySelector('.canvas__remote[data-zoom]'));
-    canvas.scrollLeft = manual ? saved.centreX * canvas.scrollWidth - canvas.clientWidth / 2 : 0;
-    canvas.scrollTop = manual ? saved.centreY * canvas.scrollHeight - canvas.clientHeight / 2 : 0;
+    drawing.scrollLeft = manual ? saved.centreX * drawing.scrollWidth - drawing.clientWidth / 2 : 0;
+    drawing.scrollTop = manual ? saved.centreY * drawing.scrollHeight - drawing.clientHeight / 2 : 0;
   };
 
   let saved = null;

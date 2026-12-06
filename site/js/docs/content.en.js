@@ -183,7 +183,7 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 ## Code and canvas
 
 - **Code**: a field with highlighting; Tab inserts two spaces, Enter keeps the indent and adds one more after "{", and "}" on an empty indented line steps one level back. A line with an error is highlighted.
-- **Canvas**: the diagram and the zoom buttons (+, −, fit; from 0.5 to 3 in steps of 0.25). On a narrow screen one of the two zones is shown, switched by "Code / Canvas".
+- **Canvas**: the diagram and the zoom buttons (+, −, fit; from 10% to 800%, each step ×1.25; Ctrl + wheel zooms toward the pointer; a diagram is fitted to the window when opened). The button at the end of the bottom panel tabs collapses and expands the panel. On a narrow screen one of the two zones is shown, switched by "Code / Canvas".
 - The status line: the notation, the cursor position, the engine, the autosave state, the number of errors and warnings.
 
 ## The bottom panel
@@ -1306,7 +1306,7 @@ Any new key has the prefix and goes through \`storage\`, and user data carries t
 - **code-input.js**: a transparent \`textarea\` over the highlighted lines: Tab, Enter with an indent, "}" with a back indent, the cursor position, moving the focus to a problem line. The run is delayed by \`RUN_DELAY_MS = 350\` after typing.
 - **editor.js**: file tabs, the close dialog, the autosave switch, the "Code/Canvas" views, the Run button, templates and the choice of notation.
 - **editor-projects.js**: the link to the project list: the address \`?p=\`, \`?template=\`, \`?tpl=\`, \`?my=\`, saving and autosaving of the project (\`PROJECT_AUTOSAVE_MS = 1000\`), the explorer.
-- **editor-actions.js**: undo/redo (up to 100 states through \`MutationObserver\`), save, check, format, share, auto layout, theme, zoom (\`ZOOM_MIN 0.5\`, \`ZOOM_MAX 3\`, \`ZOOM_STEP 0.25\`).
+- **editor-actions.js**: undo/redo (up to 100 states through \`MutationObserver\`), save, check, format, share, auto layout, theme, bottom panel; zoom and fit are in canvas-view.js (\`ZOOM_MIN 0.1\`, \`ZOOM_MAX 8\`, \`ZOOM_STEP 1.25\`).
 - **editor-tools.js**: search and replace, local Git (commits in \`git-commits\`, diff by \`diffLines\`), the offline \`assistant()\` from utils/editor-tools.js, the tabs "Problems / Assistant / Output / Versions".
 - **editor-palette.js**: the board tools: adding (press and drag), Connect, Rename, Delete. Every change passes \`gate(before, after)\` from utils/palette.js: if a new **error** appears the edit is refused.
 - **canvas-drag.js**: dragging blocks by mouse, finger and arrows; the new place is written by \`setNodePosition\` as \`pos=XxY\` (node-position.js).

@@ -1,14 +1,12 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { scopedKey } from '../storage/scope.js';
 import { applyTheme } from './theme.js';
+import { createCanvasView } from './canvas-view.js';
 import { readCode, showCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { clearPositions, formatCode } from '../utils/format-code.js';
 import { pageLanguage } from '../utils/lang.js';
 
-export const ZOOM_MIN = 0.5;
-export const ZOOM_MAX = 3;
-export const ZOOM_STEP = 0.25;
 const HISTORY_LIMIT = 100;
 
 const TEXTS = {
@@ -27,7 +25,7 @@ const TEXTS = {
   nothingRedo: { ru: 'Возвращать нечего.', en: 'Nothing to redo.' },
 };
 
-// Wires the buttons of the editor that work on the code and the drawing: undo and redo, save, check, format, share, auto layout, theme, zoom and the side panels.
+// Wires the buttons of the editor that work on the code and the drawing: undo and redo, save, check, format, share, auto layout, theme, zoom, the bottom panel and the side panels.
 const SHARE_KEY = 's=';
 const SHARE_LIMIT = 6000;
 
@@ -52,7 +50,6 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
   if (!codeLines) return null;
   const lang = pageLanguage(root);
   const note = page.querySelector('.editor-status__saved');
-  const remote = page.querySelector('.canvas__remote');
   const sidebar = page.querySelector('.editor-sidebar');
   const say = (key) => {
     const text = TEXTS[key][lang];
@@ -93,6 +90,7 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
   };
 
   const check = () => {
+    setPanel(true);
     run();
     const first = page.querySelector('.problems__location');
     if (first) {
@@ -143,19 +141,22 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     return next;
   };
 
-  let zoom = 1;
-  const setZoom = (value) => {
-    zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value));
-    if (!remote) return zoom;
-    if (zoom === 1) {
-      delete remote.dataset.zoom;
-      remote.style.removeProperty('--canvas-zoom');
-    } else {
-      remote.dataset.zoom = String(zoom);
-      remote.style.setProperty('--canvas-zoom', String(zoom));
+  const canvasView = createCanvasView({ root, page });
+
+  // The bottom panel folds down to its row of tabs; a tab, Check and the error banner open it again.
+  const collapseButton = page.querySelector('[data-action="panel"]');
+  const setPanel = (open) => {
+    if (open) delete page.dataset.panel;
+    else page.dataset.panel = 'collapsed';
+    if (collapseButton) {
+      const label = collapseButton.dataset[open ? 'collapse' : 'expand'];
+      collapseButton.setAttribute('aria-expanded', String(open));
+      collapseButton.setAttribute('aria-label', label);
+      collapseButton.dataset.tip = label;
     }
-    return zoom;
+    return open;
   };
+  page.querySelectorAll('[data-problems-tab]').forEach((tab) => tab.addEventListener('click', () => setPanel(true)));
 
   const toggleSidebar = () => {
     if (!sidebar) return false;
@@ -179,12 +180,14 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
       const expanded = button?.getAttribute('aria-expanded') !== 'true';
       button?.setAttribute('aria-expanded', String(expanded));
       page.querySelector('.problems')?.classList.toggle('problems--open', expanded);
+      if (expanded) setPanel(true);
       if (expanded) page.querySelector('.problems__location')?.focus();
       return expanded;
     },
-    'zoom-in': () => setZoom(zoom + ZOOM_STEP),
-    'zoom-out': () => setZoom(zoom - ZOOM_STEP),
-    'zoom-fit': () => setZoom(1),
+    'zoom-in': canvasView.zoomIn,
+    'zoom-out': canvasView.zoomOut,
+    'zoom-fit': canvasView.fit,
+    panel: () => setPanel(page.dataset.panel === 'collapsed'),
   };
 
   page.addEventListener('click', (event) => {
@@ -225,5 +228,5 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
   const shared = codeFromHash(root.defaultView.location.hash);
   if (shared !== null) write(shared);
 
-  return { states: () => [...states], position: () => at, zoom: () => zoom, actions: ACTIONS };
+  return { states: () => [...states], position: () => at, zoom: canvasView.zoom, actions: ACTIONS };
 };
