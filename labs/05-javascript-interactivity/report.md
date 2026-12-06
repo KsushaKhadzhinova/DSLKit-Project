@@ -232,7 +232,7 @@ export const boot = (root, { components = COMPONENTS, logger = console } = {}) =
 /* node:coverage disable */
 if (typeof document !== 'undefined') {
   boot(document);
-  registerServiceWorker({ navigator: document.defaultView.navigator });
+  registerServiceWorker({ navigator: document.defaultView.navigator, root: document });
 }
 /* node:coverage enable */
 ```
@@ -628,6 +628,7 @@ const LABELS = {
     copyTemplate: 'Добавить в «Мои шаблоны»',
     storage: 'Не сохранено: хранилище браузера переполнено или отключено. Освободите место (удалите ненужные проекты) и повторите.',
     limit: 'Лимит беты: 5 новых диаграмм в день. Попробуйте завтра или сохраните пример как шаблон.',
+    full: 'Не сохранено: в хранилище уже 200 проектов (корзина тоже считается). Удалите ненужные или очистите корзину.',
     like: 'Нравится',
     liked: 'В избранном',
     emptyTrash: 'Очистить корзину',
@@ -676,6 +677,7 @@ const LABELS = {
     copyTemplate: 'Add to "My templates"',
     storage: 'Not saved: the browser storage is full or off. Free some space (delete projects you do not need) and try again.',
     limit: 'Beta limit: 5 new diagrams a day. Try tomorrow, or save the example as a template.',
+    full: 'Not saved: the store already holds 200 projects (the trash counts too). Delete projects you do not need or empty the trash.',
     like: 'Like',
     liked: 'Liked',
     emptyTrash: 'Empty the trash',
@@ -1067,6 +1069,10 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
         if (saved === null) {
           if (count) count.textContent = labels.limit;
           notify(root, labels.limit, 'error');
+          return false;
+        }
+        if (saved === 'full') {
+          notify(root, labels.full, 'error');
           return false;
         }
       }

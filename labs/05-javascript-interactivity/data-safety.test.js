@@ -1,0 +1,370 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { JSDOM } from 'jsdom';
+import { readCode, showCode } from '../../site/js/components/code-lines.js';
+import { createDialogs } from '../../site/js/components/dialog.js';
+import { initEditorProjects } from '../../site/js/components/editor-projects.js';
+import { createDraftStore } from '../../site/js/storage/drafts.js';
+import { createAccountStore } from '../../site/js/storage/accounts.js';
+import { OWNED_KEYS, forgetOwnedData } from '../../site/js/storage/owned.js';
+import { LIMIT, adoptGuestWork, createProjectStore, createTemplateStore } from '../../site/js/storage/projects.js';
+import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
+
+const memory = () => createStorage(createMemoryBackend());
+const editorHtml = readFileSync('site/app/editor.html', 'utf8');
+const clock = () => {
+  let t = 1_700_000_000_000;
+  return () => (t += 60_000);
+};
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+// An editor page over a shared storage. `answers` feeds the choice windows: each call takes the next answer.
+const open = ({ storage = memory(), search = '', answers = [], autosave = true, now = clock(), lang = 'ru' } = {}) => {
+  const dom = new JSDOM(editorHtml.replace('<html lang="ru">', `<html lang="${lang}">`), { url: `http://localhost/app/editor.html${search}` });
+  const { document } = dom.window;
+  document.querySelector('.editor-toolbar__switch')?.setAttribute('aria-checked', String(autosave));
+  const timers = [];
+  const asked = [];
+  const dialogs = {
+    choose: async (message, choices) => {
+      asked.push({ message, choices: choices.map((item) => item.value) });
+      return answers.shift() ?? null;
+    },
+  };
+  const api = initEditorProjects({ root: document, storage, now, seed: false, dialogs, setTimer: (fn) => timers.push(fn) - 1, clearTimer: () => {} });
+  const code = () => readCode(document.querySelector('.code__lines'));
+  const type = (text) => showCode(document, document.querySelector('.code__lines'), text);
+  const save = () => document.querySelector('.app-page--editor').dispatchEvent(new dom.window.CustomEvent('dslkit:save', { bubbles: true }));
+  const flush = async () => {
+    await tick();
+    timers.pop()?.();
+    await tick();
+  };
+  return { dom, document, api, code, type, save, flush, asked, storage };
+};
+
+// ---- 1. a draft survives a reload when the autosave is off ----
+test('1: with the autosave off an unsaved edit is kept as a draft and offered back after a reload, the saved text is not replaced silently', async () => {
+  const storage = memory();
+  const first = open({ storage, search: '?template=erd', autosave: false });
+  first.save();
+  const id = first.api.current().id;
+  const saved = first.code();
+  first.type(`${saved}\n# typed after the save`);
+  await first.flush();
+  assert.equal(first.api.store.get(id).source, saved, 'the project keeps the saved text');
+  assert.match(first.api.drafts.get(id).source, /typed after the save/);
+  // the page is opened again: the saved text is shown, the draft is only offered
+  const second = open({ storage, search: `?p=${id}`, answers: ['restore'] });
+  assert.equal(second.code(), saved);
+  await tick();
+  assert.deepEqual(second.asked[0].choices, ['restore', 'discard']);
+  assert.match(second.code(), /typed after the save/);
+});
+
+test('1: discarding the draft removes it, closing the window keeps it, an equal draft is dropped without a question', async () => {
+  const storage = memory();
+  const first = open({ storage, autosave: false });
+  first.type('draft text one');
+  await first.flush();
+  assert.equal(createDraftStore({ storage }).get('new').source, 'draft text one');
+  const closed = open({ storage, answers: [null] });
+  await tick();
+  assert.equal(closed.asked.length, 1);
+  assert.notEqual(closed.code(), 'draft text one');
+  assert.ok(createDraftStore({ storage }).get('new'), 'a closed window keeps the draft');
+  const discarded = open({ storage, answers: ['discard'] });
+  await tick();
+  assert.equal(createDraftStore({ storage }).get('new'), null);
+  assert.equal(discarded.asked.length, 1);
+  createDraftStore({ storage }).set('new', discarded.code());
+  const same = open({ storage });
+  assert.equal(same.asked.length, 0);
+  assert.equal(createDraftStore({ storage }).get('new'), null);
+});
+
+test('1: a draft older than the saved project says that the saved text is newer', async () => {
+  const storage = memory();
+  const store = createProjectStore({ storage, now: () => 2000 });
+  const project = store.save({ title: 'A', notation: 'idef0', source: 'saved later' });
+  createDraftStore({ storage, now: () => 1000 }).set(project.id, 'old draft', 0);
+  const page = open({ storage, search: `?p=${project.id}`, answers: ['restore'] });
+  await tick();
+  assert.match(page.asked[0].message, /позже|later/);
+  assert.equal(page.code(), 'old draft');
+});
+
+test('1: a draft of a new diagram becomes obsolete once the diagram is saved; a pending change is written on pagehide', async () => {
+  const storage = memory();
+  const page = open({ storage, autosave: false, search: '?template=erd' });
+  page.type('edited');
+  page.dom.window.dispatchEvent(new page.dom.window.Event('pagehide'));
+  assert.equal(createDraftStore({ storage }).get('new').source, 'edited');
+  page.save();
+  assert.equal(createDraftStore({ storage }).get('new'), null);
+});
+
+test('1: when the storage refuses a draft the text stays in the editor and the page says so', async () => {
+  const backend = createMemoryBackend();
+  const storage = createStorage(backend);
+  const page = open({ storage, autosave: false });
+  backend.setItem = () => {
+    throw new Error('quota');
+  };
+  page.type('precious text');
+  await page.flush();
+  assert.equal(page.code(), 'precious text');
+  assert.match(page.document.querySelector('.editor-status__saved').textContent, /не сохранён|not kept/);
+  const en = open({ storage, autosave: false, lang: 'en' });
+  en.type('more text');
+  await en.flush();
+  assert.match(en.document.querySelector('.editor-status__saved').textContent, /not kept/);
+});
+
+test('1: the draft store ignores damaged values and keeps at most 30 drafts', () => {
+  const storage = memory();
+  const drafts = createDraftStore({ storage, owner: 'u1' });
+  storage.set('drafts.u1', ['x']);
+  assert.equal(drafts.get('a'), null);
+  assert.equal(drafts.clear('a'), true);
+  storage.set('drafts.u1', { a: 5, b: { source: 1, at: 1 } });
+  assert.equal(drafts.get('a'), null);
+  assert.equal(drafts.get('b'), null);
+  let t = 0;
+  const many = createDraftStore({ storage: memory(), now: () => (t += 1) });
+  for (let i = 0; i < 40; i += 1) many.set(`s${i}`, 'x');
+  assert.equal(many.get('s0'), null);
+  assert.ok(many.get('s39'));
+  assert.equal(many.clear('s39'), true);
+  assert.equal(many.get('s39'), null);
+});
+
+// ---- 2. two tabs ----
+test('2: a save over a project changed in another tab asks instead of overwriting', () => {
+  const store = createProjectStore({ storage: memory(), now: clock() });
+  const a = store.save({ title: 'A', notation: 'idef0', source: 'v1' });
+  assert.equal(a.rev, 1);
+  const other = store.save({ id: a.id, title: 'A', notation: 'idef0', source: 'from the other tab', baseRev: 1 });
+  assert.equal(other.rev, 2);
+  const mine = store.save({ id: a.id, title: 'A', notation: 'idef0', source: 'mine', baseRev: 1 });
+  assert.equal(mine.conflict.source, 'from the other tab');
+  assert.equal(store.get(a.id).source, 'from the other tab', 'nothing was written');
+  assert.equal(store.save({ id: a.id, title: 'A', notation: 'idef0', source: 'from the other tab', baseRev: 1 }).rev, 3, 'the same text is no conflict');
+  assert.equal(store.save({ id: a.id, title: 'A', notation: 'idef0', source: 'mine', baseRev: 1, force: true }).source, 'mine');
+  assert.equal(store.rename(a.id, 'B').rev, 5);
+});
+
+test('2: a project saved by the older version (no revision) is read, counted as revision 0 and updated', () => {
+  const storage = memory();
+  storage.set('projects', [{ id: 'old', title: 'Old', notation: 'idef0', source: 's', updated: 1 }]);
+  const store = createProjectStore({ storage });
+  assert.equal(store.get('old').rev, undefined);
+  assert.equal(store.save({ id: 'old', title: 'Old', notation: 'idef0', source: 't', baseRev: 0 }).rev, 1);
+  storage.set('projects', [{ id: 'old', title: 'Old', notation: 'idef0', source: 's', updated: 1 }]);
+  assert.equal(store.rename('old', 'New').rev, 1);
+  storage.set('projects', [{ id: 'bad', title: 'Old', notation: 'idef0', source: 's', updated: 1, rev: 'x' }]);
+  assert.deepEqual(store.list(), []);
+});
+
+const twoTabs = async (answer) => {
+  const storage = memory();
+  const seed = createProjectStore({ storage, now: clock() }).save({ title: 'A', notation: 'idef0', source: 'v1' });
+  const tab = open({ storage, search: `?p=${seed.id}`, answers: [answer] });
+  createProjectStore({ storage, now: clock() }).save({ id: seed.id, title: 'A', notation: 'idef0', source: 'theirs', baseRev: 1 });
+  tab.type('mine');
+  await tab.flush();
+  return { storage, tab, id: seed.id };
+};
+
+test('2: keep mine overwrites on purpose', async () => {
+  const { storage, tab, id } = await twoTabs('mine');
+  assert.equal(tab.asked[0].message.length > 0, true);
+  assert.deepEqual(tab.asked[0].choices, ['mine', 'theirs', 'copy']);
+  assert.equal(createProjectStore({ storage }).get(id).source, 'mine');
+});
+
+test('2: take theirs loads the stored text and drops the draft', async () => {
+  const { storage, tab, id } = await twoTabs('theirs');
+  assert.equal(tab.code(), 'theirs');
+  assert.equal(createProjectStore({ storage }).get(id).source, 'theirs');
+  assert.equal(createDraftStore({ storage }).get(id), null);
+});
+
+test('2: save a copy keeps both texts', async () => {
+  const { storage, tab, id } = await twoTabs('copy');
+  const all = createProjectStore({ storage }).list();
+  assert.equal(all.length, 2);
+  assert.equal(all.find((p) => p.id === id).source, 'theirs');
+  assert.match(all.find((p) => p.id !== id).title, /копия|copy/);
+  assert.equal(tab.api.current().source, 'mine');
+});
+
+test('2: closing the question keeps the stored text, the draft and asks only once at a time', async () => {
+  const { storage, tab, id } = await twoTabs(null);
+  assert.equal(createProjectStore({ storage }).get(id).source, 'theirs');
+  assert.equal(createDraftStore({ storage }).get(id).source, 'mine');
+  assert.equal(tab.asked.length, 1);
+});
+
+test('2: a second conflict while the window is open does not open a second window', async () => {
+  const storage = memory();
+  const seed = createProjectStore({ storage, now: clock() }).save({ title: 'A', notation: 'idef0', source: 'v1' });
+  const tab = open({ storage, search: `?p=${seed.id}` });
+  createProjectStore({ storage, now: clock() }).save({ id: seed.id, title: 'A', notation: 'idef0', source: 'theirs', baseRev: 1 });
+  tab.type('mine');
+  tab.save();
+  tab.save();
+  await tick();
+  assert.equal(tab.asked.length, 1);
+});
+
+test('the choice window has one button per answer, the first is the default, Escape gives null', async () => {
+  const dom = new JSDOM('<!doctype html><html lang="en"><body><button id="o">o</button></body></html>');
+  const { document } = dom.window;
+  const dialogs = createDialogs(document);
+  const pick = (index) => {
+    const promise = dialogs.choose('Which?', [
+      { label: 'One', value: 1 },
+      { label: 'Two', value: 2 },
+    ]);
+    const buttons = [...document.querySelectorAll('.dialog__actions button')];
+    assert.deepEqual(
+      buttons.map((b) => b.textContent),
+      ['One', 'Two'],
+    );
+    assert.equal(document.activeElement, buttons[0]);
+    if (index === null) document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    else buttons[index].click();
+    return promise;
+  };
+  assert.equal(await pick(1), 2);
+  assert.equal(await pick(0), 1);
+  assert.equal(await pick(null), null);
+});
+
+// ---- 3. the 201st project ----
+test('3: the 201st project is refused, nothing older is evicted, and a trash entry counts', () => {
+  const storage = memory();
+  const store = createProjectStore({ storage, unlimited: true, now: clock() });
+  const first = store.save({ title: 'first', notation: 'idef0', source: 's' });
+  for (let i = 1; i < LIMIT; i += 1) assert.ok(store.save({ title: `t${i}`, notation: 'idef0', source: 's' }).id);
+  assert.equal(store.save({ title: 'one too many', notation: 'idef0', source: 's' }), 'full');
+  assert.equal(store.get(first.id).title, 'first');
+  assert.equal(storage.get('projects').length, LIMIT);
+  store.trash(first.id);
+  assert.equal(store.save({ title: 'still too many', notation: 'idef0', source: 's' }), 'full', 'the trash still holds the place');
+  assert.equal(store.save({ id: store.list()[0].id, title: 'edit', notation: 'idef0', source: 'new text' }).source, 'new text', 'editing is allowed when full');
+  store.remove(first.id);
+  assert.ok(store.save({ title: 'fits now', notation: 'idef0', source: 's' }).id);
+});
+
+test('3: what stayed in the trash for 30 days makes room', () => {
+  let t = 1_700_000_000_000;
+  const store = createProjectStore({ storage: memory(), unlimited: true, now: () => t });
+  const old = store.save({ title: 'old', notation: 'idef0', source: 's' });
+  for (let i = 1; i < LIMIT; i += 1) store.save({ title: `t${i}`, notation: 'idef0', source: 's' });
+  store.trash(old.id);
+  t += 31 * 24 * 60 * 60 * 1000;
+  assert.ok(store.save({ title: 'new', notation: 'idef0', source: 's' }).id);
+  assert.equal(store.listTrash().length, 0);
+});
+
+test('3: the editor says that the store is full and keeps the text', async () => {
+  const storage = memory();
+  const store = createProjectStore({ storage, unlimited: true });
+  const rows = Array.from({ length: LIMIT }, (_, i) => ({ id: `p${i}`, title: 't', notation: 'idef0', source: 's', updated: i + 1 }));
+  storage.set('projects', rows);
+  const page = open({ storage });
+  page.type('new diagram text');
+  page.save();
+  assert.match(page.document.querySelector('.editor-status__saved').textContent, /200/);
+  assert.equal(page.code(), 'new diagram text');
+  assert.equal(store.list().length, LIMIT);
+  assert.equal(createDraftStore({ storage }).get('new').source, 'new diagram text');
+});
+
+test('3: the templates and the guest work are not cut to 200 either', () => {
+  const storage = memory();
+  const templates = createTemplateStore({ storage });
+  for (let i = 0; i < LIMIT; i += 1) assert.ok(templates.save({ title: `t${i}`, notation: 'idef0', source: 's' }).id);
+  assert.equal(templates.save({ title: 'extra', notation: 'idef0', source: 's' }), false);
+  assert.equal(templates.list().length, LIMIT);
+  const shared = memory();
+  const mine = createProjectStore({ storage: shared, owner: 'u1', unlimited: true });
+  for (let i = 0; i < LIMIT; i += 1) mine.save({ title: `a${i}`, notation: 'idef0', source: 's' });
+  createProjectStore({ storage: shared, unlimited: true }).save({ title: 'guest work', notation: 'idef0', source: 's' });
+  assert.equal(adoptGuestWork({ storage: shared, owner: 'u1' }), 0);
+  assert.equal(createProjectStore({ storage: shared, unlimited: true }).list().length, 1, 'the guest work stays with the guest');
+});
+
+// ---- 4. deleting an account ----
+test('4: deleting an account removes its projects, templates, drafts and settings and leaves the others', () => {
+  const storage = memory();
+  for (const key of OWNED_KEYS) {
+    storage.set(`${key}.u1`, [1]);
+    storage.set(`${key}.u2`, [2]);
+    storage.set(key, [0]);
+  }
+  assert.equal(forgetOwnedData(storage, 'u1'), OWNED_KEYS.length);
+  for (const key of OWNED_KEYS) {
+    assert.equal(storage.get(`${key}.u1`), null);
+    assert.deepEqual(storage.get(`${key}.u2`), [2]);
+    assert.deepEqual(storage.get(key), [0]);
+  }
+  assert.equal(forgetOwnedData(storage, 'u1'), 0);
+});
+
+test('4: deleteAccount clears the personal data of the account', async () => {
+  const storage = memory();
+  const store = createAccountStore({ storage, now: clock(), userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537' });
+  const made = await store.register({ name: 'Ann', email: 'ann@example.com', password: 'correct horse' });
+  assert.equal(made.ok, true);
+  const id = made.user.id;
+  createProjectStore({ storage, owner: id }).save({ title: 'mine', notation: 'idef0', source: 's' });
+  createDraftStore({ storage, owner: id }).set('new', 'draft');
+  storage.set(`settings.${id}`, { a: 1 });
+  assert.deepEqual(await store.deleteAccount({ password: 'correct horse' }), { ok: true });
+  for (const key of OWNED_KEYS) assert.equal(storage.get(`${key}.${id}`), null, key);
+});
+
+test('private mode: the page warns once that nothing is kept after the tab is closed', () => {
+  const storage = { ...memory(), volatile: true };
+  const dom = new JSDOM(editorHtml, { url: 'http://localhost/app/editor.html?template=erd' });
+  const seen = [];
+  dom.window.document.addEventListener('dslkit:toast', (event) => seen.push(event.detail.text));
+  initEditorProjects({ root: dom.window.document, storage, seed: false, dialogs: { choose: async () => null } });
+  dom.window.document.querySelector('.app-page--editor').dispatchEvent(new dom.window.CustomEvent('dslkit:save', { bubbles: true }));
+  dom.window.document.querySelector('.app-page--editor').dispatchEvent(new dom.window.CustomEvent('dslkit:save', { bubbles: true }));
+  assert.equal(seen.filter((text) => /приватн|private/.test(text)).length, 1);
+});
+
+test('a draft of a template of the user has its own slot, and a project of the older version (no revision) saves from the editor', async () => {
+  const storage = memory();
+  const template = createTemplateStore({ storage, now: clock() }).save({ title: 'T', notation: 'idef0', source: 'template text' });
+  const page = open({ storage, search: `?tpl=${template.id}`, autosave: false });
+  page.type('template edit');
+  await page.flush();
+  assert.equal(createDraftStore({ storage }).get(`tpl:${template.id}`).source, 'template edit');
+  page.save();
+  assert.equal(createDraftStore({ storage }).get(`tpl:${template.id}`), null);
+  storage.set('projects', [{ id: 'old', title: 'Old', notation: 'idef0', source: 'old text', updated: 1 }]);
+  const legacy = open({ storage, search: '?p=old' });
+  legacy.type('changed');
+  legacy.save();
+  assert.equal(createProjectStore({ storage }).get('old').rev, 1);
+  assert.equal(createProjectStore({ storage }).get('old').source, 'changed');
+});
+
+test('1: a starter picked in the address (?template=) is not put behind the draft of an earlier new diagram', async () => {
+  const storage = memory();
+  createDraftStore({ storage }).set('new', 'left over from before');
+  const page = open({ storage, search: '?template=erd' });
+  await tick();
+  assert.equal(page.asked.length, 0);
+  assert.notEqual(page.code(), 'left over from before');
+  assert.ok(createDraftStore({ storage }).get('new'), 'the draft is not deleted');
+  const plain = open({ storage, answers: ['restore'] });
+  await tick();
+  assert.equal(plain.asked.length, 1);
+});

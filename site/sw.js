@@ -1,6 +1,7 @@
 // DSLKit service worker: the pages and files of the site work without a network after the first visit.
 // Only files of this site are cached. Requests to other servers, such as the Kroki diagram service, always go to the network.
-const VERSION = 'dslkit-v9';
+// In the production build (npm run build) this version and the list below are generated from the files of dist and the version is a hash of their content.
+const VERSION = 'dslkit-v10';
 const SHELL = [
   './',
   'index.html',
@@ -40,6 +41,8 @@ const SHELL = [
   'fonts/LICENSE-Inter.txt',
   'fonts/LICENSE-JetBrainsMono.txt',
   'js/script.js',
+  'js/early.js',
+  'js/error-lang.js',
   'images/favicon.svg',
   'images/logo.svg',
   'images/logo-editor.svg',
@@ -93,8 +96,20 @@ const file = async (request) => {
   return fresh;
 };
 
+// A new version waits until the user agrees to reload (see components/pwa.js): taking over under an open page would mix new files with the old page.
+// The very first install has nothing to wait for, so the page is controlled at once (activate claims the clients).
 self.addEventListener('install', (event) => {
-  event.waitUntil(precache().then(() => self.skipWaiting()));
+  event.waitUntil(precache());
+});
+
+// Only a page of this site (a window client of this scope) may tell a waiting worker to take over.
+self.addEventListener('message', (event) => {
+  if (event.data !== 'skip-waiting' || (event.origin !== undefined && event.origin !== '' && event.origin !== self.location.origin)) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((windows) => {
+      if (windows.some((client) => client.id === event.source?.id)) self.skipWaiting();
+    }),
+  );
 });
 
 self.addEventListener('activate', (event) => {

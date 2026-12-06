@@ -2,7 +2,7 @@ import { pick } from '../utils/lang.js';
 import { starterProjects } from './seeds.js';
 
 const KEY = 'projects';
-const LIMIT = 200;
+export const LIMIT = 200;
 
 const valid = (item) =>
   item !== null &&
@@ -12,6 +12,7 @@ const valid = (item) =>
   typeof item.source === 'string' &&
   typeof item.notation === 'string' &&
   Number.isFinite(item.updated) &&
+  (item.rev === undefined || Number.isFinite(item.rev)) &&
   (item.trashedAt === undefined || Number.isFinite(item.trashedAt));
 
 // The projects of the user: every saved diagram keeps its title, notation, code and the time of the last change.
@@ -28,7 +29,8 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     const saved = storage.get(key, []);
     return Array.isArray(saved) ? saved.filter(valid) : [];
   };
-  const write = (projects) => storage.set(key, projects.slice(0, LIMIT));
+  // The list is never cut: a write that would not fit is refused, so a new project never pushes an older one out.
+  const write = (projects) => projects.length <= LIMIT && storage.set(key, projects);
   let counter = 0;
   const makeId = () => `p${now().toString(36)}${(counter++).toString(36)}`;
 
@@ -45,14 +47,24 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
   const get = (id) => list().find((item) => item.id === id) ?? null;
 
   // A project with a known id is updated, any other gets a new id and the time of its creation.
+  // Every save raises the revision of the project; `baseRev` is the revision the caller worked on. When the stored one is already newer
+  // (another tab or window saved meanwhile) and its text differs, nothing is written and { conflict: <the stored project> } is returned,
+  // the caller decides. `force` writes anyway (the user chose to keep their text). Projects of the older versions have no revision: it is 0.
   // A new project is refused (null) once the daily limit of the beta is used up, unless the user has no limit.
+  // 'full': the store holds 200 projects (the trash counts), nothing is dropped to make room.
   // false: the browser refused the write (the storage is full or off). undefined: the id is in the trash.
-  const save = ({ id, title, notation, source }) => {
-    const projects = read();
+  const save = ({ id, title, notation, source, baseRev, force = false }) => {
+    let projects = read();
     const at = projects.findIndex((item) => item.id === id && item.trashedAt === undefined);
     if (at < 0 && !unlimited && createdOn() >= DAILY_LIMIT) return null;
     // An id that is in the trash or gone (another tab trashed or deleted the project) is not brought back to life by a save.
     if (at < 0 && id !== undefined && projects.some((item) => item.id === id)) return undefined;
+    if (at >= 0 && !force && baseRev !== undefined && (projects[at].rev ?? 0) !== baseRev && projects[at].source !== source) return { conflict: projects[at] };
+    if (at < 0 && projects.length >= LIMIT) {
+      // What stayed in the trash for 30 days is gone anyway: it makes room before the store says it is full.
+      projects = projects.filter((item) => !expired(item));
+      if (projects.length >= LIMIT) return 'full';
+    }
     const stamp = now();
     const project = {
       id: at >= 0 ? id : makeId(),
@@ -61,6 +73,7 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
       source,
       created: at >= 0 ? (projects[at].created ?? stamp) : stamp,
       updated: stamp,
+      rev: at >= 0 ? (projects[at].rev ?? 0) + 1 : 1,
     };
     if (at >= 0 && projects[at].published) project.published = true;
     if (at >= 0 && projects[at].seed) project.seed = true;
@@ -74,6 +87,7 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     if (!project || title.trim() === '') return null;
     project.title = title.trim();
     project.updated = now();
+    project.rev = (project.rev ?? 0) + 1;
     return write(projects) ? project : false;
   };
   const change = (id, apply) => {
@@ -138,7 +152,7 @@ export const createTemplateStore = ({ storage, now = () => Date.now(), owner = n
     const saved = storage.get(key, []);
     return Array.isArray(saved) ? saved.filter(valid) : [];
   };
-  const write = (items) => storage.set(key, items.slice(0, LIMIT));
+  const write = (items) => items.length <= LIMIT && storage.set(key, items);
   let counter = 0;
   const list = () => read().sort((a, b) => b.updated - a.updated);
   const get = (id) => read().find((item) => item.id === id) ?? null;
@@ -219,7 +233,9 @@ export const adoptGuestWork = ({ storage, owner }) => {
   const move = (guestKey, ownKey, keep) => {
     const items = mine(guestKey);
     if (items.length === 0) return 0;
-    if (!storage.set(ownKey, [...items, ...stored(ownKey)].slice(0, LIMIT))) return 0;
+    // Nothing is cut to fit: when the account has no room for the guest work, it stays with the guest.
+    const joined = [...items, ...stored(ownKey)];
+    if (joined.length > LIMIT || !storage.set(ownKey, joined)) return 0;
     storage.set(guestKey, stored(guestKey).filter(keep));
     return items.length;
   };

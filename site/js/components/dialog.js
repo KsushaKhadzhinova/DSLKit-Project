@@ -9,7 +9,7 @@ const TEXTS = {
   close: { ru: 'Закрыть окно', en: 'Close the window' },
 };
 
-const open = (root, { message, value = null, accept }) =>
+const open = (root, { message, value = null, accept, choices = null }) =>
   new Promise((resolve) => {
     const lang = pageLanguage(root);
     const opener = root.activeElement;
@@ -46,7 +46,18 @@ const open = (root, { message, value = null, accept }) =>
     ok.type = 'submit';
     ok.className = 'button button--primary';
     ok.textContent = pick(field ? TEXTS.save : TEXTS.ok, lang);
-    actions.append(cancel, ok);
+    if (choices) {
+      // A window with several answers: one button for each, the first is the default; Escape, the cross and a press outside give null.
+      const buttons = choices.map(({ label, value: answer }, index) => {
+        const button = root.createElement('button');
+        button.type = 'button';
+        button.className = `button ${index === 0 ? 'button--primary' : 'button--ghost'}`;
+        button.textContent = label;
+        button.addEventListener('click', () => finish(answer));
+        return button;
+      });
+      actions.append(...buttons);
+    } else actions.append(cancel, ok);
     form.append(actions);
     const head = root.createElement('div');
     head.className = 'dialog__head';
@@ -88,7 +99,7 @@ const open = (root, { message, value = null, accept }) =>
     });
     root.addEventListener('keydown', onKey, true);
     root.body.append(overlay);
-    (field ?? ok).focus();
+    (field ?? (choices ? actions.firstElementChild : ok)).focus();
     field?.select?.();
   });
 
@@ -96,4 +107,6 @@ const open = (root, { message, value = null, accept }) =>
 export const createDialogs = (root = document) => ({
   prompt: (message, value = '') => open(root, { message, value, accept: (text, yes) => (yes ? text : null) }),
   confirm: (message) => open(root, { message, accept: (_, yes) => yes }),
+  // choose(message, [{ label, value }, ...]) answers with the value of the pressed button, or null when the window is closed without a choice.
+  choose: (message, choices) => open(root, { message, choices, accept: () => null }),
 });
