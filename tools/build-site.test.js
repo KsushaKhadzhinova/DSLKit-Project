@@ -64,3 +64,18 @@ test('a worker that cannot be read for another reason than being absent is an er
   mkdirSync(join(root, 'sw.js'));
   assert.throws(() => stampWorker(root), { code: 'EISDIR' });
 });
+
+test('a module loaded with import() becomes a chunk that the worker keeps for offline work, and script.js stays without its text', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'build-chunk-'));
+  const from = join(root, 'site');
+  mkdirSync(join(from, 'js', 'docs'), { recursive: true });
+  mkdirSync(join(from, 'css'));
+  writeFileSync(join(from, 'js', 'docs', 'big.js'), "export const TEXT = 'a long documentation text that must not be in the entry';\n");
+  writeFileSync(join(from, 'js', 'script.js'), "export const load = () => import('./docs/big.js');\n");
+  writeFileSync(join(from, 'css', 'style.css'), 'b { color: red; }\n');
+  writeFileSync(join(from, 'sw.js'), "const VERSION = 'old';\nconst SHELL = [\n  './',\n];\n");
+  await buildSite({ from, to: join(root, 'dist') });
+  assert.ok(!readFileSync(join(root, 'dist', 'js', 'script.js'), 'utf8').includes('a long documentation text'));
+  const shell = JSON.parse(/const SHELL = (\[[\s\S]*?\]);/.exec(readFileSync(join(root, 'dist', 'sw.js'), 'utf8'))[1]);
+  assert.ok(shell.some((path) => /^js\/chunks\/big-[A-Z0-9]+\.js$/.test(path)));
+});

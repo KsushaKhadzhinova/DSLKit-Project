@@ -4,10 +4,10 @@ import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } fr
 import { extname, join, relative, sep } from 'node:path';
 
 // The files the worker keeps for offline work: pages, styles, scripts, fonts, images and manifests of the built site.
-// The sources of the design gallery and the worker itself are not part of it.
+// The old mockups and the worker itself are not part of it.
 const OFFLINE = new Set(['.html', '.css', '.js', '.woff2', '.svg', '.png', '.webmanifest', '.txt']);
 // The modules under js/ are inside the bundle of the built site, so only the files next to script.js are kept.
-const SKIPPED = ['design/', 'sw.js', /^js\/.+\//];
+const SKIPPED = ['design/', 'sw.js', /^js\/(?!chunks\/).+\//];
 const listFiles = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? listFiles(join(dir, entry.name)) : [join(dir, entry.name)]));
 
@@ -43,9 +43,16 @@ export const stampWorker = (to) => {
 export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
   rmSync(to, { recursive: true, force: true });
   cpSync(from, to, { recursive: true });
+  // The folders of the source modules are inside the bundles, so shipping them as well would only double the weight of the site.
+  readdirSync(`${from}/js`, { withFileTypes: true }).forEach(
+    (entry) => entry.isDirectory() && rmSync(`${to}/js/${entry.name}`, { recursive: true, force: true }),
+  );
   await build({
     entryPoints: [`${from}/js/script.js`],
-    outfile: `${to}/js/script.js`,
+    outdir: `${to}/js`,
+    // The documentation texts are loaded with import() when the page needs them: they become chunks in js/chunks, not a part of script.js.
+    splitting: true,
+    chunkNames: 'chunks/[name]-[hash]',
     bundle: true,
     format: 'esm',
     target: 'es2022',

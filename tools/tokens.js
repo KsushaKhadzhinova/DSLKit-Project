@@ -1,5 +1,5 @@
 // The colour tokens of the design, the same values as site/css/variables.css (a test compares them). The pairs that failed WCAG AA were replaced:
-// The dark theme of the site uses a lighter primary (#8bb0ff, dark text on it) for controls on the dark background; the generated mockups keep the blue.
+// The dark theme of the site uses a lighter primary (#8bb0ff, dark text on it) for controls on the dark background;
 // white on green 3.30, amber on white 3.19, grey on light blue 4.17, blue on the dark background 3.17, red on the dark background 3.40.
 export const TOKENS = {
   light: {

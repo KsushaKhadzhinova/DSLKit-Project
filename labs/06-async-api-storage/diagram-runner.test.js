@@ -42,9 +42,16 @@ test('a page without the status line returns null', () => {
   assert.equal(initDiagramRunner({ root: new JSDOM('<!doctype html><html><body></body></html>').window.document, storage: memory() }), null);
 });
 
-test('the service status shows that Kroki is reachable or not', async () => {
-  const good = setup();
+test('opening the editor makes no request to Kroki; the service status is asked about only when a Kroki drawing runs', async () => {
+  const idle = setup({ storage: memory(), autoRun: true });
   await flush();
+  assert.equal(idle.api.checkHealth.mock.callCount(), 0);
+  assert.equal(idle.api.renderDiagram.mock.callCount(), 0);
+  const good = setup();
+  assert.equal(good.api.checkHealth.mock.callCount(), 0);
+  run(good.window);
+  await flush();
+  assert.equal(good.api.checkHealth.mock.callCount(), 1);
   assert.equal(good.$('.canvas__service').textContent, '');
   const bad = setup({
     api: {
@@ -53,8 +60,19 @@ test('the service status shows that Kroki is reachable or not', async () => {
       },
     },
   });
+  run(bad.window);
   await flush();
   assert.match(bad.$('.canvas__service').textContent, /недоступен/);
+});
+
+test('a page without the service line still draws through Kroki', async () => {
+  const window = new JSDOM(html.replace(/class="canvas__service"/, 'class="canvas__other"'), { url: 'http://localhost/' }).window;
+  const api = { renderDiagram: mock.fn(async () => SVG), checkHealth: mock.fn(async () => ({})) };
+  initDiagramRunner({ root: window.document, storage: kroki(), api, logger: { error() {} }, isOnline: () => true, autoRun: false });
+  run(window);
+  await flush();
+  assert.equal(api.renderDiagram.mock.callCount(), 1);
+  assert.equal(api.checkHealth.mock.callCount(), 0);
 });
 
 test('a run sends DOT built from the editor code and shows a sanitized SVG', async () => {

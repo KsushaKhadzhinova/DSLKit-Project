@@ -33,6 +33,9 @@ const TEXTS = {
     ranking: 'Ранжирование',
     bars: 'Оценки альтернатив: {list}',
     sensitivity: 'Анализ чувствительности',
+    sensitivityCriterion: 'Критерий',
+    sensitivityNote: 'Вывод',
+    sensitivityTable: 'Чувствительность: победитель при изменении веса критерия',
     sensitivityHint: 'Победитель при весе критерия 0, 0,1 … 1 (остальные веса сохраняют пропорции).',
     stable: 'победитель не меняется',
     changes: 'победитель меняется при весе {list}',
@@ -81,6 +84,9 @@ const TEXTS = {
     ranking: 'Ranking',
     bars: 'Scores of the alternatives: {list}',
     sensitivity: 'Sensitivity analysis',
+    sensitivityCriterion: 'Criterion',
+    sensitivityNote: 'Conclusion',
+    sensitivityTable: 'Sensitivity: the winner when the weight of a criterion changes',
     sensitivityHint: 'The winner when the weight of a criterion is 0, 0.1 … 1 (the other weights keep their proportions).',
     stable: 'the winner does not change',
     changes: 'the winner changes at the weight {list}',
@@ -318,12 +324,20 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
       body.append(row);
     });
     const header = el('tr');
-    header.append(el('th', '', ''), ...sens[0].points.map((point) => el('th', '', String(point.weight))), el('th', '', ''));
+    header.append(
+      el('th', 'visually-hidden', t('sensitivityCriterion')),
+      ...sens[0].points.map((point) => el('th', '', String(point.weight))),
+      el('th', 'visually-hidden', t('sensitivityNote')),
+    );
     const thead = el('thead');
     thead.append(header);
     const sensTable = el('table', 'decision__table decision__table--sensitivity');
     sensTable.append(thead, body);
     const scroll = el('div', 'decision__scroll');
+    // A scrolling area must be reachable from the keyboard and named for a screen reader.
+    scroll.setAttribute('tabindex', '0');
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', t('sensitivityTable'));
     scroll.append(sensTable);
     sensitivityBox.append(el('p', 'decision__hint', t('sensitivityHint')), scroll);
     openLink.href = `editor.html#${SHARE_KEY}${pack(toDsl(problem, result, lang))}`;

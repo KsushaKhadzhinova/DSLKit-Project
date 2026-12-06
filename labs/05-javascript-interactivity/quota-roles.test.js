@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { initDocs } from '../../site/js/components/docs.js';
+import { DOCS as EN } from '../../site/js/docs/content.en.js';
+import { DOCS as RU } from '../../site/js/docs/content.ru.js';
 import { initEditorProjects } from '../../site/js/components/editor-projects.js';
 import { initQuota } from '../../site/js/components/quota.js';
 import { showCode } from '../../site/js/components/code-lines.js';
@@ -78,6 +80,6 @@ test('the documentation says that the admin role exists without the right to edi
   await store.register({ name: 'Boss', email: 'boss3@example.com', password: 'correct horse' });
   await store.becomeDeveloper('admin-code-3');
   const window = new JSDOM(readFileSync('site/app/docs.html', 'utf8'), { url: 'http://localhost/app/docs.html' }).window;
-  initDocs({ root: window.document, storage, developerHash: hashCode('nope') });
+  initDocs({ root: window.document, storage, developerHash: hashCode('nope'), defaults: { ru: RU, en: EN } });
   assert.equal(window.document.querySelector('[data-docs-edit]').hidden, true);
 });

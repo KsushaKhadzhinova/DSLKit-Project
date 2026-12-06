@@ -127,11 +127,11 @@
         </li>
       </ul>
     </nav>
-    <div class="app-nav__quota">
+    <aside class="app-nav__quota" aria-label="Лимит диаграмм">
       <p class="app-nav__quota-text" id="quota-text">Бета: 3 из 5 диаграмм в день</p>
       <progress class="app-nav__progress" aria-labelledby="quota-text" max="5" value="3">3 из 5</progress>
       <p class="app-nav__quota-plan">Pro – без лимитов</p>
-    </div>
+    </aside>
 
     <main id="main" class="settings decision">
       <h1 class="visually-hidden">Принятие решений</h1>
@@ -147,7 +147,7 @@
       </section>
       <section class="decision__tablebox" aria-labelledby="decision-table-title">
         <h2 id="decision-table-title" class="decision__title">Критерии и оценки</h2>
-        <div class="decision__scroll">
+        <div class="decision__scroll" tabindex="0" role="region" aria-label="Таблица оценок">
           <table class="decision__table" data-decision-table aria-labelledby="decision-table-title"></table>
         </div>
         <div class="decision__actions">
