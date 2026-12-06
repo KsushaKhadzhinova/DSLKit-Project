@@ -1,0 +1,320 @@
+/* Phones and low windows (a phone on its side): the application pages keep one slim top bar, the menu lies at the bottom as a bar,
+   and the first screen shows the content. Loaded last, so it wins over the desktop-first rules before it. */
+@media (not (min-width: 576px)), (orientation: landscape) and (max-height: 500px) {
+  .app-page:not(.app-page--editor) {
+    align-content: start;
+    padding-block-end: calc(var(--target-size-small) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-page:not(.app-page--editor) .app-topbar {
+    position: static;
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    min-height: 0;
+    padding: 0.25rem var(--space-2);
+  }
+
+  .app-page:not(.app-page--editor) .app-topbar__logo-text,
+  .app-page:not(.app-page--editor) .app-topbar__theme {
+    display: none;
+  }
+
+  .app-page:not(.app-page--editor) .app-topbar__search {
+    flex: 1 1 0;
+    min-inline-size: 1.5rem;
+    margin-inline: 0;
+  }
+
+  .app-page:not(.app-page--editor) .app-topbar__search-input {
+    min-block-size: var(--target-size-small);
+    padding-block: 0;
+  }
+
+  .app-page:not(.app-page--editor) .app-topbar__new {
+    inline-size: var(--target-size-small);
+    min-block-size: var(--target-size-small);
+    justify-content: center;
+    padding: 0;
+  }
+
+  .app-page:not(.app-page--editor) .auth--app .button {
+    min-block-size: var(--target-size-small);
+    padding-inline: var(--space-1);
+    font-size: var(--text-small);
+  }
+
+  /* The menu is a bar at the bottom that scrolls sideways, like the bar of the editor */
+  .app-page:not(.app-page--editor) .app-nav {
+    position: fixed;
+    inset-inline: 0;
+    top: auto;
+    align-self: auto;
+    inset-block-end: 0;
+    z-index: 25;
+    padding: 0.25rem var(--space-1) calc(0.25rem + env(safe-area-inset-bottom, 0px));
+    border-block-start: 1px solid var(--color-border);
+    border-block-end: 0;
+    box-shadow: 0 -2px 8px var(--color-glow);
+    scrollbar-width: none;
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__link {
+    min-block-size: var(--target-size-small);
+    padding-inline: var(--space-2);
+    font-size: var(--text-small);
+  }
+
+  /* The quota is one line: the text and a thin bar */
+  .app-page:not(.app-page--editor) .app-nav__quota {
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.25rem var(--space-2);
+    border-block-start: 0;
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__quota-text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__progress {
+    flex: 0 0 4rem;
+    inline-size: 4rem;
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__quota-plan {
+    display: none;
+  }
+
+  .app-page:not(.app-page--editor) :is(.dashboard, .welcome, .settings) {
+    grid-row: 3;
+    padding: var(--space-1) var(--space-2) var(--space-2);
+  }
+
+  /* Projects: the title, the filter and the sort take one short band, the cards are compact */
+  .dashboard__title {
+    margin-block-end: var(--space-1);
+    font-size: var(--step-2);
+  }
+
+  .dashboard__toolbar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--space-1);
+    margin-block-end: var(--space-2);
+  }
+
+  .dashboard__toolbar .filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dashboard__toolbar .filter > * {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .dashboard__toolbar .sort__select {
+    min-block-size: var(--target-size-small);
+  }
+
+  .dashboard__count {
+    margin-block-end: var(--space-1);
+  }
+
+  .project-list {
+    gap: var(--space-1);
+  }
+
+  .project-card {
+    gap: 0.125rem;
+    padding: var(--space-1) var(--space-2);
+    padding-inline-end: calc(var(--target-size-small) + var(--space-3));
+  }
+
+  .project-card__preview {
+    display: none;
+  }
+
+  .project-card__title {
+    font-size: var(--step-0);
+  }
+
+  .project-card__menu {
+    top: 50%;
+    right: var(--space-1);
+    transform: translateY(-50%);
+  }
+}
+
+.app-page:not(.app-page--editor) .app-topbar__search-input {
+  text-overflow: ellipsis;
+}
+
+@media (not (min-width: 576px)) {
+  .app-page:not(.app-page--editor) .app-topbar__search-input {
+    padding-inline: var(--space-1) calc(var(--target-size-small) - 0.25rem);
+    font-size: var(--text-small);
+  }
+}
+
+/* A phone on its side has no height to give away: the title is left for screen readers, the filter and the sort share one row */
+@media (orientation: landscape) and (max-height: 500px) {
+  .dashboard__title,
+  .dashboard__count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .dashboard__toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .dashboard__toolbar .filter {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .dashboard__toolbar .sort {
+    flex: 0 0 auto;
+    inline-size: auto;
+  }
+
+  .dashboard__toolbar .sort__select {
+    flex: none;
+    inline-size: 7.5rem;
+  }
+}
+
+/* A phone on its side and a narrow window: one row of tools, the logo and the settings button stay in the rail */
+@media (not (min-width: 1024px)), (orientation: landscape) and (max-height: 500px) {
+  .editor-toolbar__row {
+    flex-wrap: nowrap;
+  }
+
+  .editor-toolbar__row > .editor-toolbar__logo,
+  .editor-toolbar__row > .editor-toolbar__avatar {
+    display: none;
+  }
+
+  .editor-toolbar__row .board-tools {
+    flex-wrap: nowrap;
+    padding-inline-start: var(--space-1);
+  }
+
+  .board-tools .palette__link {
+    min-inline-size: 0;
+    max-inline-size: 6.5rem;
+  }
+
+  .board-tools__text {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .editor-toolbar__row {
+    flex-wrap: nowrap;
+    container-type: inline-size;
+  }
+
+  .board-tools .palette__link {
+    min-inline-size: 10.5rem;
+    max-inline-size: 13rem;
+    padding-inline: var(--space-1);
+  }
+}
+
+/* A toolbar narrower than its tools (a laptop window): the same compact row as on a tablet, decided by the width of the toolbar itself */
+@container (max-width: 68rem) {
+  .editor-toolbar__logo,
+  .editor-toolbar__avatar,
+  .board-tools__text {
+    display: none;
+  }
+
+  .board-tools .palette__link {
+    min-inline-size: 0;
+    max-inline-size: 6.5rem;
+  }
+}
+
+/* Long code lines scroll sideways inside the code pane, and the edges show it: a shadow appears on the side where there is more to see */
+.editor-panel {
+  background-color: var(--color-code-background);
+  background-image:
+    linear-gradient(to right, var(--color-code-background), var(--color-code-background)),
+    linear-gradient(to left, var(--color-code-background), var(--color-code-background)), linear-gradient(to right, rgb(148 163 184 / 0.45), transparent),
+    linear-gradient(to left, rgb(148 163 184 / 0.45), transparent);
+  background-position:
+    0 0,
+    100% 0,
+    0 0,
+    100% 0;
+  background-size:
+    1.5rem 100%,
+    1.5rem 100%,
+    0.75rem 100%,
+    0.75rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* A drawing fitted into a small canvas keeps its labels readable: the small texts are enlarged as much as the drawing is shrunk, down to 8 px on the screen (the whole text can then reach beyond the frame of the drawing, which stays visible) */
+.canvas__remote svg text[font-size='11'],
+.canvas__remote svg text[font-size='12'] {
+  font-size: max(11px, calc(8px / var(--canvas-zoom, 1)));
+}
+
+.canvas__remote svg {
+  overflow: visible;
+}
+
+/* A header that does not have room for the menu, the language, the theme and the signed-in user: the menu items come closer */
+.header {
+  container-type: inline-size;
+}
+
+@container (max-width: 72rem) {
+  .header__inner {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+
+  .header__lang,
+  .header__cta {
+    padding-inline: 0.5rem;
+  }
+
+  .nav__link {
+    padding-inline: 0.25rem;
+  }
+}
+
+/* On a touch screen the round buttons of the top bar are 44 px themselves, not only through their invisible hit area */
+@media (pointer: coarse) {
+  .app-topbar .app-topbar__avatar,
+  .app-topbar .app-topbar__theme,
+  .editor-toolbar__row .editor-toolbar__avatar {
+    inline-size: var(--target-size-small);
+    block-size: var(--target-size-small);
+    width: var(--target-size-small);
+    height: var(--target-size-small);
+    min-width: var(--target-size-small);
+    min-height: var(--target-size-small);
+  }
+}
