@@ -107,6 +107,6 @@ export const boot = (root, { components = COMPONENTS, logger = console } = {}) =
 /* node:coverage disable */
 if (typeof document !== 'undefined') {
   boot(document);
-  registerServiceWorker({ navigator: document.defaultView.navigator });
+  registerServiceWorker({ navigator: document.defaultView.navigator, root: document });
 }
 /* node:coverage enable */

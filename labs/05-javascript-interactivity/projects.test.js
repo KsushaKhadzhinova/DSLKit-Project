@@ -58,7 +58,7 @@ test('the store ignores a damaged value and drops damaged projects, and is limit
   storage.set('projects', [null, { id: 1 }, { id: 'x', title: 't', source: 's', updated: 1, notation: 'idef0' }]);
   assert.equal(store.list().length, 1);
   for (let i = 0; i < 210; i += 1) store.save({ title: `t${i}`, notation: 'idef0', source: 's' });
-  assert.equal(store.list().length, 200);
+  assert.equal(store.list().length, 200, 'the 201st and later projects are refused, no older one is dropped');
 });
 
 const open = ({ search = '', storage = memory(), lang = 'ru', now = clock(), navigate = () => {} } = {}) => {
@@ -697,4 +697,21 @@ test('an empty new name is explained, the filters hide among templates and in th
   assert.equal(t.document.querySelector('.filter').hidden, false);
   t.press(t.document.querySelector('[data-section="trash"]'));
   assert.equal(t.document.querySelector('.filter').hidden, true);
+});
+
+test('the copy of an example into a full store (200 projects) is refused and nothing is dropped', () => {
+  const storage = memory();
+  storage.set(
+    'projects',
+    Array.from({ length: 200 }, (_, i) => ({ id: `p${i}`, title: 't', notation: 'idef0', source: 's', created: 1, updated: i + 1 })),
+  );
+  const t = dashboard({ storage, now: () => 1_700_000_000_000 });
+  const seen = [];
+  t.document.addEventListener('dslkit:toast', (event) => seen.push(event.detail.text));
+  t.press(t.document.querySelector('[data-section="shared"]'));
+  const first = () => t.document.querySelector('.project-list__item:not([hidden])');
+  t.press(first().querySelector('.project-card__menu'));
+  t.press(first().querySelector('[data-act="copy"]'));
+  assert.equal(seen.length, 1);
+  assert.equal(storage.get('projects').length, 200);
 });

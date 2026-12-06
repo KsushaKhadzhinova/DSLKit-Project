@@ -4,6 +4,7 @@ import { ADMIN_CODE_VERIFIER, DEVELOPER_CODE_VERIFIER } from '../config/roles.js
 import { checkRoleCode } from '../auth/role-code.js';
 import { sealedRole, trustedRole } from '../auth/role-seal.js';
 import { recordEvent, eventsFor, forgetUser } from '../auth/audit.js';
+import { forgetOwnedData } from './owned.js';
 import { HEX, fromHex, randomHex, same, toHex } from '../auth/bytes.js';
 import { clearFailures, lockedFor, recordFailure } from '../auth/lockout.js';
 import { passwordIssues } from '../auth/password-policy.js';
@@ -229,7 +230,7 @@ export const createAccountStore = ({
     return { ok: true, ended };
   };
 
-  // The account is removed after the password is typed again; its sessions and its audit events go with it.
+  // The account is removed after the password is typed again; its sessions, its audit events and its personal data go with it.
   const deleteAccount = async ({ password }) => {
     const user = current();
     if (!user) return { ok: false, error: 'signed-out' };
@@ -241,6 +242,8 @@ export const createAccountStore = ({
     revokeSessions(storage, user.id);
     clearFailures(storage, user.email);
     forgetUser(storage, user.id);
+    // The projects, templates, drafts and settings of the account go with it; the account can export them first.
+    forgetOwnedData(storage, user.id);
     return { ok: true };
   };
 

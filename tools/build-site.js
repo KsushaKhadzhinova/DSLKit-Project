@@ -1,5 +1,36 @@
 import { build } from 'esbuild';
-import { cpSync, rmSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { extname, join, relative, sep } from 'node:path';
+
+// The files the worker keeps for offline work: pages, styles, scripts, fonts, images and manifests of the built site.
+// The sources of the design gallery and the worker itself are not part of it.
+const OFFLINE = new Set(['.html', '.css', '.js', '.woff2', '.svg', '.png', '.webmanifest', '.txt']);
+// The modules under js/ are inside the bundle of the built site, so only the files next to script.js are kept.
+const SKIPPED = ['design/', 'sw.js', /^js\/.+\//];
+const listFiles = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? listFiles(join(dir, entry.name)) : [join(dir, entry.name)]));
+
+// Writes the list of files and the version into dist/sw.js. The list comes from what the build really produced, so no file can be forgotten,
+// and the version is a hash of their content: it changes exactly when a file does, and an old cache never mixes with a new one.
+export const stampWorker = (to) => {
+  const files = listFiles(to)
+    .map((file) => relative(to, file).split(sep).join('/'))
+    .filter(
+      (path) => OFFLINE.has(extname(path)) && !SKIPPED.some((skip) => (skip instanceof RegExp ? skip.test(path) : path === skip || path.startsWith(skip))),
+    )
+    .sort();
+  const hash = createHash('sha256');
+  files.forEach((path) => hash.update(path).update(readFileSync(join(to, path))));
+  const version = `dslkit-${hash.digest('hex').slice(0, 10)}`;
+  const worker = join(to, 'sw.js');
+  if (!existsSync(worker)) return null;
+  const source = readFileSync(worker, 'utf8')
+    .replace(/const VERSION = '[^']*';/, () => `const VERSION = '${version}';`)
+    .replace(/const SHELL = \[[\s\S]*?\n\];/, () => `const SHELL = ${JSON.stringify(['./', ...files], null, 2)};`);
+  writeFileSync(worker, source);
+  return { version, files: files.length };
+};
 
 // The production build: the folder of the site is copied, and the two entry files, js/script.js and css/style.css, are replaced by single bundles.
 // The pages keep their addresses (the same two links), so nothing else changes; the 70 JS modules and the 10 CSS files of the source become two requests.
@@ -25,6 +56,7 @@ export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
     external: ['*.svg', '*.png', '*.woff2', '*.woff'],
     logLevel: 'silent',
   });
+  stampWorker(to);
   const size = (file) => statSync(`${to}/${file}`).size;
   return { script: size('js/script.js'), style: size('css/style.css') };
 };

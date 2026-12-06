@@ -6,7 +6,9 @@ import { currentUser } from '../storage/accounts.js';
 import { can } from '../auth/permissions.js';
 import { starterProjects } from '../storage/seeds.js';
 import { createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
-import { pageLanguage } from '../utils/lang.js';
+import { createDraftStore } from '../storage/drafts.js';
+import { createDialogs } from './dialog.js';
+import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = {
   saved: { ru: 'Сохранено в «Мои проекты»: {title}', en: 'Saved to "My projects": {title}' },
@@ -29,6 +31,39 @@ const TEXTS = {
   gone: {
     ru: 'Этот проект удалён в другой вкладке. Правка не сохранена, сохраните её как новый проект.',
     en: 'This project was deleted in another tab. The change is not saved; save it as a new project.',
+  },
+};
+const SAFETY = {
+  full: {
+    ru: 'Не сохранено: в хранилище уже 200 проектов (корзина тоже считается). Удалите ненужные проекты или очистите корзину; ничего не удалено автоматически.',
+    en: 'Not saved: the store already holds 200 projects (the trash counts too). Delete projects you do not need or empty the trash; nothing was deleted automatically.',
+  },
+  draftKept: { ru: 'Черновик сохранён в браузере', en: 'Draft kept in the browser' },
+  draftLost: {
+    ru: 'Черновик не сохранён: хранилище браузера переполнено или отключено. Текст остался в редакторе, скопируйте его или экспортируйте.',
+    en: 'The draft is not kept: the browser storage is full or off. The text stays in the editor, copy it or export it.',
+  },
+  draftOlder: {
+    ru: 'Найден несохранённый черновик от {time}. Восстановить его? Текст в редакторе будет заменён.',
+    en: 'An unsaved draft from {time} is found. Restore it? The text in the editor will be replaced.',
+  },
+  draftNewer: {
+    ru: 'Найден несохранённый черновик от {time}, но проект сохранён позже (в другой вкладке). Восстановить черновик? Более новый сохранённый текст будет заменён.',
+    en: 'An unsaved draft from {time} is found, but the project was saved later (in another tab). Restore the draft? The newer saved text will be replaced.',
+  },
+  restore: { ru: 'Восстановить черновик', en: 'Restore the draft' },
+  discard: { ru: 'Удалить черновик', en: 'Discard the draft' },
+  conflict: {
+    ru: 'Проект изменён в другой вкладке или окне. Что сделать с вашим текстом?',
+    en: 'The project was changed in another tab or window. What should happen to your text?',
+  },
+  mine: { ru: 'Оставить мой', en: 'Keep mine' },
+  theirs: { ru: 'Взять чужой', en: 'Take theirs' },
+  copy: { ru: 'Сохранить копией', en: 'Save a copy' },
+  copySuffix: { ru: ' (копия)', en: ' (copy)' },
+  volatile: {
+    ru: 'Хранилище браузера отключено (приватный режим?): проекты живут только до закрытия вкладки. Экспортируйте работу.',
+    en: 'The browser storage is off (private mode?): projects live only until the tab is closed. Export your work.',
   },
 };
 const GUEST = {
@@ -60,6 +95,7 @@ export const initEditorProjects = ({
   clearTimer = clearTimeout,
   navigate,
   seed = true,
+  dialogs = createDialogs(root),
 } = {}) => {
   const page = root.querySelector('.app-page--editor');
   const codeLines = page?.querySelector('.code__lines');
@@ -70,6 +106,7 @@ export const initEditorProjects = ({
   const owner = user?.id ?? null;
   const store = createProjectStore({ storage, now, owner, unlimited: can(user, 'diagram.unlimited') });
   const templates = createTemplateStore({ storage, now, owner });
+  const drafts = createDraftStore({ storage, now, owner });
   if (seed) store.seed(starterProjects());
   const note = page.querySelector('.editor-status__saved');
   const switchButton = page.querySelector('.editor-toolbar__switch');
@@ -105,6 +142,36 @@ export const initEditorProjects = ({
     showCode(root, codeLines, baseline);
     if ((params.has('p') || params.has('tpl') || params.has('my')) && !start && note) note.textContent = TEXTS.notFound[lang];
   }
+  // The draft belongs to what the address opens: a project, a template of the user or a new diagram.
+  const writeDraft = () => {
+    const ok = drafts.set(slotOf(), readCode(codeLines), project?.rev ?? 0);
+    if (note) note.textContent = pick(ok ? SAFETY.draftKept : SAFETY.draftLost, lang);
+    if (!ok) notify(root, SAFETY.draftLost[lang], 'error');
+    return ok;
+  };
+  // A draft that differs from what is open is offered back, never applied silently: it may be older or newer than the saved text.
+  const offerDraft = () => {
+    const draft = drafts.get(slotOf());
+    if (!draft) return null;
+    if (draft.source === readCode(codeLines)) {
+      drafts.clear(slotOf());
+      return null;
+    }
+    const time = formatClock(draft.at, lang);
+    const text = (project && project.updated > draft.at ? SAFETY.draftNewer : SAFETY.draftOlder)[lang].replace('{time}', time);
+    return dialogs
+      .choose(text, [
+        { label: SAFETY.restore[lang], value: 'restore' },
+        { label: SAFETY.discard[lang], value: 'discard' },
+      ])
+      .then((answer) => {
+        if (answer === 'restore') {
+          showCode(root, codeLines, draft.source);
+          run();
+        } else if (answer === 'discard') drafts.clear(slotOf());
+        return answer;
+      });
+  };
   // The link to the other language keeps the project or the template of the address.
   const carryQuery = () =>
     page.querySelectorAll('a[hreflang]').forEach((link) => {
@@ -169,23 +236,25 @@ export const initEditorProjects = ({
       if (saved === null) return null;
       template = saved;
       lastSaved = template.source;
+      drafts.clear(slotOf());
       name(titleOf(template, lang));
       return template;
     }
     const { source, title, notation } = describe();
-    const saved = store.save({ id: project?.id, title, notation, source });
-    if (!saved) {
-      const text = saved === null ? TEXTS.limit[lang] : saved === false ? TEXTS.storage[lang] : TEXTS.gone[lang];
-      // One message: the plain "ready" note of the drawing must not stand next to "not saved".
-      if (note) note.textContent = text;
-      const canvasNote = page.querySelector('.canvas__status');
-      if (canvasNote) {
-        canvasNote.textContent = text;
-        canvasNote.dataset.state = 'note';
-      }
-      notify(root, text, 'error');
+    return finish(store.save({ id: project?.id, title, notation, source, baseRev: project ? (project.rev ?? 0) : undefined }), { source, title, notation });
+  };
+  // What the user sees after the store answered: the saved project, a refusal with its reason, or the question of a conflict.
+  const finish = (saved, { source, title, notation }) => {
+    if (saved?.conflict) {
+      resolveConflict(saved.conflict, { source, title, notation });
       return null;
     }
+    if (!saved) {
+      const text = saved === null ? TEXTS.limit[lang] : saved === false ? TEXTS.storage[lang] : TEXTS.gone[lang];
+      return refuse(text);
+    }
+    if (saved === 'full') return refuse(SAFETY.full[lang]);
+    drafts.clear(slotOf());
     project = saved;
     lastSaved = source;
     name(titleOf(project, lang));
@@ -198,10 +267,54 @@ export const initEditorProjects = ({
     offerAccount();
     return project;
   };
+  // The text stays in the editor and in a draft, so a refused save loses nothing.
+  const refuse = (text) => {
+    // One message: the plain "ready" note of the drawing must not stand next to "not saved".
+    const canvasNote = page.querySelector('.canvas__status');
+    if (canvasNote) {
+      canvasNote.textContent = text;
+      canvasNote.dataset.state = 'note';
+    }
+    drafts.set(slotOf(), readCode(codeLines), project?.rev ?? 0);
+    if (note) note.textContent = text;
+    notify(root, text, 'error');
+    return null;
+  };
+  const slotOf = () => (project ? project.id : template ? `tpl:${template.id}` : 'new');
+  // Another tab saved the project after this one opened it: the user picks what survives. Nothing is written before the answer.
+  let asking = false;
+  const resolveConflict = async (theirs, mine) => {
+    if (asking) return;
+    asking = true;
+    drafts.set(slotOf(), mine.source, project.rev);
+    const answer = await dialogs.choose(SAFETY.conflict[lang], [
+      { label: SAFETY.mine[lang], value: 'mine' },
+      { label: SAFETY.theirs[lang], value: 'theirs' },
+      { label: SAFETY.copy[lang], value: 'copy' },
+    ]);
+    asking = false;
+    if (answer === 'mine') finish(store.save({ id: project.id, ...mine, force: true }), mine);
+    else if (answer === 'copy') {
+      const copy = store.save({ ...mine, title: `${mine.title}${SAFETY.copySuffix[lang]}` });
+      finish(copy, mine);
+    } else if (answer === 'theirs') {
+      project = theirs;
+      lastSaved = theirs.source;
+      drafts.clear(slotOf());
+      showCode(root, codeLines, theirs.source);
+      name(titleOf(theirs, lang));
+      run();
+    }
+  };
 
   // A guest may save at once; the moment it matters is the first save: the page says where the project lives and offers the account.
   let offered = false;
+  let warned = false;
   const offerAccount = () => {
+    if (storage.volatile && !warned) {
+      warned = true;
+      notify(root, SAFETY.volatile[lang], 'error');
+    }
     if (owner !== null || offered) return;
     offered = true;
     notify(root, GUEST.hint[lang], 'info');
@@ -212,8 +325,11 @@ export const initEditorProjects = ({
     note?.after(link);
   };
 
+  // A change is written into the project when the autosave is on; with it off the change goes into a draft, so a reload does not lose it.
   const maybeSave = () => {
-    if (readCode(codeLines) !== (lastSaved ?? baseline) && (!switchButton || switchButton.getAttribute('aria-checked') === 'true')) save();
+    if (asking || readCode(codeLines) === (lastSaved ?? baseline)) return;
+    if (!switchButton || switchButton.getAttribute('aria-checked') === 'true') save();
+    else writeDraft();
   };
   const schedule = () => {
     if (timer !== null) clearTimer(timer);
@@ -245,5 +361,6 @@ export const initEditorProjects = ({
     if (event.target.closest('[data-action="save-template"]')) saveTemplate();
   });
 
-  return { save, current: () => project, store };
+  const pending = offerDraft();
+  return { save, current: () => project, store, drafts, pending };
 };

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { JSDOM } from 'jsdom';
-import { registerServiceWorker } from '../../site/js/components/pwa.js';
+import { registerServiceWorker, showUpdateNotice, watchForUpdate } from '../../site/js/components/pwa.js';
 
 const ORIGIN = 'https://dslkit.test';
 const workerPath = resolve('site/sw.js');
@@ -75,26 +75,30 @@ const load = ({ failing = new Set() } = {}) => {
 const request = (path, extra = {}) => ({ url: `${ORIGIN}/${path}`, method: 'GET', mode: 'cors', ...extra });
 const textOf = async (response) => response.text();
 
-test('the worker installs the shell of the site, one missing file does not stop it, and it takes over at once', async () => {
+test('the worker installs the shell of the site, one missing file does not stop it, and a new version waits for the user', async () => {
   const worker = load({ failing: new Set(['app/welcome.html']) });
   worker.dispatch('install');
   await worker.settle();
   const names = [...worker.caches.stores.keys()];
-  assert.deepEqual(names, ['dslkit-v9']);
-  const saved = [...worker.caches.stores.get('dslkit-v9').keys()];
+  assert.deepEqual(names, ['dslkit-v10']);
+  const saved = [...worker.caches.stores.get('dslkit-v10').keys()];
   assert.ok(saved.includes(`${ORIGIN}/app/editor.html`));
   assert.ok(saved.includes(`${ORIGIN}/js/script.js`));
   assert.ok(!saved.includes(`${ORIGIN}/app/welcome.html`), 'the failing file is skipped');
-  assert.equal(worker.calls.skipWaiting, 1);
+  assert.equal(worker.calls.skipWaiting, 0, 'a new version does not take over by itself');
+  worker.dispatch('message', { data: 'something else' });
+  assert.equal(worker.calls.skipWaiting, 0);
+  worker.dispatch('message', { data: 'skip-waiting' });
+  assert.equal(worker.calls.skipWaiting, 1, 'it takes over when the page asks');
 });
 
 test('on activation the caches of older versions are deleted and the open pages are claimed', async () => {
   const worker = load();
   worker.caches.stores.set('dslkit-v0', new Map());
-  worker.caches.stores.set('dslkit-v9', new Map());
+  worker.caches.stores.set('dslkit-v10', new Map());
   worker.dispatch('activate');
   await worker.settle();
-  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v9']);
+  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v10']);
   assert.equal(worker.calls.claim, 1);
 });
 
@@ -140,7 +144,7 @@ test('without a network a page comes from the kept copy, else a short message wi
   const online = load();
   await online.dispatch('fetch', { request: request('app/editor.html?x=1', { mode: 'navigate' }) }).answer;
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v9', new Map(online.caches.stores.get('dslkit-v9')));
+  worker.caches.stores.set('dslkit-v10', new Map(online.caches.stores.get('dslkit-v10')));
   const again = await worker.dispatch('fetch', { request: request('app/editor.html?x=2', { mode: 'navigate' }) }).answer;
   assert.equal(await textOf(again), `fresh ${ORIGIN}/app/editor.html?x=1`);
   const none = await worker.dispatch('fetch', { request: request('app/unknown.html', { mode: 'navigate' }) }).answer;
@@ -167,7 +171,7 @@ test('a kept file still works when the network is gone, a file that was never ke
   const online = load();
   await online.dispatch('fetch', { request: request('js/script.js') }).answer;
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v9', new Map(online.caches.stores.get('dslkit-v9')));
+  worker.caches.stores.set('dslkit-v10', new Map(online.caches.stores.get('dslkit-v10')));
   const kept = await worker.dispatch('fetch', { request: request('js/script.js') }).answer;
   assert.equal(await textOf(kept), `fresh ${ORIGIN}/js/script.js`);
   await assert.rejects(worker.dispatch('fetch', { request: request('js/other.js') }).answer, TypeError);
@@ -238,4 +242,112 @@ test('the main pages link the manifest and the files of the worker shell exist',
     .map((item) => item.slice(1, -1));
   for (const page of pages.filter((name) => name.includes('app/'))) assert.ok(shell.includes(page), `${page} is in the shell`);
   shell.filter((path) => path !== './').forEach((path) => assert.ok(existsSync(resolve('site', path)), path));
+});
+
+test('every script and stylesheet a page links, and the early scripts, are in the shell', () => {
+  const shell = /const SHELL = \[(.*?)\];/s
+    .exec(workerSource)[1]
+    .match(/'([^']+)'/g)
+    .map((item) => item.slice(1, -1));
+  const pages = ['index.html', 'en/index.html', 'pricing.html', 'app/editor.html', 'en/app/editor.html', 'app/dashboard.html', 'app/login.html'];
+  for (const page of pages) {
+    const { document } = new JSDOM(readFileSync(resolve('site', page), 'utf8')).window;
+    for (const node of document.querySelectorAll('script[src], link[rel="stylesheet"]')) {
+      const reference = node.getAttribute('src') ?? node.getAttribute('href');
+      if (/^(https?:)?\/\//.test(reference)) continue;
+      const path = resolve('site', reference.startsWith('/') ? reference.slice(1) : join(page, '..', reference));
+      const relative = path.slice(resolve('site').length + 1).replaceAll(sep, '/');
+      assert.ok(shell.includes(relative), `${page} links ${relative}, which is not in the shell`);
+    }
+  }
+});
+
+const fakeRegistration = ({ waiting = null } = {}) => {
+  const listeners = {};
+  return { waiting, installing: null, addEventListener: (type, handler) => (listeners[type] = handler), fire: (type) => listeners[type]() };
+};
+const fakeNavigator = ({ controller = {} } = {}) => {
+  const listeners = {};
+  return { serviceWorker: { controller, addEventListener: (type, handler) => (listeners[type] = handler), fire: (type) => listeners[type]() } };
+};
+const worker = () => {
+  const sent = [];
+  const listeners = {};
+  return {
+    state: 'installing',
+    sent,
+    postMessage: (message) => sent.push(message),
+    addEventListener: (type, handler) => (listeners[type] = handler),
+    fire: (type) => listeners[type](),
+  };
+};
+
+test('a waiting new version shows a Reload notice, the page reloads only after the user pressed it and the worker took over', () => {
+  const { document } = new JSDOM('<!doctype html><html lang="en"><body></body></html>').window;
+  const waiting = worker();
+  const navigator = fakeNavigator();
+  let reloads = 0;
+  watchForUpdate({ registration: fakeRegistration({ waiting }), navigator, root: document, reload: () => reloads++ });
+  navigator.serviceWorker.fire('controllerchange');
+  assert.equal(reloads, 0, 'no reload without the user');
+  const notice = document.querySelector('.update-notice');
+  assert.match(notice.textContent, /new version/);
+  assert.equal(showUpdateNotice({ root: document, onReload: () => {} }), null, 'one notice at a time');
+  notice.querySelector('button').click();
+  assert.deepEqual(waiting.sent, ['skip-waiting']);
+  assert.equal(notice.querySelector('button').disabled, true);
+  navigator.serviceWorker.fire('controllerchange');
+  assert.equal(reloads, 1);
+});
+
+test('a version installed later is offered too, the first visit and other states are not', () => {
+  const ru = new JSDOM('<!doctype html><html lang="ru"><body></body></html>').window.document;
+  const registration = fakeRegistration();
+  const navigator = fakeNavigator();
+  watchForUpdate({ registration, navigator, root: ru, reload: () => {} });
+  registration.fire('updatefound');
+  assert.equal(ru.querySelector('.update-notice'), null);
+  const next = worker();
+  registration.installing = next;
+  registration.fire('updatefound');
+  next.state = 'installing';
+  next.fire('statechange');
+  assert.equal(ru.querySelector('.update-notice'), null);
+  next.state = 'installed';
+  next.fire('statechange');
+  assert.match(ru.querySelector('.update-notice').textContent, /новая версия/);
+  const first = new JSDOM('<!doctype html><html lang="en"><body></body></html>').window.document;
+  const fresh = fakeRegistration({ waiting: worker() });
+  watchForUpdate({ registration: fresh, navigator: fakeNavigator({ controller: null }), root: first });
+  assert.equal(first.querySelector('.update-notice'), null, 'nothing controls the page on the first visit');
+  const defaulted = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/' });
+  const again = fakeNavigator();
+  watchForUpdate({ registration: fakeRegistration(), navigator: again, root: defaulted.window.document });
+  showUpdateNotice({ root: defaulted.window.document, onReload: () => {} });
+  again.serviceWorker.fire('controllerchange');
+  const asking = fakeNavigator();
+  watchForUpdate({
+    registration: fakeRegistration({ waiting: worker() }),
+    navigator: asking,
+    root: new JSDOM('<!doctype html><html><body></body></html>').window.document,
+  });
+});
+
+test('registering with a page watches for updates, a failed registration is still only reported', async () => {
+  const { document } = new JSDOM('<!doctype html><html lang="en"><body></body></html>').window;
+  const waiting = worker();
+  const navigator = { serviceWorker: { controller: {}, addEventListener: () => {}, register: async () => fakeRegistration({ waiting }) } };
+  await registerServiceWorker({ navigator, url: new URL('https://dslkit.test/sw.js'), root: document });
+  assert.ok(document.querySelector('.update-notice'));
+  const none = { serviceWorker: { register: async () => undefined } };
+  assert.equal(await registerServiceWorker({ navigator: none, url: new URL('https://dslkit.test/sw.js'), root: document }), undefined);
+});
+
+test('without a custom reload the page reloads through its own window', () => {
+  const dom = new JSDOM('<!doctype html><html lang="en"><body></body></html>', { url: 'http://localhost/' });
+  const navigator = fakeNavigator();
+  watchForUpdate({ registration: fakeRegistration({ waiting: worker() }), navigator, root: dom.window.document });
+  dom.window.document.querySelector('.update-notice button').click();
+  navigator.serviceWorker.fire('controllerchange');
+  assert.equal(dom.window.document.querySelector('.update-notice button').disabled, true);
 });

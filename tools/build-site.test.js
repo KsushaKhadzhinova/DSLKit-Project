@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { buildSite } from './build-site.js';
+import { buildSite, stampWorker } from './build-site.js';
 
 test('the build replaces the entry files by single bundles and keeps every other file', async () => {
   const root = mkdtempSync(join(tmpdir(), 'build-'));
@@ -29,4 +29,32 @@ test('the build replaces the entry files by single bundles and keeps every other
   assert.equal(existsSync(join(to, 'js', 'one.js')), true);
   const again = await buildSite({ from, to });
   assert.deepEqual(again, sizes);
+});
+
+test('the build writes the files it produced and a content version into the worker, and the version changes with a file', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'build-sw-'));
+  const from = join(root, 'site');
+  mkdirSync(join(from, 'js'), { recursive: true });
+  mkdirSync(join(from, 'css'));
+  mkdirSync(join(from, 'design'));
+  mkdirSync(join(from, 'js', 'parts'));
+  writeFileSync(join(from, 'js', 'parts', 'module.js'), 'export const m = 1;\n');
+  writeFileSync(join(from, 'index.html'), '<p>home</p>');
+  writeFileSync(join(from, 'notes.md'), 'not for the shell');
+  writeFileSync(join(from, 'design', 'big.html'), '<p>gallery</p>');
+  writeFileSync(join(from, 'js', 'script.js'), 'console.log(1);\n');
+  writeFileSync(join(from, 'js', 'early.js'), 'console.log(2);\n');
+  writeFileSync(join(from, 'css', 'style.css'), 'b { color: red; }\n');
+  writeFileSync(join(from, 'sw.js'), "const VERSION = 'old';\nconst SHELL = [\n  './',\n  'index.html',\n];\nconsole.log('rest');\n");
+  await buildSite({ from, to: join(root, 'dist') });
+  const first = readFileSync(join(root, 'dist', 'sw.js'), 'utf8');
+  assert.match(first, /const VERSION = 'dslkit-[0-9a-f]{10}';/);
+  const shell = JSON.parse(/const SHELL = (\[[\s\S]*?\]);/.exec(first)[1]);
+  assert.deepEqual(shell, ['./', 'css/style.css', 'index.html', 'js/early.js', 'js/script.js']);
+  assert.ok(first.includes("console.log('rest');"));
+  assert.deepEqual(stampWorker(join(root, 'dist')).files, 4);
+  assert.equal(readFileSync(join(root, 'dist', 'sw.js'), 'utf8'), first, 'the same files give the same version');
+  writeFileSync(join(from, 'js', 'early.js'), 'console.log(3);\n');
+  await buildSite({ from, to: join(root, 'dist') });
+  assert.notEqual(readFileSync(join(root, 'dist', 'sw.js'), 'utf8'), first);
 });

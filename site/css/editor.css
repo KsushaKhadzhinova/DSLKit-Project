@@ -2322,6 +2322,13 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 .toast--error {
   border-inline-start-color: var(--color-error);
 }
+/* The notice of a new version: stays until the user reloads or leaves; it is not a toast that fades. */
+.update-notice {
+  position: fixed;
+  z-index: 91;
+  inset-inline-start: var(--space-3);
+  inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+}
 .toast--success {
   border-inline-start-color: var(--color-success, var(--color-primary));
 }
