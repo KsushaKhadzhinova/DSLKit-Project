@@ -166,8 +166,9 @@ with sync_playwright() as p:
     check("CP-10", "Автосохранение обновляет уже сохранённый проект", autosave)
 
     def dashboard_lists():
-        page.click(".editor-toolbar__logo")
-        page.wait_for_url("**/dashboard.html")
+        # The logo leads home on every page; the list of projects is one step away.
+        eq(page.locator(".editor-toolbar__logo").get_attribute("href"), "../index.html", "логотип редактора:")
+        page.goto(base + "/app/dashboard.html")
         page.wait_for_timeout(500)
         first = page.locator(".project-list__item").first
         eq(first.locator(".project-card__link").inner_text(), "Мой заказ", "первая карточка:")
@@ -289,20 +290,14 @@ with sync_playwright() as p:
 
     check("CP-19", "Экспорт в SVG скачивает файл", export_download)
 
-    def waitlist():
-        page.goto(base + "/#waitlist-form")
-        page.click("#waitlist-form button[type=submit]")
-        yes(page.locator("#waitlist .form__error, #waitlist [aria-invalid=true], #waitlist .waitlist__error").count() > 0 or "обязательно" in page.inner_text("#waitlist").lower() or "укажите" in page.inner_text("#waitlist").lower(), "нет сообщений об ошибках пустой формы")
-        page.fill("#name", "Анна Иванова")
-        page.fill("#email", "anna@example.com")
-        page.select_option("#notation", index=1)
-        page.fill("#team", "5")
-        page.check("#consent")
-        page.click("#waitlist-form button[type=submit]")
-        page.wait_for_timeout(900)
-        yes("thanks" in page.url or "Спасибо" in page.inner_text("body") or "спасибо" in page.inner_text("body").lower(), page.url)
+    def home_path():
+        page.goto(base + "/")
+        yes(page.locator("#waitlist-form").count() == 0, "на главной осталась вторая форма записи")
+        eq(page.locator(".button--primary").count(), 1, "главных действий на главной:")
+        page.click(".hero__cta .button--primary")
+        page.wait_for_url("**/app/editor.html")
 
-    check("CP-21", "Заявка с главной: пустая форма даёт ошибки, заполненная принимается", waitlist)
+    check("CP-21", "Главная: один путь, «Создать диаграмму» открывает редактор без регистрации", home_path)
 
     check("CP-20", "За весь путь в консоли нет ошибок", lambda: eq([e for e in errors if "kroki" not in e.lower() and "favicon" not in e.lower()], []))
     b.close()

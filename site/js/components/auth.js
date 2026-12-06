@@ -223,7 +223,7 @@ export const initAuthForm = ({
     const moved = mode === 'register' && result.user ? adoptGuestWork({ storage, owner: result.user.id }) : 0;
     const said = pick(mode === 'register' ? TEXTS.created : TEXTS.signedIn, pageLanguage(root));
     flash(storage, moved > 0 ? `${said} ${pick(TEXTS.moved, pageLanguage(root), { n: moved })}` : said, 'success');
-    navigate(mode === 'register' ? (moved > 0 ? 'dashboard.html' : 'welcome.html') : 'dashboard.html');
+    navigate(mode === 'register' ? 'welcome.html' : 'dashboard.html');
     return true;
   };
 

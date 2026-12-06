@@ -110,7 +110,7 @@ with sync_playwright() as p:
     s.step("Перетаскивает блок A1 мышью, положение пишется в код", lambda: (pg.keyboard.press("Escape"), (lambda box: (pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2), pg.mouse.down(), pg.mouse.move(box["x"] + box["width"] / 2 + 50, box["y"] + box["height"] / 2 + 40, steps=8), pg.mouse.up()))(pg.locator('.notation__node[data-id="A1"]').bounding_box()), pg.wait_for_timeout(500), yes(re.search(r"box A1 [^\n]*pos=", code(pg)), "pos= не записан")))
     s.step("Нажимает «Сохранить»: проект получает имя и адрес", lambda: (pg.click('[data-action="save"]'), pg.wait_for_timeout(400), yes(("?p=" in pg.url or "&p=" in pg.url), pg.url), eq(pg.inner_text(".editor-topbar__title"), "заказ-в-магазине.dsl")))
     saved_url = {}
-    s.step("Запоминает адрес проекта и уходит на панель проектов", lambda: (saved_url.update(u=pg.url), pg.click(".editor-toolbar__logo"), pg.wait_for_url("**/dashboard.html")))
+    s.step("Запоминает адрес проекта и уходит на панель проектов", lambda: (saved_url.update(u=pg.url), pg.goto(base + "/app/dashboard.html"), pg.wait_for_url("**/dashboard.html")))
     s.step("Находит проект первым в «Мои проекты» и открывает его", lambda: (eq(pg.locator(".project-list__item").first.locator(".project-card__link").inner_text(), "Заказ в магазине"), pg.locator(".project-list__item").first.locator(".project-card__link").click(), pg.wait_for_url("**/editor.html?*p=*"), tour(pg), pg.wait_for_timeout(1000), yes("arrow A3.output -> A4.input" in code(pg) and "pos=" in code(pg), "проект открылся не со всем содержимым"), yes(pg.locator(".canvas__remote .notation__node").count() == 5, f"диаграмма не нарисована: узлов {pg.locator('.canvas__remote .notation__node').count()}")))
     ctx.close()
     s.done()
@@ -283,11 +283,11 @@ with sync_playwright() as p:
     s.done()
 
     # ---------------------------------------------------------------- S12
-    s = Scenario("S12", "Заинтересованный посетитель", "Оставить заявку в списке ожидания")
+    s = Scenario("S12", "Заинтересованный посетитель", "Попробовать без регистрации и найти документацию")
     ctx, pg = new_user()
-    s.step("Нажимает «Отправить» с пустой формой: ошибки у обязательных полей", lambda: (pg.goto(base + "/#waitlist-form"), pg.click("#waitlist-form button[type=submit]"), pg.wait_for_timeout(300), yes("name" in pg.inner_text("#waitlist").lower() or "имя" in pg.inner_text("#waitlist").lower() or pg.locator("#waitlist [aria-invalid=true]").count() > 0, "ошибок нет")))
-    s.step("Вводит почту без @: поле отклоняет", lambda: (pg.fill("#name", "Анна Иванова"), pg.fill("#email", "anna.example.com"), pg.select_option("#notation", index=1), pg.fill("#team", "5"), pg.check("#consent"), pg.click("#waitlist-form button[type=submit]"), pg.wait_for_timeout(400), yes("thanks" not in pg.url, "форма принята с неверной почтой")))
-    s.step("Исправляет почту: заявка принята, открывается страница благодарности", lambda: (pg.fill("#email", "anna@example.com"), pg.click("#waitlist-form button[type=submit]"), pg.wait_for_timeout(1000), yes("спасибо" in pg.inner_text("body").lower() or "thanks" in pg.url, pg.url)))
+    s.step("Открывает главную: второй формы записи нет, главная кнопка одна", lambda: (pg.goto(base + "/"), yes(pg.locator("#waitlist-form").count() == 0, "форма записи на месте"), yes(pg.locator(".button--primary").count() == 1, "главных кнопок не одна")))
+    s.step("Находит «Эксперт», «Решения» и документацию на главной", lambda: [yes(pg.locator(f'a[href="app/{n}.html"]').count() >= 1, n) for n in ("docs", "expert", "decision")])
+    s.step("Нажимает «Создать диаграмму»: открывается редактор без регистрации", lambda: (pg.click(".hero__cta .button--primary"), pg.wait_for_url("**/app/editor.html")))
     ctx.close()
     s.done()
 

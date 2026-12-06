@@ -123,9 +123,10 @@ def run_variant(p, tag, root, lang, viewport):
         page.wait_for_timeout(400)
         yes(page.locator("[data-auth-logout]:visible").count() == 1, "нет кнопки выхода в шапке приложения")
         yes(page.locator("[data-auth-guest]:visible").count() == 0, "у вошедшего видны гостевые ссылки")
-        # One starter diagram per notation (34 in total, see site/js/storage/seeds.js).
-        eq(page.locator("[data-project]").count(), 34, "стартовые диаграммы нового пользователя:")
-        yes("0" in page.inner_text(".app-nav__quota-text"), page.inner_text(".app-nav__quota-text"))
+        # One starter diagram per notation (34 in total, see site/js/storage/seeds.js) and the diagram the guest saved before registering.
+        eq(page.locator("[data-project]").count(), 35, "стартовые диаграммы и проект гостя у нового пользователя:")
+        # The diagram the guest saved before registering moved into the account and counts for today.
+        yes("1" in page.inner_text(".app-nav__quota-text"), page.inner_text(".app-nav__quota-text"))
         page.goto(prefix + "/")
         open_menu()
         yes(page.locator(".auth [data-auth-user]:visible", has_text="Ксения" if ru else "Ksenia").count() == 1, "нет имени на главной")
@@ -137,7 +138,11 @@ def run_variant(p, tag, root, lang, viewport):
         page.goto(prefix + "/app/dashboard.html")
         page.wait_for_timeout(300)
         total = page.locator("[data-project]").count()
+        # "New diagram" opens the editor with a starter, "Templates" opens the choice of a template.
         page.locator(".app-topbar__new").click()
+        page.wait_for_url("**/app/editor.html")
+        page.goto(prefix + "/app/dashboard.html")
+        page.locator('.app-nav__link[href="welcome.html"]').click()
         page.wait_for_url("**/app/welcome.html")
         page.locator(".template-card__link").nth(1).click()
         page.wait_for_url("**/editor.html?template=*")
@@ -232,7 +237,7 @@ def run_variant(p, tag, root, lang, viewport):
             page.goto(prefix + "/app/dashboard.html")
             page.wait_for_timeout(300)
             total = page.locator("[data-project]").count()
-            page.locator(".app-topbar__new").click()
+            page.locator('.app-nav__link[href="welcome.html"]').click()
             page.wait_for_url("**/app/welcome.html")
             page.locator(".template-card__link").nth(n % 3).click()
             page.wait_for_url("**/editor.html?template=*")

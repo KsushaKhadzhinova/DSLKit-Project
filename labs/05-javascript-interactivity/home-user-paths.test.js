@@ -251,9 +251,14 @@ test('a guest save offers an account once and the registration takes the guest w
   set('password', 'correct horse');
   set('confirm', 'correct horse');
   assert.equal(await auth.submit(), true);
-  assert.deepEqual(navigate.mock.calls[0].arguments, ['dashboard.html']);
+  assert.deepEqual(navigate.mock.calls[0].arguments, ['welcome.html']);
   const [account] = storage.get('accounts');
-  assert.equal(createProjectStore({ storage, owner: account.id }).list().length, 1);
+  const own = createProjectStore({ storage, owner: account.id }).list();
+  assert.equal(own.filter((item) => !item.seed).length, 1, 'the guest project moved');
+  assert.ok(
+    own.some((item) => item.seed),
+    'the ready examples are there too',
+  );
   assert.equal(createProjectStore({ storage }).list().length, 0);
   assert.match(storage.get('flash').text, /перенесены: 1/);
 });
@@ -269,7 +274,10 @@ test('adoptGuestWork moves own projects and templates, keeps the examples and su
   storage.set('projects.u1', [{ id: 'old', title: 'Old', notation: 'erd', source: 'z', updated: 2 }]);
   assert.equal(adoptGuestWork({ storage, owner: 'u1' }), 2);
   assert.deepEqual(
-    storage.get('projects.u1').map((item) => item.id),
+    storage
+      .get('projects.u1')
+      .filter((item) => !item.seed)
+      .map((item) => item.id),
     ['a', 'old'],
   );
   assert.deepEqual(
