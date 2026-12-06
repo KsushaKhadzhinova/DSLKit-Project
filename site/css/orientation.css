@@ -286,6 +286,37 @@ html[data-keyboard='open'] .app-page--editor {
   }
 }
 
+/* A wide window (landscape from 576 px): the code and the canvas side by side with the draggable divider, the share is kept by the editor. */
+@media (min-width: 576px) and (orientation: landscape) {
+  .editor-main {
+    grid-template-columns: calc(var(--split-ratio, 38.2) * 1%) auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .editor-tabs {
+    grid-column: 1 / -1;
+  }
+
+  .editor-panel {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .editor-splitter {
+    --split-axis: x;
+    display: block;
+    grid-column: 2;
+    grid-row: 2;
+    inline-size: 0.75rem;
+    cursor: col-resize;
+  }
+
+  .canvas {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
 /* Portrait from 576 px (a tablet, an unfolded foldable): the code lies above the canvas, a horizontal divider moves the border. */
 @media (min-width: 576px) and (orientation: portrait) {
   .editor-main {

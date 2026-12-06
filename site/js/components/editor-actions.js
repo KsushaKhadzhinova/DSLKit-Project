@@ -1,6 +1,7 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { scopedKey } from '../storage/scope.js';
 import { applyTheme } from './theme.js';
+import { createLayoutStore } from './editor-layout.js';
 import { createCanvasView } from './canvas-view.js';
 import { readCode, showCode } from './code-lines.js';
 import { notify } from './toast.js';
@@ -145,7 +146,9 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
 
   // The bottom panel folds down to its row of tabs; a tab, Check and the error banner open it again.
   const collapseButton = page.querySelector('[data-action="panel"]');
+  const layoutStore = createLayoutStore(storage);
   const setPanel = (open) => {
+    layoutStore.set('collapsed', !open);
     if (open) delete page.dataset.panel;
     else page.dataset.panel = 'collapsed';
     if (collapseButton) {
@@ -157,6 +160,8 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     return open;
   };
   page.querySelectorAll('[data-problems-tab]').forEach((tab) => tab.addEventListener('click', () => setPanel(true)));
+  // The panel comes back folded when the user left it folded.
+  if (layoutStore.flag('collapsed')) setPanel(false);
 
   const toggleSidebar = () => {
     if (!sidebar) return false;
