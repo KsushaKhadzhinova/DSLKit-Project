@@ -822,7 +822,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       const link = item.querySelector('.project-card__link');
       const key = item.dataset.notation;
       link.textContent = parseDiagram(templateFor(key, exampleLang)).title;
-      link.href = `editor.html?template=${key}&tl=${exampleLang}`;
+      link.href = `editor.html?template=${encodeURIComponent(key)}&tl=${encodeURIComponent(exampleLang)}`;
       delete item.dataset.previewed;
       item.querySelector('.project-card__menu').setAttribute('aria-label', labels.actions(link.textContent));
     });
@@ -1199,7 +1199,7 @@ const initTabs = ({ page, root, storage, tabs }) => {
     const visible = tabs.filter((tab) => !tab.hidden);
     const position = visible.indexOf(event.target.closest('[role="tab"]'));
     if (position < 0) return;
-    let next = position;
+    let next;
     if (event.key in KEY_STEPS) next = (position + KEY_STEPS[event.key] + visible.length) % visible.length;
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = visible.length - 1;

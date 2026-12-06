@@ -112,7 +112,8 @@ function parseListQuery(query, { sorts = [], extra = [], pageSizeMax = limits.pa
   };
   const page = intParam(query.page, 'page', 1, 1_000_000, 1);
   const pageSize = intParam(query.pageSize, 'pageSize', 1, pageSizeMax, Math.min(limits.pageSizeDefault, pageSizeMax));
-  const q = single('q') ?? '';
+  single('q');
+  const q = typeof query.q === 'string' ? query.q : '';
   if (q.length > limits.searchMax) throw bad('q', `at most ${limits.searchMax} characters`);
   const sort = single('sort') ?? sorts[0];
   if (sorts.length && !sorts.includes(sort)) throw bad('sort', `one of ${sorts.join(', ')}`);

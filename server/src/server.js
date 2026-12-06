@@ -1,6 +1,6 @@
 'use strict';
 // Process entry point: reads .env (via --env-file), opens the database and starts listening.
-const { loadConfig } = require('./config');
+const { loadConfig, ConfigError } = require('./config');
 const { createDatabase } = require('./db');
 const { createApp } = require('./app');
 const { bootstrapAdmin } = require('./bootstrap-admin');
@@ -22,6 +22,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(`Startup failed: ${err.message}`);
+  console.error(err instanceof ConfigError ? `Startup failed: ${err.message}` : `Startup failed (${err.code ?? err.name})`);
   process.exit(1);
 });
