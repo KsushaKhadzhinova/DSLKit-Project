@@ -21,7 +21,13 @@ async function main() {
   process.on('SIGTERM', stop);
 }
 
+// Only a name taken from this fixed list is printed, never text built from the environment.
+const VARIABLES = ['BCRYPT_ROUNDS', 'CORS_ORIGINS', 'DATABASE_URL', 'DB_DIALECT', 'JWT_SECRET', 'PORT', 'TRUST_PROXY'];
+
 main().catch((err) => {
-  console.error(err instanceof ConfigError ? `Startup failed: ${err.message}` : `Startup failed (${err.code ?? err.name})`);
+  const variable = err instanceof ConfigError ? VARIABLES.find((name) => name === err.variable) : undefined;
+  console.error(
+    variable ? `Startup failed: invalid configuration of ${variable}, see .env.example` : 'Startup failed: invalid configuration or unexpected error',
+  );
   process.exit(1);
 });
