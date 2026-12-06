@@ -122,7 +122,7 @@ export const initTour = ({ root = document, storage } = {}) => {
     card.append(scroller, actions);
     // The card goes to the half of the screen the outlined part is not in.
     const box = target.getBoundingClientRect();
-    const view = root.defaultView?.innerHeight ?? 0;
+    const view = root.defaultView.innerHeight;
     card.dataset.placement = (box.top + box.bottom) / 2 > view / 2 ? 'top' : 'bottom';
     forward.focus();
   };
