@@ -2612,14 +2612,15 @@ html.js:not(.is-ready)
   .editor-topbar__title {
     order: 2;
     flex: 1 1 0;
-    min-inline-size: 2.5rem;
+    min-inline-size: 0;
   }
 
   .editor-topbar__dot {
     display: none;
   }
 
-  .editor-toolbar__row > .editor-toolbar__group {
+  .editor-toolbar__row > .editor-toolbar__group,
+  .editor-toolbar__row > [data-action='save'] {
     order: 3;
   }
 
@@ -2646,7 +2647,6 @@ html.js:not(.is-ready)
     order: 5;
   }
 
-  .editor-toolbar__row > [data-action='save'],
   .editor-toolbar__row > .editor-toolbar__avatar,
   .editor-toolbar__row > .editor-toolbar__spacer {
     display: none;
@@ -2662,10 +2662,6 @@ html.js:not(.is-ready)
     display: none;
   }
 
-  .editor-menu__save {
-    display: flex;
-  }
-
   .board-tools .palette__connect {
     flex: 1 1 auto;
     min-inline-size: 0;
@@ -2677,11 +2673,6 @@ html.js:not(.is-ready)
     padding-inline: 0.375rem;
     font-size: 0.75rem;
   }
-}
-
-/* The menu item for saving is only for the screens that have no save button in the toolbar */
-.editor-menu__save {
-  display: none;
 }
 
 /* Templates in the explorer: a long name wraps inside the row, the short name stays whole beside it, and the list never scrolls sideways */
