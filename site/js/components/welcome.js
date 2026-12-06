@@ -1,5 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
-import { NOTATIONS } from '../notations/index.js';
+import { NOTATIONS, templateFor } from '../notations/index.js';
+import { fillPreview } from './project-preview.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = { mine: { ru: 'Мой шаблон', en: 'My template' } };
@@ -10,6 +11,12 @@ import { createTemplateStore, titleOf } from '../storage/projects.js';
 export const initWelcome = ({ root = document, storage } = {}) => {
   const list = root.querySelector('.template-list');
   if (!list) return null;
+  const lang = pageLanguage(root);
+  // The built-in cards show a picture of their own example.
+  list.querySelectorAll('.template-card').forEach((card) => {
+    const key = new URL(card.querySelector('.template-card__link').getAttribute('href'), 'http://x/').searchParams.get('template');
+    fillPreview(card.querySelector('.template-card__preview'), templateFor(key, lang), lang);
+  });
   const mine = createTemplateStore({ storage, owner: currentUser(storage)?.id ?? null }).list();
   mine.forEach((template) => {
     const item = root.createElement('li');
@@ -29,6 +36,7 @@ export const initWelcome = ({ root = document, storage } = {}) => {
     const caption = root.createElement('p');
     caption.className = 'template-card__caption';
     caption.textContent = `${NOTATIONS[template.notation]?.short ?? template.notation.toUpperCase()} · ${pick(TEXTS.mine, pageLanguage(root))}`;
+    fillPreview(preview, template.source, lang);
     card.append(preview, title, caption);
     item.append(card);
     list.append(item);

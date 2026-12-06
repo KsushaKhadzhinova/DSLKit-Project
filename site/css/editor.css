@@ -2767,3 +2767,15 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 }
 
 /* The type of the link has to be read in full */
+
+/* The offer of an account for a guest, next to the save note of the status bar. */
+.editor-status__register {
+  color: var(--color-link);
+  font-size: var(--step--1);
+}
+
+/* The offer of an account for a guest, next to the save note of the status bar. */
+.editor-status__register {
+  color: var(--color-link);
+  font-size: var(--step--1);
+}

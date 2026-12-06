@@ -34,6 +34,12 @@ const TEXTS = {
   renamed: { ru: 'Подпись элемента {id} изменена.', en: 'The label of {id} is changed.' },
   label: { ru: 'Новая подпись', en: 'New label' },
 };
+// The ways to link blocks have short technical names; the list shows a plain phrase and keeps the name as a tooltip.
+const LINK_WORDS = {
+  'output → input': { ru: 'Результат → вход (что получает следующий блок)', en: 'Output → input (what the next block receives)' },
+  'output → control': { ru: 'Результат → управление (правило для следующего блока)', en: 'Output → control (a rule for the next block)' },
+  'output → mechanism': { ru: 'Результат → исполнитель (кто выполняет следующий блок)', en: 'Output → mechanism (who performs the next block)' },
+};
 const ICONS = {
   add: '<path d="M10 4v12M4 10h12"/>',
   connect: '<circle cx="5" cy="14" r="2.2"/><circle cx="15" cy="6" r="2.2"/><path d="M6.7 12.5l6.6-5"/>',
@@ -153,7 +159,8 @@ export const initEditorPalette = ({ root = document } = {}) => {
     );
     linkSelect.replaceChildren(
       ...links.map((link, index) => {
-        const option = el('option', '', link.id);
+        const option = el('option', '', LINK_WORDS[link.id] ? LINK_WORDS[link.id][lang] : link.id);
+        option.title = link.id;
         option.value = String(index);
         return option;
       }),

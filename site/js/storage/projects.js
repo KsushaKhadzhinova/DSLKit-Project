@@ -206,3 +206,18 @@ export const showQuota = (text, bar, used, lang, unlimited = false) => {
     bar.textContent = `${used} / ${DAILY_LIMIT}`;
   }
 };
+
+// A guest may try the editor and save; when the guest registers, the projects and templates saved as a guest move to the new account,
+// so nothing made before the registration is lost. The ready examples of the guest stay behind. Returns how many items moved.
+export const adoptGuestWork = ({ storage, owner }) => {
+  const moveOwn = (guestKey, ownKey, keep) => {
+    const guest = storage.get(guestKey, []);
+    const items = Array.isArray(guest) ? guest.filter((item) => item !== null && typeof item === 'object' && !item.seed) : [];
+    if (items.length === 0) return 0;
+    const own = storage.get(ownKey, []);
+    if (!storage.set(ownKey, [...items, ...(Array.isArray(own) ? own : [])].slice(0, LIMIT))) return 0;
+    storage.set(guestKey, guest.filter(keep));
+    return items.length;
+  };
+  return moveOwn(KEY, `${KEY}.${owner}`, (item) => item?.seed === true) + moveOwn('templates', `templates.${owner}`, () => false);
+};

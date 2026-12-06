@@ -43,7 +43,6 @@
           <ul class="nav__list">
             <li class="nav__item"><a class="nav__link" href="./#notations">Нотации</a></li>
             <li class="nav__item"><a class="nav__link" href="./#how">Как это работает</a></li>
-            <li class="nav__item"><a class="nav__link" href="./#audience">Для кого</a></li>
             <li class="nav__item"><a class="nav__link" href="./#pricing">Тарифы</a></li>
             <li class="nav__item"><a class="nav__link" href="./#faq">FAQ</a></li>
             <li class="nav__item nav__item--auth">
@@ -80,59 +79,59 @@
               /></svg
             ><span class="theme__label">Тёмная тема</span></label
           >
-          <a class="button header__cta" href="./#waitlist">В бету</a>
+          <a class="button header__cta" href="app/editor.html">Создать</a>
         </div>
       </div>
     </header>
     <main class="main" id="main">
       <article class="policy" aria-labelledby="policy-title">
         <h1 class="policy__title" id="policy-title">Политика конфиденциальности</h1>
-        <p class="policy__updated">Обновлено <time datetime="2026-10-13">13 октября 2026</time></p>
+        <p class="policy__updated">Обновлено <time datetime="2026-12-06">6 декабря 2026</time></p>
         <p class="policy__text">
           DSLKit – студенческий проект в стадии бета-разработки. Эта страница объясняет, какие данные мы получаем через сайт, зачем они нужны и как с ними
           обращаемся.
         </p>
 
         <section class="policy__section" aria-labelledby="policy-data">
-          <h2 class="policy__heading" id="policy-data">Какие данные мы собираем</h2>
+          <h2 class="policy__heading" id="policy-data">Что хранится в вашем браузере</h2>
           <p class="policy__text">
-            Через форму записи в бету мы просим указать: имя, адрес электронной почты, выбранную нотацию, размер команды и комментарий. Комментарий
-            необязателен, остальные поля нужны для заполнения формы. Пока сервер не подключён, заявка сохраняется только в локальном хранилище вашего браузера
-            (LocalStorage) и никуда не отправляется.
+            Аккаунт (имя, адрес почты и защищённый отпечаток пароля, сам пароль не хранится), сеансы входа, ваши проекты и шаблоны, настройки и журнал
+            безопасности (входы и выходы на этом устройстве). Всё это лежит в памяти браузера (LocalStorage) и на наши серверы не отправляется: сервера с
+            учётными записями у DSLKit пока нет.
           </p>
         </section>
 
-        <section class="policy__section" aria-labelledby="policy-purpose">
-          <h2 class="policy__heading" id="policy-purpose">Зачем мы используем данные</h2>
+        <section class="policy__section" aria-labelledby="policy-request">
+          <h2 class="policy__heading" id="policy-request">Заявка на доступ</h2>
           <p class="policy__text">
-            Данные нужны только для приглашения в бета-версию и сообщений о запуске доступа. Мы не используем их для других целей без отдельного согласия.
+            Если вы оставили заявку (имя, почту, нотацию, размер команды, комментарий), она записана только в вашем браузере. Письма не отправляются, рассылки
+            нет.
           </p>
         </section>
 
-        <section class="policy__section" aria-labelledby="policy-storage">
-          <h2 class="policy__heading" id="policy-storage">Срок хранения</h2>
+        <section class="policy__section" aria-labelledby="policy-render">
+          <h2 class="policy__heading" id="policy-render">Отрисовка и помощник ИИ</h2>
           <p class="policy__text">
-            Данные хранятся до открытия бета-версии или до вашего запроса на удаление, но не дольше, чем нужно для запуска проекта. Точный срок мы уточним до
-            открытия доступа и сообщим об этом по электронной почте.
+            Диаграмма по умолчанию рисуется в вашем браузере. Если выбран движок Kroki, текст диаграммы отправляется на сервис kroki.io, чтобы тот вернул
+            картинку. Помощник ИИ работает только тогда, когда сервер запущен с ключом провайдера: тогда текст вашего вопроса и диаграммы уходит выбранному
+            провайдеру ИИ. Без ключа ИИ выключен.
           </p>
         </section>
 
         <section class="policy__section" aria-labelledby="policy-third-parties">
           <h2 class="policy__heading" id="policy-third-parties">Передача третьим лицам</h2>
-          <p class="policy__text">Мы не передаём ваши персональные данные третьим лицам и не продаём их.</p>
-        </section>
-
-        <section class="policy__section" aria-labelledby="policy-rights">
-          <h2 class="policy__heading" id="policy-rights">Ваши права</h2>
           <p class="policy__text">
-            Вы можете запросить доступ к своим данным, их исправление или удаление, а также отозвать согласие на письма о запуске беты. Для этого напишите на
-            <a class="policy__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a>. Ответим в разумный срок.
+            Мы не продаём данные и не передаём их никому, кроме двух случаев выше: Kroki и провайдера ИИ, и только когда вы пользуетесь этими возможностями.
           </p>
         </section>
 
-        <section class="policy__section" aria-labelledby="policy-contact">
-          <h2 class="policy__heading" id="policy-contact">Контакт</h2>
-          <p class="policy__text">По вопросам обработки данных пишите на <a class="policy__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a>.</p>
+        <section class="policy__section" aria-labelledby="policy-rights">
+          <h2 class="policy__heading" id="policy-rights">Как удалить данные</h2>
+          <p class="policy__text">
+            Проект можно удалить в корзину и затем навсегда, аккаунт можно удалить в настройках, все данные сайта можно стереть, очистив данные сайта в
+            браузере. Писать нам для удаления не нужно: у нас нет вашей копии. Вопросы можно задать на
+            <a class="policy__link" href="mailto:hello@dslkit.io">hello@dslkit.io</a>.
+          </p>
         </section>
       </article>
     </main>

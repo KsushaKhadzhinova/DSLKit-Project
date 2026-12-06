@@ -28,6 +28,7 @@ const MESSAGES = {
 const FIELDS = { login: ['email', 'password'], register: ['name', 'email', 'password', 'confirm'] };
 
 import { flash } from './toast.js';
+import { adoptGuestWork } from '../storage/projects.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 import { attachPasswordMeter, issuesText } from './password-meter.js';
 import { passwordIssues } from '../auth/password-policy.js';
@@ -36,6 +37,7 @@ const TEXTS = {
   signedOut: { ru: 'Вы вышли из аккаунта.', en: 'You are signed out.' },
   created: { ru: 'Аккаунт создан, добро пожаловать!', en: 'The account is created, welcome!' },
   signedIn: { ru: 'Вы вошли в аккаунт.', en: 'You are signed in.' },
+  moved: { ru: 'Проекты и шаблоны, сохранённые как гость, перенесены: {n}.', en: 'Projects and templates saved as a guest are moved: {n}.' },
 };
 
 // "45 с" or "2 мин 5 с": the time that a locked address still waits.
@@ -218,8 +220,10 @@ export const initAuthForm = ({
       field(mode === 'register' && result.error === 'exists' ? 'email' : 'password').focus();
       return false;
     }
-    flash(storage, pick(mode === 'register' ? TEXTS.created : TEXTS.signedIn, pageLanguage(root)), 'success');
-    navigate(mode === 'register' ? 'welcome.html' : 'dashboard.html');
+    const moved = mode === 'register' && result.user ? adoptGuestWork({ storage, owner: result.user.id }) : 0;
+    const said = pick(mode === 'register' ? TEXTS.created : TEXTS.signedIn, pageLanguage(root));
+    flash(storage, moved > 0 ? `${said} ${pick(TEXTS.moved, pageLanguage(root), { n: moved })}` : said, 'success');
+    navigate(mode === 'register' ? (moved > 0 ? 'dashboard.html' : 'welcome.html') : 'dashboard.html');
     return true;
   };
 

@@ -112,6 +112,15 @@
   .nav__item--auth {
     margin-inline-start: var(--space-2);
   }
+
+  /* The row of links, the language, the theme and the menu share the width: the nav may shrink, a long name is cut shorter. */
+  .header__inner .nav {
+    min-width: 0;
+  }
+
+  .nav__item--auth .auth__link [data-auth-name] {
+    max-width: 6rem;
+  }
 }
 
 /* The strength meter under a new password and the blocks of the security section of the settings. */
@@ -204,4 +213,12 @@ section[aria-labelledby='forgot-title'] {
   max-width: calc(var(--measure) + var(--space-6));
   margin-top: var(--space-5);
   padding-inline: var(--space-4);
+}
+
+/* A long name must not widen the header: it is cut with an ellipsis, the full name stays in the title of the link. */
+.auth__link [data-auth-name] {
+  display: block;
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

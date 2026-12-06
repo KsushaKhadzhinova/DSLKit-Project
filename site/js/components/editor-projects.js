@@ -31,6 +31,13 @@ const TEXTS = {
     en: 'This project was deleted in another tab. The change is not saved; save it as a new project.',
   },
 };
+const GUEST = {
+  hint: {
+    ru: 'Сохранено только в этом браузере. Создайте аккаунт, и эти проекты перейдут в него.',
+    en: 'Saved in this browser only. Create an account and these projects move into it.',
+  },
+  link: { ru: 'Создать аккаунт', en: 'Create an account' },
+};
 export const PROJECT_AUTOSAVE_MS = 1000;
 
 const fileName = (title) =>
@@ -188,7 +195,21 @@ export const initEditorProjects = ({
     carryQuery();
     renderTree();
     if (note) note.textContent = TEXTS.saved[lang].replace('{title}', titleOf(project, lang));
+    offerAccount();
     return project;
+  };
+
+  // A guest may save at once; the moment it matters is the first save: the page says where the project lives and offers the account.
+  let offered = false;
+  const offerAccount = () => {
+    if (owner !== null || offered) return;
+    offered = true;
+    notify(root, GUEST.hint[lang], 'info');
+    const link = root.createElement('a');
+    link.className = 'editor-status__register';
+    link.href = 'register.html';
+    link.textContent = GUEST.link[lang];
+    note?.after(link);
   };
 
   const maybeSave = () => {

@@ -6,7 +6,7 @@
     <title>DSLKit: diagrams as code in your browser. UML, BPMN, ERD</title>
     <meta
       name="description"
-      content="DSLKit is a web editor for diagrams as code. Describe a scheme in DSL text and get UML, BPMN, ERD, DFD, IDEF0 and Petri net diagrams. Join the closed beta."
+      content="DSLKit is a web editor for diagrams as code. Describe a scheme in DSL text and get UML, BPMN, ERD, DFD, IDEF0 and Petri net diagrams. Try it without signing up."
     />
     <meta name="theme-color" content="#2563eb" />
     <link rel="canonical" href="https://dslkit.io/en/" />
@@ -15,7 +15,7 @@
     <meta property="og:title" content="DSLKit: diagrams as code in your browser. UML, BPMN, ERD" />
     <meta
       property="og:description"
-      content="DSLKit is a web editor for diagrams as code. Describe a scheme in DSL text and get UML, BPMN, ERD, DFD, IDEF0 and Petri net diagrams. Join the closed beta."
+      content="DSLKit is a web editor for diagrams as code. Describe a scheme in DSL text and get UML, BPMN, ERD, DFD, IDEF0 and Petri net diagrams. Try it without signing up."
     />
     <meta property="og:url" content="https://dslkit.io/en/" />
     <meta property="og:locale" content="en_US" />
@@ -45,6 +45,7 @@
           <ul class="nav__list">
             <li class="nav__item"><a class="nav__link" href="#notations">Notations</a></li>
             <li class="nav__item"><a class="nav__link" href="#how">How it works</a></li>
+            <li class="nav__item"><a class="nav__link" href="#tools">Sections</a></li>
             <li class="nav__item"><a class="nav__link" href="#pricing">Pricing</a></li>
             <li class="nav__item"><a class="nav__link" href="#faq">Questions and answers</a></li>
             <li class="nav__item nav__item--auth">
@@ -98,13 +99,15 @@
           </p>
           <div class="hero__cta">
             <a class="button button--primary button--hero" href="app/editor.html">Create a diagram</a>
-            <p class="hero__cta-note">The editor opens: code on the left, the diagram on the right</p>
+            <p class="hero__cta-note">
+              The editor opens: on a wide screen the code is on the left and the diagram on the right, on a phone there are two modes, Code and Canvas. No
+              sign-up needed.
+            </p>
           </div>
           <p class="hero__note" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
             <meta itemprop="price" content="0" />
             <meta itemprop="priceCurrency" content="USD" />
             <link itemprop="availability" href="https://schema.org/PreOrder" />
-            <link itemprop="url" href="https://dslkit.io/en/#waitlist" />
             Free: up to 5 diagrams per day.
           </p>
         </div>
@@ -221,6 +224,36 @@
         </ol>
       </section>
 
+      <section class="section" id="tools" aria-labelledby="tools-title">
+        <h2 class="section__title" id="tools-title">What else is inside</h2>
+        <p class="section__lead">
+          The editor is open without signing up: try it, and create an account when you need to keep your projects. The other sections are open the same way.
+        </p>
+        <ul class="cards">
+          <li class="cards__item">
+            <article class="card">
+              <h3 class="card__title">Documentation</h3>
+              <p class="card__text">How to write diagram code, which notations exist and what the error messages mean.</p>
+              <a class="card__link" href="app/docs.html">Open the documentation</a>
+            </article>
+          </li>
+          <li class="cards__item">
+            <article class="card">
+              <h3 class="card__title">Expert</h3>
+              <p class="card__text">An assistant that checks a diagram against the notation rules, asks clarifying questions and suggests what to fix.</p>
+              <a class="card__link" href="app/expert.html">Open the assistant</a>
+            </article>
+          </li>
+          <li class="cards__item">
+            <article class="card">
+              <h3 class="card__title">Decisions</h3>
+              <p class="card__text">Helps to choose a suitable notation and to compare the options by clear criteria.</p>
+              <a class="card__link" href="app/decision.html">Open the decision helper</a>
+            </article>
+          </li>
+        </ul>
+      </section>
+
       <section class="section" id="pricing" aria-labelledby="pricing-title">
         <h2 class="section__title" id="pricing-title">Pricing</h2>
         <div class="plans plans--four">
@@ -306,99 +339,13 @@
           </div>
         </details>
       </section>
-
-      <section class="section" id="waitlist" aria-labelledby="waitlist-title">
-        <h2 class="section__title" id="waitlist-title">Join the beta</h2>
-        <p class="section__lead">Leave your contacts and we will tell you when access opens.</p>
-        <form class="form" id="waitlist-form" action="#waitlist" method="get">
-          <fieldset class="form__group">
-            <legend class="form__legend">Contacts</legend>
-            <div class="form__field">
-              <label class="form__label" for="name">Name</label>
-              <input
-                class="form__input"
-                id="name"
-                name="name"
-                type="text"
-                required
-                minlength="2"
-                maxlength="60"
-                pattern="\p{L}[\p{L}' ’\-]{1,59}"
-                autocomplete="name"
-                aria-describedby="name-hint"
-              />
-              <p class="form__hint" id="name-hint">2 to 60 letters. A space, a hyphen and an apostrophe are allowed.</p>
-              <p class="form__error" role="alert" id="name-error" hidden>
-                The name was not accepted: the field is empty, shorter than two characters or contains digits and symbols. Enter 2 to 60 letters, for example
-                “Ksenia”.
-              </p>
-            </div>
-            <div class="form__field">
-              <label class="form__label" for="email">Email</label>
-              <input class="form__input" id="email" name="email" type="email" required maxlength="120" autocomplete="email" aria-describedby="email-hint" />
-              <p class="form__hint" id="email-hint">An address like name@example.com. The invitation will be sent there.</p>
-              <p class="form__error" role="alert" id="email-error" hidden>
-                The address was not accepted: it is empty or does not look like an email. Check that it has an “@” sign and a domain after it.
-              </p>
-            </div>
-          </fieldset>
-          <fieldset class="form__group">
-            <legend class="form__legend">Your project</legend>
-            <div class="form__field">
-              <label class="form__label" for="notation">Notation</label>
-              <select class="form__input" id="notation" name="notation" required>
-                <option value="" selected disabled>Choose a notation</option>
-                <option value="idef0">IDEF0</option>
-                <option value="dfd">DFD</option>
-                <option value="erd">ERD</option>
-                <option value="bpmn">BPMN</option>
-                <option value="uml">UML</option>
-                <option value="petri">Petri nets</option>
-              </select>
-              <p class="form__error" role="alert" id="notation-error" hidden>No notation chosen. Pick one of the six notations in the list.</p>
-            </div>
-            <div class="form__field">
-              <label class="form__label" for="team">Team size</label>
-              <input
-                class="form__input"
-                id="team"
-                name="team"
-                type="number"
-                required
-                min="0"
-                max="500"
-                step="1"
-                inputmode="numeric"
-                value="0"
-                aria-describedby="team-hint"
-              />
-              <p class="form__hint" id="team-hint">A whole number from 0 to 500. Enter 0 if you work alone.</p>
-              <p class="form__error" role="alert" id="team-error" hidden>
-                The number was not accepted: only whole values from 0 to 500 are allowed, negative numbers and fractions are not.
-              </p>
-            </div>
-            <div class="form__field">
-              <label class="form__label" for="comment">Comment (optional)</label>
-              <textarea class="form__input" id="comment" name="comment" rows="4" maxlength="500" aria-describedby="comment-hint"></textarea>
-              <p class="form__hint" id="comment-hint">Up to 500 characters.</p>
-            </div>
-          </fieldset>
-          <div class="form__field form__field--checkbox">
-            <input class="form__checkbox" id="consent" name="consent" type="checkbox" required />
-            <label class="form__label" for="consent"
-              >I agree to receive emails about the launch and with the <a class="form__link" href="privacy.html">privacy policy</a></label
-            >
-            <p class="form__error" role="alert" id="consent-error" hidden>Without consent we cannot send the invitation. Tick the box to continue.</p>
-          </div>
-          <button class="button button--primary form__submit" type="submit">Submit</button>
-        </form>
-      </section>
     </main>
     <footer class="footer">
       <div class="footer__inner">
         <nav class="footer__nav" aria-label="Footer navigation">
           <ul class="footer__list">
             <li class="footer__item"><a class="footer__link" href="#notations">Notations</a></li>
+            <li class="footer__item"><a class="footer__link" href="app/docs.html">Documentation</a></li>
             <li class="footer__item"><a class="footer__link" href="#pricing">Pricing</a></li>
             <li class="footer__item"><a class="footer__link" href="#faq">Questions and answers</a></li>
             <li class="footer__item"><a class="footer__link" href="privacy.html">Privacy policy</a></li>

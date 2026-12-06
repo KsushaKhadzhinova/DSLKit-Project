@@ -599,6 +599,7 @@ import { notify } from './toast.js';
 import { starterProjects } from '../storage/seeds.js';
 import { TRASH_DAYS, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { formatDateTime, pageLanguage } from '../utils/lang.js';
+import { fillPreview } from './project-preview.js';
 
 const FILTERS = ['all', ...NOTATION_KEYS];
 const SORTS = ['newest', 'oldest', 'name'];
@@ -759,6 +760,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
   emptyTrash.hidden = true;
   newTemplate?.after(emptyTrash);
   const time = (ms) => formatDateTime(ms, lang);
+  const sources = new WeakMap();
 
   // A card of a saved project, built like the sample cards of the page. A project in the trash cannot be opened.
   const card = (project, kind = 'project') => {
@@ -781,6 +783,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       ? labels.trashed(time(project.trashedAt), Math.min(TRASH_DAYS, Math.max(0, Math.ceil(TRASH_DAYS - (now() - project.trashedAt) / 86400000))))
       : labels.changed(time(project.updated));
     article.append(el('div', 'project-card__preview'), headingBox, tag, el('p', 'project-card__updated', stamp));
+    sources.set(item, project.source);
     item.append(article);
     return item;
   };
@@ -818,6 +821,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       const key = item.dataset.notation;
       link.textContent = parseDiagram(templateFor(key, exampleLang)).title;
       link.href = `editor.html?template=${key}&tl=${exampleLang}`;
+      delete item.dataset.previewed;
       item.querySelector('.project-card__menu').setAttribute('aria-label', labels.actions(link.textContent));
     });
   const examples = () => {
@@ -911,6 +915,15 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     return original;
   };
 
+  // The picture of a card is drawn when the card is first shown, so a section nobody opens costs nothing.
+  const preview = (item) => {
+    const box = item.querySelector('.project-card__preview');
+    const source = item.dataset.project || item.dataset.template ? sources.get(item) : templateFor(item.dataset.notation, exampleLang);
+    if (!box || item.dataset.previewed === 'yes') return;
+    item.dataset.previewed = 'yes';
+    fillPreview(box, source, lang);
+  };
+
   const render = () => {
     const query = state.query.trim().toLowerCase();
     let shown = 0;
@@ -919,6 +932,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
         sectionOf(item) === section && (state.filter === 'all' || item.dataset.notation === state.filter) && title(item).toLowerCase().includes(query);
       item.hidden = !matches;
       if (matches) shown += 1;
+      if (matches) preview(item);
     });
     sorted().forEach((item) => list.append(item));
     chips.forEach((chip) => {
