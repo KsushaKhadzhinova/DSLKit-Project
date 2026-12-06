@@ -82,7 +82,7 @@ for (const [name, [text, fileName]] of Object.entries(CORPUS)) {
       assert.equal(document.querySelectorAll('script, img, iframe, foreignObject, a').length, 0, 'no live element in the drawing');
       const attributes = [...document.querySelectorAll('*')].flatMap((element) => element.getAttributeNames());
       assert.deepEqual(
-        attributes.filter((attribute) => /^on|href$/i.test(attribute)),
+        attributes.filter((attribute) => attribute.toLowerCase().startsWith('on') || attribute.toLowerCase().endsWith('href')),
         [],
         'no handler or link attribute in the drawing',
       );
