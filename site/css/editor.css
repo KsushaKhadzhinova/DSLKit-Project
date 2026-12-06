@@ -998,6 +998,16 @@
     display: grid;
   }
 
+  .editor-splitter.editor-splitter--sidebar {
+    --split-axis: x;
+    display: block;
+    grid-area: sidebar;
+    justify-self: end;
+    inline-size: 0.75rem;
+    margin-inline-end: -0.375rem;
+    cursor: col-resize;
+  }
+
   .editor-toolbar__reason {
     position: static;
     width: auto;
@@ -2486,4 +2496,69 @@ html.js:not(.is-ready)
 .app-page--editor * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* Splitters of the explorer and the bottom panel (editor-layout.js): a wide hit area, a thin line, a handle when hovered or focused.
+   They are grid items laid over the edge of the neighbour, so the grid of the page does not change. */
+.editor-splitter.editor-splitter--sidebar,
+.editor-splitter.editor-splitter--problems {
+  z-index: 6;
+  background: transparent;
+}
+
+.editor-splitter.editor-splitter--sidebar::after,
+.editor-splitter.editor-splitter--problems::after {
+  opacity: 0;
+}
+
+.editor-splitter.editor-splitter--sidebar:is(:hover, :focus-visible, :active)::after,
+.editor-splitter.editor-splitter--problems:is(:hover, :focus-visible, :active)::after {
+  opacity: 1;
+}
+
+@media (min-width: 576px) and (min-height: 500px) {
+  .editor-splitter.editor-splitter--problems {
+    --split-axis: y;
+    display: block;
+    grid-area: problems;
+    align-self: start;
+    inline-size: auto;
+    block-size: 0.75rem;
+    margin-block-start: -0.375rem;
+    cursor: row-resize;
+  }
+
+  .editor-splitter.editor-splitter--problems::before {
+    inset: -0.5rem 0;
+  }
+
+  .editor-splitter.editor-splitter--problems::after {
+    width: 2rem;
+    height: 0.25rem;
+  }
+
+  .app-page--editor[data-panel='collapsed'] .editor-splitter.editor-splitter--problems {
+    display: none;
+  }
+}
+
+/* The hand of the canvas: dragging the empty space moves the view, Space makes the whole canvas a hand; a finger scrolls and pinches */
+.canvas__remote {
+  touch-action: pan-x pan-y;
+}
+
+.canvas__remote svg {
+  cursor: grab;
+}
+
+.canvas__remote[data-pan] svg,
+.canvas__remote[data-pan] .notation__node[data-cx] {
+  cursor: grab;
+}
+
+.canvas__remote[data-panning],
+.canvas__remote[data-panning] svg,
+.canvas__remote[data-panning] .notation__node[data-cx] {
+  cursor: grabbing;
+  user-select: none;
 }

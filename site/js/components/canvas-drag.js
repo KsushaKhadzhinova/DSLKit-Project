@@ -51,7 +51,8 @@ export const initCanvasDrag = ({ root = document } = {}) => {
   remote.addEventListener('pointerdown', (event) => {
     const node = event.target.closest?.(NODE);
     const svg = node?.closest('svg');
-    if (!node || !svg || event.button > 0) return;
+    // With Space held the hand of the canvas takes the drag (canvas-view.js), the block stays where it is.
+    if (!node || !svg || event.button > 0 || remote.dataset.pan) return;
     drag = { node, svg, start: pointInDrawing(svg, event.clientX, event.clientY), from: centre(node), dx: 0, dy: 0, id: node.dataset.id };
     node.classList.add('notation__node--dragging');
     node.setPointerCapture?.(event.pointerId);

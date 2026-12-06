@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
+import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 import { initOrientation } from '../../site/js/components/orientation.js';
 
 const PAGE = `<!doctype html><html lang="ru"><body>
@@ -55,6 +56,13 @@ const setup = ({ viewport = true, lang = 'ru', matchMedia = true, html = PAGE } 
     canvas: doc.querySelector('.canvas'),
     main: doc.querySelector('.editor-main'),
   };
+};
+
+const setupWith = (storage) => {
+  const dom = new JSDOM(PAGE, { url: 'http://localhost/' });
+  const { window } = dom;
+  window.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+  return { window, api: initOrientation({ root: window.document, storage }), main: window.document.querySelector('.editor-main') };
 };
 
 const size = (element, props) => Object.entries(props).forEach(([name, value]) => Object.defineProperty(element, name, { value, configurable: true }));
@@ -170,16 +178,40 @@ describe('the splitter', () => {
     assert.equal(api.ratio(), 38.2);
     press('ArrowLeft');
     press('ArrowDown');
-    press('Home');
-    assert.equal(api.ratio(), 19.2);
     press('End');
     assert.equal(api.ratio(), 80.8);
+    press('Home');
+    assert.equal(api.ratio(), 38.2, 'Home resets');
     press('Enter');
     assert.equal(api.ratio(), 38.2);
     press('End');
     api.splitter.dispatchEvent(new window.MouseEvent('dblclick'));
     assert.equal(api.ratio(), 38.2);
     assert.equal(press('x'), false);
+  });
+
+  it('remembers the share through the storage layer and loads an old or damaged one', () => {
+    const storage = createStorage(createMemoryBackend());
+    const first = setupWith(storage);
+    size(first.main, { clientWidth: 1000, clientHeight: 1000 });
+    first.api.splitter.dispatchEvent(new first.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    assert.equal(storage.get('editor_layout').split, 40.2);
+    // A drag is saved when the pointer is released, not on every move; a release without a drag saves nothing.
+    first.api.splitter.dispatchEvent(new first.window.MouseEvent('pointerup', { bubbles: true }));
+    first.api.splitter.dispatchEvent(new first.window.MouseEvent('pointerdown', { bubbles: true }));
+    first.api.setRatio(55);
+    assert.equal(storage.get('editor_layout').split, 40.2);
+    first.api.splitter.dispatchEvent(new first.window.MouseEvent('pointerup', { bubbles: true }));
+    assert.equal(storage.get('editor_layout').split, 55);
+    assert.equal(setupWith(storage).api.ratio(), 55, 'the next visit starts where the last one stopped');
+    first.api.splitter.dispatchEvent(new first.window.MouseEvent('dblclick'));
+    assert.equal('split' in storage.get('editor_layout'), false, 'a reset forgets the share');
+    storage.set('editor_layout', { split: 'wide', sidebar: 200 });
+    assert.equal(setupWith(storage).api.ratio(), 38.2, 'a damaged value is ignored');
+    storage.set('editor_layout', 'text');
+    assert.equal(setupWith(storage).api.ratio(), 38.2);
+    storage.set('editor_layout', { split: 120 });
+    assert.equal(setupWith(storage).api.ratio(), 80, 'a stored share is kept inside the limits');
   });
 });
 

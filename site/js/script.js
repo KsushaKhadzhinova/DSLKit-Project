@@ -27,6 +27,7 @@ import { initLangSwitch } from './components/lang-switch.js';
 import { initPricing } from './components/pricing.js';
 import { registerServiceWorker } from './components/pwa.js';
 import { initOrientation } from './components/orientation.js';
+import { initEditorLayout } from './components/editor-layout.js';
 import { initNativeValidation } from './components/native-validation.js';
 import { initNotationFilter } from './components/notation-filter.js';
 import { initPopups } from './components/popups.js';
@@ -80,6 +81,7 @@ export const COMPONENTS = [
   initTour,
   initCanvasDrag,
   initOrientation,
+  initEditorLayout,
   initDiagramRunner,
   initPopups,
 ];

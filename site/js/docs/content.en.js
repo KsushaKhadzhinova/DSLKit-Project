@@ -183,7 +183,7 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 ## Code and canvas
 
 - **Code**: a field with highlighting; Tab inserts two spaces, Enter keeps the indent and adds one more after "{", and "}" on an empty indented line steps one level back. A line with an error is highlighted.
-- **Canvas**: the diagram and the zoom buttons (+, −, fit; from 10% to 800%, each step ×1.25; Ctrl + wheel zooms toward the pointer; a diagram is fitted to the window when opened). The button at the end of the bottom panel tabs collapses and expands the panel. On a narrow screen one of the two zones is shown, switched by "Code / Canvas".
+- **Canvas**: the diagram and the zoom buttons (+, −, fit; from 10% to 800%, each step ×1.25; Ctrl + wheel zooms toward the pointer; a diagram is fitted to the window when opened). The button at the end of the bottom panel tabs collapses and expands the panel. The dividers between the explorer, the code, the canvas and the bottom panel are dragged with a mouse or a finger, or moved with the arrow keys when focused; Home or a double click resets, and the sizes and the folded panel are remembered. Dragging the empty canvas moves the view (also with Space held, and with one finger), two fingers zoom. On a narrow screen one of the two zones is shown, switched by "Code / Canvas".
 - The status line: the notation, the cursor position, the engine, the autosave state, the number of errors and warnings.
 
 ## The bottom panel

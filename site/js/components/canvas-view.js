@@ -1,4 +1,4 @@
-// The view of the drawing on the canvas: fitting it to the window, the zoom buttons and Ctrl + wheel.
+// The view of the drawing on the canvas: fitting it to the window, the zoom buttons, Ctrl + wheel, a pinch of two fingers and the hand (dragging the empty space, or any place while Space is held).
 // The scale is relative to the natural size of the drawing. A fitted drawing is marked with data-fit, a scale chosen by the user with data-zoom.
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 8;
@@ -7,6 +7,7 @@ export const ZOOM_STEP = 1.25;
 export const FIT_MAX = 2;
 const WHEEL_SPEED = 0.002;
 const LINE_HEIGHT = 16;
+const HAND_SLOP = 3;
 
 const clamp = (value) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value));
 
@@ -77,23 +78,109 @@ export const createCanvasView = ({ root, page }) => {
     return scale;
   };
 
+  // Zooms to a new scale and keeps the point of the drawing under (clientX, clientY) in place.
+  const zoomAt = (next, clientX, clientY) => {
+    const svg = remote.querySelector('svg');
+    if (!svg) return scale;
+    const before = svg.getBoundingClientRect();
+    const x = (clientX - before.left) / (before.width || 1);
+    const y = (clientY - before.top) / (before.height || 1);
+    setZoom(next);
+    const after = svg.getBoundingClientRect();
+    remote.scrollLeft += after.left + x * after.width - clientX;
+    remote.scrollTop += after.top + y * after.height - clientY;
+    return scale;
+  };
+
   // Ctrl + wheel (and a pinch on a touchpad, which the browser reports the same way) keeps the point under the pointer in place.
   const wheel = (event) => {
-    const svg = remote.querySelector('svg');
-    if (!(event.ctrlKey || event.metaKey) || !svg) return;
+    if (!(event.ctrlKey || event.metaKey) || !remote.querySelector('svg')) return;
     event.preventDefault();
-    const before = svg.getBoundingClientRect();
-    const x = (event.clientX - before.left) / (before.width || 1);
-    const y = (event.clientY - before.top) / (before.height || 1);
     const delta = event.deltaMode === 1 ? event.deltaY * LINE_HEIGHT : event.deltaY;
-    setZoom(scale * Math.exp(-delta * WHEEL_SPEED));
-    const after = svg.getBoundingClientRect();
-    remote.scrollLeft += after.left + x * after.width - event.clientX;
-    remote.scrollTop += after.top + y * after.height - event.clientY;
+    zoomAt(scale * Math.exp(-delta * WHEEL_SPEED), event.clientX, event.clientY);
+  };
+
+  // The hand: a mouse or a pen drags the empty space (a block still drags the block); with Space held a block does not take the drag.
+  // A finger scrolls the drawing by itself (touch-action: pan-x pan-y), so only the pinch of two fingers is handled here.
+  let hand = null;
+  let spaceHeld = false;
+  let over = false;
+  const touches = new Map();
+  let pinch = null;
+  const setSpace = (held) => {
+    spaceHeld = held;
+    if (held) remote.dataset.pan = 'ready';
+    else delete remote.dataset.pan;
+  };
+  const typing = (target) => Boolean(target?.closest?.('input, textarea, select, [contenteditable]'));
+  const midpoint = () => {
+    const [first, second] = [...touches.values()];
+    return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2, gap: Math.hypot(first.x - second.x, first.y - second.y) || 1 };
+  };
+
+  const pointerDown = (event) => {
+    if (event.pointerType === 'touch') {
+      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touches.size === 2) pinch = { scale, gap: midpoint().gap };
+      return;
+    }
+    if (event.button !== 0 || !remote.querySelector('svg')) return;
+    if (event.target.closest?.('.notation__node') && !spaceHeld) return;
+    hand = { x: event.clientX, y: event.clientY, left: remote.scrollLeft, top: remote.scrollTop, moved: false };
+    remote.dataset.panning = '';
+    remote.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  };
+  const pointerMove = (event) => {
+    if (touches.has(event.pointerId)) {
+      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch && touches.size === 2) {
+        const point = midpoint();
+        zoomAt(pinch.scale * (point.gap / pinch.gap), point.x, point.y);
+      }
+      return;
+    }
+    if (!hand) return;
+    const dx = event.clientX - hand.x;
+    const dy = event.clientY - hand.y;
+    if (Math.hypot(dx, dy) >= HAND_SLOP) hand.moved = true;
+    remote.scrollLeft = hand.left - dx;
+    remote.scrollTop = hand.top - dy;
+  };
+  const pointerUp = (event) => {
+    if (touches.delete(event.pointerId) && touches.size < 2) pinch = null;
+    if (!hand) return;
+    // The click that ends a drag must not select or clear anything.
+    if (hand.moved) remote.addEventListener('click', (click) => click.stopPropagation(), { capture: true, once: true });
+    hand = null;
+    delete remote.dataset.panning;
+  };
+
+  const isSpace = (event) => event.key === ' ' || event.code === 'Space';
+  const spaceDown = (event) => {
+    if (!isSpace(event) || spaceHeld || typing(event.target)) return;
+    if (!over && !remote.contains(event.target)) return;
+    setSpace(true);
+    event.preventDefault();
+  };
+  // The key up is cancelled too, or a focused button would be pressed when the hand is let go.
+  const spaceUp = (event) => {
+    if (!isSpace(event) || !spaceHeld) return;
+    setSpace(false);
+    event.preventDefault();
   };
 
   if (remote) {
     remote.addEventListener('wheel', wheel, { passive: false });
+    remote.addEventListener('pointerdown', pointerDown);
+    remote.addEventListener('pointermove', pointerMove);
+    remote.addEventListener('pointerup', pointerUp);
+    remote.addEventListener('pointercancel', pointerUp);
+    remote.addEventListener('pointerenter', () => (over = true));
+    remote.addEventListener('pointerleave', () => (over = false));
+    root.addEventListener('keydown', spaceDown);
+    root.addEventListener('keyup', spaceUp);
+    view.addEventListener('blur', () => setSpace(false));
     // A new drawing keeps the scale the user chose; a fitted view is fitted again. Opening another diagram goes back to the fitted view.
     new view.MutationObserver(() => apply()).observe(remote, { childList: true, attributes: true, attributeFilter: ['hidden'] });
     // The event comes before the new drawing, which is then fitted by the observer.

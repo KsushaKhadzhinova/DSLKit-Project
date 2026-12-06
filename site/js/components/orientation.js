@@ -4,6 +4,7 @@
 // keeps the cursor, the selection, the scroll positions and the manual zoom through a rotation, closes the menus that would end up in the wrong place,
 // and keeps the caret above the on-screen keyboard (visualViewport).
 import { pageLanguage, pick } from '../utils/lang.js';
+import { createLayoutStore } from './editor-layout.js';
 
 const LABEL = { ru: 'Размер кода и холста', en: 'Resize the code and the canvas' };
 const SPLIT_DEFAULT = 38.2;
@@ -21,7 +22,7 @@ const MODES = {
   tall: '(max-aspect-ratio: 9/20)',
 };
 
-export const initOrientation = ({ root = document } = {}) => {
+export const initOrientation = ({ root = document, storage } = {}) => {
   const main = root.querySelector('.editor-main');
   const panel = main?.querySelector('.editor-panel');
   const canvas = main?.querySelector('.canvas');
@@ -63,7 +64,9 @@ export const initOrientation = ({ root = document } = {}) => {
 
   const axis = () => win.getComputedStyle(splitter).getPropertyValue('--split-axis').trim();
   const span = () => (axis() === 'y' ? main.clientHeight : main.clientWidth);
-  let ratio = SPLIT_DEFAULT;
+  // The share chosen by the user is kept in the layout store; the page works without a storage too.
+  const store = storage ? createLayoutStore(storage) : null;
+  let ratio = store?.number('split') ?? SPLIT_DEFAULT;
   const limits = () => {
     const size = span();
     const min = size ? Math.min(45, (MIN_PANE / size) * 100) : 20;
@@ -94,20 +97,26 @@ export const initOrientation = ({ root = document } = {}) => {
     const [start, pointer] = axis() === 'y' ? [rect.top, event.clientY] : [rect.left, event.clientX];
     setRatio(((pointer - start) / span()) * 100);
   });
+  const remember = () => store?.set('split', Math.round(ratio * 10) / 10);
+  const reset = () => {
+    setRatio(SPLIT_DEFAULT);
+    store?.set('split', null);
+  };
   const stop = () => {
+    if (dragging) remember();
     dragging = false;
   };
   splitter.addEventListener('pointerup', stop);
   splitter.addEventListener('pointercancel', stop);
-  splitter.addEventListener('dblclick', () => setRatio(SPLIT_DEFAULT));
+  splitter.addEventListener('dblclick', reset);
   splitter.addEventListener('keydown', (event) => {
-    const [min, max] = limits();
+    const [, max] = limits();
     const steps = { ArrowLeft: -KEY_STEP, ArrowUp: -KEY_STEP, ArrowRight: KEY_STEP, ArrowDown: KEY_STEP };
     if (Object.hasOwn(steps, event.key)) setRatio(ratio + steps[event.key]);
-    else if (event.key === 'Home') setRatio(min);
     else if (event.key === 'End') setRatio(max);
-    else if (event.key === 'Enter') setRatio(SPLIT_DEFAULT);
+    else if (event.key === 'Home' || event.key === 'Enter') reset();
     else return;
+    if (event.key !== 'Home' && event.key !== 'Enter') remember();
     event.preventDefault();
   });
 

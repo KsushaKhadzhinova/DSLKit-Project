@@ -439,3 +439,147 @@ test('opening a link of the Share button puts its code into the editor', () => {
   const t = setup({ url: `http://localhost/app/editor.html#s=${Buffer.from(code).toString('base64url')}` });
   assert.equal(t.code(), code);
 });
+
+test('the folded state of the bottom panel is remembered and an old layout still loads', () => {
+  const storage = memory();
+  const first = setup({ storage });
+  first.press('[data-action="panel"]');
+  assert.equal(storage.get('editor_layout').collapsed, true);
+  first.press('[data-problems-tab="ai"]');
+  assert.equal('collapsed' in storage.get('editor_layout'), false);
+  first.press('[data-action="panel"]');
+  const again = setup({ storage });
+  assert.equal(again.document.querySelector('.app-page--editor').dataset.panel, 'collapsed');
+  assert.equal(again.document.querySelector('[data-action="panel"]').getAttribute('aria-expanded'), 'false');
+  storage.set('editor_layout', { sidebar: 240, split: 50 });
+  assert.equal('panel' in setup({ storage }).document.querySelector('.app-page--editor').dataset, false);
+});
+
+// Pointer events of a mouse or a finger: jsdom has no PointerEvent, so the fields are added to a mouse event.
+const pointer = (window, target, type, { pointerId = 1, pointerType = 'mouse', ...init } = {}) => {
+  const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, ...init });
+  Object.defineProperties(event, { pointerId: { value: pointerId }, pointerType: { value: pointerType } });
+  target.dispatchEvent(event);
+  return event;
+};
+const key = (window, target, type, init) => {
+  const event = new window.KeyboardEvent(type, { bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+};
+
+test('dragging the empty canvas moves the view, a block is not taken, a click after a drag is not passed on', async () => {
+  const { window, remote } = await drawn();
+  const svg = remote.querySelector('svg');
+  svg.innerHTML = '<g class="notation__node" data-cx="1" data-cy="1"><rect></rect></g>';
+  const node = svg.querySelector('g');
+  remote.scrollLeft = 100;
+  remote.scrollTop = 50;
+  assert.equal(pointer(window, node, 'pointerdown', { button: 0 }).defaultPrevented, false, 'a block keeps its own drag');
+  assert.equal('panning' in remote.dataset, false);
+  assert.equal(pointer(window, svg, 'pointerdown', { button: 2 }).defaultPrevented, false, 'only the main button');
+  pointer(window, remote, 'pointermove', { clientX: 5, clientY: 5 });
+  assert.equal(remote.scrollLeft, 100, 'nothing moves without a drag');
+  let captured = 0;
+  remote.setPointerCapture = () => {
+    captured += 1;
+  };
+  const down = pointer(window, svg, 'pointerdown', { button: 0, clientX: 200, clientY: 200 });
+  assert.equal(down.defaultPrevented, true);
+  assert.equal(captured, 1);
+  assert.equal('panning' in remote.dataset, true);
+  pointer(window, remote, 'pointermove', { clientX: 170, clientY: 220 });
+  assert.equal(remote.scrollLeft, 130);
+  assert.equal(remote.scrollTop, 30);
+  pointer(window, remote, 'pointerup');
+  assert.equal('panning' in remote.dataset, false);
+  let clicks = 0;
+  window.document.addEventListener('click', () => (clicks += 1));
+  remote.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  assert.equal(clicks, 0, 'the click that ends a drag is dropped');
+  remote.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  assert.equal(clicks, 1, 'and only that one');
+  // A press without a move keeps its click.
+  pointer(window, svg, 'pointerdown', { button: 0, clientX: 10, clientY: 10 });
+  pointer(window, remote, 'pointermove', { clientX: 11, clientY: 10 });
+  pointer(window, remote, 'pointercancel');
+  remote.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  assert.equal(clicks, 2);
+});
+
+test('the canvas without a drawing has no hand', async () => {
+  const { window, remote } = await drawn();
+  remote.innerHTML = '';
+  assert.equal(pointer(window, remote, 'pointerdown', { button: 0 }).defaultPrevented, false);
+});
+
+test('with Space held the whole canvas is a hand and a block is not dragged', async () => {
+  const { window, document, remote } = await drawn();
+  const svg = remote.querySelector('svg');
+  svg.innerHTML = '<g class="notation__node" data-cx="1" data-cy="1"><rect></rect></g>';
+  const node = svg.querySelector('g');
+  const area = document.querySelector('.code__input');
+  assert.equal(key(window, area, 'keydown', { key: ' ' }).defaultPrevented, false, 'a space typed in the code stays a space');
+  assert.equal(key(window, document.body, 'keydown', { key: ' ' }).defaultPrevented, false, 'the pointer is not over the canvas');
+  assert.equal('pan' in remote.dataset, false);
+  pointer(window, remote, 'pointerenter');
+  assert.equal(key(window, document.body, 'keydown', { key: ' ', code: 'Space' }).defaultPrevented, true);
+  assert.equal(remote.dataset.pan, 'ready');
+  assert.equal(key(window, document.body, 'keydown', { key: ' ' }).defaultPrevented, false, 'a held key repeats');
+  key(window, document.body, 'keydown', { key: 'a' });
+  key(window, document.body, 'keyup', { key: 'a' });
+  assert.equal(remote.dataset.pan, 'ready');
+  remote.scrollLeft = 40;
+  assert.equal(pointer(window, node, 'pointerdown', { button: 0, clientX: 50, clientY: 50 }).defaultPrevented, true);
+  pointer(window, remote, 'pointermove', { clientX: 30, clientY: 50 });
+  assert.equal(remote.scrollLeft, 60);
+  pointer(window, remote, 'pointerup');
+  assert.equal(key(window, document.body, 'keyup', { key: ' ' }).defaultPrevented, true);
+  assert.equal('pan' in remote.dataset, false);
+  assert.equal(key(window, document.body, 'keyup', { key: ' ' }).defaultPrevented, false);
+  key(window, document.body, 'keydown', { key: ' ' });
+  window.dispatchEvent(new window.Event('blur'));
+  assert.equal('pan' in remote.dataset, false, 'losing the window lets go of the key');
+  pointer(window, remote, 'pointerleave');
+  assert.equal(key(window, document.body, 'keydown', { key: ' ' }).defaultPrevented, false);
+  assert.equal(key(window, node, 'keydown', { key: ' ' }).defaultPrevented, true, 'a focused block of the canvas counts as being on it');
+  key(window, node, 'keyup', { key: ' ' });
+  pointer(window, remote, 'pointerenter');
+  const button = document.querySelector('[data-action="zoom-in"]');
+  assert.equal(key(window, button, 'keydown', { key: ' ' }).defaultPrevented, true, 'over the canvas Space is the hand, not a press of a button');
+});
+
+test('two fingers pinch the drawing toward their middle; one finger is left to the browser', async () => {
+  const { window, api, remote } = await drawn();
+  const svg = remote.querySelector('svg');
+  const touch = (type, pointerId, clientX, clientY) => pointer(window, svg, type, { pointerType: 'touch', pointerId, clientX, clientY });
+  const start = api.zoom();
+  assert.equal(touch('pointerdown', 1, 100, 100).defaultPrevented, false);
+  touch('pointermove', 1, 90, 100);
+  assert.equal(api.zoom(), start, 'one finger does not zoom');
+  touch('pointerdown', 2, 200, 100);
+  touch('pointermove', 2, 300, 100);
+  assert.ok(Math.abs(api.zoom() - (start * 210) / 110) < 1e-9, 'the gap between the fingers grew from 110 to 210 px');
+  touch('pointermove', 2, 300, 100);
+  touch('pointerup', 2, 300, 100);
+  touch('pointermove', 1, 80, 100);
+  const kept = api.zoom();
+  touch('pointermove', 1, 10, 10);
+  assert.equal(api.zoom(), kept, 'a pinch ends with the second finger');
+  touch('pointercancel', 1, 0, 0);
+  pointer(window, svg, 'pointerup', { pointerId: 9 });
+});
+
+test('a pinch with both fingers on one point or without a drawing changes nothing', async () => {
+  const { window, api, remote } = await drawn();
+  const svg = remote.querySelector('svg');
+  const touch = (type, pointerId, clientX, clientY) => pointer(window, remote, type, { pointerType: 'touch', pointerId, clientX, clientY });
+  const start = api.zoom();
+  touch('pointerdown', 1, 100, 100);
+  touch('pointerdown', 2, 100, 100);
+  touch('pointermove', 2, 100, 100);
+  assert.equal(api.zoom(), start);
+  svg.remove();
+  touch('pointermove', 2, 150, 100);
+  assert.equal(api.zoom(), start);
+});
