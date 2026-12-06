@@ -2,6 +2,7 @@
 import { pageLanguage } from '../utils/lang.js';
 import { buildQuestions, completeFromAnswers } from '../utils/diagram-questions.js';
 import { readCode, showCode } from './code-lines.js';
+import { bindOverlay } from './overlay.js';
 import { notify } from './toast.js';
 
 const TEXTS = {
@@ -248,6 +249,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
     answers = {};
     againButton.hidden = true;
     say(questions.length === 0 ? t('none') : '');
+    overlay.opened();
     panel.hidden = false;
     render();
     focusControl();
@@ -257,8 +259,10 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
   const close = () => {
     session += 1;
     panel.hidden = true;
+    overlay.closed();
     return false;
   };
+  const overlay = bindOverlay({ root, panel, close });
 
   // ----- wiring
   backButton.addEventListener('click', () => {
@@ -274,8 +278,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
   againButton.addEventListener('click', open);
   closeButton.addEventListener('click', close);
   panel.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') close();
-    else if (event.key === 'Enter' && event.target.type === 'text') {
+    if (event.key === 'Enter' && event.target.type === 'text') {
       event.preventDefault();
       next();
     }

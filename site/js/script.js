@@ -1,5 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { initAccordion } from './components/accordion.js';
+import { initBackLink } from './components/back-link.js';
 import { initAutomation } from './components/automation.js';
 import { initClarify } from './components/clarify-panel.js';
 import { initReviewPanel } from './components/review-panel.js';
@@ -47,6 +48,7 @@ export const COMPONENTS = [
   initLangSwitch,
   initToasts,
   initBurger,
+  initBackLink,
   initAuthGate,
   initAuthMenu,
   initAccordion,

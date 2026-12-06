@@ -153,16 +153,22 @@ test('F5: the own prompt and confirm dialogs speak the page language and work fr
     press(window, document.querySelector('.dialog'));
     assert.equal(await answer, false);
     answer = dialogs.confirm('Sure?');
-    const [cancel, ok] = document.querySelectorAll('.dialog__actions button');
+    const [, ok] = document.querySelectorAll('.dialog__actions button');
+    const closeX = document.querySelector('.dialog__close');
+    assert.equal(closeX.getAttribute('aria-label'), lang === 'ru' ? 'Закрыть окно' : 'Close the window');
     assert.equal(document.activeElement, ok);
     key(window, 'Tab');
-    assert.equal(document.activeElement, cancel);
+    assert.equal(document.activeElement, closeX);
     key(window, 'Tab', { shiftKey: true });
     assert.equal(document.activeElement, ok);
     key(window, 'a');
     assert.ok(document.querySelector('.dialog'));
     submit(window);
     assert.equal(await answer, true);
+    answer = dialogs.confirm('Sure?');
+    press(window, document.querySelector('.dialog__close'));
+    assert.equal(await answer, false);
+    assert.equal(document.activeElement.id, 'opener');
   }
 });
 

@@ -110,6 +110,10 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
   });
+  // A press on the backdrop is the same as Cancel: the file stays open and nothing is lost.
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close('');
+  });
   dialog?.addEventListener('close', () => {
     if (dialog.returnValue === 'save') {
       announce('dslkit:save');

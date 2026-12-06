@@ -10,6 +10,7 @@ import { expertStore } from '../expert/bases.js';
 import { reviewDiagram, traceLines } from '../expert/review.js';
 import { currentUser } from '../storage/accounts.js';
 import { readCode, showCode } from './code-lines.js';
+import { bindOverlay } from './overlay.js';
 import { notify } from './toast.js';
 
 const TEXTS = {
@@ -504,6 +505,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     say(t('historyCleared'), 'info');
   });
   const open = async () => {
+    overlay.opened();
     panel.hidden = false;
     textBox.focus();
     renderHistory();
@@ -511,12 +513,11 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   };
   const close = () => {
     panel.hidden = true;
+    overlay.closed();
     return false;
   };
+  const overlay = bindOverlay({ root, panel, close });
   closeButton.addEventListener('click', close);
-  panel.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') close();
-  });
   root.querySelectorAll('[data-auto-open]').forEach((node) => node.addEventListener('click', open));
   setMode('idea');
   setNote();

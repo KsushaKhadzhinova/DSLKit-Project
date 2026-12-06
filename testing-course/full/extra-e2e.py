@@ -191,6 +191,44 @@ with sync_playwright() as p:
         yes(page.locator(".canvas__remote img").count() == 0, "в доске появился img")
 
     check("EX-11", "HTML и скрипт в названии диаграммы не выполняются (XSS)", xss_title)
+
+    def window_exits():
+        page.goto(base + "/app/editor.html?auto=1")
+        page.wait_for_timeout(600)
+        try:
+            page.click(".tour >> text=Пропустить", timeout=800)
+        except Exception:  # noqa: BLE001
+            pass
+        yes(page.locator(".auto").first.is_visible(), "окно автоматизации не открылось")
+        yes(page.get_by_role("button", name="Закрыть").first.is_visible(), "нет видимой кнопки закрытия с именем")
+        page.keyboard.press("Escape")
+        yes(not page.locator(".auto").first.is_visible(), "Escape не закрыл окно")
+        page.click("#editor-panel", position={"x": 5, "y": 5}, force=True)
+        page.locator(".editor-tabs__close").first.click()
+        yes(page.locator("#close-tab-modal").is_visible(), "окно закрытия файла не открылось")
+        yes(page.locator("#close-tab-modal .modal__close").is_visible(), "нет кнопки закрытия в окне файла")
+        page.mouse.click(3, 3)
+        yes(not page.locator("#close-tab-modal").is_visible(), "щелчок снаружи не закрыл окно файла")
+
+    check("EX-12", "Окна закрываются кнопкой, Escape и щелчком снаружи", window_exits)
+
+    def back_link():
+        page.goto(base + "/app/welcome.html")
+        page.wait_for_timeout(400)
+        page.locator('a[href="settings.html"]').first.click()
+        page.wait_for_url("**/app/settings.html")
+        page.wait_for_timeout(600)
+        link = page.locator(".back-link")
+        yes(link.count() == 1 and link.is_visible(), "на странице нет ссылки «Назад»")
+        link.click()
+        page.wait_for_url("**/app/welcome.html")
+        page.go_forward()
+        page.wait_for_url("**/app/settings.html")
+        page.goto(base + "/app/editor.html")
+        page.locator(".editor-menu > summary").click()
+        yes(page.locator('.editor-menu a[href="dashboard.html"]').is_visible(), "в редакторе нет ссылки на «Мои проекты»")
+
+    check("EX-13", "Ссылка «Назад» ведёт на предыдущую страницу, Вперёд работает, в редакторе есть «Мои проекты»", back_link)
     b.close()
 
 json.dump({"results": results}, open(out / "extra-e2e.json", "w", encoding="utf8"), ensure_ascii=False, indent=2)

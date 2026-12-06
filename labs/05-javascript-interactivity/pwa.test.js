@@ -80,8 +80,8 @@ test('the worker installs the shell of the site, one missing file does not stop 
   worker.dispatch('install');
   await worker.settle();
   const names = [...worker.caches.stores.keys()];
-  assert.deepEqual(names, ['dslkit-v8']);
-  const saved = [...worker.caches.stores.get('dslkit-v8').keys()];
+  assert.deepEqual(names, ['dslkit-v9']);
+  const saved = [...worker.caches.stores.get('dslkit-v9').keys()];
   assert.ok(saved.includes(`${ORIGIN}/app/editor.html`));
   assert.ok(saved.includes(`${ORIGIN}/js/script.js`));
   assert.ok(!saved.includes(`${ORIGIN}/app/welcome.html`), 'the failing file is skipped');
@@ -91,10 +91,10 @@ test('the worker installs the shell of the site, one missing file does not stop 
 test('on activation the caches of older versions are deleted and the open pages are claimed', async () => {
   const worker = load();
   worker.caches.stores.set('dslkit-v0', new Map());
-  worker.caches.stores.set('dslkit-v8', new Map());
+  worker.caches.stores.set('dslkit-v9', new Map());
   worker.dispatch('activate');
   await worker.settle();
-  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v8']);
+  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v9']);
   assert.equal(worker.calls.claim, 1);
 });
 
@@ -104,7 +104,7 @@ test('requests that are not GET or go to another server are left to the network'
   assert.equal(worker.dispatch('fetch', { request: { url: 'https://kroki.io/graphviz/svg', method: 'GET', mode: 'cors' } }).answer, undefined);
 });
 
-test('a page comes from the network and a good answer is kept', async () => {
+test('a page comes from the network the first time and a good answer is kept', async () => {
   const worker = load();
   const event = worker.dispatch('fetch', { request: request('app/editor.html', { mode: 'navigate' }) });
   const response = await event.answer;
@@ -115,11 +115,32 @@ test('a page comes from the network and a good answer is kept', async () => {
   assert.equal(await worker.caches.match(request('missing.html')), undefined, 'an error answer is not kept');
 });
 
+test('a kept page answers at once and is renewed in the background, so switching screens never waits for the network', async () => {
+  const worker = load();
+  await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
+  let asked = 0;
+  worker.sandbox.fetch = async () => {
+    asked += 1;
+    return new Response('newer', { status: 200 });
+  };
+  const second = await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
+  assert.equal(await textOf(second), `fresh ${ORIGIN}/app/settings.html`, 'the kept copy answers first');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(asked, 1);
+  assert.equal(await textOf((await worker.caches.match(request('app/settings.html'))).clone()), 'newer');
+  worker.sandbox.fetch = async () => {
+    throw new TypeError('offline');
+  };
+  const third = await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
+  assert.equal(await textOf(third), 'newer', 'a failed renewal does not matter');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+});
+
 test('without a network a page comes from the kept copy, else a short message with the code 503', async () => {
   const online = load();
   await online.dispatch('fetch', { request: request('app/editor.html?x=1', { mode: 'navigate' }) }).answer;
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v8', new Map(online.caches.stores.get('dslkit-v8')));
+  worker.caches.stores.set('dslkit-v9', new Map(online.caches.stores.get('dslkit-v9')));
   const again = await worker.dispatch('fetch', { request: request('app/editor.html?x=2', { mode: 'navigate' }) }).answer;
   assert.equal(await textOf(again), `fresh ${ORIGIN}/app/editor.html?x=1`);
   const none = await worker.dispatch('fetch', { request: request('app/unknown.html', { mode: 'navigate' }) }).answer;
@@ -146,7 +167,7 @@ test('a kept file still works when the network is gone, a file that was never ke
   const online = load();
   await online.dispatch('fetch', { request: request('js/script.js') }).answer;
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v8', new Map(online.caches.stores.get('dslkit-v8')));
+  worker.caches.stores.set('dslkit-v9', new Map(online.caches.stores.get('dslkit-v9')));
   const kept = await worker.dispatch('fetch', { request: request('js/script.js') }).answer;
   assert.equal(await textOf(kept), `fresh ${ORIGIN}/js/script.js`);
   await assert.rejects(worker.dispatch('fetch', { request: request('js/other.js') }).answer, TypeError);
