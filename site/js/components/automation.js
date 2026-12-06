@@ -177,7 +177,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const button = (text, className = 'button button--quiet') => {
+  const button = (text, className = 'button button--ghost') => {
     const node = el('button', className, text);
     node.type = 'button';
     return node;
@@ -318,7 +318,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   const renderHistory = () => {
     const rows = history.list(currentUser(storage)).map((entry) => {
       const item = el('li');
-      const reuse = button(`${t(entry.mode)}: ${entry.text.slice(0, 60)}`, 'button button--quiet auto__reuse');
+      const reuse = button(`${t(entry.mode)}: ${entry.text.slice(0, 60)}`, 'button button--ghost auto__reuse');
       reuse.dataset.autoReuse = '';
       reuse.addEventListener('click', () => {
         setMode(entry.mode);

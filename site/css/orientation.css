@@ -19,7 +19,7 @@ body:not(.app-page--editor) {
 .editor-splitter::before {
   content: '';
   position: absolute;
-  inset: 0 -1rem;
+  inset: 0 calc(var(--space-4) * -1);
 }
 
 .editor-splitter::after {
@@ -79,9 +79,9 @@ html[data-keyboard='open'] .app-page--editor {
 
   .editor-toolbar__row {
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
+    gap: var(--space-2) var(--space-3);
     min-height: var(--toolbar-height);
-    padding: var(--space-1) max(var(--space-3), env(safe-area-inset-right, 0px)) var(--space-1) max(var(--space-3), env(safe-area-inset-left, 0px));
+    padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right, 0px)) var(--space-2) max(var(--space-4), env(safe-area-inset-left, 0px));
   }
 
   .editor-toolbar__logo,
@@ -98,13 +98,13 @@ html[data-keyboard='open'] .app-page--editor {
     right: 0;
     left: auto;
     min-width: 15rem;
-    max-height: calc(100dvh - var(--toolbar-height) - var(--space-3));
+    max-height: calc(100dvh - var(--toolbar-height) - var(--space-4));
     overflow-y: auto;
   }
 
   .editor-activity {
     display: flex;
-    padding-left: max(var(--space-1), env(safe-area-inset-left, 0px));
+    padding-left: max(var(--space-2), env(safe-area-inset-left, 0px));
     overflow-y: auto;
   }
 
@@ -134,7 +134,7 @@ html[data-keyboard='open'] .app-page--editor {
   }
 
   .canvas__zoom {
-    bottom: var(--space-3);
+    bottom: var(--space-4);
   }
 
   .problems {
@@ -155,7 +155,7 @@ html[data-keyboard='open'] .app-page--editor {
 @media (orientation: landscape) and (max-height: 500px) {
   .app-page--editor {
     --toolbar-height: var(--target-size-small);
-    --activity-width: calc(var(--target-size-small) + var(--space-2));
+    --activity-width: calc(var(--target-size-small) + var(--space-3));
     height: min(100dvh, var(--vv-height, 100dvh));
     padding-inline-end: env(safe-area-inset-right, 0px);
     grid-template-columns: calc(var(--activity-width) + env(safe-area-inset-left, 0px)) minmax(0, 1fr);
@@ -245,7 +245,7 @@ html[data-keyboard='open'] .app-page--editor {
     inset-block: var(--toolbar-height) 0;
     inset-inline-start: calc(var(--activity-width) + env(safe-area-inset-left, 0px));
     display: none;
-    inline-size: min(20rem, calc(100vw - var(--activity-width) - env(safe-area-inset-left, 0px) - var(--space-5)));
+    inline-size: min(20rem, calc(100vw - var(--activity-width) - env(safe-area-inset-left, 0px) - var(--space-6)));
     box-shadow: var(--shadow-large);
   }
 
@@ -348,7 +348,7 @@ html[data-keyboard='open'] .app-page--editor {
   }
 
   .editor-splitter::before {
-    inset: -1rem 0;
+    inset: calc(var(--space-4) * -1) 0;
   }
 
   .editor-splitter::after {
@@ -391,7 +391,7 @@ html[data-keyboard='open'] .app-page--editor {
   }
 
   .editor-splitter::before {
-    inset: 0 -1rem;
+    inset: 0 calc(var(--space-4) * -1);
   }
 
   .editor-splitter::after {

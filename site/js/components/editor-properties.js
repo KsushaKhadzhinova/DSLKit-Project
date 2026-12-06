@@ -73,7 +73,7 @@ export const initEditorProperties = ({ root = document } = {}) => {
   const kindField = field('kind', kindSelect);
   const colorInput = el('input', 'props__input props__color');
   colorInput.type = 'color';
-  const clearButton = el('button', 'button button--quiet props__clear', t('clear'));
+  const clearButton = el('button', 'button button--ghost props__clear', t('clear'));
   clearButton.type = 'button';
   const colorField = field('color', colorInput);
   colorField.append(clearButton);

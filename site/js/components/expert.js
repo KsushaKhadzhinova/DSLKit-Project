@@ -161,7 +161,7 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
         ];
     group.append(
       ...choices.map((choice) => {
-        const node = el('button', 'button button--quiet', choice.label);
+        const node = el('button', 'button button--ghost', choice.label);
         node.type = 'button';
         node.addEventListener('click', () => {
           answers.push(`${question.ask[lang]} — ${choice.label}`);
@@ -242,7 +242,7 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
         const text = `${rule.id}: ${t('when')} ${rule.if.map(premiseText).join(t('and'))} ${t('then')} ${rule.then.fact} (${rule.then.cf}) — ${rule.reason[lang]}`;
         row.append(el('span', 'expert__rule-text-line', text));
         if (store.edited(kb, rule.id)) row.append(el('em', 'expert__edited', ` ${t('edited')}`));
-        const edit = el('button', 'button button--quiet', t('edit'));
+        const edit = el('button', 'button button--ghost', t('edit'));
         edit.type = 'button';
         edit.dataset.expertEdit = rule.id;
         edit.hidden = !developer();

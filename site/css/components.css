@@ -1,18 +1,19 @@
-/* Buttons */
+/* Buttons: four kinds (secondary is the plain .button, primary, ghost, danger) in two densities (34 px, and 55 px with .button--hero on the landing page).
+   One action colour: the primary kind. One primary button per screen. .button--run is the hook of the Run button in the scripts and looks like primary. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
-  min-height: var(--control-regular);
-  padding: 0 var(--space-3);
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: var(--step-0);
+  font-size: var(--text-small);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: var(--line-heading);
   text-align: center;
   text-decoration: none;
   transition:
@@ -32,60 +33,45 @@
   transform: translateY(1px);
 }
 
-.button--primary {
+.button--primary,
+.button--run {
   border-color: var(--color-primary);
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
 
-.button--primary:hover {
+.button--primary:hover,
+.button--run:hover {
   background: var(--color-primary);
   filter: brightness(1.1);
 }
 
-.button--quiet {
+.button--ghost {
   border-color: transparent;
   background: transparent;
   color: var(--color-link);
 }
 
-.button--quiet:hover {
-  background: var(--color-secondary);
+.button--ghost:hover {
   border-color: transparent;
+  background: var(--color-secondary);
 }
 
-.button--tonal {
-  border-color: transparent;
+.button--danger {
+  border-color: var(--color-error);
+  background: transparent;
+  color: var(--color-error);
+}
+
+.button--danger:hover {
+  border-color: var(--color-error);
   background: var(--color-secondary);
-  color: var(--color-link);
 }
 
 .button--icon {
-  min-width: var(--control-compact);
-  min-height: var(--control-compact);
+  min-width: var(--control-height);
+  min-height: var(--control-height);
   padding: 0;
-}
-
-/* The application and the editor are working surfaces: their buttons and fields are compact. */
-.app-page .button {
-  min-height: var(--control-compact);
-  padding-inline: var(--space-2);
-  font-size: var(--text-small);
-}
-
-.app-page .button--icon {
-  padding-inline: 0;
-}
-
-.button--run {
-  border-color: var(--color-accent-text);
-  background: var(--color-accent-text);
-  color: var(--color-background);
-}
-
-.button--run:hover {
-  background: var(--color-accent-text);
-  filter: brightness(1.1);
 }
 
 .button[aria-disabled='true'] {
@@ -101,7 +87,7 @@
 .cards {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .cards__item {
@@ -112,9 +98,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   width: 100%;
-  padding: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
@@ -128,8 +114,8 @@
 .card__icon {
   width: 3rem;
   height: 3rem;
-  margin-bottom: var(--space-1);
-  padding: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-small);
   background: var(--color-secondary);
 }
@@ -140,7 +126,7 @@
 
 .card__meta {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .card__text {
@@ -149,7 +135,7 @@
 
 .card__link {
   margin-top: auto;
-  padding-top: var(--space-1);
+  padding-top: var(--space-2);
   color: var(--color-link);
   font-weight: 600;
   text-decoration: none;
@@ -175,14 +161,14 @@
 .steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-3);
+  gap: var(--space-4);
   counter-reset: step;
 }
 
 .steps__item {
   position: relative;
-  padding: var(--space-3);
-  padding-top: var(--space-5);
+  padding: var(--space-4);
+  padding-top: var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
@@ -192,12 +178,12 @@
 .steps__item::before {
   content: counter(step);
   position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
+  top: var(--space-4);
+  left: var(--space-4);
   display: grid;
   place-items: center;
-  width: var(--space-4);
-  height: var(--space-4);
+  width: var(--space-5);
+  height: var(--space-5);
   border-radius: 50%;
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -206,7 +192,7 @@
 }
 
 .steps__title {
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
   font-size: var(--step-1);
 }
 
@@ -218,11 +204,11 @@
 .plans {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .plan {
-  padding: var(--space-4);
+  padding: var(--space-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
@@ -233,18 +219,18 @@
 }
 
 .plan__title {
-  margin-bottom: var(--space-2);
-  font-size: var(--step-3);
+  margin-bottom: var(--space-3);
+  font-size: var(--display-2);
 }
 
 .plan__list {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .plan__list li {
   position: relative;
-  padding-left: var(--space-3);
+  padding-left: var(--space-4);
   color: var(--color-text-light);
 }
 
@@ -264,9 +250,9 @@
 .currency {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
   align-items: center;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .currency__button[aria-pressed='true'] {
@@ -278,9 +264,9 @@
 .plans--four .plan {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-3);
+  padding: var(--space-4);
 }
 
 .plans--four .plan:last-child {
@@ -299,8 +285,8 @@
 
 .plan__amount {
   display: block;
-  font-size: var(--step-3);
-  font-weight: 800;
+  font-size: var(--display-2);
+  font-weight: 700;
 }
 
 .plan__period {
@@ -318,15 +304,15 @@
 
 .checkout__summary {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .checkout__row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-2) var(--space-3);
   justify-content: space-between;
-  padding-bottom: var(--space-1);
+  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -339,8 +325,8 @@
 }
 
 .note {
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-small);
   background: var(--color-secondary);
@@ -361,7 +347,7 @@
   display: flex;
   align-items: center;
   min-height: var(--target-size);
-  padding: var(--space-2) var(--space-5) var(--space-2) 0;
+  padding: var(--space-3) var(--space-6) var(--space-3) 0;
   font-size: var(--step-1);
   font-weight: 600;
   list-style: none;
@@ -375,7 +361,7 @@
   content: '';
   position: absolute;
   top: 50%;
-  right: var(--space-2);
+  right: var(--space-3);
   width: 0.625rem;
   height: 0.625rem;
   border-right: 2px solid var(--color-text-light);
@@ -390,16 +376,16 @@
 
 .faq__answer {
   max-width: var(--measure);
-  padding-bottom: var(--space-3);
+  padding-bottom: var(--space-4);
   color: var(--color-text-light);
 }
 
 /* Form */
 .form {
   display: grid;
-  gap: var(--space-3);
-  max-width: calc(var(--measure) + var(--space-5));
-  padding: var(--space-3);
+  gap: var(--space-4);
+  max-width: calc(var(--measure) + var(--space-6));
+  padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
@@ -407,7 +393,7 @@
 
 .form__group {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
   padding: 0;
   border: 0;
@@ -415,14 +401,14 @@
 
 .form__legend {
   padding: 0;
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
   font-size: var(--step-1);
   font-weight: 700;
 }
 
 .form__field {
   display: grid;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .form__label {
@@ -431,8 +417,9 @@
 
 .form__input {
   width: 100%;
-  min-height: var(--control-regular);
-  padding: var(--space-1) var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  line-height: var(--line-heading);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-small);
   background: var(--color-background);
@@ -440,10 +427,6 @@
   transition:
     border-color 160ms ease,
     box-shadow 160ms ease;
-}
-
-.app-page .form__input {
-  min-height: var(--control-compact);
 }
 
 textarea.form__input,
@@ -479,7 +462,7 @@ textarea.form__input,
 .form__field--checkbox {
   grid-template-columns: auto 1fr;
   align-items: start;
-  column-gap: var(--space-2);
+  column-gap: var(--space-3);
 }
 
 /* The hint and the error stand under the label; in the first column they would stretch the box and squeeze the label. */
@@ -557,9 +540,9 @@ textarea.form__input,
 /* Large call-to-action on the first screen. */
 .button--hero {
   min-height: var(--control-large);
-  padding: 0 var(--space-4);
-  font-size: var(--step-1);
-  font-weight: 700;
+  padding: 0 var(--space-5);
+  font-size: var(--step-0);
+  font-weight: 600;
 }
 
 /* A required field is marked by an asterisk next to its name; the required attribute tells the same to screen readers. */

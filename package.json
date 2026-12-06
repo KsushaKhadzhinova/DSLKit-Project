@@ -38,6 +38,7 @@
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run guard",
     "typecheck": "tsc -p tsconfig.check.json",
     "hooks:install": "git config core.hooksPath .githooks",
+    "design:check": "node tools/design-check-cli.js",
     "guard": "node .github/scripts/check-files.mjs && node .github/scripts/check-commits.mjs origin/main HEAD",
     "mutation": "stryker run"
   },

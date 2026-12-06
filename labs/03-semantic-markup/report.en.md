@@ -172,7 +172,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             <li class="nav__item nav__item--auth">
               <div class="auth" data-auth data-home="./">
                 <a class="button auth__button" href="app/login.html" data-auth-guest>Войти</a>
-                <a class="button button--primary auth__button" href="app/register.html" data-auth-guest>Регистрация</a>
+                <a class="button auth__button" href="app/register.html" data-auth-guest>Регистрация</a>
                 <a class="auth__link" href="app/dashboard.html" data-auth-user hidden><span data-auth-name>Аккаунт</span></a>
                 <button type="button" class="button auth__button" data-auth-logout data-auth-user hidden>Выйти</button>
               </div>
@@ -203,7 +203,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
               /></svg
             ><span class="theme__label">Тёмная тема</span></label
           >
-          <a class="button button--primary header__cta" href="app/editor.html">Создать</a>
+          <a class="button header__cta" href="app/editor.html">Создать</a>
         </div>
       </div>
     </header>

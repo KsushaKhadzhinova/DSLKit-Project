@@ -101,7 +101,7 @@ export const initFonts = ({
         name.textContent = font.name;
         const button = root.createElement('button');
         button.type = 'button';
-        button.className = 'button button--quiet';
+        button.className = 'button button--ghost';
         button.dataset.fontRemove = font.id;
         button.textContent = pick(TEXTS.remove, lang);
         button.setAttribute('aria-label', `${pick(TEXTS.remove, lang)}: ${font.name}`);

@@ -37,14 +37,15 @@ export const designPixels = (value) => {
   return match ? Number(match[1]) * 16 : pixels(value);
 };
 
+// Spacing tokens are the Fibonacci numbers times 4 px: 4, 8, 12, 20, 32, 52.
 export const spacingProblems = (tokens) =>
   Object.entries(tokens)
     .filter(([name]) => /^--space-\d$/.test(name))
-    .filter(([, value]) => designPixels(value) === null || designPixels(value) % 8 !== 0)
-    .map(([name, value]) => `${name}: ${value} is not a multiple of 8 px`);
+    .filter(([, value]) => designPixels(value) === null || designPixels(value) % 4 !== 0)
+    .map(([name, value]) => `${name}: ${value} is not a multiple of 4 px`);
 
 export const fibonacciProblems = (tokens) => {
-  const steps = [1, 2, 3, 4, 5, 6].map((index) => designPixels(tokens[`--space-${index}`]) / 8);
+  const steps = [1, 2, 3, 4, 5, 6].map((index) => designPixels(tokens[`--space-${index}`]) / 4);
   const wrong = [];
   for (let index = 2; index < steps.length; index += 1) {
     if (steps[index] !== steps[index - 1] + steps[index - 2]) wrong.push(`--space-${index + 1}`);
@@ -61,20 +62,14 @@ export const goldenProblems = (tokens) => {
   return problems;
 };
 
-const scaleSteps = ['--step--1', '--step-0', '--step-1', '--step-2', '--step-3', '--step-4', '--step-5', '--step-6'];
+const scaleSteps = ['--step--1', '--step-0', '--step-1', '--step-2', '--step-3', '--step-4'];
 
-export const typeScaleProblems = (tokens) => {
-  const factors = scaleSteps.map((name) => {
-    const value = tokens[name] ?? '';
-    const up = (value.match(/var\(--phi-root\)/g) ?? []).length * Math.log(ROOT_GOLDEN) + (value.match(/var\(--phi\)/g) ?? []).length * Math.log(GOLDEN);
-    return value.startsWith('calc(1rem /') ? -Math.log(ROOT_GOLDEN) : up;
-  });
-  return factors
-    .slice(1)
-    .map((factor, index) => ({ name: scaleSteps[index + 1], ratio: Math.exp(factor - factors[index]) }))
-    .filter(({ ratio }) => Math.abs(ratio - ROOT_GOLDEN) > 0.01)
-    .map(({ name, ratio }) => `${name}: ratio ${ratio.toFixed(3)}`);
-};
+// The steps are whole pixels: 16 px times the square root of phi to the power n, rounded (13, 16, 20, 26, 33, 42).
+export const typeScaleProblems = (tokens) =>
+  scaleSteps
+    .map((name, index) => ({ name, pixels: designPixels(tokens[name] ?? ''), wanted: 16 * ROOT_GOLDEN ** (index - 1) }))
+    .filter(({ pixels, wanted }) => pixels === null || Math.abs(pixels - wanted) > 0.5)
+    .map(({ name, pixels, wanted }) => `${name}: ${pixels} px, expected about ${wanted.toFixed(1)} px`);
 
 export const hardcodedColors = (css) => [...new Set(stripComments(css).match(/#[0-9a-f]{3,8}\b/gi) ?? [])];
 

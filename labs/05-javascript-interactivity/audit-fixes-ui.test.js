@@ -133,7 +133,7 @@ test('F5: the own prompt and confirm dialogs speak the page language and work fr
     assert.equal(document.activeElement.className, 'dialog__input');
     assert.equal(document.querySelector('.dialog__input').value, 'Old');
     assert.equal(document.querySelector('.dialog__actions .button--primary').textContent, lang === 'ru' ? 'Сохранить' : 'Save');
-    assert.equal(document.querySelector('.dialog__actions .button--quiet').textContent, lang === 'ru' ? 'Отмена' : 'Cancel');
+    assert.equal(document.querySelector('.dialog__actions .button--ghost').textContent, lang === 'ru' ? 'Отмена' : 'Cancel');
     document.querySelector('.dialog__input').value = 'New';
     submit(window);
     assert.equal(await answer, 'New');
@@ -145,7 +145,7 @@ test('F5: the own prompt and confirm dialogs speak the page language and work fr
     answer = dialogs.confirm('Sure?');
     assert.equal(document.activeElement.type, 'submit');
     assert.equal(document.querySelector('.dialog__actions .button--primary').textContent, lang === 'ru' ? 'Подтвердить' : 'Confirm');
-    press(window, document.querySelector('.dialog__actions .button--quiet'));
+    press(window, document.querySelector('.dialog__actions .button--ghost'));
     assert.equal(await answer, false);
     answer = dialogs.confirm('Sure?');
     press(window, document.querySelector('.dialog__box'));

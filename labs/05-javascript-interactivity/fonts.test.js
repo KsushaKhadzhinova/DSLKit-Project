@@ -104,7 +104,7 @@ test('names, choices and families of fonts', () => {
   assert.equal(userId("user:'}"), null);
   assert.equal(userId(undefined), null);
   assert.match(fontStack('user:ab'), /'DSLKit User ab'/);
-  assert.match(fontStack('kubik-sans'), /Kubik Sans/);
+  assert.match(fontStack('inter'), /'Inter'/);
   assert.equal(fontStack('default'), '');
   assert.equal(fontStack('toString'), '');
   assert.equal(builtInFont('nothing'), null);
@@ -112,12 +112,13 @@ test('names, choices and families of fonts', () => {
 });
 
 test('the files of the built-in fonts exist and are woff2', () => {
-  for (const choice of ['kubik-sans', 'kubik-mono']) {
-    for (const file of Object.values(builtInFont(choice).files)) {
-      assert.equal(readFileSync(`site/fonts/${file}`).subarray(0, 4).toString(), 'wOF2');
+  for (const choice of ['inter', 'jetbrains-mono']) {
+    for (const file of builtInFont(choice).files) {
+      assert.equal(readFileSync(`site/fonts/${file.file}`).subarray(0, 4).toString(), 'wOF2');
     }
   }
-  assert.match(readFileSync('site/fonts/LICENSE.txt', 'utf8'), /MIT License/);
+  assert.match(readFileSync('site/fonts/LICENSE-Inter.txt', 'utf8'), /SIL Open Font License/);
+  assert.match(readFileSync('site/fonts/LICENSE-JetBrainsMono.txt', 'utf8'), /SIL Open Font License/);
 });
 
 const drawing = () =>
@@ -138,7 +139,7 @@ test('faces are read from the storage or from the files of the site', async () =
   const fetchFile = async () => bytes(WOFF2);
   assert.equal((await loadFaces('user:a', { store, fetchFile }))[0].format, 'ttf');
   await assert.rejects(loadFaces('user:b', { store, fetchFile }), /not in the storage/);
-  assert.equal((await loadFaces('kubik-mono', { store, fetchFile })).length, 2);
+  assert.equal((await loadFaces('jetbrains-mono', { store, fetchFile })).length, 4);
   assert.deepEqual(await loadFaces('serif', { store, fetchFile }), []);
 });
 
@@ -148,9 +149,12 @@ test('an exported copy carries the font, the drawing on the canvas is not change
   assert.equal(await embedFont(svg, sources), svg);
   applyDiagramFont(svg, 'serif');
   assert.equal(await embedFont(svg, sources), svg);
-  applyDiagramFont(svg, 'kubik-sans');
+  applyDiagramFont(svg, 'inter');
   const copy = await embedFont(svg, sources);
-  assert.match(copy.querySelector('style').textContent, /@font-face\{font-family:'Kubik Sans';font-weight:400;src:url\(data:font\/woff2;base64,d09GMg/);
+  assert.match(
+    copy.querySelector('style').textContent,
+    /@font-face\{font-family:'Inter';font-weight:400;src:url\(data:font\/woff2;base64,d09GMg[^)]*\);unicode-range:U\+0000-00FF/,
+  );
   assert.equal(svg.querySelector('style'), null);
 });
 
@@ -312,11 +316,11 @@ const editor = () => {
 
 test('the editor draws with the chosen font and the exported SVG carries it', async () => {
   const { dom, root, storage } = editor();
-  storage.set('settings', { 'diagram-font': 'kubik-mono' });
+  storage.set('settings', { 'diagram-font': 'jetbrains-mono' });
   const runner = initDiagramRunner({ root, storage, autoRun: false });
   await runner.run();
   const svg = root.querySelector('.canvas__remote svg');
-  assert.equal(svg.getAttribute('data-font'), 'kubik-mono');
+  assert.equal(svg.getAttribute('data-font'), 'jetbrains-mono');
 
   const asked = [];
   dom.window.fetch = async (url) => {
@@ -332,7 +336,7 @@ test('the editor draws with the chosen font and the exported SVG carries it', as
     reader.readAsText(saved[0]);
   });
   assert.match(text, /@font-face/);
-  assert.equal(new URL(asked[0]).pathname, '/fonts/KubikMono-Regular.woff2');
+  assert.equal(new URL(asked[0]).pathname, '/fonts/jetbrains-mono-latin-400.woff2');
 
   dom.window.fetch = async () => ({ ok: false });
   await menu.exportAs('svg');
@@ -353,4 +357,12 @@ test('a saved font that is no longer kept shows the default, and a new font gets
   assert.equal(root.getElementById('diagram-font').value, 'default');
   await fonts.add(file('a.woff2'));
   assert.match([...store.records.keys()][0], /^[0-9a-f-]{36}$/);
+});
+
+test('an own font is embedded without a character range', async () => {
+  const svg = drawing();
+  svg.setAttribute('data-font', 'user:a');
+  const store = { get: async () => ({ format: 'ttf', data: bytes('00010000') }) };
+  const copy = await embedFont(svg, { store, fetchFile: async () => bytes(WOFF2) });
+  assert.doesNotMatch(copy.querySelector('style').textContent, /unicode-range/);
 });

@@ -67,7 +67,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const button = (text, className = 'button button--quiet') => {
+  const button = (text, className = 'button button--ghost') => {
     const node = el('button', className, text);
     node.type = 'button';
     return node;
@@ -122,7 +122,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     results.replaceChildren(
       ...matches.map((match) => {
         const item = el('li');
-        const go = button(`${t('line', match)}: ${match.text.trim()}`, 'button button--quiet editor-tools__hit');
+        const go = button(`${t('line', match)}: ${match.text.trim()}`, 'button button--ghost editor-tools__hit');
         go.dataset.line = String(match.line);
         item.append(go);
         return item;

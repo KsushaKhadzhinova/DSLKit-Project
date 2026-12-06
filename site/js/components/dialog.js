@@ -39,7 +39,7 @@ const open = (root, { message, value = null, accept }) =>
     actions.className = 'dialog__actions';
     const cancel = root.createElement('button');
     cancel.type = 'button';
-    cancel.className = 'button button--quiet';
+    cancel.className = 'button button--ghost';
     cancel.textContent = pick(TEXTS.cancel, lang);
     const ok = root.createElement('button');
     ok.type = 'submit';

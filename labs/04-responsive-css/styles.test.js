@@ -202,7 +202,7 @@ const TOUCH_AREA = /inset:\s*calc\(\(100% - var\(--target-size-small\)\) \/ 2/;
 
 test('rem sizes of touch targets never fall below 44 px: the root font size is 15 px on a phone', () => {
   assert.doesNotMatch(allCss, /(?:min-)?(?:block|inline)-size:\s*clamp\(2\.75rem/);
-  assert.match(sheets['editor.css'], /max\(var\(--target-size-small\), clamp\(2\.75rem/);
+  assert.match(sheets['editor.css'], /min-block-size: var\(--control-height\)/);
   for (const [name, selector] of [
     ['editor.css', '.editor-segmented__button'],
     ['editor.css', '.editor-tabs__tab'],
@@ -229,7 +229,7 @@ test('the panels of the editor cover the whole phone screen below 768 px, and th
     assert.match(ruleBody(sheets[name], selector), /inset-block:\s*0 var\(--status-height\)/, name);
     assert.match(sheets[name], /@media \(min-width: (?:768px|48rem)\) \{\s*\.(?:auto|review) \{\s*inset-block-start: var\(--toolbar-height\)/, name);
   }
-  assert.match(ruleBody(sheets['editor.css'], '\n.editor-menu__panel'), /left:\s*var\(--space-1\)/);
+  assert.match(ruleBody(sheets['editor.css'], '\n.editor-menu__panel'), /left:\s*var\(--space-2\)/);
 });
 
 test('forced colors keep the state of switches and the focus ring visible, with system colors only', () => {

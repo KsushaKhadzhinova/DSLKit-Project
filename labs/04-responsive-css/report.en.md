@@ -207,9 +207,10 @@ The styles of the DSLKit project are split into files following the BEM methodol
 ## Appendix A – Listing of variables.css
 
 ```css
-/* Design tokens. Light theme first, dark theme overrides the colour tokens.
-   The golden ratio is the base of the scales: type steps grow by √φ and φ,
-   spacing follows the Fibonacci numbers multiplied by 8 px (8, 16, 24, 40, 64, 104). */
+/* Design tokens: the one place for colours, type, spacing, radii and control sizes (docs/project/DESIGN-TOKENS.md).
+   Light theme first, dark theme overrides the colour tokens. The golden ratio is the base of the scales:
+   type grows by the square root of phi from 16 px (13, 16, 20, 26, 33, 42), spacing follows the Fibonacci numbers times 4 px (4, 8, 12, 20, 32, 52),
+   radii are 5, 8 and 13 px, the code and the canvas split the work area 1 : 1.618. Raw colours and off-scale px values stay out of the other files. */
 :root {
   --phi: 1.618;
   --phi-inverse: 0.618;
@@ -220,7 +221,7 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --color-primary-text: #1d4ed8;
   --color-diagram-paper: #ffffff;
   --color-secondary: #e8efff;
-  --color-accent: #16a34a;
+  --color-accent: #15803d;
   --color-accent-text: #15803d;
   --color-background: #f8f9fc;
   --color-surface: #ffffff;
@@ -228,65 +229,71 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --color-border-strong: #868ea3;
   --color-text: #1c1f2e;
   --color-text-light: #4a5068;
-  --color-muted: #5f6679;
+  --color-muted: #566074;
   --color-link: #1d4ed8;
   --color-error: #c81e1e;
   --color-warning: #b45309;
-  --color-code-background: #14151f;
-  --color-code-text: #cdd6f4;
+  --color-code-background: #eef1f8;
+  --color-code-text: #1c1f2e;
   --color-glow: rgb(37 99 235 / 0.16);
+  --color-scrim: rgb(0 0 0 / 0.45);
   --shadow-small: 0 1px 2px rgb(28 31 46 / 0.06), 0 1px 3px rgb(28 31 46 / 0.1);
   --shadow-large: 0 8px 24px rgb(28 31 46 / 0.08), 0 24px 64px rgb(28 31 46 / 0.12);
 
-  --font-sans: 'Kubik Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'Kubik Mono', ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+  /* Two families only: Inter for the interface and JetBrains Mono for code. The fallbacks are metric-adjusted so the text does not jump (fonts.css). */
+  --font-sans: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
 
-  --step--1: calc(1rem / var(--phi-root));
+  /* Type scale: base 16 px, ratio the square root of phi, rounded to whole pixels. 13 px is for secondary labels only (see the exceptions). */
+  --step--1: 0.8125rem;
   --step-0: 1rem;
-  /* step-1 and up grow fast (√φ, φ, φ√φ...), so on a narrow phone their fixed size reads as
-     oversized relative to the viewport. Each is now fluid: unchanged from 1280px up (the desktop
-     value equals the old fixed calc()), scaled down to about 70% of that at 320px and below, and
-     interpolated by viewport width in between. The formula (min, preferred, max) follows the
-     standard fluid-type construction: preferred = yIntersection + slope * 1vw. */
-  --step-1: clamp(0.89rem, 0.763rem + 0.636vw, calc(1rem * var(--phi-root)));
-  --step-2: clamp(1.133rem, 0.971rem + 0.809vw, calc(1rem * var(--phi)));
-  --step-3: clamp(1.441rem, 1.235rem + 1.029vw, calc(1rem * var(--phi) * var(--phi-root)));
-  --step-4: clamp(1.833rem, 1.571rem + 1.309vw, calc(1rem * var(--phi) * var(--phi)));
-  --step-5: clamp(2.331rem, 1.998rem + 1.665vw, calc(1rem * var(--phi) * var(--phi) * var(--phi-root)));
-  --step-6: clamp(2.965rem, 2.542rem + 2.118vw, calc(1rem * var(--phi) * var(--phi) * var(--phi)));
+  --step-1: 1.25rem;
+  --step-2: 1.625rem;
+  --step-3: 2.0625rem;
+  --step-4: 2.625rem;
+  /* Display sizes for headings: one step smaller on a phone. */
+  --display-1: var(--step-3);
+  --display-2: var(--step-2);
 
   --columns-golden: 1fr 1.618fr;
   --columns-golden-reverse: 1.618fr 1fr;
 
-  /* Smallest readable text: the golden step, but never below 14 px (WCAG and the interface rules). */
-  --text-small: max(var(--step--1), 0.875rem, 14px);
-  --line-body: var(--phi);
-  --line-heading: 1.15;
+  /* Smallest readable text: never below 14 px (WCAG and the interface rules). */
+  --text-small: 0.875rem;
+  --text-label: var(--step--1);
+  --line-body: 1.618;
+  --line-heading: 1.272;
 
-  --space-1: 0.5rem;
-  --space-2: 1rem;
-  --space-3: 1.5rem;
-  --space-4: 2.5rem;
-  --space-5: 4rem;
-  --space-6: 6.5rem;
+  /* Spacing: the Fibonacci numbers 1, 2, 3, 5, 8, 13 times 4 px. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1.25rem;
+  --space-5: 2rem;
+  --space-6: 3.25rem;
 
-  --radius-small: 0.5rem;
-  --radius-medium: 1rem;
-  --radius-large: 1.5rem;
+  --radius-small: 5px;
+  --radius-medium: 8px;
+  --radius-large: 13px;
 
   /* A wide screen gets a wider column, so the page does not float as a narrow strip in the middle */
   --container: clamp(1200px, 75vw, 1920px);
   --measure: 62ch;
-  --header-height: 4rem;
-  --target-size: max(3rem, 48px);
-  --target-size-small: max(2.75rem, 44px);
-  /* One scale of control heights: compact (application and editor), regular (site buttons and fields), large (first screen). */
-  --control-compact: var(--target-size-small);
-  --control-regular: max(3.25rem, 48px);
-  --control-large: max(4rem, 60px);
+  --header-height: 3.25rem;
+  /* Control heights: 34 px for a mouse, 55 px on the landing page, 44 px for a finger (touch devices and phones, WCAG 2.5.8 and the interface rules). */
+  --control-height-mouse: 34px;
+  --control-height-touch: 44px;
+  --control-height: var(--control-height-touch);
+  --control-height-large: 55px;
+  --target-size-small: var(--control-height);
+  --target-size: var(--control-height);
+  --control-compact: var(--control-height);
+  --control-regular: var(--control-height);
+  --control-large: var(--control-height-large);
   /* One radius per kind of surface: controls, panels (cards, forms, dialogs), pills. */
   --radius-control: var(--radius-small);
   --radius-panel: var(--radius-medium);
+  --radius-dialog: var(--radius-large);
   --radius-pill: 62.4375rem;
   --focus-ring: 0 0 0 3px var(--color-background), 0 0 0 5px var(--color-primary);
 
@@ -299,20 +306,37 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --font-size-base: 1rem;
   --font-size-h1: var(--step-5);
   --font-size-h2: var(--step-4);
-  --spacing-small: var(--space-1);
-  --spacing-medium: var(--space-2);
-  --spacing-large: var(--space-3);
-  --spacing-xlarge: var(--space-4);
+  --spacing-small: var(--space-2);
+  --spacing-medium: var(--space-3);
+  --spacing-large: var(--space-4);
+  --spacing-xlarge: var(--space-5);
   --container-max-width: var(--container);
   --breakpoint-mobile: 576px;
   --breakpoint-tablet: 768px;
   --breakpoint-desktop: 1024px;
 }
 
+/* Wider screens: the display headings step up one step. */
+@media (min-width: 576px) {
+  :root {
+    --display-1: var(--step-4);
+    --display-2: var(--step-3);
+  }
+}
+
+/* A mouse needs 34 px; a finger needs 44 px, so touch devices and phones keep the touch size (WCAG 2.5.8). */
+@media (min-width: 768px) and (pointer: fine) {
+  :root {
+    --control-height: var(--control-height-mouse);
+  }
+}
+
 /* Dark theme: the checkbox in the header switches it without JavaScript. */
 :root:has(.theme__input:checked),
 :root[data-theme='dark'] {
-  --color-primary: #2563eb;
+  --color-primary: #8bb0ff;
+  --color-on-primary: #11111b;
+  --color-primary-text: #8bb0ff;
   --color-secondary: #27304d;
   --color-accent: #22c55e;
   --color-accent-text: #4ade80;
@@ -327,6 +351,7 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --color-error: #f38ba8;
   --color-warning: #fab387;
   --color-code-background: #11111b;
+  --color-code-text: #cdd6f4;
   --color-glow: rgb(139 176 255 / 0.14);
   --shadow-small: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-large: 0 8px 24px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.4);
@@ -344,10 +369,10 @@ The styles of the DSLKit project are split into files following the BEM methodol
 }
 
 html {
-  /* Fluid root size: 15 px on a phone, about 17 px at 1280 px, 18 px at the largest screens. Every rem value follows it, so type, spacing and controls grow together. */
-  font-size: clamp(0.9375rem, 0.875rem + 0.25vw, 1.125rem);
+  /* The base of the scales is 16 px (the browser default), so rem values are the design pixels divided by 16. */
+  font-size: 100%;
   overflow-x: clip;
-  scroll-padding-top: calc(var(--header-height) + var(--space-2));
+  scroll-padding-top: calc(var(--header-height) + var(--space-3));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -382,6 +407,22 @@ ul,
 ol {
   padding: 0;
   list-style: none;
+}
+
+h1 {
+  font-size: var(--display-1);
+}
+
+h2 {
+  font-size: var(--display-2);
+}
+
+h3 {
+  font-size: var(--step-1);
+}
+
+h4 {
+  font-size: var(--step-0);
 }
 
 h1,
@@ -444,13 +485,13 @@ pre {
 }
 
 kbd {
-  padding: 0.125rem 0.375rem;
+  padding: 2px var(--space-2);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-small);
   background: var(--color-surface);
   color: var(--color-text-light);
   font-size: var(--text-small);
-  line-height: 1.2;
+  line-height: var(--line-heading);
 }
 
 progress {
@@ -500,13 +541,13 @@ time {
 
 .skip-link {
   position: fixed;
-  top: var(--space-1);
-  left: var(--space-1);
+  top: var(--space-2);
+  left: var(--space-2);
   z-index: 1000;
   display: inline-flex;
   align-items: center;
   min-height: var(--target-size-small);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-small);
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -527,20 +568,20 @@ time {
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.125rem var(--space-1);
+  padding: 0.125rem var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-secondary);
   color: var(--color-link);
   font-size: var(--text-small);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--line-heading);
   white-space: nowrap;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-items: center;
 }
 
@@ -631,10 +672,10 @@ label > span {
   display: grid;
   grid-template-columns: 1fr auto auto;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: 100%;
-  max-width: calc(var(--container) + var(--space-3) * 2);
-  padding-inline: max(var(--space-3), env(safe-area-inset-left, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px));
+  max-width: calc(var(--container) + var(--space-4) * 2);
+  padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px)) max(var(--space-4), env(safe-area-inset-right, 0px));
   min-height: var(--header-height);
   margin-inline: auto;
 }
@@ -642,7 +683,7 @@ label > span {
 .header__logo {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   color: var(--color-text);
   font-size: var(--step-1);
   font-weight: 700;
@@ -674,9 +715,9 @@ label > span {
   grid-column: 3;
   grid-row: 1;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--target-size);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-small);
   cursor: pointer;
@@ -694,7 +735,7 @@ label > span {
   display: block;
   width: 1.125rem;
   height: 0.125rem;
-  border-radius: 0.125rem;
+  border-radius: var(--radius-small);
   background: currentColor;
   transition: transform 200ms ease;
 }
@@ -747,7 +788,7 @@ label > span {
   display: none;
   grid-column: 1 / -1;
   grid-row: 2;
-  padding-bottom: var(--space-2);
+  padding-bottom: var(--space-3);
 }
 
 .burger__input:checked ~ .nav {
@@ -758,14 +799,14 @@ label > span {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .nav__link {
   display: inline-flex;
   align-items: center;
   min-height: var(--target-size);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-small);
   color: var(--color-text-light);
   font-size: var(--step-0);
@@ -786,14 +827,14 @@ label > span {
   grid-column: 2;
   grid-row: 1;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .header__lang {
   display: none;
   align-items: center;
   min-height: var(--target-size-small);
-  padding: 0 var(--space-1);
+  padding: 0 var(--space-2);
   color: var(--color-text-light);
   font-size: var(--text-small);
   font-weight: 600;
@@ -824,7 +865,7 @@ label > span {
   border-radius: var(--radius-pill);
   color: var(--color-text-light);
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -872,7 +913,7 @@ label > span {
 .header__cta {
   display: none;
   min-height: var(--target-size-small);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   font-size: var(--text-small);
 }
 ```
@@ -895,8 +936,8 @@ label > span {
 .main {
   grid-area: main;
   width: 100%;
-  max-width: calc(var(--container) + var(--space-3) * 2);
-  padding-inline: var(--space-3);
+  max-width: calc(var(--container) + var(--space-4) * 2);
+  padding-inline: var(--space-4);
   margin-inline: auto;
 }
 
@@ -907,21 +948,21 @@ label > span {
   display: grid;
   grid-template-columns: 1fr;
   align-items: center;
-  gap: var(--space-4);
-  padding-block: var(--space-5) var(--space-4);
+  gap: var(--space-5);
+  padding-block: var(--space-6) var(--space-5);
 }
 
 .hero__content {
   display: grid;
   justify-items: start;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .hero__badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: 0.25rem var(--space-2);
+  gap: var(--space-2);
+  padding: 0.25rem var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
@@ -939,8 +980,8 @@ label > span {
 }
 
 .hero__title {
-  font-size: clamp(var(--step-3), 1rem + 3.2vw, var(--step-5));
-  font-weight: 800;
+  font-size: var(--display-1);
+  font-weight: 700;
   letter-spacing: -0.035em;
 }
 
@@ -952,7 +993,7 @@ label > span {
 
 .hero__cta {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   justify-items: start;
 }
 
@@ -965,7 +1006,7 @@ label > span {
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .hero__note {
@@ -976,9 +1017,9 @@ label > span {
 .hero__facts {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-3);
+  gap: var(--space-4);
   width: 100%;
-  padding-top: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
 }
 
@@ -989,8 +1030,8 @@ label > span {
 
 .hero__fact-value {
   color: var(--color-link);
-  font-size: var(--step-4);
-  font-weight: 800;
+  font-size: var(--display-2);
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
 }
@@ -1002,7 +1043,7 @@ label > span {
 
 .hero__figure {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .hero__image {
@@ -1021,19 +1062,19 @@ label > span {
 
 /* Sections */
 .section {
-  padding-block: var(--space-4);
+  padding-block: var(--space-5);
 }
 
 .section__title {
-  margin-bottom: var(--space-2);
-  font-size: var(--step-4);
-  font-weight: 800;
+  margin-bottom: var(--space-3);
+  font-size: var(--display-2);
+  font-weight: 700;
   letter-spacing: -0.03em;
 }
 
 .section__lead {
   max-width: var(--measure);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
   color: var(--color-text-light);
   font-size: var(--step-1);
 }
@@ -1041,7 +1082,7 @@ label > span {
 .section > .cards,
 .section > .steps,
 .section > .plans {
-  margin-top: var(--space-4);
+  margin-top: var(--space-5);
 }
 
 .section > .section__lead + .cards {
@@ -1054,25 +1095,25 @@ label > span {
 ```css
 .footer {
   grid-area: footer;
-  margin-top: var(--space-4);
+  margin-top: var(--space-5);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 
 .footer__inner {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   width: 100%;
-  max-width: calc(var(--container) + var(--space-3) * 2);
-  padding-inline: max(var(--space-3), env(safe-area-inset-left, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px));
+  max-width: calc(var(--container) + var(--space-4) * 2);
+  padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px)) max(var(--space-4), env(safe-area-inset-right, 0px));
   margin-inline: auto;
-  padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom, 0px));
+  padding-block: var(--space-4) max(var(--space-4), env(safe-area-inset-bottom, 0px));
 }
 
 .footer__list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+  gap: var(--space-2) var(--space-4);
 }
 
 .footer__link {
@@ -1141,11 +1182,11 @@ label > span {
   }
 
   .section {
-    padding-block: var(--space-5);
+    padding-block: var(--space-6);
   }
 
   .form {
-    padding: var(--space-4);
+    padding: var(--space-5);
   }
 
   .form__submit {
@@ -1165,7 +1206,7 @@ label > span {
   /* From 1024 px the navigation joins the header in one row; below that it is the collapsed panel behind the Menu button, so the header is one row */
   .header__inner {
     grid-template-columns: auto 1fr auto;
-    gap: var(--space-3);
+    gap: var(--space-4);
   }
 
   .burger__input,
@@ -1194,15 +1235,15 @@ label > span {
 
   .nav__link {
     min-height: var(--target-size-small);
-    padding: 0 var(--space-1);
+    padding: 0 var(--space-2);
     font-size: var(--text-small);
     white-space: nowrap;
   }
 
   .hero {
     grid-template-columns: var(--columns-golden);
-    gap: var(--space-5);
-    padding-block: var(--space-6) var(--space-5);
+    gap: var(--space-6);
+    padding-block: var(--space-6) var(--space-6);
   }
 
   .plans {
@@ -1281,7 +1322,7 @@ label > span {
 }
 
 .docs__article {
-  padding-block: var(--space-2) var(--space-4);
+  padding-block: var(--space-3) var(--space-5);
 }
 
 .settings-row__select {
@@ -1296,7 +1337,7 @@ label > span {
 
 /* Titles of inner pages are calmer than the first screen, so long words do not break. */
 .page h1.section__title {
-  font-size: var(--step-3);
+  font-size: var(--display-2);
 }
 ```
 
