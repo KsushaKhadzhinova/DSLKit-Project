@@ -185,7 +185,11 @@ test('the technical words have a short explanation', () => {
       assert.ok(document.querySelector('.app-nav__link[href="expert.html"]').title.length > 10);
       assert.ok(document.querySelector('.app-nav__link[href="decision.html"]').title.length > 10);
     }
-    assert.match(dom(read(`${lang}app/settings.html`)).document.querySelector('#diagram-engine-note').textContent, /kroki\.io/);
+    assert.ok(
+      dom(read(`${lang}app/settings.html`))
+        .document.querySelector('#diagram-engine-note')
+        .textContent.includes('kroki.io'),
+    );
     assert.match(dom(read(`${lang}app/editor.html`)).document.querySelector('.editor-status__branch').title, /main/);
   }
 });
@@ -203,7 +207,8 @@ test('the thank-you page does not promise an email and the policy matches what t
     assert.match(text.replace(/\s+/g, ' '), mail);
     assert.doesNotMatch(text, /свяжемся|we will contact|you are on the beta list|в списке беты/);
     const policy = dom(read(`${lang}privacy.html`)).document.querySelector('main').textContent;
-    for (const word of [/kroki\.io/, /LocalStorage/, /AI|ИИ/, /UML|password|парол/i]) assert.match(policy, word);
+    assert.ok(policy.includes('kroki.io'));
+    for (const word of [/LocalStorage/, /AI|ИИ/, /UML|password|парол/i]) assert.match(policy, word);
     assert.doesNotMatch(policy, /по электронной почте|отозвать согласие|withdraw your consent|ответим|We will answer/i);
   }
 });
@@ -217,7 +222,7 @@ test('the account menu of the home page can shrink instead of widening the page'
 // Guests save, then register: the work moves to the account.
 test('a guest save offers an account once and the registration takes the guest work along', async () => {
   const storage = memory();
-  const window = dom(read('app/editor.html').replace('<html lang="ru">', '<html lang="ru">'), 'http://localhost/app/editor.html');
+  const window = dom(read('app/editor.html'), 'http://localhost/app/editor.html');
   const { document } = window;
   const timers = [];
   const toasts = [];
