@@ -134,50 +134,61 @@
     </div>
 
     <main id="main" class="settings expert">
-      <h1 class="visually-hidden">Экспертная система</h1>
-      <p class="expert__honest">
-        Это экспертная система на правилах «если – то» с коэффициентами уверенности, а не нейросеть. Каждый вывод можно раскрыть и увидеть, почему он получен.
-      </p>
-      <div class="expert__kinds" role="group" aria-label="База знаний">
-        <button type="button" class="button button--ghost" data-expert-kb="notation" aria-pressed="true">Какую нотацию выбрать</button>
-        <button type="button" class="button button--ghost" data-expert-kb="review" aria-pressed="false">Рецензия диаграммы</button>
+      <header class="expert__intro">
+        <h1 class="expert__h1">Эксперт: помощник по диаграммам</h1>
+        <p class="expert__honest">
+          Эксперт помогает выбрать вид диаграммы и находит слабые места в готовой. Это не нейросеть: он работает по понятным правилам «если – то», и для каждого
+          вывода можно посмотреть причину.
+        </p>
+      </header>
+      <div class="expert__kinds" role="group" aria-label="Что сделать">
+        <button type="button" class="button" data-expert-kb="notation" aria-pressed="true">Какую нотацию выбрать</button>
+        <button type="button" class="button" data-expert-kb="review" aria-pressed="false">Рецензия диаграммы</button>
       </div>
       <section class="expert__work" aria-labelledby="expert-work-title">
         <h2 id="expert-work-title" class="expert__title">Какую нотацию выбрать</h2>
+        <p class="expert__lead" data-expert-lead></p>
         <label class="expert__label" for="expert-text">Описание</label>
-        <textarea id="expert-text" class="expert__text" rows="6"></textarea>
+        <textarea id="expert-text" class="expert__text" rows="6" aria-describedby="expert-error"></textarea>
+        <p id="expert-error" class="expert__error" data-expert-error role="alert" hidden></p>
         <div class="expert__actions">
           <button type="button" class="button button--primary" data-expert-run>Определить по описанию</button>
           <button type="button" class="button" data-expert-restart>Начать заново</button>
         </div>
         <div class="expert__question" data-expert-question></div>
-        <h3 class="expert__subtitle">Ответы</h3>
-        <ul class="expert__list" data-expert-answers></ul>
-        <h3 class="expert__subtitle">Вывод</h3>
-        <ul class="expert__list" data-expert-results aria-live="polite"></ul>
-      </section>
-      <section class="expert__rules" aria-labelledby="expert-rules-title">
-        <h2 id="expert-rules-title" class="expert__title">Правила</h2>
-        <ul class="expert__list" data-expert-rules></ul>
-        <button type="button" class="button" data-expert-reset-all hidden>Сбросить все правила</button>
-        <div class="expert__editor" hidden>
-          <label class="expert__label" for="expert-rule-text">Правило в формате JSON</label>
-          <textarea id="expert-rule-text" class="expert__rule-text" rows="12"></textarea>
-          <div class="expert__actions">
-            <button type="button" class="button button--primary" data-expert-save>Сохранить</button>
-            <button type="button" class="button" data-expert-reset>Сбросить к исходному</button>
-            <button type="button" class="button" data-expert-cancel>Отмена</button>
-          </div>
+        <div class="expert__answers" data-expert-answers-box hidden>
+          <h3 class="expert__subtitle">Ваши ответы</h3>
+          <ul class="expert__list" data-expert-answers></ul>
         </div>
+        <h3 class="expert__subtitle">Результат</h3>
+        <ul class="expert__list expert__results" data-expert-results aria-live="polite"></ul>
       </section>
-      <form class="docs__role" data-expert-role>
-        <h2 class="docs__role-title">Роль «разработчик»</h2>
-        <p class="docs__role-hint">Только разработчик может менять правила. Читать и пользоваться ими могут все.</p>
-        <label class="docs__role-label" for="expert-role-code">Код разработчика</label>
-        <input id="expert-role-code" class="docs__role-input" type="password" autocomplete="off" />
-        <button type="submit" class="button button--primary" data-expert-role-on>Включить роль</button>
-        <button type="button" class="button" data-expert-role-off hidden>Выйти из роли</button>
-      </form>
+      <details class="expert__rules">
+        <summary class="expert__rules-summary" data-expert-rules-summary>Как эксперт принимает решения</summary>
+        <section aria-labelledby="expert-rules-title">
+          <h2 id="expert-rules-title" class="expert__title">Правила</h2>
+          <p class="expert__lead" data-expert-rules-lead></p>
+          <ul class="expert__list" data-expert-rules></ul>
+          <button type="button" class="button" data-expert-reset-all hidden>Сбросить все правила</button>
+          <div class="expert__editor" hidden>
+            <label class="expert__label" for="expert-rule-text">Правило в формате JSON</label>
+            <textarea id="expert-rule-text" class="expert__rule-text" rows="12"></textarea>
+            <div class="expert__actions">
+              <button type="button" class="button button--primary" data-expert-save>Сохранить</button>
+              <button type="button" class="button" data-expert-reset>Сбросить к исходному</button>
+              <button type="button" class="button" data-expert-cancel>Отмена</button>
+            </div>
+          </div>
+        </section>
+        <form class="docs__role" data-expert-role>
+          <h2 class="docs__role-title">Роль «разработчик»</h2>
+          <p class="docs__role-hint">Только разработчик может менять правила. Читать и пользоваться ими могут все.</p>
+          <label class="docs__role-label" for="expert-role-code">Код разработчика</label>
+          <input id="expert-role-code" class="docs__role-input" type="password" autocomplete="off" />
+          <button type="submit" class="button" data-expert-role-on>Включить роль</button>
+          <button type="button" class="button" data-expert-role-off hidden>Выйти из роли</button>
+        </form>
+      </details>
       <p class="docs__status" role="status" aria-live="polite"></p>
     </main>
     <script type="module" src="../js/script.js"></script>

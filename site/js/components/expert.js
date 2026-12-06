@@ -17,14 +17,22 @@ const TEXTS = {
     restart: 'Начать заново',
     yes: 'Да',
     no: 'Нет',
-    answers: 'Ответы',
-    results: 'Вывод',
-    none: 'Пока нет вывода: ответьте на вопросы.',
+    answers: 'Ваши ответы',
+    results: 'Результат',
+    noneNotation: 'Пока нет результата. Ответьте на вопросы выше или опишите задачу и нажмите «Определить по описанию».',
+    noneReview: 'Пока нет результата. Вставьте код диаграммы и нажмите «Проверить диаграмму».',
+    notationLead:
+      'Нотация – это набор правил, по которым рисуют диаграмму, например блок-схема или BPMN. Эксперт спросит, что вы описываете, и подскажет подходящую.',
+    reviewLead: 'Вставьте код диаграммы DSLKit. Эксперт найдёт слабые места и объяснит, что и почему стоит исправить.',
     certainty: 'уверенность {cf} %',
+    best: 'Лучший вариант',
     why: 'Почему такой вывод',
+    where: 'Где в коде: {lines}',
+    goto: 'Показать в коде: {lines}',
+    rulesLead: 'Эксперт опирается на эти правила. Читать их может каждый, менять – только разработчик.',
+    rulesShow: 'Как эксперт принимает решения',
     reviewClean: 'Замечаний нет.',
-    reviewEmpty: 'Вставьте код диаграммы.',
-    line: 'стр. {lines}',
+    reviewEmpty: 'Вставьте код диаграммы: поле пустое.',
     rules: 'Правила',
     when: 'если',
     and: ' и ',
@@ -48,9 +56,9 @@ const TEXTS = {
     roleWrong: 'Код неверный.',
     roleSignIn: 'Сначала войдите в аккаунт.',
     honest: 'Это экспертная система на правилах «если — то» с коэффициентами уверенности, а не нейросеть.',
-    high: 'важно',
-    medium: 'средне',
-    low: 'мелочь',
+    high: 'Важно',
+    medium: 'Средне',
+    low: 'Мелочь',
   },
   en: {
     notationRun: 'Detect from the description',
@@ -60,14 +68,22 @@ const TEXTS = {
     restart: 'Start again',
     yes: 'Yes',
     no: 'No',
-    answers: 'Answers',
-    results: 'Conclusion',
-    none: 'No conclusion yet: answer the questions.',
+    answers: 'Your answers',
+    results: 'Result',
+    noneNotation: 'No result yet. Answer the questions above, or describe the task and press "Detect from the description".',
+    noneReview: 'No result yet. Paste the code of a diagram and press "Check the diagram".',
+    notationLead:
+      'A notation is a set of rules for drawing a diagram, for example a flowchart or BPMN. The expert asks what you describe and suggests a fitting one.',
+    reviewLead: 'Paste the code of a DSLKit diagram. The expert finds weak spots and explains what to fix and why.',
     certainty: 'certainty {cf} %',
+    best: 'Best fit',
     why: 'Why this conclusion',
+    where: 'Where in the code: {lines}',
+    goto: 'Show in the code: {lines}',
+    rulesLead: 'The expert relies on these rules. Anyone can read them, only a developer can change them.',
+    rulesShow: 'How the expert decides',
     reviewClean: 'No remarks.',
-    reviewEmpty: 'Paste the code of a diagram.',
-    line: 'line {lines}',
+    reviewEmpty: 'Paste the code of a diagram: the field is empty.',
     rules: 'Rules',
     when: 'if',
     and: ' and ',
@@ -91,9 +107,9 @@ const TEXTS = {
     roleWrong: 'The code is wrong.',
     roleSignIn: 'Sign in first.',
     honest: 'This is an expert system of "if — then" rules with certainty factors, not a neural network.',
-    high: 'important',
-    medium: 'medium',
-    low: 'minor',
+    high: 'Important',
+    medium: 'Medium',
+    low: 'Minor',
   },
 };
 const KBS = ['notation', 'review'];
@@ -118,6 +134,11 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
   const kbButtons = [...root.querySelectorAll('[data-expert-kb]')];
   const title = q('.expert__title');
   const label = q('.expert__label');
+  const lead = q('[data-expert-lead]');
+  const rulesLead = q('[data-expert-rules-lead]');
+  const rulesSummary = q('[data-expert-rules-summary]');
+  const answersBox = q('[data-expert-answers-box]');
+  const errorBox = q('[data-expert-error]');
   const textBox = q('.expert__text');
   const runButton = q('[data-expert-run]');
   const restartButton = q('[data-expert-restart]');
@@ -129,6 +150,8 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
   const ruleText = q('.expert__rule-text');
   const resetAllButton = q('[data-expert-reset-all]');
   const status = q('.docs__status');
+  rulesLead.textContent = t('rulesLead');
+  rulesSummary.textContent = t('rulesShow');
 
   let kb = KBS.includes(new view.URLSearchParams(view.location.search).get('kb')) ? new view.URLSearchParams(view.location.search).get('kb') : 'notation';
   let facts = createFacts({});
@@ -176,15 +199,34 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
     return question;
   };
 
+  // Moves the cursor of the description box to a line (counted from 1) so that the person sees what the tip is about.
+  const selectLine = (number) => {
+    const rows = textBox.value.split('\n');
+    const from = rows.slice(0, number - 1).reduce((sum, row) => sum + row.length + 1, 0);
+    textBox.focus();
+    textBox.setSelectionRange(from, from + rows[number - 1].length);
+  };
+
   const renderResults = (items) => {
+    const none = t(kb === 'review' ? 'noneReview' : 'noneNotation');
     resultsList.replaceChildren(
-      ...(items.length > 0 ? items : [{ title: t('none'), cf: null, why: [] }]).map((item) => {
-        const row = el('li', 'expert__result');
-        row.append(el('strong', '', item.title));
-        if (item.cf !== null) row.append(` — ${t('certainty', { cf: percent(item.cf) })}`);
-        if (item.why.length > 0) {
+      ...(items.length > 0 ? items : [{ title: none, empty: true }]).map(({ title: text, cf = null, why = [], lines = [], priority, best, empty }) => {
+        const row = el('li', `expert__result${empty ? ' expert__result--empty' : ''}${priority ? ` expert__result--${priority}` : ''}`);
+        if (priority) row.append(el('span', 'expert__badge', t(priority)));
+        else if (best) row.append(el('span', 'expert__badge expert__badge--best', t('best')));
+        row.append(el('strong', 'expert__result-title', text));
+        if (cf !== null) row.append(el('span', 'expert__meta', t('certainty', { cf: percent(cf) })));
+        if (lines.length > 0) {
+          const joined = lines.join(', ');
+          const go = el('button', 'button button--ghost expert__where', t('where', { lines: joined }));
+          go.type = 'button';
+          go.setAttribute('aria-label', t('goto', { lines: joined }));
+          go.addEventListener('click', () => selectLine(lines[0]));
+          row.append(go);
+        }
+        if (why.length > 0) {
           const details = el('details', 'expert__why');
-          details.append(el('summary', '', t('why')), ...item.why.map((line) => el('p', 'expert__trace', line)));
+          details.append(el('summary', '', t('why')), ...why.map((line) => el('p', 'expert__trace', line)));
           row.append(details);
         }
         return row;
@@ -197,30 +239,43 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
     const ranking = conclusions(all, 'notation:');
     renderQuestion(nextQuestion(base(), facts, trace));
     answersList.replaceChildren(...answers.map((text) => el('li', '', text)));
+    answersBox.hidden = answers.length === 0;
     renderResults(
-      ranking.map((item) => {
+      ranking.map((item, at) => {
         const key = item.fact.slice('notation:'.length);
         const why = traceLines(
           trace.filter((step) => step.fact === item.fact),
           rules(),
           lang,
         );
-        return { title: NOTATIONS[key].name[lang], cf: item.cf, why };
+        return { title: NOTATIONS[key].name[lang], cf: item.cf, why, best: at === 0 };
       }),
     );
   };
 
+  const clearError = () => {
+    errorBox.hidden = true;
+    errorBox.textContent = '';
+    textBox.removeAttribute('aria-invalid');
+  };
+
   const runReview = () => {
     const code = textBox.value;
+    clearError();
     if (code.trim() === '') {
       renderResults([]);
+      errorBox.textContent = t('reviewEmpty');
+      errorBox.hidden = false;
+      textBox.setAttribute('aria-invalid', 'true');
       return say(t('reviewEmpty'), 'error');
     }
     const review = reviewDiagram(code, lang, rules());
     renderResults(
       review.recommendations.length > 0
         ? review.recommendations.map((item) => ({
-            title: `${t(item.priority)}: ${item.text}${item.lines.length > 0 ? ` (${t('line', { lines: item.lines.join(', ') })})` : ''}`,
+            title: item.text,
+            priority: item.priority,
+            lines: item.lines,
             cf: item.cf,
             why: [item.reason],
           }))
@@ -239,8 +294,8 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
     ruleList.replaceChildren(
       ...rules().map((rule) => {
         const row = el('li', 'expert__rule');
-        const text = `${rule.id}: ${t('when')} ${rule.if.map(premiseText).join(t('and'))} ${t('then')} ${rule.then.fact} (${rule.then.cf}) — ${rule.reason[lang]}`;
-        row.append(el('span', 'expert__rule-text-line', text));
+        const text = `${rule.id}: ${t('when')} ${rule.if.map(premiseText).join(t('and'))} ${t('then')} ${rule.then.fact} (${rule.then.cf})`;
+        row.append(el('span', 'expert__rule-reason', rule.reason[lang]), el('code', 'expert__rule-text-line', text));
         if (store.edited(kb, rule.id)) row.append(el('em', 'expert__edited', ` ${t('edited')}`));
         const edit = el('button', 'button button--ghost', t('edit'));
         edit.type = 'button';
@@ -328,17 +383,21 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
     kbButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.expertKb === name)));
     title.textContent = base().title[lang];
     label.textContent = t(`${name}Label`);
+    lead.textContent = t(`${name}Lead`);
+    clearError();
     runButton.textContent = t(`${name}Run`);
     restartButton.hidden = name !== 'notation';
     textBox.value = '';
     questionBox.replaceChildren();
     answersList.replaceChildren();
+    answersBox.hidden = true;
     renderResults([]);
     renderRules();
     update();
     return name;
   };
   kbButtons.forEach((button) => button.addEventListener('click', () => showKb(button.dataset.expertKb)));
+  textBox.addEventListener('input', clearError);
   runButton.addEventListener('click', () => {
     if (kb === 'review') return runReview();
     facts = createFacts(factsFromDescription(textBox.value));

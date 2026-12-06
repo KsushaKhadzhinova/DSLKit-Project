@@ -16,6 +16,15 @@ import { notify } from './toast.js';
 const TEXTS = {
   ru: {
     title: 'Автоматическое построение',
+    lead: 'Опишите диаграмму словами, вставьте код или загрузите файл. DSLKit построит диаграмму, проверит её и вставит код в редактор.',
+    aiBadgeOn: 'ИИ подключён',
+    aiBadgeOff: 'Без ИИ: по правилам',
+    about: 'Как это работает и что отправляется',
+    sourceHelp: 'Что у вас есть?',
+    ready: 'Готово: можно вставить в редактор',
+    high: 'Важно',
+    medium: 'Средне',
+    low: 'Мелочь',
     close: 'Закрыть',
     source: 'Источник',
     idea: 'Описание',
@@ -26,7 +35,7 @@ const TEXTS = {
     offline: 'Без ИИ: по правилам',
     build: 'Построить',
     cancel: 'Отмена',
-    working: 'Строим диаграмму…',
+    working: 'Строим диаграмму… Это может занять несколько секунд.',
     ideaLabel: 'Опишите идею словами',
     ideaHint: 'Например: «Сначала клиент оформляет заказ, затем менеджер проверяет наличие. Если товар есть, то отправить заказ, иначе сообщить клиенту.»',
     codeLabel: 'Код Mermaid, PlantUML, DOT или DSLKit или файл схемы (перетащите его сюда)',
@@ -37,12 +46,13 @@ const TEXTS = {
     preview: 'Код',
     problems: 'Проверка',
     noProblems: 'Ошибок и предупреждений нет.',
+    problemLine: 'Строка {line}: {message}',
     insert: 'Вставить в редактор',
     inserted: 'Код вставлен в редактор.',
-    review: 'Рецензия экспертной системы',
-    reviewEmpty: 'Замечаний нет.',
+    review: 'Советы эксперта',
+    reviewEmpty: 'Подсказок нет: диаграмма прошла проверку правил.',
     history: 'Последние запросы',
-    historyEmpty: 'Запросов пока не было.',
+    historyEmpty: 'Запросов пока не было. Здесь появятся ваши последние описания, чтобы использовать их снова.',
     historyClear: 'Очистить историю',
     historyCleared: 'История очищена.',
     why: 'Почему такая нотация',
@@ -86,6 +96,15 @@ const TEXTS = {
   },
   en: {
     title: 'Automatic build',
+    lead: 'Describe the diagram in words, paste code or upload a file. DSLKit builds the diagram, checks it and puts the code into the editor.',
+    aiBadgeOn: 'AI connected',
+    aiBadgeOff: 'No AI: by rules',
+    about: 'How it works and what is sent',
+    sourceHelp: 'What do you have?',
+    ready: 'Done: you can insert it into the editor',
+    high: 'Important',
+    medium: 'Medium',
+    low: 'Minor',
     close: 'Close',
     source: 'Source',
     idea: 'Description',
@@ -96,7 +115,7 @@ const TEXTS = {
     offline: 'Without AI: by rules',
     build: 'Build',
     cancel: 'Cancel',
-    working: 'Building the diagram…',
+    working: 'Building the diagram… It can take a few seconds.',
     ideaLabel: 'Describe the idea in words',
     ideaHint:
       'For example: "First the customer places an order, then the manager checks the stock. If the goods are in stock then ship the order, otherwise tell the customer."',
@@ -108,12 +127,13 @@ const TEXTS = {
     preview: 'Code',
     problems: 'Check',
     noProblems: 'No errors and no warnings.',
+    problemLine: 'Line {line}: {message}',
     insert: 'Insert into the editor',
     inserted: 'The code is inserted into the editor.',
-    review: 'Review by the expert system',
-    reviewEmpty: 'No remarks.',
+    review: 'Tips of the expert',
+    reviewEmpty: 'No tips: the diagram passed the rules.',
     history: 'Latest requests',
-    historyEmpty: 'No requests yet.',
+    historyEmpty: 'No requests yet. Your latest descriptions will appear here so that you can use them again.',
     historyClear: 'Clear the history',
     historyCleared: 'The history is cleared.',
     why: 'Why this notation',
@@ -197,10 +217,14 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   const head = el('div', 'auto__head');
   const title = el('h2', 'auto__title', t('title'));
   title.id = 'auto-title';
-  const closeButton = button('×', 'button button--icon');
-  closeButton.setAttribute('aria-label', t('close'));
+  const closeButton = button(t('close'));
   head.append(title, closeButton);
+  const lead = el('p', 'auto__lead', t('lead'));
+  const badge = el('span', 'auto__badge');
+  const about = el('details', 'auto__about');
   const note = el('p', 'auto__note');
+  about.append(el('summary', '', t('about')), note);
+  const sourceHelp = el('p', 'auto__label', t('sourceHelp'));
   const sources = el('div', 'auto__sources');
   sources.setAttribute('role', 'group');
   sources.setAttribute('aria-label', t('source'));
@@ -255,17 +279,21 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   const why = el('details', 'auto__why');
   const problems = el('ul', 'auto__list');
   const outputActions = el('div', 'auto__actions');
-  const insertButton = button(t('insert'), 'button button--primary');
+  const insertButton = button(t('insert'), 'button');
+  const ready = el('p', 'auto__ready', t('ready'));
   outputActions.append(insertButton);
   const reviewTitle = el('h3', 'auto__subtitle', t('review'));
-  const reviewList = el('ul', 'auto__list');
-  output.append(previewTitle, preview, chosen, why, el('h3', 'auto__subtitle', t('problems')), problems, outputActions, reviewTitle, reviewList);
+  const reviewList = el('ul', 'auto__list auto__tips');
+  output.append(ready, previewTitle, preview, chosen, why, el('h3', 'auto__subtitle', t('problems')), problems, outputActions, reviewTitle, reviewList);
   const historyTitle = el('h3', 'auto__subtitle', t('history'));
   const historyList = el('ul', 'auto__list');
   const clearButton = button(t('historyClear'));
   panel.append(
     head,
-    note,
+    lead,
+    badge,
+    about,
+    sourceHelp,
     sources,
     notationLabel,
     notationBox,
@@ -287,6 +315,8 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   // ----- state
   const say = (text, kind) => {
     status.textContent = text;
+    status.dataset.kind = kind ?? '';
+    status.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     if (text !== '') notify(root, text, kind);
     return text;
   };
@@ -302,6 +332,8 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   };
   const setNote = () => {
     note.textContent = ai.available ? t('ai', { model: ai.model }) : t('noAi');
+    badge.textContent = t(ai.available ? 'aiBadgeOn' : 'aiBadgeOff');
+    badge.dataset.ai = String(ai.available);
     offlineLabel.hidden = mode !== 'idea' || !ai.available;
     return ai.available;
   };
@@ -340,7 +372,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     output.hidden = false;
     preview.textContent = built.dsl;
     const found = built.problems ?? [];
-    listItems(problems, found.length > 0 ? found.map((item) => `${item.line}: ${item.message}`) : [t('noProblems')]);
+    listItems(problems, found.length > 0 ? found.map((item) => t('problemLine', { line: item.line, message: item.message })) : [t('noProblems')]);
     const ranked = built.ranking?.find((item) => item.key === built.notation);
     chosen.hidden = built.source !== 'rules' || !ranked;
     why.hidden = chosen.hidden;
@@ -352,14 +384,18 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
       why.replaceChildren(summary, lines);
     }
     const review = reviewDiagram(built.dsl, lang, rulesOf('review'));
-    listItems(
-      reviewList,
-      review.recommendations.length > 0
-        ? review.recommendations.map(
-            (item) => `[${item.priority}] ${item.text}${item.lines.length > 0 ? ` (${t('line', { lines: item.lines.join(', ') })})` : ''}`,
-          )
-        : [t('reviewEmpty')],
+    reviewList.replaceChildren(
+      ...(review.recommendations.length > 0
+        ? review.recommendations.map((item) => {
+            const row = el('li', `auto__tip auto__tip--${item.priority}`);
+            row.append(el('span', 'auto__severity', t(item.priority)), el('span', 'auto__tip-text', item.text));
+            if (item.lines.length > 0) row.append(el('span', 'auto__tip-where', t('line', { lines: item.lines.join(', ') })));
+            return row;
+          })
+        : [el('li', 'auto__none', t('reviewEmpty'))]),
     );
+    buildButton.className = 'button';
+    insertButton.className = 'button button--primary';
     return say(t('done', { source: sourceLabel }), 'success');
   };
 
@@ -397,6 +433,10 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     cancelButton.hidden = !busy;
     progress.hidden = !busy;
     panel.setAttribute('aria-busy', String(busy));
+    if (busy) {
+      status.dataset.kind = '';
+      status.textContent = t('working');
+    }
   };
 
   const offlineMessage = (built) => {
@@ -496,6 +536,10 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     event.preventDefault();
     const [file] = event.dataTransfer?.files ?? [];
     if (file) await takeFile(file);
+  });
+  textBox.addEventListener('input', () => {
+    buildButton.className = 'button button--primary';
+    insertButton.className = 'button';
   });
   buildButton.addEventListener('click', build);
   insertButton.addEventListener('click', insert);

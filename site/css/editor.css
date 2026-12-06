@@ -645,6 +645,10 @@
   font-weight: 600;
 }
 
+.problems__tab-label {
+  margin-inline-start: var(--space-2);
+}
+
 .problems__tab:hover {
   background: var(--color-secondary);
 }
