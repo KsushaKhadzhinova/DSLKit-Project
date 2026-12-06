@@ -8,8 +8,8 @@
   inset-inline: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2);
+  gap: var(--space-2);
+  padding: var(--space-3);
   overflow: auto;
   color: var(--color-text);
   background: var(--color-surface);
@@ -32,7 +32,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .auto__head {
   justify-content: space-between;
@@ -43,12 +43,12 @@
 .expert__subtitle,
 .decision__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--step-0);
 }
 .auto__subtitle,
 .expert__subtitle {
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .auto__note,
 .auto__hint,
@@ -63,19 +63,19 @@
 .decision__status {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .auto__status {
   min-block-size: 1.25rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .auto__label,
 .expert__label,
 .decision__label,
 .auto__check,
 .decision__pair-label {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 .auto__select,
@@ -97,18 +97,20 @@
 .expert__text,
 .expert__rule-text {
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   resize: vertical;
 }
 .auto__preview {
   max-block-size: 16rem;
   margin: 0;
-  padding: var(--space-2);
+  padding: var(--space-3);
   overflow: auto;
   color: var(--color-code-text);
   background: var(--color-code-background);
   border-radius: var(--radius-small);
-  font: 0.875rem/1.5 var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--line-body);
 }
 .auto__list,
 .expert__list,
@@ -122,12 +124,12 @@
   padding-inline-start: 1.25rem;
 }
 .auto__list {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .auto__output {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .auto__list {
   grid-template-columns: minmax(0, 1fr);
@@ -141,7 +143,7 @@
 .auto__why,
 .expert__why,
 .expert-panel__why {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .auto__file-input {
   max-inline-size: 100%;
@@ -156,8 +158,8 @@
 /* The tab "Expert" under the code */
 .expert-panel {
   display: grid;
-  gap: var(--space-1);
-  font-size: 0.875rem;
+  gap: var(--space-2);
+  font-size: var(--text-small);
 }
 .expert-panel__summary {
   margin: 0;
@@ -178,7 +180,7 @@
 .decision {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+  gap: var(--space-4);
   align-content: start;
 }
 .expert__work,
@@ -190,7 +192,7 @@
 .decision__exportbox,
 .decision__savedbox {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
   max-inline-size: 56rem;
 }
@@ -200,11 +202,11 @@
 }
 .expert__question {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .expert__editor {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .expert__editor[hidden] {
   display: none;
@@ -218,7 +220,7 @@
 }
 .expert__rule-text-line,
 .expert__trace {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .expert__trace {
   margin: 0.25rem 0 0;
@@ -236,7 +238,7 @@
 }
 .decision__table {
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .decision__table th,
 .decision__table td {
@@ -283,7 +285,7 @@
 .decision__saved-item {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 @media (min-width: 48rem) {
@@ -300,7 +302,7 @@
 
 .app-page--expert .settings,
 .app-page--decision .settings {
-  padding-block-end: var(--space-5);
+  padding-block-end: var(--space-6);
 }
 /* These pages have no settings menu, so their content takes the whole width instead of the narrow menu column */
 .settings.expert,
@@ -316,6 +318,6 @@
 .decision__result,
 .decision__sensitivity {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
 }

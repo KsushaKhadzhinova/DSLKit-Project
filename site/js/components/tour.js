@@ -112,8 +112,8 @@ export const initTour = ({ root = document, storage } = {}) => {
       item.addEventListener('click', handler);
       return item;
     };
-    if (index > 0) actions.append(button(words.back, 'button--quiet', () => show(index - 1)));
-    actions.append(button(words.skip, 'button--quiet', () => close(true)));
+    if (index > 0) actions.append(button(words.back, 'button--ghost', () => show(index - 1)));
+    actions.append(button(words.skip, 'button--ghost', () => close(true)));
     const forward = button(last ? words.done : words.next, 'button--primary', () => (last ? close(true) : show(index + 1)));
     actions.append(forward);
     const scroller = root.createElement('div');

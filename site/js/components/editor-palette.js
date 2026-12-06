@@ -141,7 +141,7 @@ export const initEditorPalette = ({ root = document } = {}) => {
     list.replaceChildren(
       ...items.map((item, index) => {
         const li = el('li');
-        const button = el('button', 'button button--quiet palette__item');
+        const button = el('button', 'button button--ghost palette__item');
         button.type = 'button';
         button.innerHTML = icon(glyphFor(item.keyword));
         button.append(el('span', 'palette__name', item.label[languageIndex(lang)]));

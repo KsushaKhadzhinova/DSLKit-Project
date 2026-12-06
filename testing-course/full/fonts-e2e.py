@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 from e2e_env import OUT, SHOTS, launch
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
-FONT = Path(__file__).parents[2] / "site" / "fonts" / "KubikMono-Bold.woff2"
+FONT = Path(__file__).parents[2] / "site" / "fonts" / "inter-latin-700.woff2"
 results = []
 
 
@@ -46,7 +46,7 @@ with sync_playwright() as p:
 
     def plain():
         pictures["default"] = export(page, "png")
-        yes(page.evaluate("document.fonts.load(\"16px 'Kubik Sans'\").then(f => f.length)") > 0, "Kubik Sans did not load")
+        yes(page.evaluate("document.fonts.load(\"16px Inter\").then(f => f.length)") > 0, "Inter did not load")
 
     def upload():
         page.goto(base + "/app/settings.html")
@@ -74,16 +74,16 @@ with sync_playwright() as p:
 
     def builtin_and_delete():
         page.goto(base + "/en/app/settings.html")
-        page.select_option("#diagram-font", "kubik-mono")
+        page.select_option("#diagram-font", "jetbrains-mono")
         svg = export(page, "svg").decode("utf8")
-        yes("font-family:'Kubik Mono'" in svg and "data:font/woff2" in svg, "the built-in font is not embedded")
+        yes("font-family:'JetBrains Mono'" in svg and "data:font/woff2" in svg, "the built-in font is not embedded")
         page.goto(base + "/en/app/settings.html")
         page.locator("[data-font-remove]").click()
         page.get_by_text("The font is deleted.").wait_for()
         yes(page.locator("#ui-font").input_value() == "default", "the default did not come back")
         yes(not errors, "; ".join(errors[:4]))
 
-    check("FN-01", "Шрифты Kubik загружаются с сайта", plain)
+    check("FN-01", "Шрифты Inter и JetBrains Mono загружаются с сайта", plain)
     check("FN-02", "Свой шрифт загружается, битый отклоняется, выбор сохраняется", upload)
     check("FN-03", "Чертёж и экспорт SVG и PNG используют свой шрифт", drawing)
     check("FN-04", "Встроенный шрифт вкладывается, удаление возвращает шрифт по умолчанию, консоль чистая", builtin_and_delete)

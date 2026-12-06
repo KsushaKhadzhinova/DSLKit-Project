@@ -87,7 +87,7 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const button = (text, className = 'button button--quiet') => {
+  const button = (text, className = 'button button--ghost') => {
     const node = el('button', className, text);
     node.type = 'button';
     return node;

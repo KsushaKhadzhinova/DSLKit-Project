@@ -39,7 +39,7 @@
       <a class="header__lang" href="../../app/docs.html" hreflang="ru" lang="ru">Русский</a>
       <div class="auth auth--app" data-auth data-home="../index.html">
         <a class="button auth__button" href="login.html" data-auth-guest>Sign in</a>
-        <a class="button button--primary auth__button" href="register.html" data-auth-guest>Sign up</a>
+        <a class="button auth__button" href="register.html" data-auth-guest>Sign up</a>
         <span class="auth__name" data-auth-name data-auth-user hidden></span>
         <button type="button" class="button auth__button" data-auth-logout data-auth-user hidden>Sign out</button>
       </div>
@@ -137,9 +137,9 @@
       <h1 class="visually-hidden">Documentation</h1>
       <nav class="docs__nav" aria-label="Documentation sections">
         <div class="docs__kinds" role="group" aria-label="Documentation sections">
-          <button type="button" class="button button--quiet" data-docs-kind="project" aria-pressed="true">Program</button>
-          <button type="button" class="button button--quiet" data-docs-kind="guides" aria-pressed="false">Guides</button>
-          <button type="button" class="button button--quiet" data-docs-kind="code" aria-pressed="false">Code</button>
+          <button type="button" class="button button--ghost" data-docs-kind="project" aria-pressed="true">Program</button>
+          <button type="button" class="button button--ghost" data-docs-kind="guides" aria-pressed="false">Guides</button>
+          <button type="button" class="button button--ghost" data-docs-kind="code" aria-pressed="false">Code</button>
         </div>
         <ul class="docs__list"></ul>
       </nav>
@@ -160,7 +160,7 @@
         <p class="docs__role-hint">Only a developer can change the documentation. Everybody can read it.</p>
         <label class="docs__role-label" for="docs-role-code">Developer code</label>
         <input id="docs-role-code" class="docs__role-input" type="password" autocomplete="off" />
-        <button type="submit" class="button button--primary" data-docs-role-on>Turn the role on</button>
+        <button type="submit" class="button" data-docs-role-on>Turn the role on</button>
         <button type="button" class="button" data-docs-role-off hidden>Leave the role</button>
       </form>
       <p class="docs__status" role="status" aria-live="polite"></p>

@@ -1,7 +1,7 @@
 /* The dialog "Clarify and complete" of the editor: one question at a time. The shell is the panel of the automatic build (.auto). */
 .clarify__question {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -14,12 +14,12 @@
 }
 .clarify__controls {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .clarify__option {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-block-size: var(--target-size-small);
   overflow-wrap: anywhere;
 }
@@ -27,7 +27,7 @@
 .clarify__status {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .clarify__bar {
   inline-size: 100%;

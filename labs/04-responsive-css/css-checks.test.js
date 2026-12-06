@@ -48,20 +48,18 @@ const LIGHT = `
   --phi-root: 1.272;
   --columns-golden: 1fr 1.618fr;
   --columns-golden-reverse: 1.618fr 1fr;
-  --step--1: calc(1rem / var(--phi-root));
+  --step--1: 0.8125rem;
   --step-0: 1rem;
-  --step-1: calc(1rem * var(--phi-root));
-  --step-2: calc(1rem * var(--phi));
-  --step-3: calc(1rem * var(--phi) * var(--phi-root));
-  --step-4: calc(1rem * var(--phi) * var(--phi));
-  --step-5: calc(1rem * var(--phi) * var(--phi) * var(--phi-root));
-  --step-6: calc(1rem * var(--phi) * var(--phi) * var(--phi));
-  --space-1: 8px;
-  --space-2: 16px;
-  --space-3: 24px;
-  --space-4: 40px;
-  --space-5: 64px;
-  --space-6: 104px;
+  --step-1: 1.25rem;
+  --step-2: 1.625rem;
+  --step-3: 2.0625rem;
+  --step-4: 2.625rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 20px;
+  --space-5: 32px;
+  --space-6: 52px;
   --color-text: #000000;
   --color-background: #ffffff;
 }
@@ -89,18 +87,18 @@ test('designPixels reads px and rem', () => {
   assert.equal(designPixels('1em'), null);
 });
 
-test('spacing tokens must be multiples of 8 px', () => {
+test('spacing tokens must be multiples of 4 px', () => {
   assert.deepEqual(spacingProblems(lightTokens(LIGHT)), []);
-  assert.deepEqual(spacingProblems({ '--space-1': '12px', '--space-2': '1.25rem', '--other': '5px' }), [
-    '--space-1: 12px is not a multiple of 8 px',
-    '--space-2: 1.25rem is not a multiple of 8 px',
+  assert.deepEqual(spacingProblems({ '--space-1': '6px', '--space-2': '0.3rem', '--other': '5px' }), [
+    '--space-1: 6px is not a multiple of 4 px',
+    '--space-2: 0.3rem is not a multiple of 4 px',
   ]);
 });
 
 test('spacing tokens follow the Fibonacci numbers', () => {
   assert.deepEqual(fibonacciProblems(lightTokens(LIGHT)), []);
   assert.deepEqual(
-    fibonacciProblems({ '--space-1': '8px', '--space-2': '16px', '--space-3': '32px', '--space-4': '48px', '--space-5': '80px', '--space-6': '128px' }),
+    fibonacciProblems({ '--space-1': '4px', '--space-2': '8px', '--space-3': '16px', '--space-4': '24px', '--space-5': '40px', '--space-6': '64px' }),
     ['--space-3'],
   );
 });
@@ -117,9 +115,10 @@ test('golden ratio tokens are exact', () => {
 
 test('the type scale grows by the square root of phi at every step', () => {
   assert.deepEqual(typeScaleProblems(lightTokens(LIGHT)), []);
-  const broken = { ...lightTokens(LIGHT), '--step-3': 'calc(1rem * var(--phi) * var(--phi))' };
-  delete broken['--step-5'];
-  assert.ok(typeScaleProblems(broken).length > 0);
+  assert.deepEqual(typeScaleProblems({ ...lightTokens(LIGHT), '--step-3': '3rem', '--step-4': 'calc(1rem * 2)' }), [
+    '--step-3: 48 px, expected about 32.9 px',
+    '--step-4: null px, expected about 41.9 px',
+  ]);
 });
 
 test('hardcodedColors finds hex colours outside comments', () => {

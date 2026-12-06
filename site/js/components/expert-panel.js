@@ -39,9 +39,9 @@ export const createExpertPanel = ({ root, lang, storage, getCode }) => {
   };
   const store = expertStore(storage);
   const node = el('section', 'expert-panel problems__extra');
-  const run = el('button', 'button button--quiet', t('run'));
+  const run = el('button', 'button button--ghost', t('run'));
   run.type = 'button';
-  const link = el('a', 'button button--quiet', t('open'));
+  const link = el('a', 'button button--ghost', t('open'));
   link.href = 'expert.html';
   const summary = el('p', 'expert-panel__summary');
   summary.setAttribute('role', 'status');

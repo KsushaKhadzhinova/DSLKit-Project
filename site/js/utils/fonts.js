@@ -5,12 +5,22 @@ const USER_PREFIX = 'user:';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 // Built-in choices: only local files of the site or the fonts of the system, never a foreign server.
+const LATIN =
+  'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+const CYRILLIC = 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116';
+const subsets = (name, weights) =>
+  weights.flatMap((weight) =>
+    [
+      ['latin', LATIN],
+      ['cyrillic', CYRILLIC],
+    ].map(([subset, range]) => ({ weight, file: `${name}-${subset}-${weight}.woff2`, range })),
+  );
 const BUILT_IN = {
-  'kubik-sans': { stack: "'Kubik Sans', system-ui, sans-serif", family: 'Kubik Sans', files: { 400: 'KubikSans-Regular.woff2', 700: 'KubikSans-Bold.woff2' } },
-  'kubik-mono': {
-    stack: "'Kubik Mono', ui-monospace, monospace",
-    family: 'Kubik Mono',
-    files: { 400: 'KubikMono-Regular.woff2', 700: 'KubikMono-Bold.woff2' },
+  inter: { stack: "'Inter', 'Inter Fallback', system-ui, sans-serif", family: 'Inter', files: subsets('inter', [400, 700]) },
+  'jetbrains-mono': {
+    stack: "'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, monospace",
+    family: 'JetBrains Mono',
+    files: subsets('jetbrains-mono', [400, 700]),
   },
   serif: { stack: "Georgia, 'Times New Roman', serif" },
   'system-sans': { stack: 'system-ui, sans-serif' },
@@ -70,8 +80,8 @@ export const toBase64 = (bytes) => {
   return btoa(binary);
 };
 
-const faceRule = ({ family, weight, format, bytes }) =>
-  `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/${format};base64,${toBase64(bytes)});}`;
+const faceRule = ({ family, weight, format, bytes, range }) =>
+  `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/${format};base64,${toBase64(bytes)});${range ? `unicode-range:${range};` : ''}}`;
 
 // The faces of a choice with the bytes of the files; an empty list for the fonts of the system.
 export const loadFaces = async (choice, { store, fetchFile }) => {
@@ -84,7 +94,7 @@ export const loadFaces = async (choice, { store, fetchFile }) => {
   const font = builtInFont(choice);
   if (!font?.files) return [];
   return Promise.all(
-    Object.entries(font.files).map(async ([weight, file]) => ({ family: font.family, weight, format: 'woff2', bytes: await fetchFile(file) })),
+    font.files.map(async ({ weight, file, range }) => ({ family: font.family, weight, format: 'woff2', bytes: await fetchFile(file), range })),
   );
 };
 

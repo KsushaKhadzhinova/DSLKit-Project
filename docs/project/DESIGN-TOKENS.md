@@ -1,81 +1,45 @@
-# DSLKit Design Tokens
+# Токены и правила дизайна DSLKit
 
-## Light Theme (primary)
-```css
-:root {
-  --bg:  #f8f9fc;  /* 60% — main background */
-  --sf:  #ffffff;  /* 30% — surfaces (sidebar, panels) */
-  --br:  #dde1e9;  /* borders */
-  --tx:  #1c1f2e;  /* text primary  — contrast 16.8:1 WCAG AAA */
-  --tx2: #4a5068;  /* text secondary — contrast  7.1:1 WCAG AA  */
-  --tx3: #6b7285;  /* text tertiary  — contrast  4.7:1 WCAG AA  */
-  --ac:  #2563eb;  /* 10% — accent (buttons) — contrast 4.9:1 WCAG AA */
-  --rt:  #16a34a;  /* success only; Run button uses --ac (A/B Q12) */
-  --er:  #dc2626;  /* error red; Run with errors, A/B Q1 */
-  --wn:  #d97706;  /* warning amber */
-}
-```
+Все значения лежат в `site/css/variables.css`; остальные таблицы стилей берут только токены. Проверка `npm run design:check` (входит и в `npm test`) выводит каждое отклонение; аудит реальных страниц: `testing-course/full/design-audit.py`.
 
-## Dark Theme (.t-dark)
-```css
-.t-dark {
-  --bg:  #1e1e2e;
-  --sf:  #181825;
-  --br:  #313244;
-  --tx:  #cdd6f4;  /* contrast verified */
-  --tx2: #a6adc8;
-  --tx3: #8a8fa8;  /* raised from #7f849c, which gave 4.44:1 on --bg */
-  --ac:  #2563eb;
-  --rt:  #16a34a;
-  --er:  #f38ba8;
-  --wn:  #fab387;
-}
-```
+## Правила
 
-## Components (A/B results, docs/ab-results/ab-results.md)
-- Run: primary `--ac`; with errors `--er`, stays clickable and opens an error modal (Q1, Q12)
-- Status bar: height 22px, background `--bg` (Q85, Q89)
-- Editor: code 13px, line numbers on, no minimap, no word wrap (Q19, Q20, Q23, Q24)
-- Canvas: dot grid by default (Q38)
-- Toolbar separators: 1px line (Q8)
+| Правило | Значение |
+|---------|----------|
+| Колонки код : холст | 1 : 1,618 (`--columns-golden`) |
+| Шкала шрифтов (база 16 px, шаг 1,272) | 13, 16, 20, 26, 33, 42 px (`--step--1`…`--step-4`); `--text-small` 14 px; `--display-1/2` на телефоне на шаг меньше |
+| Межстрочный интервал | 1,618 для текста (`--line-body`), 1,272 для заголовков (`--line-heading`) |
+| Отступы (Фибоначчи × 4 px) | 4, 8, 12, 20, 32, 52 px (`--space-1`…`--space-6`) |
+| Радиусы | 5, 8, 13 px |
+| Высота элемента | 34 px мышь, 44 px касание и телефон, 55 px лендинг (`--control-height*`) |
+| Доли цвета | 60 % фон, 30 % поверхность, 10 % цвет действия |
+| Цвет действия | синий: `#2563eb` (светлая), `#8bb0ff` с тёмным текстом (тёмная) |
+| Шрифты | Inter (интерфейс), JetBrains Mono (код); свои файлы в `site/fonts`, лицензии SIL OFL рядом |
+| Кнопки | четыре вида: вторичная (`.button`), `--primary`, `--ghost`, `--danger`; две плотности: 34 px и `--hero` 55 px |
 
-## Layout
-```
-┌─40px─┬──180px──┬────38.2%────┬────61.8%────┐
-│ Act  │ Sidebar │ Code Editor │   Canvas    │
-│ Bar  │         │             │             │
-└──────┴─────────┴─────────────┴─────────────┘
-                                Status Bar 22px
-```
+## Решения
 
-## Typography
-| Use case | Font | Size | Weight |
-|----------|------|------|--------|
-| UI labels | Inter | 12px | 400 |
-| UI medium | Inter | 13px | 500 |
-| Headings | Inter | 14px | 600 |
-| Code | JetBrains Mono | 13px | 400 |
-| Code medium | JetBrains Mono | 14px | 500 |
+- **Цвет действия синий.** Белый на зелёном `#16a34a` даёт 3,30:1 (нужно 4,5:1), белый на синем `#2563eb` 5,2:1. Зелёный остаётся только для статусов (`#15803d`, 5,0:1). В тёмной теме цвет действия светлый (`#8bb0ff`, 6,8:1 к фону) с тёмным текстом (8,9:1), так как `#2563eb` на `#1e1e2e` даёт 3,17:1.
+- **Исправленные пары:** предупреждение `#d97706` на белом 3,19 теперь `#b45309`; приглушённый `#6b7285` на `#e8efff` 4,17 теперь `#566074`; ошибка в тёмной теме `#dc2626` 3,40 теперь `#f38ba8`.
+- **Панель кода следует теме:** светлая `#eef1f8` с `#1c1f2e`, тёмная `#11111b` с `#cdd6f4`.
+- **Корневой размер 16 px** (без плавающего), значение в rem равно пикселям макета, делённым на 16.
+- `button--run` только метка для скриптов кнопки «Запустить», выглядит как primary. На экране одна главная кнопка.
 
-## Icons
-- Library: Tabler Icons (outline)
-- Stroke: **1.25px**
-- Size: **17px**
-- CDN: `https://unpkg.com/@tabler/icons/icons/outline/`
+## Исключения (доступность важнее пропорций)
 
-## Border Radius (Concentric Rule)
-```css
---r-xs:   4px;   /* small badges */
---r-sm:   6px;   /* buttons, inputs */
---r-md:   8px;   /* panels, cards inner */
---r-lg:  12px;   /* cards outer */
---r-xl:  16px;   /* modals */
---r-pill: 9999px;/* toggles, badges */
-```
+| Исключение | Причина |
+|------------|---------|
+| Элементы 44 px на сенсорных устройствах и уже 768 px | WCAG 2.5.8, правило касания |
+| Текст не мельче 14 px; 13 px (`--text-label`) только для вторичных подписей | читаемость |
+| Тонкие рамки, контуры и значки (1–3 px) | исключены правилом |
+| `phone.css`, `font-size` текста диаграммы (11 px, масштаб холста) | текст чертежа следует масштабу, не шкале |
+| `header.css`, `top` полос бургера (6 px) | геометрия значка |
+| Текст внутри холста (около 11–12 px) | это чертёж, не интерфейс |
+| Нижняя панель редактора на телефоне (71 px), строки дерева файлов (45 px), многострочные ссылки справки | значок с подписью или перенос текста |
+| Картинка героя на лендинге с тёмным окном кода | иллюстрация редактора |
 
-## Shadows
-```css
---sh-sm: 0 1px 4px rgba(0,0,0,0.08);
---sh-md: 0 2px 12px rgba(0,0,0,0.12);
---sh-lg: 0 4px 24px rgba(0,0,0,0.16);
-```
+В коде список называется `EXCEPTIONS` (`tools/design-check.js`); тест падает, если запись больше не нужна.
+
+## Не сделано
+
+Макеты SVG в `site/design` и `tools/build-design-gallery.js` используют старую палитру. Отдельные приложения `course-project` и `part-2` имеют свой CSS.

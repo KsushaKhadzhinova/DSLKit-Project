@@ -747,12 +747,12 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     return node;
   };
   const button = (act, text) => {
-    const node = el('button', 'button button--quiet', text);
+    const node = el('button', 'button button--ghost', text);
     node.type = 'button';
     node.dataset.act = act;
     return node;
   };
-  const emptyTrash = el('button', 'button button--quiet', labels.emptyTrash);
+  const emptyTrash = el('button', 'button button--ghost', labels.emptyTrash);
   emptyTrash.type = 'button';
   emptyTrash.hidden = true;
   newTemplate?.after(emptyTrash);

@@ -107,7 +107,7 @@ export const initDiagramRunner = ({
         const item = root.createElement('li');
         const button = root.createElement('button');
         button.type = 'button';
-        button.className = 'button button--quiet canvas__history-item';
+        button.className = 'button button--ghost canvas__history-item';
         button.dataset.key = entry.key;
         button.textContent = `${entry.title || tr('Без названия')} · ${formatDateTime(entry.at, lang)}`;
         item.append(button);

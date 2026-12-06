@@ -1,11 +1,11 @@
 /* IDE screen. Desktop: toolbar, activity bar, sidebar, work area (code : canvas = 1 : 1.618), problems, status bar. */
 .app-page--editor {
-  --activity-width: calc(var(--space-1) * 6);
-  --sidebar-width: calc(var(--space-1) * 28);
-  --toolbar-height: calc(var(--space-1) * 7);
-  --status-height: calc(var(--space-1) * 3);
-  --problems-height: calc(var(--space-1) * 18);
-  --bottom-nav-height: calc(var(--space-1) * 9);
+  --activity-width: calc(var(--space-2) * 6);
+  --sidebar-width: calc(var(--space-2) * 28);
+  --toolbar-height: calc(var(--space-2) * 7);
+  --status-height: calc(var(--space-2) * 3);
+  --problems-height: calc(var(--space-2) * 18);
+  --bottom-nav-height: calc(var(--space-2) * 9);
   grid-template-columns: var(--activity-width) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) var(--problems-height) var(--status-height);
   grid-template-areas:
@@ -18,7 +18,7 @@
   overflow: visible;
   font-size: var(--text-small);
   display: block;
-  padding-bottom: calc(var(--bottom-nav-height) + var(--target-size) + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--bottom-nav-height) + var(--target-size) + var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 
 /* Toolbar */
@@ -35,14 +35,14 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
 }
 
 .editor-toolbar__logo {
   display: none;
   min-inline-size: var(--target-size-small);
-  margin-right: var(--space-1);
+  margin-right: var(--space-2);
   color: var(--color-text);
   font-size: var(--step-0);
   font-weight: 700;
@@ -53,19 +53,19 @@
 .editor-toolbar__run {
   display: none;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .editor-toolbar__run .button--run {
   min-height: var(--target-size-small);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
 }
 
 .editor-toolbar__reason {
   max-width: 16rem;
   color: var(--color-muted);
   font-size: var(--text-small);
-  line-height: 1.3;
+  line-height: var(--line-heading);
   position: absolute;
   width: 1px;
   height: 1px;
@@ -82,7 +82,7 @@
 
 .editor-toolbar__row .button {
   min-height: var(--target-size-small);
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-3);
   font-size: var(--text-small);
 }
 
@@ -107,9 +107,9 @@
 .editor-toolbar__switch {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--target-size-small);
-  padding: 0 var(--space-1);
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-small);
   background: transparent;
@@ -150,9 +150,9 @@
 .editor-topbar {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   height: var(--toolbar-height);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
 }
 
 .editor-topbar__title {
@@ -180,7 +180,7 @@
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
-  padding: var(--space-1);
+  padding: var(--space-2);
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -220,9 +220,9 @@
   grid-area: sidebar;
   display: none;
   align-content: start;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-2);
+  padding: var(--space-3);
   overflow-y: auto;
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -244,7 +244,7 @@
 
 /* Many saved projects scroll inside the list, so the palette below it stays on the screen. */
 .file-tree {
-  max-height: calc(var(--space-1) * 18);
+  max-height: calc(var(--space-2) * 18);
   overflow-y: auto;
 }
 
@@ -252,10 +252,10 @@
 .templates__item {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   width: 100%;
   min-height: var(--target-size-small);
-  padding: 0 var(--space-1);
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-small);
   background: transparent;
@@ -282,8 +282,8 @@
 
 .editor-sidebar__beta {
   display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2);
+  gap: var(--space-2);
+  padding: var(--space-3);
   border-radius: var(--radius-medium);
   background: var(--color-secondary);
   color: var(--color-text-light);
@@ -299,7 +299,7 @@
 .editor-segmented {
   display: flex;
   gap: 0.25rem;
-  margin: var(--space-2);
+  margin: var(--space-3);
   padding: 0.25rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
@@ -337,7 +337,7 @@
   display: flex;
   align-items: flex-end;
   min-width: 0;
-  padding: 0 var(--space-1);
+  padding: 0 var(--space-2);
   overflow-x: auto;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-background);
@@ -351,9 +351,9 @@
 .editor-tabs__tab {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--target-size-small);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -380,7 +380,7 @@
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  margin: 0 0 0.5rem var(--space-1);
+  margin: 0 0 0.5rem var(--space-2);
   padding: 0;
   border: 0;
   border-radius: var(--radius-small);
@@ -407,14 +407,14 @@
 }
 
 .editor-panel__placeholder {
-  padding: var(--space-3);
+  padding: var(--space-4);
   color: var(--color-code-text);
 }
 
 /* Code */
 .code {
   min-height: 100%;
-  padding: var(--space-2) 0;
+  padding: var(--space-3) 0;
   background: var(--color-code-background);
   color: var(--color-code-text);
 }
@@ -422,14 +422,14 @@
 .code__lines {
   font-family: var(--font-mono);
   font-size: var(--text-small);
-  line-height: 1.6;
+  line-height: var(--line-body);
   counter-reset: line;
 }
 
 .code__line {
   display: flex;
   min-height: 1.6em;
-  padding-right: var(--space-3);
+  padding-right: var(--space-4);
   counter-increment: line;
   white-space: pre;
 }
@@ -438,8 +438,8 @@
   content: counter(line);
   flex: none;
   width: 3.5ch;
-  margin-right: var(--space-2);
-  margin-left: var(--space-1);
+  margin-right: var(--space-3);
+  margin-left: var(--space-2);
   color: var(--color-code-text);
   color: color-mix(in srgb, var(--color-code-text) 55%, var(--color-code-background));
   text-align: right;
@@ -474,12 +474,12 @@
   overflow: auto;
   background-color: var(--color-background);
   background-image: radial-gradient(var(--color-border) 1px, transparent 1px);
-  background-size: var(--space-3) var(--space-3);
-  padding-bottom: var(--space-5);
+  background-size: var(--space-4) var(--space-4);
+  padding-bottom: var(--space-6);
 }
 
 .canvas > figcaption {
-  padding: var(--space-1) var(--space-3) 0;
+  padding: var(--space-2) var(--space-4) 0;
   color: var(--color-muted);
   font-size: var(--text-small);
 }
@@ -489,8 +489,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
 }
 
 .canvas__diagram[hidden],
@@ -505,7 +505,7 @@
 
 .canvas__status,
 .canvas__service {
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   color: var(--color-text-light);
   font-size: var(--text-small);
 }
@@ -530,16 +530,16 @@
 .canvas__history {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   list-style: none;
 }
 
 .canvas__remote {
   align-self: center;
   max-width: 100%;
-  padding: var(--space-3);
+  padding: var(--space-4);
   overflow: auto;
 }
 
@@ -562,7 +562,7 @@
   max-width: 40rem;
   height: auto;
   margin: 0 auto;
-  padding: var(--space-3);
+  padding: var(--space-4);
   font-family: var(--font-sans);
 }
 
@@ -574,13 +574,13 @@
 
 .canvas__code {
   fill: var(--color-link);
-  font-size: 0.9375rem;
+  font-size: var(--step-0);
   font-weight: 700;
 }
 
 .canvas__name {
   fill: var(--color-text);
-  font-size: 0.8125rem;
+  font-size: var(--text-label);
 }
 
 .canvas__arrow {
@@ -595,17 +595,17 @@
 
 .canvas__label {
   fill: var(--color-text-light);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 
 .canvas__block {
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.12));
+  filter: drop-shadow(0 1px 2px var(--color-glow));
 }
 
 .canvas__zoom {
   position: absolute;
-  right: var(--space-3);
-  bottom: var(--space-2);
+  right: var(--space-4);
+  bottom: var(--space-3);
   display: grid;
   gap: 0.25rem;
   padding: 0.25rem;
@@ -620,9 +620,9 @@
   grid-area: problems;
   display: grid;
   align-content: start;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
   overflow: visible;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -636,7 +636,7 @@
 
 .problems__tab {
   min-height: var(--target-size-small);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -671,8 +671,8 @@
   display: grid;
   grid-template-columns: 1.25rem minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border);
   border-radius: var(--radius-small);
 }
@@ -709,17 +709,17 @@
 .editor-banner {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-error);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
   color: var(--color-error);
   font-weight: 600;
   position: fixed;
-  right: var(--space-2);
-  bottom: calc(var(--bottom-nav-height) + var(--space-1) + env(safe-area-inset-bottom, 0px));
-  left: var(--space-2);
+  right: var(--space-3);
+  bottom: calc(var(--bottom-nav-height) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  left: var(--space-3);
   z-index: 30;
 }
 
@@ -748,7 +748,7 @@
   align-content: center;
   gap: 0.125rem;
   min-height: var(--target-size);
-  padding: var(--space-1) 0;
+  padding: var(--space-2) 0;
   border: 0;
   background: transparent;
   color: var(--color-text-light);
@@ -767,9 +767,9 @@
   grid-area: status;
   display: none;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-height: var(--status-height);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   overflow: hidden;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -802,7 +802,7 @@
 /* Unsaved-changes dialog: opened with showModal(), styled only through .modal */
 .modal {
   width: min(92vw, 28rem);
-  padding: var(--space-4);
+  padding: var(--space-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
@@ -810,17 +810,17 @@
 }
 
 .modal::backdrop {
-  background: rgb(0 0 0 / 0.45);
+  background: var(--color-scrim);
   background: color-mix(in srgb, var(--color-text) 45%, transparent);
 }
 
 .modal__title {
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
   font-size: var(--step-2);
 }
 
 .modal__text {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
   color: var(--color-text-light);
 }
 
@@ -828,7 +828,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 /* Phone: the Code and Canvas switch shows one view at a time (the data-view attribute is set by JavaScript) */
@@ -878,9 +878,9 @@
   .editor-toolbar__row {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
+    gap: var(--space-2) var(--space-3);
     min-height: var(--toolbar-height);
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-4);
   }
 
   .editor-toolbar__logo {
@@ -896,7 +896,7 @@
     right: 0;
     left: auto;
     min-width: 15rem;
-    max-height: calc(100dvh - var(--toolbar-height) - var(--space-3));
+    max-height: calc(100dvh - var(--toolbar-height) - var(--space-4));
   }
 
   .editor-toolbar__run {
@@ -935,7 +935,7 @@
   }
 
   .canvas__zoom {
-    bottom: var(--space-3);
+    bottom: var(--space-4);
   }
 
   .problems {
@@ -991,7 +991,7 @@
       'activity sidebar main'
       'activity sidebar problems'
       'status status status';
-    --problems-height: calc(var(--space-1) * 22);
+    --problems-height: calc(var(--space-2) * 22);
   }
 
   .editor-sidebar {
@@ -1004,7 +1004,7 @@
     grid-area: sidebar;
     justify-self: end;
     inline-size: 0.75rem;
-    margin-inline-end: -0.375rem;
+    margin-inline-end: calc(var(--space-3) / -2);
     cursor: col-resize;
   }
 
@@ -1088,15 +1088,15 @@
 .editor-menu__panel {
   position: absolute;
   top: calc(100% + 0.25rem);
-  right: var(--space-1);
-  left: var(--space-1);
+  right: var(--space-2);
+  left: var(--space-2);
   z-index: 20;
   display: grid;
   gap: 0.25rem;
   min-width: 0;
   max-height: calc(100dvh - var(--toolbar-height) * 5);
   overflow-y: auto;
-  padding: var(--space-1);
+  padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
@@ -1110,7 +1110,7 @@
   justify-content: flex-start;
   width: 100%;
   min-height: var(--target-size-small);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
 }
 
 /* Interface rules: 44 px targets, text from 14 px, proportions from the golden ratio */
@@ -1123,7 +1123,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-width: var(--target-size-small);
 }
 
@@ -1142,13 +1142,13 @@
   top: calc(100% + 0.5rem);
   left: 50%;
   z-index: 30;
-  padding: 0.375rem 0.625rem;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-small);
   background: var(--color-text);
   color: var(--color-background);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.3;
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: var(--line-heading);
   white-space: nowrap;
   transform: translateX(-50%);
   opacity: 0;
@@ -1207,9 +1207,9 @@
 .canvas__history {
   order: 2;
   margin: 0;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 
 /* The picture from Kroki gets the colours and the font of the application instead of its own white frame and black lines */
@@ -1284,14 +1284,14 @@
 
 .templates__select {
   width: 100%;
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 /* Logo as on the other application screens, and the engine named in the status bar */
 .editor-toolbar__logo {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .editor-status__engine {
@@ -1373,19 +1373,19 @@
 /* U2: the card stays small (at most a third of the screen, it scrolls inside) so it does not hide the panels under it; a press outside closes the tour */
 .tour {
   position: fixed;
-  right: var(--space-2);
-  left: var(--space-2);
+  right: var(--space-3);
+  left: var(--space-3);
   margin-inline-start: auto;
   /* above the zoom buttons of the canvas and the status bar */
-  bottom: calc(var(--control-compact) + var(--space-5));
+  bottom: calc(var(--control-compact) + var(--space-6));
   z-index: 50;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   max-width: 22rem;
   /* always inside the screen: the text scrolls in .tour__body, the buttons stay in view */
-  max-height: calc(100dvh - 2 * var(--space-2));
-  padding: var(--space-2) var(--space-3);
+  max-height: calc(100dvh - 2 * var(--space-3));
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
@@ -1394,12 +1394,12 @@
 
 /* the outlined part is low on the screen: the card goes to the top */
 .tour[data-placement='top'] {
-  top: var(--space-2);
+  top: var(--space-3);
   bottom: auto;
 }
 
 .tour[data-placement='bottom'] {
-  max-height: min(calc(100dvh - 2 * var(--space-2)), calc(100dvh - var(--control-compact) - var(--space-5) - var(--space-2)));
+  max-height: min(calc(100dvh - 2 * var(--space-3)), calc(100dvh - var(--control-compact) - var(--space-6) - var(--space-3)));
 }
 
 .tour__body {
@@ -1414,12 +1414,12 @@
 }
 
 .tour__title {
-  margin: 0 0 var(--space-1);
-  font-size: 1rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--step-0);
 }
 
 .tour__text {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-3);
   font-size: var(--text-small);
 }
 
@@ -1433,7 +1433,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .tour__target {
@@ -1489,8 +1489,8 @@
   inline-size: min(22rem, calc(100vw - var(--activity-width)));
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2);
+  gap: var(--space-2);
+  padding: var(--space-3);
   overflow: auto;
   background: var(--color-surface);
   color: var(--color-text);
@@ -1509,12 +1509,12 @@
 }
 .editor-tools__heading {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--step-0);
 }
 .editor-tools__view {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .editor-tools__input {
   padding: 0.5rem 0.75rem;
@@ -1522,7 +1522,7 @@
   color: inherit;
   background: var(--color-background);
   border: 1px solid var(--color-border-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
 }
 .editor-tools__list,
 .editor-tools__chat {
@@ -1549,17 +1549,19 @@
 .editor-tools__commit-time {
   grid-column: 1;
   color: var(--color-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-label);
 }
 .editor-tools__diff {
   max-block-size: 14rem;
   margin: 0;
   padding: 0.5rem;
   overflow: auto;
-  font: 0.8125rem/1.4 var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--line-body);
   background: var(--color-code-background);
   color: var(--color-code-text);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
 }
 .editor-tools__message--user {
   color: var(--color-primary-text);
@@ -1569,10 +1571,10 @@
 .editor-tools__empty {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .problems__extra {
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
   overflow: auto;
 }
 .code__line--found {
@@ -1598,7 +1600,7 @@
 .palette__connect {
   display: grid;
   gap: 0.25rem;
-  margin-block-start: var(--space-1);
+  margin-block-start: var(--space-2);
 }
 .palette__connect[hidden],
 .palette__empty[hidden] {
@@ -1609,15 +1611,15 @@
 .palette__empty {
   margin: 0.25rem 0;
   color: var(--color-muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-label);
 }
 .palette__ghost {
   position: fixed;
   z-index: 60;
-  padding: 0.25rem 0.625rem;
+  padding: var(--space-1) var(--space-3);
   color: var(--color-on-primary);
   background: var(--color-primary);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   box-shadow: var(--shadow-large);
   pointer-events: none;
 }
@@ -1647,12 +1649,12 @@
 .code__input {
   position: absolute;
   z-index: 1;
-  top: var(--space-2);
+  top: var(--space-3);
   left: 0;
   box-sizing: border-box;
   min-width: 100%;
   margin: 0;
-  padding: 0 var(--space-3) 0 calc(var(--space-1) + 3.5ch + var(--space-2));
+  padding: 0 var(--space-4) 0 calc(var(--space-2) + 3.5ch + var(--space-3));
   border: 0;
   outline: none;
   resize: none;
@@ -1662,12 +1664,12 @@
   caret-color: var(--color-code-text);
   font-family: var(--font-mono);
   font-size: var(--text-small);
-  line-height: 1.6;
+  line-height: var(--line-body);
   white-space: pre;
   tab-size: 2;
 }
 .code__input::selection {
-  background: rgb(37 99 235 / 0.5);
+  background: var(--color-secondary);
   background: color-mix(in srgb, var(--color-primary) 55%, transparent);
   color: transparent;
 }
@@ -1678,7 +1680,7 @@
 
 .palette__remove {
   inline-size: 100%;
-  margin-block-start: var(--space-1);
+  margin-block-start: var(--space-2);
   justify-content: flex-start;
 }
 .notation__node--picked rect,
@@ -1693,7 +1695,7 @@
 .board-tools {
   position: relative;
   align-items: center;
-  padding-inline-start: var(--space-2);
+  padding-inline-start: var(--space-3);
   border-inline-start: 1px solid var(--color-border);
 }
 .board-tools__button[aria-disabled='true'] {
@@ -1701,7 +1703,7 @@
 }
 .board-tools__add {
   gap: 0.25rem;
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-3);
 }
 .board-tools__text {
   display: none;
@@ -1710,11 +1712,11 @@
   position: absolute;
   z-index: 40;
   inset-block-start: calc(100% + 0.5rem);
-  inset-inline-start: var(--space-2);
+  inset-inline-start: var(--space-3);
   inline-size: min(17rem, 90vw);
-  padding: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-medium);
   background: var(--color-surface);
   box-shadow: var(--shadow-large);
 }
@@ -1723,7 +1725,7 @@
 }
 .board-tools .palette {
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 .board-tools .palette__item {
   display: grid;
@@ -1735,8 +1737,8 @@
   border: 1px solid var(--color-border);
   border-radius: 8px;
   text-align: center;
-  font-size: 0.75rem;
-  line-height: 1.2;
+  font-size: var(--text-label);
+  line-height: var(--line-heading);
 }
 .board-tools .palette__item:hover {
   border-color: var(--color-primary);
@@ -1771,7 +1773,7 @@
   block-size: 2rem;
   padding: 0 0.5rem;
   border: 2px solid var(--color-primary);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   color: var(--color-text);
   background: var(--color-surface);
   font: inherit;
@@ -1780,7 +1782,7 @@
 .props {
   position: absolute;
   z-index: 5;
-  inset-block-start: 3rem;
+  inset-block-start: var(--space-6);
   inset-inline-end: 0.5rem;
   box-sizing: border-box;
   inline-size: min(18rem, calc(100% - 1rem));
@@ -1800,7 +1802,7 @@
 }
 .props__heading {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--step-0);
 }
 .props__field {
   display: grid;
@@ -1810,11 +1812,11 @@
   display: none;
 }
 .props__label {
-  font-size: 0.8125rem;
+  font-size: var(--text-label);
   color: var(--color-text-light);
 }
 .props__id {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--font-mono);
   overflow-wrap: anywhere;
 }
 .props__input {
@@ -1823,7 +1825,7 @@
   min-block-size: var(--target-size-small);
   padding: 0 0.5rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   color: var(--color-text);
   background: var(--color-surface);
   font: inherit;
@@ -1839,7 +1841,7 @@
 .props__hint,
 .props__message {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-label);
   color: var(--color-text-light);
 }
 .props__message:empty {
@@ -1856,7 +1858,7 @@
   }
   /* Every pixel of height counts for the drawing; the path and the buttons lie over it */
   .canvas .canvas__remote {
-    padding: var(--space-1);
+    padding: var(--space-2);
   }
 
   /* A short window already shows only the row of tabs */
@@ -1868,7 +1870,7 @@
   margin: 0;
   padding: 0.25rem 0.75rem;
   max-inline-size: 16rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-label);
   color: var(--color-text-light);
 }
 .editor-menu__note:empty {
@@ -1891,8 +1893,8 @@
   inset-inline-start: 0.5rem;
   max-inline-size: 70%;
   margin: 0;
-  padding: 0.25rem 0.625rem;
-  border-radius: 6px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-small);
   background: var(--color-surface);
   box-shadow: var(--shadow-large);
 }
@@ -1909,7 +1911,7 @@
   grid-template-columns: minmax(0, 1fr) repeat(4, auto);
   grid-template-rows: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
   min-height: 0;
   max-block-size: calc(var(--problems-height) - 3.5rem);
@@ -1960,46 +1962,46 @@
 
 /* Fluid toolbar: buttons take the size of their content, and the type, the targets and the gaps grow with the width of the screen */
 .editor-toolbar__row {
-  gap: clamp(0.25rem, 0.1rem + 0.6vw, 0.625rem);
-  padding: clamp(0.25rem, 0.1rem + 0.5vw, 0.5rem) clamp(0.375rem, 0.1rem + 1vw, 1rem);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   flex-wrap: wrap;
 }
 .editor-toolbar__row .button {
   flex: 0 0 auto;
   inline-size: auto;
-  min-block-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
-  padding-inline: clamp(0.5rem, 0.25rem + 0.9vw, 1rem);
-  font-size: clamp(0.75rem, 0.68rem + 0.3vw, 0.9375rem);
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 .editor-toolbar__row .button--icon {
-  min-inline-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
+  min-inline-size: var(--control-height);
   padding-inline: 0;
 }
 .editor-toolbar__row .board-tools__add {
-  padding-inline: clamp(0.5rem, 0.25rem + 0.9vw, 1rem);
+  padding-inline: var(--space-3);
 }
 .board-tools {
-  gap: clamp(0.25rem, 0.1rem + 0.5vw, 0.5rem);
+  gap: var(--space-2);
   flex: 0 0 auto;
 }
 .board-tools .palette__link {
   inline-size: auto;
   min-inline-size: 9.5rem;
   max-inline-size: clamp(9.5rem, 3rem + 6vw, 12rem);
-  min-block-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
-  font-size: clamp(0.75rem, 0.68rem + 0.3vw, 0.9375rem);
+  min-block-size: var(--control-height);
+  font-size: var(--text-small);
 }
 .board-tools .icon,
 .editor-toolbar__row .icon {
-  inline-size: clamp(1rem, 0.85rem + 0.5vw, 1.25rem);
-  block-size: clamp(1rem, 0.85rem + 0.5vw, 1.25rem);
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
 }
 .app-topbar__theme {
   display: inline-grid;
   place-items: center;
-  inline-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
-  block-size: max(var(--target-size-small), clamp(2.75rem, 2.5rem + 0.4vw, 3rem));
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
   border: 1px solid var(--color-border);
   border-radius: 50%;
   color: var(--color-text);
@@ -2011,7 +2013,7 @@
 .editor-menu__group {
   display: grid;
   gap: 0.125rem;
-  padding-block: 0.375rem;
+  padding-block: var(--space-2);
 }
 .editor-menu__group + .editor-menu__group,
 .editor-menu__group + .editor-menu__sub,
@@ -2020,15 +2022,15 @@
 }
 .editor-menu__title {
   margin: 0;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   color: var(--color-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .editor-menu__sub {
-  padding-block: 0.375rem;
+  padding-block: var(--space-2);
 }
 .editor-menu__subsummary {
   list-style: none;
@@ -2045,12 +2047,12 @@
   content: '▾';
 }
 .editor-menu__sub > .button:not(.editor-menu__subsummary) {
-  padding-inline-start: var(--space-4);
+  padding-inline-start: var(--space-5);
 }
 
 .templates__search {
   inline-size: 100%;
-  margin-block-end: var(--space-1);
+  margin-block-end: var(--space-2);
 }
 .editor-sidebar:not([data-view='templates']) > .templates__search {
   display: none;
@@ -2075,7 +2077,7 @@ html.js:not(.is-ready)
 /* Documentation page */
 .docs {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   align-content: start;
 }
 .docs__kinds {
@@ -2090,13 +2092,14 @@ html.js:not(.is-ready)
 .docs__list {
   display: grid;
   gap: 0.125rem;
-  margin: var(--space-2) 0 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
 }
 .docs__link {
   inline-size: 100%;
-  padding: 0.375rem var(--space-2);
+  min-block-size: var(--control-height);
+  padding: var(--space-1) var(--space-3);
   border: 0;
   border-radius: var(--radius-small);
   color: var(--color-text);
@@ -2113,11 +2116,11 @@ html.js:not(.is-ready)
 .docs__article {
   min-width: 0;
   max-inline-size: 48rem;
-  line-height: 1.6;
+  line-height: var(--line-body);
   overflow-wrap: anywhere;
 }
 .docs__article pre {
-  padding: var(--space-2);
+  padding: var(--space-3);
   overflow-x: auto;
   border-radius: var(--radius-small);
   color: var(--color-code-text);
@@ -2125,34 +2128,36 @@ html.js:not(.is-ready)
 }
 .docs__article code {
   font-family: var(--font-mono);
-  font-size: 0.9em;
+  font-size: var(--text-small);
 }
 .docs__edited,
 .docs__status,
 .docs__role-hint {
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .docs__text {
   inline-size: 100%;
-  padding: var(--space-2);
+  padding: var(--space-3);
   color: var(--color-text);
   background: var(--color-background);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-small);
-  font: 0.875rem/1.5 var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--line-body);
 }
 .docs__actions,
 .docs__role {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .docs__role-title {
   inline-size: 100%;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--step-0);
 }
 .docs__role-hint {
   inline-size: 100%;
@@ -2162,7 +2167,7 @@ html.js:not(.is-ready)
   min-inline-size: 0;
   max-inline-size: 100%;
   min-block-size: var(--target-size-small);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   color: var(--color-text);
   background: var(--color-background);
   border: 1px solid var(--color-border-strong);
@@ -2170,7 +2175,7 @@ html.js:not(.is-ready)
 }
 
 .app-page--docs .settings {
-  padding-block-end: var(--space-5);
+  padding-block-end: var(--space-6);
 }
 .docs__nav {
   min-width: 0;
@@ -2180,7 +2185,7 @@ html.js:not(.is-ready)
   color: var(--color-muted);
 }
 .docs__role-label {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -2208,17 +2213,17 @@ html.js:not(.is-ready)
   touch-action: none;
 }
 
-/* The round buttons of the header (theme, settings) are 36 px; the touch area stays 44 px through the pseudo-element */
+/* The round buttons of the header (theme, settings) have the control height; the touch area stays 44 px through the pseudo-element */
 .app-topbar .app-topbar__avatar,
 .app-topbar .app-topbar__theme,
 .editor-toolbar__row .editor-toolbar__avatar {
   position: relative;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  width: 2.25rem;
-  height: 2.25rem;
-  min-width: 2.25rem;
-  min-height: 2.25rem;
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
+  width: var(--control-height);
+  height: var(--control-height);
+  min-width: var(--control-height);
+  min-height: var(--control-height);
   padding: 0;
 }
 .app-topbar .app-topbar__avatar::after,
@@ -2270,8 +2275,8 @@ html.js:not(.is-ready)
 .toasts {
   position: fixed;
   z-index: 90;
-  inset-inline: var(--space-2);
-  inset-block-end: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  inset-inline: var(--space-3);
+  inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   display: grid;
   gap: 0.5rem;
   justify-items: end;
@@ -2280,18 +2285,18 @@ html.js:not(.is-ready)
 .toast {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-3);
   box-sizing: border-box;
   max-inline-size: min(26rem, 100%);
-  padding: 0.625rem 0.75rem;
+  padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-inline-start: 4px solid var(--color-primary);
   border-radius: var(--radius-medium);
   color: var(--color-text);
   background: var(--color-surface);
   box-shadow: var(--shadow-large);
-  font-size: 0.875rem;
-  line-height: 1.35;
+  font-size: var(--text-small);
+  line-height: var(--line-heading);
   pointer-events: auto;
 }
 .toast--error {
@@ -2309,7 +2314,7 @@ html.js:not(.is-ready)
   border-radius: 50%;
   color: var(--color-on-primary);
   background: var(--color-primary);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 700;
 }
 .toast--error .toast__mark {
@@ -2328,7 +2333,7 @@ html.js:not(.is-ready)
   border: 0;
   color: var(--color-muted);
   background: transparent;
-  font-size: 1.125rem;
+  font-size: var(--step-1);
   line-height: 1;
   cursor: pointer;
 }
@@ -2346,13 +2351,13 @@ html.js:not(.is-ready)
   z-index: 60;
   display: grid;
   place-items: center;
-  padding: var(--space-2);
-  background: rgb(0 0 0 / 0.45);
+  padding: var(--space-3);
+  background: var(--color-scrim);
 }
 
 .dialog__box {
   inline-size: min(100%, 26rem);
-  padding: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
@@ -2361,19 +2366,19 @@ html.js:not(.is-ready)
 }
 
 .dialog__message {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-3);
   font-weight: 600;
 }
 
 .dialog__form {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .dialog__input {
   inline-size: 100%;
   min-block-size: var(--target-size);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-small);
   background: var(--color-background);
@@ -2389,7 +2394,7 @@ html.js:not(.is-ready)
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 /* The drawing takes the whole canvas and scrolls inside it; the path and the zoom buttons lie over it, so the dot grid goes on under them. */
@@ -2416,7 +2421,7 @@ html.js:not(.is-ready)
   justify-self: stretch;
   min-width: 0;
   min-height: 0;
-  padding: 3.5rem var(--space-2) var(--space-2);
+  padding: var(--space-6) var(--space-3) var(--space-3);
   overflow: auto;
 }
 
@@ -2433,8 +2438,8 @@ html.js:not(.is-ready)
 /* On a phone the canvas reaches under the fixed bottom bar, so there the buttons lie at its top */
 .canvas__zoom {
   z-index: 3;
-  top: var(--space-1);
-  right: var(--space-1);
+  top: var(--space-2);
+  right: var(--space-2);
   bottom: auto;
   display: flex;
   gap: 0.25rem;
@@ -2445,10 +2450,10 @@ html.js:not(.is-ready)
 }
 
 .canvas__zoom .button {
-  min-width: 2rem;
-  min-height: 2rem;
-  width: 2rem;
-  height: 2rem;
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  width: var(--control-height);
+  height: var(--control-height);
   padding: 0;
   background: var(--color-surface);
 }
@@ -2472,7 +2477,7 @@ html.js:not(.is-ready)
 
   .canvas__zoom {
     top: auto;
-    bottom: var(--space-1);
+    bottom: var(--space-2);
   }
 
   .canvas__zoom [data-tip]::after {
@@ -2481,7 +2486,7 @@ html.js:not(.is-ready)
   }
 
   .canvas__remote {
-    padding-block: 2rem 3rem;
+    padding-block: var(--space-5) var(--space-6);
   }
 }
 
@@ -2492,7 +2497,7 @@ html.js:not(.is-ready)
 
 /* Six tabs stay in one row on a phone, and the tooltip of the last one opens inwards so it does not widen the page */
 .problems__tabs .problems__tab {
-  padding-inline: var(--space-1);
+  padding-inline: var(--space-2);
 }
 
 .problems__collapse[data-tip]::after {
@@ -2506,7 +2511,7 @@ html.js:not(.is-ready)
 }
 
 .app-page--editor[data-panel='collapsed'] {
-  --problems-height: calc(var(--target-size-small) + var(--space-2) + 1px) !important;
+  --problems-height: calc(var(--target-size-small) + var(--space-3) + 1px) !important;
 }
 
 .app-page--editor[data-panel='collapsed'] .problems {
@@ -2550,7 +2555,7 @@ html.js:not(.is-ready)
     align-self: start;
     inline-size: auto;
     block-size: 0.75rem;
-    margin-block-start: -0.375rem;
+    margin-block-start: calc(var(--space-3) / -2);
     cursor: row-resize;
   }
 
@@ -2597,7 +2602,7 @@ html.js:not(.is-ready)
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.125rem var(--space-2);
+    padding: 0.125rem var(--space-3);
   }
 
   .editor-toolbar__row,
@@ -2670,8 +2675,8 @@ html.js:not(.is-ready)
   .board-tools .palette__link {
     flex: 1 1 auto;
     max-inline-size: none;
-    padding-inline: 0.375rem;
-    font-size: 0.75rem;
+    padding-inline: var(--space-2);
+    font-size: var(--text-label);
   }
 }
 
@@ -2715,8 +2720,8 @@ html.js:not(.is-ready)
 
 /* The two selects under the list are ordinary fields, not big buttons */
 .templates__select {
-  min-block-size: 2.25rem;
-  padding-inline: var(--space-1);
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-2);
   font-size: var(--text-small);
 }
 

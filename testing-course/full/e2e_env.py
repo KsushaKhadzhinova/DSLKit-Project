@@ -36,7 +36,7 @@ def answer(page, value=True):
             const given = window.__answer;
             window.__answer = undefined;
             setTimeout(() => {
-              if (given === false || given === null) box.querySelector('.dialog__actions .button--quiet').click();
+              if (given === false || given === null) box.querySelector('.dialog__actions .button--ghost').click();
               else {
                 const field = box.querySelector('.dialog__input');
                 if (field && typeof given === 'string') field.value = given;
