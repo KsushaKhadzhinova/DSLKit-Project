@@ -4,11 +4,12 @@ const bcrypt = require('bcrypt');
 const crypto = require('node:crypto');
 const { UniqueConstraintError, Op } = require('sequelize');
 const { validateBody } = require('./schema');
-const { conflict, unauthorized } = require('./errors');
+const { conflict, unauthorized, badRequest } = require('./errors');
+const { sha256 } = require('./tokens');
 
 const ownUser = (u) => ({ id: u.id, email: u.email, displayName: u.displayName, role: u.role });
 
-function authRoutes({ config, db, tokens, now, limit, authenticate }) {
+function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logger }) {
   const { limits } = config;
   const router = express.Router();
   // Compared against when the email is unknown, so timing does not reveal which emails exist.
@@ -78,6 +79,54 @@ function authRoutes({ config, db, tokens, now, limit, authenticate }) {
     await tokens.revokeRefresh(validateBody(req.body, 'token').refreshToken);
     res.status(204).end();
   });
+
+  router.post(
+    '/auth/password-reset/request',
+    limit({ name: 'reset-request', max: limits.passwordResetRequestRateMax, windowMinutes: limits.passwordResetRequestRateWindowMinutes }),
+    async (req, res) => {
+      const input = validateBody(req.body, 'resetRequest');
+      const user = await db.User.findOne({ where: { email: input.email } });
+      if (user) {
+        const token = crypto.randomBytes(32).toString('base64url');
+        const expiresAt = new Date(now() + limits.passwordResetTokenMinutes * 60_000);
+        await db.transaction(async (transaction) => {
+          await db.PasswordReset.update({ usedAt: new Date(now()) }, { where: { userId: user.id, usedAt: null }, transaction });
+          await db.PasswordReset.create({ userId: user.id, tokenHash: sha256(token), expiresAt }, { transaction });
+        });
+        try {
+          await mailer.sendPasswordReset({ to: user.email, link: `${config.siteUrl}/app/reset.html#token=${token}`, expiresAt });
+        } catch (err) {
+          logger.error(`password reset mail failed: ${err.message}`);
+        }
+      }
+      res.status(202).json({ status: 'accepted' });
+    },
+  );
+
+  router.post(
+    '/auth/password-reset/confirm',
+    limit({ name: 'reset-confirm', max: limits.passwordResetConfirmRateMax, windowMinutes: limits.passwordResetConfirmRateWindowMinutes }),
+    async (req, res) => {
+      const input = validateBody(req.body, 'resetConfirm');
+      const bad = () => badRequest('invalid_reset_token', 'The reset link is invalid or expired');
+      const row = await db.PasswordReset.findOne({ where: { tokenHash: sha256(input.token) } });
+      if (!row || row.usedAt || row.expiresAt.getTime() <= now()) throw bad();
+      const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds);
+      const done = await db.transaction(async (transaction) => {
+        const [won] = await db.PasswordReset.update({ usedAt: new Date(now()) }, { where: { id: row.id, usedAt: null }, transaction });
+        if (won !== 1) return false;
+        await db.PasswordReset.update({ usedAt: new Date(now()) }, { where: { userId: row.userId, usedAt: null }, transaction });
+        await db.User.update(
+          { passwordHash, passwordChangedAt: new Date(now()), failedAttempts: 0, lockedUntil: null },
+          { where: { id: row.userId }, transaction, hooks: false },
+        );
+        await tokens.revokeAllRefresh(row.userId, transaction);
+        return true;
+      });
+      if (!done) throw bad();
+      res.status(204).end();
+    },
+  );
 
   router.get('/me', authenticate, (req, res) => res.json({ user: ownUser(req.user) }));
 

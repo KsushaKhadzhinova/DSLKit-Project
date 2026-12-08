@@ -42,6 +42,8 @@ $env:TEST_PG_URL = "postgres://postgres:<пароль>@127.0.0.1:55432/postgres"
 | `POST /auth/login`                         | все                     | вход, выдаёт access (10 мин) и refresh (7 дней) токены                 |
 | `POST /auth/refresh`                       | все                     | обновление с ротацией refresh-токена                                   |
 | `POST /auth/logout`                        | все                     | отзыв refresh-токена                                                   |
+| `POST /auth/password-reset/request`        | все                     | письмо со ссылкой; ответ 202 всегда одинаков, лимит запросов           |
+| `POST /auth/password-reset/confirm`        | все                     | новый пароль по одноразовой ссылке (30 минут); все сессии завершаются  |
 | `GET /me`                                  | вошедший                | свой профиль                                                           |
 | `GET /projects`                            | вошедший                | список: `page`, `pageSize`, `q`, `sort`, `order`, `mine`, `visibility` |
 | `POST /projects`                           | вошедший                | создать                                                                |

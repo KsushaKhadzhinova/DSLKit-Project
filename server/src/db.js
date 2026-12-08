@@ -15,6 +15,7 @@ function defineModels(sequelize) {
       role: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'user' },
       failedAttempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       lockedUntil: { type: DataTypes.DATE, allowNull: true },
+      passwordChangedAt: { type: DataTypes.DATE, allowNull: true },
       searchText: { type: DataTypes.STRING(300), allowNull: false, defaultValue: '' },
     },
     {
@@ -88,6 +89,18 @@ function defineModels(sequelize) {
     { tableName: 'refresh_tokens', timestamps: false },
   );
 
+  const PasswordReset = sequelize.define(
+    'PasswordReset',
+    {
+      id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+      userId: { type: DataTypes.UUID, allowNull: false },
+      tokenHash: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+      expiresAt: { type: DataTypes.DATE, allowNull: false },
+      usedAt: { type: DataTypes.DATE, allowNull: true },
+    },
+    { tableName: 'password_resets', updatedAt: false },
+  );
+
   const RequestLog = sequelize.define(
     'RequestLog',
     {
@@ -110,8 +123,19 @@ function defineModels(sequelize) {
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(User, { as: 'user', foreignKey: 'userId' });
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
+  User.hasMany(PasswordReset, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
-  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, RequestLog };
+  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, RequestLog };
+}
+
+function createTransactionRunner(sequelize, serialize) {
+  let tail = Promise.resolve();
+  return (work) => {
+    if (!serialize) return sequelize.transaction(work);
+    const run = tail.then(() => sequelize.transaction(work));
+    tail = run.catch(() => {});
+    return run;
+  };
 }
 
 async function createDatabase(config) {
@@ -125,7 +149,7 @@ async function createDatabase(config) {
   const models = defineModels(sequelize);
   await sequelize.authenticate();
   if (config.dbSync) await sequelize.sync();
-  return { sequelize, ...models };
+  return { sequelize, transaction: createTransactionRunner(sequelize, config.dialect !== 'postgres'), ...models };
 }
 
-module.exports = { createDatabase };
+module.exports = { createDatabase, createTransactionRunner };

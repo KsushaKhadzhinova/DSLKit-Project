@@ -169,6 +169,12 @@ export const createServerApi = ({
     user: () => saved()?.user ?? null,
     register: ({ email, password, displayName }) => session('/auth/register', { email, password, displayName }),
     login: ({ email, password }) => session('/auth/login', { email, password }),
+    requestPasswordReset: ({ email }) => call('/auth/password-reset/request', { method: 'POST', body: { email } }),
+    resetPassword: async ({ token, password }) => {
+      const result = await call('/auth/password-reset/confirm', { method: 'POST', body: { token, password } });
+      if (result.ok) forget();
+      return result;
+    },
     logout: async () => {
       const current = saved();
       forget();

@@ -74,6 +74,8 @@ function authenticate({ db, tokens }) {
       // Role and existence are read per request, so role changes and deletions apply at once.
       const user = await db.User.findByPk(claims.sub);
       if (!user) throw unauthorized();
+      const changed = user.passwordChangedAt ? Math.floor(user.passwordChangedAt.getTime() / 1000) : 0;
+      if (claims.iat < changed) throw unauthorized();
       req.user = user;
       next();
     } catch (err) {

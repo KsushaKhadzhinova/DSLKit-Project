@@ -56,11 +56,15 @@ function createTokens({ config, db, now }) {
     return { userId: row.userId, refreshToken: await issueRefresh(row.userId) };
   }
 
+  async function revokeAllRefresh(userId, transaction) {
+    await db.RefreshToken.update({ revokedAt: new Date(now()) }, { where: { userId, revokedAt: null }, transaction });
+  }
+
   async function revokeRefresh(token) {
     await db.RefreshToken.update({ revokedAt: new Date(now()) }, { where: { tokenHash: sha256(token), revokedAt: null } });
   }
 
-  return { signAccess, verifyAccess, issueRefresh, rotateRefresh, revokeRefresh };
+  return { signAccess, verifyAccess, issueRefresh, rotateRefresh, revokeRefresh, revokeAllRefresh };
 }
 
-module.exports = { createTokens };
+module.exports = { createTokens, sha256 };

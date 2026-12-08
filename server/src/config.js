@@ -39,8 +39,12 @@ function loadConfig(env, limitsOverride = {}) {
     .filter(Boolean);
   if (corsOrigins.some((o) => o === '*' || o === 'null')) fail('CORS_ORIGINS', 'must be an explicit list, no wildcard');
 
+  const siteUrl = (env.SITE_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  if (!/^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(siteUrl)) fail('SITE_URL', 'must be an http or https address');
+
   return {
     production,
+    siteUrl,
     port: parseInteger('PORT', env.PORT, 4100, 0, 65535),
     host: env.HOST || '127.0.0.1',
     dialect,

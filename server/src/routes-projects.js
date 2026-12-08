@@ -1,6 +1,6 @@
 'use strict';
 const express = require('express');
-const { Op } = require('sequelize');
+const { Op, UniqueConstraintError } = require('sequelize');
 const { validateBody, parseListQuery, isUuid } = require('./schema');
 const { badRequest, conflict, forbidden, notFound } = require('./errors');
 const { projectAccess } = require('./permissions');
@@ -26,15 +26,19 @@ const serialize = (p, access, { source = true } = {}) => ({
 function projectRoutes({ db, authenticate }) {
   const router = express.Router();
   const { sequelize, Project, ProjectMember, ProjectVersion, User } = db;
-  async function snapshot(project) {
-    await ProjectVersion.create({ projectId: project.id, rev: project.rev, title: project.title, notation: project.notation, source: project.source });
+  async function snapshot(project, transaction) {
+    await ProjectVersion.create(
+      { projectId: project.id, rev: project.rev, title: project.title, notation: project.notation, source: project.source },
+      { transaction },
+    );
     const old = await ProjectVersion.findAll({
       where: { projectId: project.id },
       order: [['rev', 'DESC']],
       offset: limits.versionsKept,
       attributes: ['id'],
+      transaction,
     });
-    if (old.length) await ProjectVersion.destroy({ where: { id: { [Op.in]: old.map((v) => v.id) } } });
+    if (old.length) await ProjectVersion.destroy({ where: { id: { [Op.in]: old.map((v) => v.id) } }, transaction });
   }
   const ownerInclude = { model: User, as: 'owner', attributes: ['id', 'displayName'] };
   router.use('/projects', authenticate);
@@ -103,12 +107,23 @@ function projectRoutes({ db, authenticate }) {
 
   router.post('/projects', async (req, res) => {
     const input = validateBody(req.body, 'projectCreate');
-    if (input.clientId !== undefined) {
-      const known = await Project.findOne({ where: { ownerId: req.user.id, clientId: input.clientId }, include: ownerInclude });
-      if (known) return res.json({ project: serialize(known, 'owner'), existing: true });
+    const known = () => Project.findOne({ where: { ownerId: req.user.id, clientId: input.clientId }, include: ownerInclude });
+    const existing = async () => {
+      const found = await known();
+      return found ? res.json({ project: serialize(found, 'owner'), existing: true }) : null;
+    };
+    if (input.clientId !== undefined && (await existing())) return undefined;
+    let project;
+    try {
+      project = await db.transaction(async (transaction) => {
+        const created = await Project.create({ ...input, ownerId: req.user.id }, { transaction });
+        await snapshot(created, transaction);
+        return created;
+      });
+    } catch (err) {
+      if (err instanceof UniqueConstraintError && input.clientId !== undefined && (await existing())) return undefined;
+      throw err;
     }
-    const project = await Project.create({ ...input, ownerId: req.user.id });
-    await snapshot(project);
     project.owner = req.user;
     return res.status(201).json({ project: serialize(project, 'owner') });
   });
@@ -132,13 +147,16 @@ function projectRoutes({ db, authenticate }) {
     }
     const next = { ...fields, rev: project.rev + 1 };
     next.searchText = normalize(`${next.title ?? project.title} ${next.description ?? project.description}`);
-    const [changed] = await Project.update(next, { where: { id: project.id, rev: project.rev }, hooks: false });
-    await project.reload();
-    if (!changed) {
+    const saved = await db.transaction(async (transaction) => {
+      const [changed] = await Project.update(next, { where: { id: project.id, rev: project.rev }, hooks: false, transaction });
+      await project.reload({ transaction });
+      if (changed) await snapshot(project, transaction);
+      return changed;
+    });
+    if (!saved) {
       const current = serialize(project, access.level);
       return res.status(409).json({ error: { code: 'rev_conflict', message: 'The project was changed by someone else', current } });
     }
-    await snapshot(project);
     return res.json({ project: serialize(project, access.level) });
   });
 

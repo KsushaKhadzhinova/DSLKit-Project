@@ -3,11 +3,12 @@ const express = require('express');
 const { createTokens } = require('./tokens');
 const { createRateLimiter } = require('./rate-limit');
 const { securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
+const { createLogMailer } = require('./mailer');
 const { authRoutes } = require('./routes-auth');
 const { projectRoutes } = require('./routes-projects');
 const { adminRoutes } = require('./routes-admin');
 
-function createApp({ config, db, now = Date.now, logger = console }) {
+function createApp({ config, db, now = Date.now, logger = console, mailer = createLogMailer({ logger, production: config.production }) }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -25,7 +26,7 @@ function createApp({ config, db, now = Date.now, logger = console }) {
   app.use(express.json({ limit: limits.bodyBytes, strict: true }));
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
-  app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth }));
+  app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth, mailer, logger }));
   app.use('/api', projectRoutes({ db, authenticate: auth }));
   app.use('/api', adminRoutes({ db, authenticate: auth, now }));
 
