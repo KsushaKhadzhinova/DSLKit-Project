@@ -160,7 +160,7 @@ test('generators write native syntax for each format', () => {
 
 test('local renderers draw the characteristic shapes of each notation', () => {
   const svg = (key, extra) => renderNotation(model(key, extra));
-  assert.match(svg('dfd'), /<circle[^>]*r="48"/);
+  assert.match(svg('dfd'), /<circle[^>]*r="\d+"[^>]*\/>.*?>1<\/text>/s);
   assert.match(svg('bpmn'), /<polygon/);
   assert.match(svg('bpmn'), /M[\d. ]+L[\d. ]+M/);
   assert.match(svg('petri'), /<circle[^>]*r="3.5"/);

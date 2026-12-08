@@ -93,7 +93,12 @@ export const SHAPES = {
   bar: (p) => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${INK}"/>${caption(p)}`,
   store: (p) =>
     `<path d="M${p.x} ${p.y}H${p.x + p.w}M${p.x} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="2"/>` +
-    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01"/>${inside(p)}`,
+    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01"/>` +
+    `<text x="${p.x + 10}" y="${p.cy}" dy="0.35em" font-size="12" font-weight="700" fill="${INK}">${escapeXml(p.node.id)}</text>${text(p.cx + 14, p.cy, p.lines, 12, 400, INK)}`,
+  bubble: (p) => {
+    const gap = (p.lines.length * 15) / 2;
+    return `<circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2}" ${strokeOf(1.5)}/>${text(p.cx, p.cy - gap - 2, [p.node.id], 12, 700, INK)}<path d="M${p.cx - p.w * 0.3} ${p.cy - gap + 7}H${p.cx + p.w * 0.3}" stroke="${INK}" stroke-width="1"/>${text(p.cx, p.cy + 8, p.lines, 12, 400, INK)}`;
+  },
   place: (p) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2}" ${strokeOf(1.5)}/>${dots(p.cx, p.cy, p.node.tokens)}${caption(p)}`,
   dot: (p) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2}" fill="${INK}"/>`,
   bullseye: (p) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2}" ${strokeOf(1.5)}/><circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2 - 5}" fill="${INK}"/>`,
