@@ -48,6 +48,8 @@ const plain = (max) => (v) => (v.length < 1 || v.length > max ? { error: `1 to $
 const SCHEMAS = {
   register: { email: { rule: email, required: true }, password: { rule: password, required: true }, displayName: { rule: displayName, required: true } },
   login: { email: { rule: plain(limits.emailMax), required: true }, password: { rule: plain(200), required: true } },
+  resetRequest: { email: { rule: email, required: true } },
+  resetConfirm: { token: { rule: plain(200), required: true }, password: { rule: password, required: true } },
   token: { refreshToken: { rule: plain(200), required: true } },
   projectCreate: {
     title: { rule: text(1, limits.titleMax), required: true },

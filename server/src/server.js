@@ -13,7 +13,15 @@ async function main() {
   const db = await createDatabase(config);
   const boot = await bootstrapAdmin({ db, config, email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
   if (boot.created) console.log('First administrator created');
-  const { app } = createApp({ config, db });
+  const passwordMailer = mailer && {
+    sendPasswordReset: ({ to, link, expiresAt }) =>
+      mailer.send({
+        to,
+        subject: 'DSLKit: Password reset / Сброс пароля',
+        text: `Ссылка для сброса пароля DSLKit / DSLKit password reset link:\n${link}\nДействует до / Expires at: ${expiresAt.toISOString()}.`,
+      }),
+  };
+  const { app } = createApp({ config, db, mailer: passwordMailer || undefined });
   const purge = () => purgeOldRecords({ db, config, now: Date.now }).catch((err) => console.error(`Purge failed: ${err.message}`));
   await purge();
   const timers = [setInterval(purge, 3600_000).unref()];

@@ -2,13 +2,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadConfig } = require('../src/config');
-const { createDatabase } = require('../src/db');
+const { createDatabase, createTransactionRunner } = require('../src/db');
 const { runMigrations } = require('../src/migrate');
 const { randomSecret } = require('./helpers');
 
 const config = (dbSync) =>
   loadConfig({ NODE_ENV: 'test', DB_DIALECT: 'sqlite', DB_STORAGE: ':memory:', JWT_SECRET: randomSecret(), BCRYPT_ROUNDS: '4', DB_SYNC: String(dbSync) });
-const TABLES = ['users', 'projects', 'project_members', 'refresh_tokens', 'request_logs', 'project_versions', 'waitlist_requests'];
+const TABLES = ['users', 'projects', 'project_members', 'refresh_tokens', 'request_logs', 'project_versions', 'waitlist_requests', 'password_resets'];
 
 async function shape(sequelize) {
   const q = sequelize.getQueryInterface();
@@ -30,7 +30,7 @@ test('the migration builds exactly the schema the models describe', async () => 
   const synced = await createDatabase(config(true));
   const migrated = await createDatabase(config(false));
   assert.deepEqual(await migrated.sequelize.getQueryInterface().showAllTables(), []);
-  assert.deepEqual(await runMigrations(migrated.sequelize), ['001-init', '002-project-revisions', '003-waitlist']);
+  assert.deepEqual(await runMigrations(migrated.sequelize), ['001-init', '002-project-revisions', '003-waitlist', '004-password-reset']);
   assert.deepEqual(await shape(migrated.sequelize), await shape(synced.sequelize));
   await synced.sequelize.close();
   await migrated.sequelize.close();
@@ -58,7 +58,7 @@ if (process.env.TEST_PG_URL) {
       loadConfig({ NODE_ENV: 'test', DB_DIALECT: 'postgres', DATABASE_URL: url, JWT_SECRET: randomSecret(), BCRYPT_ROUNDS: '4', DB_SYNC: String(dbSync) });
     const synced = await createDatabase(pgConfig(a.url, true));
     const migrated = await createDatabase(pgConfig(b.url, false));
-    assert.deepEqual(await runMigrations(migrated.sequelize), ['001-init', '002-project-revisions', '003-waitlist']);
+    assert.deepEqual(await runMigrations(migrated.sequelize), ['001-init', '002-project-revisions', '003-waitlist', '004-password-reset']);
     assert.deepEqual(await runMigrations(migrated.sequelize), []);
     assert.deepEqual(await shape(migrated.sequelize), await shape(synced.sequelize));
     await synced.sequelize.close();
@@ -67,3 +67,24 @@ if (process.env.TEST_PG_URL) {
     await b.drop();
   });
 }
+
+test('the transaction runner serializes on SQLite and passes through on PostgreSQL', async () => {
+  const log = [];
+  const sequelize = {
+    transaction: async (work) => {
+      log.push('begin');
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      const result = await work();
+      log.push('end');
+      return result;
+    },
+  };
+  const serial = createTransactionRunner(sequelize, true);
+  const results = await Promise.all([serial(async () => 1), serial(async () => 2), serial(() => Promise.reject(new Error('x'))).catch(() => 3)]);
+  assert.deepEqual(results, [1, 2, 3]);
+  assert.deepEqual(log, ['begin', 'end', 'begin', 'end', 'begin']);
+  log.length = 0;
+  const direct = createTransactionRunner(sequelize, false);
+  await Promise.all([direct(async () => 1), direct(async () => 2)]);
+  assert.deepEqual(log, ['begin', 'begin', 'end', 'end']);
+});

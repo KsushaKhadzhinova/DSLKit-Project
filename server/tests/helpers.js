@@ -29,9 +29,17 @@ const strongPassword = () => `Aa1-${crypto.randomBytes(9).toString('hex')}`;
 let counter = 0;
 const uniqueEmail = (prefix = 'user') => `${prefix}${++counter}-${crypto.randomBytes(3).toString('hex')}@example.test`;
 
-const HIGH_LIMITS = { loginRateMax: 100000, registerRateMax: 100000, refreshRateMax: 100000, generalRateMax: 100000 };
+const HIGH_LIMITS = {
+  loginRateMax: 100000,
+  registerRateMax: 100000,
+  refreshRateMax: 100000,
+  generalRateMax: 100000,
+  passwordResetRequestRateMax: 100000,
+  passwordResetConfirmRateMax: 100000,
+};
 
-async function startServer({ env = {}, limits = {} } = {}) {
+async function startServer({ env = {}, limits = {}, mailer } = {}) {
+  const mails = [];
   const clock = {
     now: 1_800_000_000_000,
     advance(ms) {
@@ -53,7 +61,8 @@ async function startServer({ env = {}, limits = {} } = {}) {
     { ...HIGH_LIMITS, ...limits },
   );
   const db = await createDatabase(config);
-  const { app } = createApp({ config, db, now: () => clock.now, logger: { error() {} } });
+  const capture = { sendPasswordReset: async (mail) => void mails.push(mail) };
+  const { app } = createApp({ config, db, now: () => clock.now, logger: { error() {}, info() {} }, mailer: mailer ?? capture });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -94,7 +103,7 @@ async function startServer({ env = {}, limits = {} } = {}) {
     await db.sequelize.close().catch(() => {});
     if (pg) await pg.drop();
   };
-  return { api, base, clock, config, db, signup, close };
+  return { api, base, clock, config, db, mails, signup, close };
 }
 
 const validProject = (over = {}) => ({ title: 'Flow', description: 'demo', notation: 'flowchart', source: 'a -> b', visibility: 'private', ...over });
