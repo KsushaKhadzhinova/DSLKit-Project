@@ -302,3 +302,11 @@ test('the account API and the site share an address, while rendering keeps its h
   assert.equal((await get(account, '/api/projects?page=2')).body, 'account');
   assert.equal((await get(account, '/api/notations')).status, 200);
 });
+
+test('the static edition answers health without enabling server accounts', async () => {
+  const site = await start(staticServer('site'));
+  servers.push(site);
+  const response = await get(site, '/api/health');
+  assert.equal(response.status, 200);
+  assert.deepEqual(JSON.parse(response.body), { status: 'unavailable' });
+});
