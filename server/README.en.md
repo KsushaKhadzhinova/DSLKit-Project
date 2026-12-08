@@ -27,6 +27,20 @@ $env:TEST_PG_URL = "postgres://postgres:<password>@127.0.0.1:55432/postgres"; np
 
 Build with `npm run build` at the repository root. Set `SITE_ROOT=../dist` and `JWT_SECRET` in your local `server/.env`. Run `npm start` from `server/`. To use PostgreSQL, set `DB_DIALECT=postgres` and a local `DATABASE_URL`. Run `npm run migrate` before startup when `DB_SYNC` is disabled. Guests work in the browser. After sign-in, they can choose whether to transfer their guest projects.
 
+## Contact requests and mail
+
+The `request.html` form is open to guests without registration and sends `POST /api/waitlist`. Protection: a limit of 5 requests per 30 minutes per address and a hidden honeypot field `website` (a bot-filled field gets a 202 answer and nothing is stored). Resubmitting the same email does not create a second record. Only an administrator reads the list: `GET /api/waitlist`, shown in the website settings as "Contact requests".
+
+The application is stored in the database before any mail is sent. Mail goes through a queue over the Resend HTTPS API (no SMTP ports needed). The queue sends the applicant confirmation and the owner notification separately. On a failure only the unsent message is retried with a growing delay (up to 8 attempts), and the application is never lost.
+
+| Variable         | What it is                                                        | Where to change it                                                      | Real value                                                  |
+| ---------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `RESEND_API_KEY` | Resend API key. Empty or `change-me` keeps mail off               | local `server/.env`, service environment variables on the host (Render) | The key from the Resend dashboard (API Keys), like `re_...` |
+| `MAIL_FROM`      | Sender. Defaults to `DSLKit <hello@dslkit.app>`                   | same                                                                    | An address on a domain verified in Resend                   |
+| `MAIL_OWNER_TO`  | Where the new-application notice goes. Required when a key is set | same                                                                    | The owner's real mailbox                                    |
+
+Values live only in `.env` or the environment. The repository holds names with `change-me` values only (`server/.env.example`).
+
 ## Database
 
 `DB_DIALECT=sqlite` (development and tests, file `DB_STORAGE`) or `postgres` (production, `DATABASE_URL`). Tables: `users` (role in the `role` column), `projects`, `project_members`, `refresh_tokens` (hashes only), `request_logs` (request log: method, path without query, status, user, IP, duration). Tables: outside production they are created by `sequelize.sync()` (`DB_SYNC` defaults to `true`); in production `DB_SYNC` defaults to `false` and the schema comes from the migration: `npm run migrate` (applies `migrations/*.js` in order, tracked in `schema_migrations`, a second run does nothing). A test checks that the migration yields the same schema as the models (SQLite and PostgreSQL).

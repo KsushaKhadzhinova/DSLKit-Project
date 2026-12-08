@@ -5,6 +5,7 @@ const { createRateLimiter } = require('./rate-limit');
 const { securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
 const { authRoutes } = require('./routes-auth');
 const { projectRoutes } = require('./routes-projects');
+const { waitlistRoutes } = require('./routes-waitlist');
 const { adminRoutes } = require('./routes-admin');
 
 function createApp({ config, db, now = Date.now, logger = console }) {
@@ -27,6 +28,7 @@ function createApp({ config, db, now = Date.now, logger = console }) {
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth }));
   app.use('/api', projectRoutes({ db, authenticate: auth }));
+  app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
   app.use('/api', adminRoutes({ db, authenticate: auth, now }));
 
   app.use(notFoundHandler);

@@ -471,6 +471,7 @@ Google Rich Results Test не запускался: сайт не опублик
             <li class="footer__item"><a class="footer__link" href="app/docs.html">Документация</a></li>
             <li class="footer__item"><a class="footer__link" href="#pricing">Тарифы</a></li>
             <li class="footer__item"><a class="footer__link" href="#faq">Вопросы и ответы</a></li>
+            <li class="footer__item"><a class="footer__link" href="request.html">Заявка на связь</a></li>
             <li class="footer__item"><a class="footer__link" href="privacy.html">Политика конфиденциальности</a></li>
             <li class="footer__item"><a class="footer__link" href="en/" hreflang="en" lang="en">English version</a></li>
           </ul>
@@ -725,10 +726,13 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/app/expert.html',
     'app/decision.html',
     'en/app/decision.html',
+    'request.html',
+    'en/request.html',
+    'request-received.html',
+    'en/request-received.html',
   ])
     assert.ok(names.includes(page), page);
-  // 431.html joined the other error pages (400, 403, 404, 405, 500) when the header-overflow response got its own page.
-  assert.equal(names.length, 32);
+  assert.equal(names.length, 36);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);

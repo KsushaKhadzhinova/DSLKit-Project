@@ -65,10 +65,13 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/app/expert.html',
     'app/decision.html',
     'en/app/decision.html',
+    'request.html',
+    'en/request.html',
+    'request-received.html',
+    'en/request-received.html',
   ])
     assert.ok(names.includes(page), page);
-  // 431.html joined the other error pages (400, 403, 404, 405, 500) when the header-overflow response got its own page.
-  assert.equal(names.length, 32);
+  assert.equal(names.length, 36);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);
