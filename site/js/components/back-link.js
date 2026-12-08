@@ -25,6 +25,7 @@ export const initBackLink = ({ root = document } = {}) => {
   link.title = pick(TEXTS.label, lang);
   link.setAttribute('aria-label', pick(TEXTS.label, lang));
   link.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const from = root.referrer ? new view.URL(root.referrer) : null;
     if (!from || from.origin !== view.location.origin || from.href === view.location.href || view.history.length < 2) return;
     event.preventDefault();
