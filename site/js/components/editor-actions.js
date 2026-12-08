@@ -147,8 +147,11 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
   // The bottom panel folds down to its row of tabs; a tab, Check and the error banner open it again.
   const collapseButton = page.querySelector('[data-action="panel"]');
   const layoutStore = createLayoutStore(storage);
+  const project = new root.defaultView.URLSearchParams(root.defaultView.location.search).get('project') ?? 'new';
+  const problemsKey = `problems:${project}`;
+  const explorerKey = `explorer:${project}`;
   const setPanel = (open) => {
-    layoutStore.set('collapsed', !open);
+    layoutStore.set(problemsKey, open);
     if (open) delete page.dataset.panel;
     else page.dataset.panel = 'collapsed';
     if (collapseButton) {
@@ -160,15 +163,18 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     return open;
   };
   page.querySelectorAll('[data-problems-tab]').forEach((tab) => tab.addEventListener('click', () => setPanel(true)));
-  // The panel comes back folded when the user left it folded.
-  if (layoutStore.flag('collapsed')) setPanel(false);
+  // The panel is folded until the user opens it, and it comes back the way the user left it in this project.
+  setPanel(layoutStore.flag(problemsKey));
 
   const toggleSidebar = () => {
     if (!sidebar) return false;
     const open = sidebar.classList.toggle('editor-sidebar--open');
     page.querySelectorAll('[data-action="sidebar"]').forEach((button) => button.setAttribute('aria-pressed', String(open)));
+    page.querySelectorAll('[data-panel="files"]').forEach((button) => button.setAttribute('aria-pressed', String(open)));
+    layoutStore.set(explorerKey, open);
     return open;
   };
+  if (layoutStore.flag(explorerKey)) toggleSidebar();
 
   const ACTIONS = {
     undo: () => go(-1, 'undone', 'nothingUndo'),
@@ -211,6 +217,14 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     button.addEventListener('click', () => {
       const open = toggleSidebar();
       button.setAttribute('aria-pressed', String(open));
+    }),
+  );
+
+  // The menu entries for the side panels press the matching button of the activity bar, so one code path opens each panel.
+  page.querySelectorAll('[data-proxy]').forEach((item) =>
+    item.addEventListener('click', () => {
+      page.querySelector(`.editor-activity [data-panel="${item.dataset.proxy}"]`)?.click();
+      item.closest('details')?.removeAttribute('open');
     }),
   );
 

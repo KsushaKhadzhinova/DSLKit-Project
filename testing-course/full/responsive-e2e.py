@@ -50,11 +50,7 @@ with sync_playwright() as p:
                 failures.append(f"{w}x{h} {name}: unexpected scroll containers {extra}")
         page.goto(base + "/app/editor.html")
         page.wait_for_timeout(300)
-        if w < 576:
-            page.click('[data-action="sidebar"]')
-            link = page.locator(".editor-sidebar__projects")
-        else:
-            link = page.locator(".editor-toolbar__projects")
+        link = page.locator(".editor-toolbar__projects")
         if not link.is_visible():
             failures.append(f"{w}x{h}: My projects link is not visible")
         else:
@@ -62,6 +58,23 @@ with sync_playwright() as p:
             page.wait_for_url("**/dashboard.html")
             page.go_back()
             page.wait_for_url("**/editor.html**")
+        page.goto(base + "/app/editor.html?template=c4")
+        page.wait_for_timeout(500)
+        page.locator("summary.editor-menu__summary[aria-label]").first.click()
+        page.locator(".board-tools__add").click()
+        pop = page.locator(".board-tools__pop")
+        box = pop.bounding_box()
+        bar = page.locator(".editor-toolbar").bounding_box()
+        if not box:
+            failures.append(f"{w}x{h}: the add-element popup is not shown")
+        else:
+            if box["x"] < -1 or box["x"] + box["width"] > w + 1:
+                failures.append(f"{w}x{h}: the add-element popup leaves the viewport sideways")
+            if box["y"] < bar["y"] + bar["height"] - 1:
+                failures.append(f"{w}x{h}: the add-element popup covers the toolbar")
+        page.keyboard.press("Escape")
+        if pop.is_visible():
+            failures.append(f"{w}x{h}: Escape does not close the add-element popup")
         ctx.close()
     b.close()
 print("\n".join(failures) or "ok")

@@ -105,7 +105,9 @@ export const initEditorPalette = ({ root = document } = {}) => {
   message.setAttribute('role', 'status');
   message.setAttribute('aria-live', 'polite');
   group.append(addButton, pop, connectRow, editButton, removeButton);
-  toolbar.querySelector('[data-action="save"]').after(group);
+  const host = page.querySelector('[data-board-tools]');
+  if (host) host.append(group);
+  else toolbar.querySelector('[data-action="save"]').after(group);
   remote.parentElement.append(message);
 
   const closePop = () => {
