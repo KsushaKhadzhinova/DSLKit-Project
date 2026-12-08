@@ -63,7 +63,7 @@ const toPlantUml = (model) => {
 
 const COLUMN = 170;
 const ROW = 44;
-const TOP = 90;
+const TOP = 100;
 const STYLE = {
   sync: { dash: '', marker: 'arrow' },
   async: { dash: '', marker: 'open' },
@@ -79,9 +79,9 @@ const render = (model) => {
       const cx = x.get(item.id);
       const head =
         item.kind === 'actor'
-          ? SHAPES.actor({ cx, y: 44, lines: [item.label] })
+          ? SHAPES.actor({ cx, y: 44, h: 52, lines: [item.label] })
           : `<rect x="${cx - 60}" y="46" width="120" height="30" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>${text(cx, 61, [item.label], 12, 700, '#0f172a')}`;
-      return `<g class="notation__node" data-id="${escapeXml(item.id)}">${head}<path d="M${cx} ${item.kind === 'actor' ? 112 : 76}V${height - 20}" stroke="${MUTED}" stroke-dasharray="5 5"/></g>`;
+      return `<g class="notation__node" data-id="${escapeXml(item.id)}">${head}<path d="M${cx} ${item.kind === 'actor' ? 124 : 76}V${height - 20}" stroke="${MUTED}" stroke-dasharray="5 5"/></g>`;
     })
     .join('');
   const messages = model.messages
