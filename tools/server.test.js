@@ -295,3 +295,18 @@ test('files carry a validator and must be revalidated, an unchanged file answers
   assert.equal(other.body, 'a{}');
   assert.equal((await get(main, '/missing.html')).headers.etag, undefined);
 });
+test('the account API and the site share an address, while rendering keeps its handler', async () => {
+  const account = await start(staticServer(root, undefined, (_req, res) => res.end('account')));
+  servers.push(account);
+  assert.equal((await get(account, '/')).body, '<h1>home</h1>');
+  assert.equal((await get(account, '/api/projects?page=2')).body, 'account');
+  assert.equal((await get(account, '/api/notations')).status, 200);
+});
+
+test('the static edition answers health without enabling server accounts', async () => {
+  const site = await start(staticServer('site'));
+  servers.push(site);
+  const response = await get(site, '/api/health');
+  assert.equal(response.status, 200);
+  assert.deepEqual(JSON.parse(response.body), { status: 'unavailable' });
+});

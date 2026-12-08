@@ -8,6 +8,7 @@ import { starterProjects } from '../storage/seeds.js';
 import { createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { createDraftStore } from '../storage/drafts.js';
 import { createDialogs } from './dialog.js';
+import { openServer } from './server-session.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = {
@@ -106,6 +107,7 @@ export const initEditorProjects = ({
   const owner = user?.id ?? null;
   const store = createProjectStore({ storage, now, owner, unlimited: can(user, 'diagram.unlimited') });
   const templates = createTemplateStore({ storage, now, owner });
+  const server = openServer({ root, storage, user, store, now });
   const drafts = createDraftStore({ storage, now, owner });
   if (seed) store.seed(starterProjects());
   const note = page.querySelector('.editor-status__saved');
@@ -267,6 +269,7 @@ export const initEditorProjects = ({
     renderTree();
     if (note) note.textContent = TEXTS.saved[lang].replace('{title}', titleOf(project, lang));
     offerAccount();
+    sendToServer(project);
     return project;
   };
   // The text stays in the editor and in a draft, so a refused save loses nothing.
@@ -282,10 +285,22 @@ export const initEditorProjects = ({
     notify(root, text, 'error');
     return null;
   };
+  const flushServer = async () => {
+    const result = await server.sync.flush();
+    server.announce(result);
+    const conflict = result.conflicts.find((item) => item.id === project?.id);
+    if (conflict) resolveConflict(conflict.remote, describe(), conflict);
+  };
+  const sendToServer = (saved) => {
+    if (!server) return;
+    server.sync.changed(saved.id);
+    return flushServer();
+  };
+  if (server) root.defaultView.addEventListener('online', flushServer);
   const slotOf = () => (project ? project.id : template ? `tpl:${template.id}` : 'new');
   // Another tab saved the project after this one opened it: the user picks what survives. Nothing is written before the answer.
   let asking = false;
-  const resolveConflict = async (theirs, mine) => {
+  const resolveConflict = async (theirs, mine, remote = null) => {
     if (asking) return;
     asking = true;
     drafts.set(slotOf(), mine.source, project.rev);
@@ -295,12 +310,16 @@ export const initEditorProjects = ({
       { label: SAFETY.copy[lang], value: 'copy' },
     ]);
     asking = false;
-    if (answer === 'mine') finish(store.save({ id: project.id, ...mine, force: true }), mine);
-    else if (answer === 'copy') {
+    if (answer === 'mine') {
+      if (remote) server.sync.rebase(project.id, remote.remoteRev);
+      finish(store.save({ id: project.id, ...mine, force: true }), mine);
+    } else if (answer === 'copy') {
       const copy = store.save({ ...mine, title: `${mine.title}${SAFETY.copySuffix[lang]}` });
+      if (remote) server.sync.accept(project.id, theirs, remote.remoteRev);
       finish(copy, mine);
     } else if (answer === 'theirs') {
-      project = theirs;
+      if (remote) server.sync.accept(project.id, theirs, remote.remoteRev);
+      project = remote ? store.raw(project.id) : theirs;
       lastSaved = theirs.source;
       drafts.clear(slotOf());
       showCode(root, codeLines, theirs.source);
@@ -362,6 +381,8 @@ export const initEditorProjects = ({
   page.addEventListener('click', (event) => {
     if (event.target.closest('[data-action="save-template"]')) saveTemplate();
   });
+
+  server?.ready().then((result) => result.ok && renderTree());
 
   const pending = offerDraft();
   return { save, current: () => project, store, drafts, pending };

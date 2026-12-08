@@ -2,9 +2,10 @@
 const express = require('express');
 const { Op } = require('sequelize');
 const { validateBody, parseListQuery, isUuid } = require('./schema');
-const { badRequest, forbidden, notFound } = require('./errors');
+const { badRequest, conflict, forbidden, notFound } = require('./errors');
 const { projectAccess } = require('./permissions');
-const { containsText } = require('./search');
+const { containsText, normalize } = require('./search');
+const limits = require('../limits.json');
 
 const serialize = (p, access, { source = true } = {}) => ({
   id: p.id,
@@ -15,13 +16,26 @@ const serialize = (p, access, { source = true } = {}) => ({
   visibility: p.visibility,
   owner: { id: p.owner.id, displayName: p.owner.displayName },
   access,
+  rev: p.rev,
+  clientId: p.clientId,
+  trashedAt: p.deletedAt,
   createdAt: p.createdAt,
   updatedAt: p.updatedAt,
 });
 
 function projectRoutes({ db, authenticate }) {
   const router = express.Router();
-  const { sequelize, Project, ProjectMember, User } = db;
+  const { sequelize, Project, ProjectMember, ProjectVersion, User } = db;
+  async function snapshot(project) {
+    await ProjectVersion.create({ projectId: project.id, rev: project.rev, title: project.title, notation: project.notation, source: project.source });
+    const old = await ProjectVersion.findAll({
+      where: { projectId: project.id },
+      order: [['rev', 'DESC']],
+      offset: limits.versionsKept,
+      attributes: ['id'],
+    });
+    if (old.length) await ProjectVersion.destroy({ where: { id: { [Op.in]: old.map((v) => v.id) } } });
+  }
   const ownerInclude = { model: User, as: 'owner', attributes: ['id', 'displayName'] };
   router.use('/projects', authenticate);
 
@@ -40,14 +54,20 @@ function projectRoutes({ db, authenticate }) {
   };
 
   router.get('/projects', async (req, res) => {
-    const { page, pageSize, q, sort, order, offset } = parseListQuery(req.query, { sorts: ['updatedAt', 'createdAt', 'title'], extra: ['mine', 'visibility'] });
-    const { mine, visibility } = req.query;
+    const { page, pageSize, q, sort, order, offset } = parseListQuery(req.query, {
+      sorts: ['updatedAt', 'createdAt', 'title'],
+      extra: ['mine', 'visibility', 'trashed', 'full'],
+    });
+    const { mine, visibility, trashed, full } = req.query;
+    if (full !== undefined && full !== 'true') throw badRequest('validation_failed', 'Invalid query', [{ field: 'full', message: 'true' }]);
+    if (trashed !== undefined && !['true', 'false'].includes(trashed))
+      throw badRequest('validation_failed', 'Invalid query', [{ field: 'trashed', message: 'true or false' }]);
     if (mine !== undefined && !['true', 'false'].includes(mine))
       throw badRequest('validation_failed', 'Invalid query', [{ field: 'mine', message: 'true or false' }]);
     if (visibility !== undefined && !['private', 'shared'].includes(visibility))
       throw badRequest('validation_failed', 'Invalid query', [{ field: 'visibility', message: 'private or shared' }]);
 
-    const and = [];
+    const and = [{ deletedAt: trashed === 'true' ? { [Op.ne]: null } : null }];
     if (req.user.role !== 'admin') {
       const memberIds = (await ProjectMember.findAll({ where: { userId: req.user.id }, attributes: ['projectId'] })).map((m) => m.projectId);
       and.push({ [Op.or]: [{ ownerId: req.user.id }, { visibility: 'shared' }, { id: { [Op.in]: memberIds } }] });
@@ -75,7 +95,7 @@ function projectRoutes({ db, authenticate }) {
           p,
           members.find((m) => m.projectId === p.id),
         ).level,
-        { source: false },
+        { source: full === 'true' },
       ),
     );
     res.json({ items, page, pageSize, total: count });
@@ -83,9 +103,14 @@ function projectRoutes({ db, authenticate }) {
 
   router.post('/projects', async (req, res) => {
     const input = validateBody(req.body, 'projectCreate');
+    if (input.clientId !== undefined) {
+      const known = await Project.findOne({ where: { ownerId: req.user.id, clientId: input.clientId }, include: ownerInclude });
+      if (known) return res.json({ project: serialize(known, 'owner'), existing: true });
+    }
     const project = await Project.create({ ...input, ownerId: req.user.id });
+    await snapshot(project);
     project.owner = req.user;
-    res.status(201).json({ project: serialize(project, 'owner') });
+    return res.status(201).json({ project: serialize(project, 'owner') });
   });
 
   router.get('/projects/:id', async (req, res) => {
@@ -99,8 +124,53 @@ function projectRoutes({ db, authenticate }) {
     const input = validateBody(req.body, 'projectUpdate', { requireAny: true });
     // Writers of a shared project may edit content, but only the owner or an admin decides who can see it.
     if (input.visibility !== undefined) need(access, 'manage');
-    await project.update(input);
+    if (project.deletedAt) throw conflict('project_trashed', 'The project is in the trash, restore it first');
+    const { baseRev, ...fields } = input;
+    if (baseRev !== undefined && baseRev !== project.rev) {
+      const current = serialize(project, access.level);
+      return res.status(409).json({ error: { code: 'rev_conflict', message: 'The project was changed by someone else', current } });
+    }
+    const next = { ...fields, rev: project.rev + 1 };
+    next.searchText = normalize(`${next.title ?? project.title} ${next.description ?? project.description}`);
+    const [changed] = await Project.update(next, { where: { id: project.id, rev: project.rev }, hooks: false });
+    await project.reload();
+    if (!changed) {
+      const current = serialize(project, access.level);
+      return res.status(409).json({ error: { code: 'rev_conflict', message: 'The project was changed by someone else', current } });
+    }
+    await snapshot(project);
+    return res.json({ project: serialize(project, access.level) });
+  });
+
+  router.post('/projects/:id/trash', async (req, res) => {
+    const { project, access } = await load(req);
+    need(access, 'delete');
+    if (!project.deletedAt) await project.update({ deletedAt: new Date() });
     res.json({ project: serialize(project, access.level) });
+  });
+
+  router.post('/projects/:id/restore', async (req, res) => {
+    const { project, access } = await load(req);
+    need(access, 'delete');
+    if (project.deletedAt) await project.update({ deletedAt: null });
+    res.json({ project: serialize(project, access.level) });
+  });
+
+  router.get('/projects/:id/versions', async (req, res) => {
+    const { project } = await load(req);
+    const rows = await ProjectVersion.findAll({
+      where: { projectId: project.id },
+      order: [['rev', 'DESC']],
+      attributes: ['rev', 'title', 'notation', 'createdAt'],
+    });
+    res.json({ items: rows.map((v) => ({ rev: v.rev, title: v.title, notation: v.notation, createdAt: v.createdAt })) });
+  });
+
+  router.get('/projects/:id/versions/:rev', async (req, res) => {
+    const { project } = await load(req);
+    const version = /^\d{1,9}$/.test(req.params.rev) ? await ProjectVersion.findOne({ where: { projectId: project.id, rev: Number(req.params.rev) } }) : null;
+    if (!version) throw notFound();
+    res.json({ version: { rev: version.rev, title: version.title, notation: version.notation, source: version.source, createdAt: version.createdAt } });
   });
 
   router.delete('/projects/:id', async (req, res) => {

@@ -1,7 +1,7 @@
 // DSLKit service worker: the pages and files of the site work without a network after the first visit.
 // Only files of this site are cached. Requests to other servers, such as the Kroki diagram service, always go to the network.
 // In the production build (npm run build) this version and the list below are generated from the files of dist and the version is a hash of their content.
-const VERSION = 'dslkit-v10';
+const VERSION = 'dslkit-v11';
 const SHELL = [
   './',
   'index.html',
@@ -118,6 +118,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
   event.respondWith(request.mode === 'navigate' ? page(request) : file(request));
 });

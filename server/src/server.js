@@ -14,9 +14,14 @@ async function main() {
   const { app } = createApp({ config, db });
   const purge = () => purgeOldRecords({ db, config, now: Date.now }).catch((err) => console.error(`Purge failed: ${err.message}`));
   await purge();
-  setInterval(purge, 3600_000).unref();
-  const server = app.listen(config.port, config.host, () => console.log(`DSLKit server listening on ${config.host}:${server.address().port}`));
-  const stop = () => server.close(() => db.sequelize.close().then(() => process.exit(0)));
+  const timer = setInterval(purge, 3600_000).unref();
+  const siteRoot = process.env.SITE_ROOT;
+  const server = siteRoot ? (await import('../../tools/server.js')).staticServer(siteRoot, undefined, app) : require('node:http').createServer(app);
+  server.listen(config.port, config.host, () => console.log(`DSLKit server listening on ${config.host}:${server.address().port}`));
+  const stop = () => {
+    clearInterval(timer);
+    server.close(() => db.sequelize.close().then(() => process.exit(0)));
+  };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
 }

@@ -22,7 +22,6 @@ export const stampWorker = (to) => {
     .sort();
   const hash = createHash('sha256');
   files.forEach((path) => hash.update(path).update(readFileSync(join(to, path))));
-  const version = `dslkit-${hash.digest('hex').slice(0, 10)}`;
   const worker = join(to, 'sw.js');
   let text;
   try {
@@ -31,9 +30,13 @@ export const stampWorker = (to) => {
     if (error.code === 'ENOENT') return null;
     throw error;
   }
+  const versionPattern = /const VERSION = '[^']*';/;
+  const shellPattern = /const SHELL = \[[\s\S]*?\n\];/;
+  const logic = text.replace(versionPattern, '').replace(shellPattern, '');
+  const version = `dslkit-${hash.update(logic).digest('hex').slice(0, 10)}`;
   const source = text
-    .replace(/const VERSION = '[^']*';/, () => `const VERSION = '${version}';`)
-    .replace(/const SHELL = \[[\s\S]*?\n\];/, () => `const SHELL = ${JSON.stringify(['./', ...files], null, 2)};`);
+    .replace(versionPattern, () => `const VERSION = '${version}';`)
+    .replace(shellPattern, () => `const SHELL = ${JSON.stringify(['./', ...files], null, 2)};`);
   writeFileSync(worker, source);
   return { version, files: files.length };
 };

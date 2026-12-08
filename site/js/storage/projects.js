@@ -141,7 +141,16 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
   // How many diagrams were created on the day of `at`; the beta allows five a day, a deleted one still counts. Seeds are not counted.
   const createdOn = (at = now()) =>
     read().filter((item) => !item.seed && new Date(item.created ?? item.updated).toDateString() === new Date(at).toDateString()).length;
-  return { list, listTrash, get, save, rename, trash, restore, remove, createdOn, seed, purgeExpired };
+  const raw = (id) => read().find((item) => item.id === id) ?? null;
+  const adopt = (item) => {
+    const projects = read();
+    const at = projects.findIndex((entry) => entry.id === item.id);
+    if (at < 0 && projects.length >= LIMIT) return false;
+    if (at >= 0) projects[at] = item;
+    else projects.unshift(item);
+    return write(projects);
+  };
+  return { list, listTrash, get, save, rename, trash, restore, remove, createdOn, seed, purgeExpired, raw, adopt };
 };
 
 // The templates of the user: a title, a notation and the code, kept apart from the projects and without a trash or a quota.

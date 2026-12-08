@@ -1,6 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { ROLES } from '../auth/permissions.js';
-import { createAccountStore } from '../storage/accounts.js';
+import { createAccountStore, isServerUser } from '../storage/accounts.js';
 import { formatDateTime, pageLanguage, pick } from '../utils/lang.js';
 import { waitText } from './auth.js';
 import { attachPasswordMeter, issuesText } from './password-meter.js';
@@ -80,6 +80,12 @@ export const initSecurity = ({ root = document, storage, crypto, now = () => Dat
   const t = (key, params) => pick(TEXTS[key], lang, params);
   const store = createAccountStore({ storage, crypto, now });
   const part = (name) => section.querySelector(`[data-security-${name}]`);
+  if (isServerUser(store.current())) {
+    part('guest').hidden = true;
+    part('user').hidden = true;
+    part('server').hidden = false;
+    return section;
+  }
   const field = (id) => section.querySelector(`#${id}`);
   const say = (name, text, kind = 'info') => {
     const line = section.querySelector(`[data-status="${name}"]`);

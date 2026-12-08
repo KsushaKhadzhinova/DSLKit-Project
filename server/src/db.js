@@ -37,15 +37,32 @@ function defineModels(sequelize) {
       source: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
       visibility: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'private' },
       searchText: { type: DataTypes.STRING(1000), allowNull: false, defaultValue: '' },
+      rev: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+      deletedAt: { type: DataTypes.DATE, allowNull: true },
+      clientId: { type: DataTypes.STRING(64), allowNull: true },
     },
     {
       tableName: 'projects',
+      indexes: [{ unique: true, fields: ['ownerId', 'clientId'], name: 'projects_owner_client' }],
       hooks: {
         beforeSave: (p) => {
           p.searchText = normalize(`${p.title} ${p.description}`);
         },
       },
     },
+  );
+
+  const ProjectVersion = sequelize.define(
+    'ProjectVersion',
+    {
+      id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+      projectId: { type: DataTypes.UUID, allowNull: false },
+      rev: { type: DataTypes.INTEGER, allowNull: false },
+      title: { type: DataTypes.STRING(80), allowNull: false },
+      notation: { type: DataTypes.STRING(40), allowNull: false },
+      source: { type: DataTypes.TEXT, allowNull: false },
+    },
+    { tableName: 'project_versions', updatedAt: false },
   );
 
   const ProjectMember = sequelize.define(
@@ -87,13 +104,14 @@ function defineModels(sequelize) {
 
   User.hasMany(Project, { foreignKey: { name: 'ownerId', allowNull: false }, onDelete: 'CASCADE' });
   Project.belongsTo(User, { as: 'owner', foreignKey: { name: 'ownerId', allowNull: false } });
+  Project.hasMany(ProjectVersion, { foreignKey: 'projectId', onDelete: 'CASCADE' });
   Project.hasMany(ProjectMember, { foreignKey: 'projectId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(Project, { foreignKey: 'projectId' });
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(User, { as: 'user', foreignKey: 'userId' });
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
-  return { User, Project, ProjectMember, RefreshToken, RequestLog };
+  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, RequestLog };
 }
 
 async function createDatabase(config) {

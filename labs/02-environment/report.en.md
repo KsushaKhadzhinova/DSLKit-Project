@@ -255,7 +255,9 @@ export const SECURITY_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
-export const staticServer = (rootDir, fs = nodeFs) => {
+const SERVER_API = new Set(['health', 'auth', 'me', 'projects', 'users', 'logs']);
+
+export const staticServer = (rootDir, fs = nodeFs, accountApi = null) => {
   const root = resolve(rootDir);
   const send = (req, res, status, file, headers = {}) => {
     const page = join(root, 'errors', `${status}.html`);
@@ -274,6 +276,9 @@ export const staticServer = (rootDir, fs = nodeFs) => {
   };
   const httpServer = createServer((req, res) => {
     if (req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?')) {
+      const pathname = req.url.split('?')[0];
+      if (accountApi && SERVER_API.has(pathname.split('/')[2])) return accountApi(req, res);
+      if (pathname === '/api/health') return serve(req, res);
       Object.entries(SECURITY_HEADERS).forEach(([name, value]) => res.setHeader(name, value));
       // A path that only looks like the API (for example /api/../index.html) is not answered by it and goes on to the files.
       // handleApi answers every error itself and never rejects.
