@@ -1,6 +1,8 @@
 const { createApp } = require('./src/app');
 const { createModels } = require('./src/models');
 const { startLogRetention } = require('./src/middleware/request-log');
+const { startDwh } = require('./src/dwh');
+const allConfigs = require('./config/config');
 
 const port = Number(process.env.PORT) || 3000;
 const { JWT_SECRET, JWT_EXPIRES_IN, TRUST_PROXY, CORS_ORIGIN } = process.env;
@@ -28,11 +30,17 @@ models.sequelize
     const server = app.listen(port, () => console.log(`Server running on http://localhost:${port}`));
     // The request log holds client addresses, so rows older than 30 days are deleted (at the start and every hour).
     startLogRetention(models);
+    let dwh = null;
+    startDwh({ config: allConfigs[process.env.NODE_ENV || 'development'] })
+      .then((started) => {
+        dwh = started;
+      })
+      .catch((error) => console.error('The analytics layer did not start:', error.message));
     // Graceful stop: no new connections, requests in flight finish, the database connection closes, then the process ends.
     const SHUTDOWN_GRACE_MS = 5000;
     const stop = (signal) => {
       console.log(`${signal} received, closing the server`);
-      server.close(() => models.sequelize.close().finally(() => process.exit(0)));
+      server.close(() => Promise.resolve(dwh?.stop()).then(() => models.sequelize.close()).finally(() => process.exit(0)));
       server.closeIdleConnections();
       setTimeout(() => process.exit(1), SHUTDOWN_GRACE_MS).unref();
     };
