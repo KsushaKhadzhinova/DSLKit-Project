@@ -187,6 +187,28 @@ test('a saved view is restored and an unknown one falls back to the canvas', () 
   assert.equal(setup(storage).api.view(), 'canvas');
 });
 
+test('wide and narrow view choices are independent and the split view can be restored', () => {
+  const window = load();
+  const storage = memory();
+  const media = new window.EventTarget();
+  media.matches = true;
+  window.matchMedia = () => media;
+  const api = initEditor({ root: window.document, storage });
+  const button = (view) => window.document.querySelector(`.editor-view-picker [data-view="${view}"]`);
+  assert.equal(api.view(), 'both');
+  click(window, button('code'));
+  assert.equal(api.view(), 'code');
+  assert.equal(button('code').getAttribute('aria-pressed'), 'true');
+  media.matches = false;
+  media.dispatchEvent(new window.Event('change'));
+  assert.equal(api.view(), 'canvas');
+  media.matches = true;
+  media.dispatchEvent(new window.Event('change'));
+  assert.equal(api.view(), 'code');
+  click(window, button('both'));
+  assert.equal(api.view(), 'both');
+});
+
 test('Run is blocked while the page has errors and moves focus to the first problem', () => {
   const { window, document } = setup();
   const runs = mock.fn();
