@@ -76,3 +76,9 @@ cd course-project/app/docker && node --test docker.test.mjs hardening.test.mjs
 ```
 
 Результат на 24.10.2026: сервер 226 тестов (в полном прогоне на занятой машине нагрузочный тест `load: 600 authenticated reads` мог превысить порог 3 с, отдельно он проходит), клиент 237, Docker 21.
+
+## Аналитический слой (DWH) / Analytics layer
+
+Отдельная схема `dwh` в той же базе PostgreSQL: звёздная схема (факты по диаграммам, комментариям, регистрациям и запросам; измерения даты, нотации и группы пользователя по числу диаграмм). Данные загружает планировщик внутри сервера (`setInterval`, период и окно пересчёта задаются переменными, повторная загрузка идемпотентна, используются только агрегаты: без имён, адресов электронной почты и содержимого проектов). Включение: `DWH_ENABLED=true` в `server/.env` (остальные `DWH_*` см. `server/.env.example`). Команды: `npm run dwh:migrate`, `npm run dwh:run`, `npm run dwh:reset` в папке `server/`. Схема, правила загрузки и примеры запросов: `docs/DWH.md`. Тесты идут на настоящем PostgreSQL 16 (`PG_BIN` или `DWH_TEST_DATABASE_URL`).
+
+A separate schema `dwh` in the same PostgreSQL database: a star schema (facts for diagrams, comments, registrations and requests; dimensions for date, notation and a user bucket by the number of diagrams). A scheduler inside the server loads it (`setInterval`, the period and the recompute window are settings, a repeated load is idempotent, only aggregates are used: no names, e-mail addresses or project content). Enable it with `DWH_ENABLED=true` in `server/.env` (see `server/.env.example` for the other `DWH_*` settings). Commands: `npm run dwh:migrate`, `npm run dwh:run`, `npm run dwh:reset` in `server/`. Schema, loading rules and sample queries: `docs/DWH.en.md`. The tests run against a real PostgreSQL 16 (`PG_BIN` or `DWH_TEST_DATABASE_URL`).
