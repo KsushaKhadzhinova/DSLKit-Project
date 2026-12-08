@@ -20,6 +20,11 @@
       <h1 class="visually-hidden">Редактор order.dsl</h1>
 
       <div class="editor-toolbar__row">
+        <div class="editor-view-picker" role="group" aria-label="Вид редактора">
+          <button type="button" class="editor-segmented__button" data-view="code" aria-pressed="false" aria-controls="editor-panel">Код</button>
+          <button type="button" class="editor-segmented__button" data-view="canvas" aria-pressed="false" aria-controls="canvas-figure">Холст</button>
+          <button type="button" class="editor-segmented__button" data-view="both" aria-pressed="true" aria-controls="editor-panel canvas-figure">Оба</button>
+        </div>
         <a class="editor-toolbar__logo" href="../index.html" aria-label="DSLKit: на главную"
           ><img class="app-topbar__logo-image" src="../images/logo-editor.svg" alt="" width="24" height="24" /><span class="app-topbar__logo-text"
             >DSLKit</span

@@ -17,7 +17,7 @@ const TEXTS = {
   },
 };
 
-const VIEWS = ['code', 'canvas'];
+const VIEWS = ['code', 'canvas', 'both'];
 const KEY_STEPS = { ArrowRight: 1, ArrowLeft: -1 };
 
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -145,18 +145,30 @@ const initAutosave = ({ page, settings }) => {
   });
 };
 
-// Code and canvas views (on a phone only one of them is shown).
 const initViews = ({ page, storage }) => {
   const main = page.querySelector('.editor-main');
   const viewButtons = [...page.querySelectorAll('[data-view]')];
-  const showView = (view) => {
+  const win = page.ownerDocument.defaultView;
+  const wide = win?.matchMedia?.('(min-width: 1100px)');
+  const split = win?.matchMedia?.('(min-width: 576px), (orientation: landscape) and (max-height: 500px)');
+  const storageKey = () => (wide?.matches ? 'editor-view-wide' : 'editor-view');
+  const apply = (view) => {
     if (main) main.dataset.view = view;
     viewButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
-    storage.set('editor-view', view);
+  };
+  const showView = (view) => {
+    apply(view);
+    storage.set(storageKey(), view);
+  };
+  const restore = () => {
+    const saved = storage.get(storageKey(), null);
+    const available = VIEWS.includes(saved) && (saved !== 'both' || split?.matches);
+    apply(available ? saved : wide?.matches ? 'both' : 'canvas');
   };
   viewButtons.forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
-  const savedView = storage.get('editor-view', null);
-  showView(VIEWS.includes(savedView) ? savedView : 'canvas');
+  wide?.addEventListener('change', restore);
+  split?.addEventListener('change', restore);
+  restore();
   return { showView, view: () => main?.dataset.view };
 };
 
