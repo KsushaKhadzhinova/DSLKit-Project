@@ -22,10 +22,12 @@ const STUBS = {
   mechanism: (pt, label) => ({ d: `M${pt.x} ${pt.y + STUB}V${pt.y}`, lx: pt.x + 6, ly: pt.y + STUB / 2, anchor: 'start', label }),
 };
 
+const LEAD = 18;
+
 const ENTRY = {
-  input: (from, to, mid) => `M${from.x} ${from.y}H${mid}V${to.y}H${to.x}`,
-  control: (from, to) => `M${from.x} ${from.y}H${to.x}V${to.y}`,
-  mechanism: (from, to) => `M${from.x} ${from.y}H${to.x}V${to.y}`,
+  input: (from, to) => `M${from.x} ${from.y}H${Math.max(from.x + LEAD, (from.x + to.x) / 2)}V${(from.y + to.y) / 2 - LEAD}H${to.x - LEAD}V${to.y}H${to.x}`,
+  control: (from, to) => `M${from.x} ${from.y}H${from.x + LEAD}V${to.y - LEAD}H${to.x}V${to.y}`,
+  mechanism: (from, to) => `M${from.x} ${from.y}H${from.x + LEAD}V${to.y + LEAD}H${to.x}V${to.y}`,
 };
 
 const arrowTarget = (arrow) => (arrow.toPort === '' ? 'input' : arrow.toPort);
@@ -109,7 +111,7 @@ export const renderIdef0 = (model) => {
       const from = at(arrow.from, 'output', (slot) => slot.kind === 'out' && slot.index === index);
       const to = at(arrow.to, side, (slot) => slot.kind === 'in' && slot.index === index);
       const label = model.boxes.find((box) => box.id === arrow.from).ports.output[slots.get(arrow.from).output.findIndex((slot) => slot.index === index)] ?? '';
-      const d = ENTRY[side](from, to, (from.x + to.x) / 2);
+      const d = ENTRY[side](from, to);
       return (
         `<path class="local-engine__edge" id="edge-${index}" d="${d}" fill="none" stroke="${INK}" stroke-width="1.5" marker-end="url(#m-arrow)"/>` +
         `<text x="${from.x + 6}" y="${from.y - 6}" font-size="11" fill="${MUTED}">${escapeXml(label)}</text>`
