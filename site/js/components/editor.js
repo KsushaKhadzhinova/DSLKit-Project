@@ -148,7 +148,9 @@ const initAutosave = ({ page, settings }) => {
 const initViews = ({ page, storage }) => {
   const main = page.querySelector('.editor-main');
   const viewButtons = [...page.querySelectorAll('[data-view]')];
-  const wide = page.ownerDocument.defaultView?.matchMedia?.('(min-width: 1100px)');
+  const win = page.ownerDocument.defaultView;
+  const wide = win?.matchMedia?.('(min-width: 1100px)');
+  const split = win?.matchMedia?.('(min-width: 576px), (orientation: landscape) and (max-height: 500px)');
   const storageKey = () => (wide?.matches ? 'editor-view-wide' : 'editor-view');
   const apply = (view) => {
     if (main) main.dataset.view = view;
@@ -160,10 +162,12 @@ const initViews = ({ page, storage }) => {
   };
   const restore = () => {
     const saved = storage.get(storageKey(), null);
-    apply(VIEWS.includes(saved) ? saved : wide?.matches ? 'both' : 'canvas');
+    const available = VIEWS.includes(saved) && (saved !== 'both' || split?.matches);
+    apply(available ? saved : wide?.matches ? 'both' : 'canvas');
   };
   viewButtons.forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
   wide?.addEventListener('change', restore);
+  split?.addEventListener('change', restore);
   restore();
   return { showView, view: () => main?.dataset.view };
 };

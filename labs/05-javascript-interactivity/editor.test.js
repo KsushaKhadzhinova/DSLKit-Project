@@ -209,6 +209,26 @@ test('wide and narrow view choices are independent and the split view can be res
   assert.equal(api.view(), 'both');
 });
 
+test('a saved split view disappears on a phone and returns when there is room', () => {
+  const window = load();
+  const storage = memory();
+  const narrow = new window.EventTarget();
+  narrow.matches = false;
+  const split = new window.EventTarget();
+  split.matches = true;
+  window.matchMedia = (query) => (query.includes('1100px') ? narrow : split);
+  const api = initEditor({ root: window.document, storage });
+  const button = window.document.querySelector('.editor-view-picker [data-view="both"]');
+  click(window, button);
+  assert.equal(api.view(), 'both');
+  split.matches = false;
+  split.dispatchEvent(new window.Event('change'));
+  assert.equal(api.view(), 'canvas');
+  split.matches = true;
+  split.dispatchEvent(new window.Event('change'));
+  assert.equal(api.view(), 'both');
+});
+
 test('Run is blocked while the page has errors and moves focus to the first problem', () => {
   const { window, document } = setup();
   const runs = mock.fn();
