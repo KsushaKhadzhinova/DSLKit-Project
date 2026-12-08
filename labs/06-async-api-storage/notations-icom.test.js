@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderLocal } from '../../site/js/engines/local-engine.js';
 import { TEMPLATES, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
+import { fixed, layout } from '../../site/js/notations/svg.js';
 import { sanitizeSvg } from '../../site/js/utils/dataParser.js';
 
 const parser = new new JSDOM('').window.DOMParser();
@@ -61,8 +62,15 @@ test('IDEF0 arrows between boxes enter the target on the side of their port and 
   assert.equal(svg.querySelectorAll('.local-engine__edge').length, 4);
   const edges = [...svg.querySelectorAll('.local-engine__edge')].map((edge) => edge.getAttribute('d'));
   assert.ok(edges.every((d) => d.startsWith('M')));
-  assert.match(edges[0], /^M[\d.]+ [\d.]+H[\d.]+V[\d.]+H[\d.]+$/);
-  assert.match(edges[1], /^M[\d.]+ [\d.]+H[\d.]+V[\d.]+$/);
+  const segments = (path) => [...path.matchAll(/([HV])(-?[\d.]+)/g)].slice(-3).map((part) => [part[1], Number(part[2])]);
+  const input = segments(edges[0]);
+  assert.equal(input[0][0], 'H');
+  assert.equal(input[2][0], 'H');
+  assert.ok(input[0][1] < input[2][1], 'input enters from the left');
+  const control = segments(edges[1]);
+  assert.ok(control[0][1] < control[2][1], 'control enters from above');
+  const mechanism = segments(edges[2]);
+  assert.ok(mechanism[0][1] > mechanism[2][1], 'mechanism enters from below');
   assert.match(svg.textContent, /Spare/);
   assert.equal(svg.textContent.includes('Draft rule'), false);
   assert.ok(sanitizeSvg(renderNotation(parseDiagram(source)), parser));
@@ -76,4 +84,21 @@ test('the IDEF0 template and an empty IDEF0 diagram both draw, and a bare legacy
   assert.ok(sanitizeSvg(renderNotation(parseDiagram('diagram idef0')), parser));
   assert.match(renderLocal({ title: '', boxes: [], arrows: [] }), /<svg/);
   assert.match(renderLocal(parseDiagram(TEMPLATES.idef0)), /A1/);
+});
+
+test('automatic layout reserves room for multiline captions under fixed-size symbols', () => {
+  const size = fixed(36, 36, 'ellipse', 14);
+  const nodes = [
+    { id: 'a', label: 'Длинная подпись начального события для проверки отступов' },
+    { id: 'b', label: 'Нижнее событие' },
+  ];
+  const { placed, width, height } = layout(nodes, [], size);
+  const a = placed.get('a');
+  const b = placed.get('b');
+  assert.equal(a.w, 36);
+  assert.equal(a.h, 36);
+  assert.ok(a.captionWidth > a.w);
+  assert.ok(b.y > a.y + a.h + a.captionHeight);
+  assert.ok(width >= a.cx + a.captionWidth / 2);
+  assert.ok(height >= b.y + b.h + b.captionHeight);
 });

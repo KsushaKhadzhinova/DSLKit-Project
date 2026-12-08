@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { textWidth, wrap } from '../../site/js/notations/common.js';
-import { fitOutline, sizer } from '../../site/js/notations/svg.js';
+import { fitOutline, fixed, sizer } from '../../site/js/notations/svg.js';
 import { NOTATION_KEYS, TEMPLATES, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
 
 // A shape must grow with its text. The text block of a label has to lie inside the outline of the shape, for a rectangle, a diamond and an ellipse,
@@ -107,4 +107,9 @@ test('every starter template still draws with the new sizes: well-formed SVG, ev
     assert.doesNotMatch(svg, /NaN|undefined|Infinity/, key);
     for (const match of svg.matchAll(/<(?:rect|ellipse)[^>]*\b(?:width|rx)="(-?[\d.]+)"/g)) assert.ok(Number(match[1]) > 0, `${key}: a shape without size`);
   }
+});
+
+test('fixed: a block without a label reserves no caption height and a labelled one reserves its lines', () => {
+  assert.equal(fixed(100, 40, 'box', 14)({ label: '' }).captionHeight, 0);
+  assert.ok(fixed(100, 40, 'box', 14)({ label: 'Check the order' }).captionHeight > 0);
 });

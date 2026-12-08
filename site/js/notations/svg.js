@@ -98,7 +98,7 @@ export const SHAPES = {
   dot: (p) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2}" fill="${INK}"/>`,
   bullseye: (p) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2}" ${strokeOf(1.5)}/><circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2 - 5}" fill="${INK}"/>`,
   actor: (p) =>
-    `<circle cx="${p.cx}" cy="${p.y + 8}" r="8" ${strokeOf(1.5)}/><path d="M${p.cx} ${p.y + 16}V${p.y + 36}M${p.cx - 14} ${p.y + 24}H${p.cx + 14}M${p.cx} ${p.y + 36}L${p.cx - 12} ${p.y + 52}M${p.cx} ${p.y + 36}L${p.cx + 12} ${p.y + 52}" fill="none" stroke="${INK}" stroke-width="1.5"/>${text(p.cx, p.y + 66, p.lines, 12, 400, INK)}`,
+    `<circle cx="${p.cx}" cy="${p.y + 8}" r="8" ${strokeOf(1.5)}/><path d="M${p.cx} ${p.y + 16}V${p.y + 36}M${p.cx - 14} ${p.y + 24}H${p.cx + 14}M${p.cx} ${p.y + 36}L${p.cx - 12} ${p.y + 52}M${p.cx} ${p.y + 36}L${p.cx + 12} ${p.y + 52}" fill="none" stroke="${INK}" stroke-width="1.5"/>${caption(p)}`,
 };
 
 // Back edges (cycles) are ignored for layering; the rest is ranked by longest path so a node sits one column right of its inputs.
@@ -129,17 +129,17 @@ export const layout = (nodes, edges, size) => {
     column.push({ ...size(node), node });
   });
   const filled = columns.filter(Boolean);
-  const heights = filled.map((column) => column.reduce((sum, item) => sum + item.h + ROW_GAP, -ROW_GAP));
+  const heights = filled.map((column) => column.reduce((sum, item) => sum + item.h + ROW_GAP + (item.captionHeight ?? 0), -ROW_GAP));
   const tallest = Math.max(...heights, 0);
   const placed = new Map();
   let x = MARGIN;
   filled.forEach((column, index) => {
-    const columnWidth = Math.max(...column.map((item) => item.w));
+    const columnWidth = Math.max(...column.map((item) => Math.max(item.w, item.captionWidth ?? 0)));
     let y = MARGIN + TITLE_HEIGHT + (tallest - heights[index]) / 2;
     column.forEach((item) => {
       const left = x + (columnWidth - item.w) / 2;
       placed.set(item.node.id, { ...item, x: left, y, cx: left + item.w / 2, cy: y + item.h / 2 });
-      y += item.h + ROW_GAP;
+      y += item.h + ROW_GAP + (item.captionHeight ?? 0);
     });
     x += columnWidth + COLUMN_GAP;
   });
@@ -230,8 +230,8 @@ export const applyPositions = (placed, size) => {
     item.y = Math.max(EDGE_OF_PAGE, position.y - item.h / 2);
     item.cx = item.x + item.w / 2;
     item.cy = item.y + item.h / 2;
-    width = Math.max(width, item.x + item.w + MARGIN);
-    height = Math.max(height, item.y + item.h + MARGIN);
+    width = Math.max(width, item.cx + Math.max(item.w, item.captionWidth ?? 0) / 2 + MARGIN);
+    height = Math.max(height, item.y + item.h + (item.captionHeight ?? 0) + MARGIN);
   });
   return { width, height };
 };
@@ -289,4 +289,14 @@ export const sizer = (minW, minH, outline, wrapAt) => (node) => {
   return { lines, outline, w: Math.ceil(w), h: Math.ceil(h) };
 };
 
-export const fixed = (w, h, outline, wrapAt) => (node) => ({ lines: wrap(node.label, wrapAt), outline, w, h });
+export const fixed = (w, h, outline, wrapAt) => (node) => {
+  const lines = wrap(node.label, wrapAt);
+  return {
+    lines,
+    outline,
+    w,
+    h,
+    captionWidth: Math.max(...lines.map((line) => textWidth(line))) + 8,
+    captionHeight: lines[0] ? lines.length * LINE + 6 : 0,
+  };
+};
