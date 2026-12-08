@@ -2,6 +2,7 @@
 import { createDialogs } from './dialog.js';
 import { NOTATIONS, NOTATION_KEYS, TEMPLATE_LANGS, parseDiagram, templateFor } from '../notations/index.js';
 import { currentUser } from '../storage/accounts.js';
+import { openServer } from './server-session.js';
 import { scopedKey } from '../storage/scope.js';
 import { can } from '../auth/permissions.js';
 import { notify } from './toast.js';
@@ -136,6 +137,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
   const store = createProjectStore({ storage, now, owner, unlimited: can(user, 'diagram.unlimited') });
   const templates = createTemplateStore({ storage, now, owner });
   const go = navigate ?? ((url) => view.location.assign(url));
+  const server = openServer({ root, storage, user, store, now });
   store.purgeExpired();
   if (seed) store.seed(starterProjects());
   const chips = [...root.querySelectorAll('.filter__chip[data-filter]')];
@@ -428,6 +430,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       const name = answer;
       const done = item.dataset.template ? templates.rename(id, name ?? '') : store.rename(id, name ?? '');
       if (done === false) return storageFailed();
+      if (done && !item.dataset.template) server?.sync.changed(id);
       if (done === null) {
         if (name !== null && name.trim() === '') {
           if (count) count.textContent = labels.nameEmpty;
@@ -447,11 +450,14 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     } else if (action === 'remove') {
       if (!answer) return false;
       if (!store.trash(id)) return storageFailed();
+      server?.sync.trashed(id);
     } else if (action === 'restore') {
       if (!store.restore(id)) return storageFailed();
+      server?.sync.restored(id);
     } else if (action === 'purge') {
       if (!answer) return false;
       if (!store.remove(id)) return storageFailed();
+      server?.sync.removed(id);
     } else {
       const params = new view.URL(item.querySelector('.project-card__link').href).searchParams;
       const key = params.get('template');
@@ -484,8 +490,10 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
           notify(root, labels.full, 'error');
           return false;
         }
+        server?.sync.changed(saved.id);
       }
     }
+    server?.sync.flush().then(server.announce);
     rebuild();
     render();
     notify(root, labels.done[said], 'success');
@@ -500,6 +508,8 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
         storageFailed();
         return;
       }
+      trashed.forEach((project) => server?.sync.removed(project.id));
+      server?.sync.flush();
       rebuild();
       render();
       notify(root, labels.done.emptied, 'success');
@@ -536,6 +546,13 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
   });
 
   render();
+
+  server?.ready().then(async (result) => {
+    if (!result.ok) return;
+    await server.offerGuestWork(dialogs);
+    rebuild();
+    render();
+  });
 
   return { state: () => ({ ...state }), update, store, templates, show, section: () => section };
 };

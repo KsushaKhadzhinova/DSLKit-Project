@@ -14,6 +14,9 @@ import { generateRecoveryCodes, generateSecret, hashRecoveryCode, otpauthUri, ve
 
 export { ROLES };
 
+export const SERVER_PREFIX = 'srv-';
+export const isServerUser = (user) => typeof user?.id === 'string' && user.id.startsWith(SERVER_PREFIX);
+
 const ACCOUNTS = 'accounts';
 const SESSION = 'session';
 const ITERATIONS = 100000;
@@ -178,6 +181,27 @@ export const createAccountStore = ({
     if (left.length === recoveryOf(item).length) return false;
     log(item.id, 'totp-recovery-used', left.length);
     return change(item.id, (entry) => ({ totp: { ...entry.totp, recovery: left } }));
+  };
+
+  const adoptServerUser = ({ user, remember = true }) => {
+    if (storage.volatile) return { ok: false, error: 'storage' };
+    const id = `${SERVER_PREFIX}${user.id}`;
+    const before = read().find((item) => item.id === id);
+    const record = {
+      id,
+      name: user.displayName,
+      email: normalizeEmail(user.email),
+      salt: randomHex(crypto, SALT_BYTES),
+      hash: randomHex(crypto, KEY_BYTES),
+      iterations: 1,
+      created: before?.created ?? now(),
+      roleKey: newKey(),
+    };
+    const sealed = { ...record, ...sealedRole(record, user.role === 'admin' ? 'admin' : 'user', newKey) };
+    if (!storage.set(ACCOUNTS, [...read().filter((item) => item.id !== id), sealed]) || startSession(id, remember) === null)
+      return { ok: false, error: 'storage' };
+    log(id, 'sign-in', 'server');
+    return { ok: true, user: publicUser(sealed) };
   };
 
   const logout = () => {
@@ -395,6 +419,7 @@ export const createAccountStore = ({
     importAccount,
     register,
     login,
+    adoptServerUser,
     logout,
     current,
     becomeDeveloper,

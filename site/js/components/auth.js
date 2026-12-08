@@ -1,5 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
-import { createAccountStore } from '../storage/accounts.js';
+import { createAccountStore, isServerUser } from '../storage/accounts.js';
+import { createServerApi, resolveBase } from '../storage/server-api.js';
 import { validateLogin, validateRegistration } from '../utils/validation.js';
 
 const MESSAGES = {
@@ -12,6 +13,8 @@ const MESSAGES = {
     locked: 'Слишком много неудачных попыток. Подождите {time} и попробуйте снова.',
     'invalid-code': 'Код неверный или уже использован. Введите актуальный код из приложения или резервный код.',
     'code-required': 'Введите код из приложения-аутентификатора или один из резервных кодов.',
+    busy: 'Сервер просит подождать: слишком много запросов. Попробуйте через несколько минут.',
+    server: 'Сервер не принял запрос. Проверьте данные или попробуйте позже.',
   },
   en: {
     invalid: 'The email or the password is wrong. Check the data and try again.',
@@ -22,6 +25,8 @@ const MESSAGES = {
     locked: 'Too many failed attempts. Wait {time} and try again.',
     'invalid-code': 'The code is wrong or already used. Enter the current code of the app or a recovery code.',
     'code-required': 'Enter the code of the authenticator app or one of the recovery codes.',
+    busy: 'The server asks you to wait: too many requests. Try again in a few minutes.',
+    server: 'The server did not accept the request. Check the data or try again later.',
   },
 };
 
@@ -48,6 +53,12 @@ export const waitText = (ms, lang) => {
   const [min, sec] = [pick(UNITS.min, lang), pick(UNITS.sec, lang)];
   return seconds < 60 ? `${seconds} ${sec}` : `${Math.floor(seconds / 60)} ${min} ${seconds % 60} ${sec}`;
 };
+
+const serverOf = (root, storage, now) =>
+  createServerApi({ storage, fetchImpl: root.defaultView.fetch?.bind(root.defaultView), base: resolveBase(root.defaultView), now });
+
+const SERVER_ERRORS = { email_taken: 'exists', rate_limited: 'busy' };
+const fromServer = (answer) => SERVER_ERRORS[answer.error] ?? 'server';
 
 const goTo = (root) => (url) => root.defaultView.location.assign(url);
 
@@ -77,6 +88,7 @@ export const initAuthMenu = ({ root = document, storage, crypto, navigate = goTo
   root.addEventListener('click', (event) => {
     const button = event.target.closest('[data-auth-logout]');
     if (!button) return;
+    serverOf(root, storage).logout();
     store.logout();
     render();
     flash(storage, pick(TEXTS.signedOut, pageLanguage(root)), 'info');
@@ -173,6 +185,15 @@ export const initAuthForm = ({
   form.noValidate = true;
   let busy = false;
 
+  const server = serverOf(root, storage, now);
+  const viaServer = async (values) => {
+    if (!(await server.available())) return null;
+    const answer = await server[mode]({ email: values.email.trim(), password: values.password, displayName: values.name?.trim() });
+    if (answer.ok) return store.adoptServerUser({ user: answer.user, remember: values.remember !== false });
+    if (answer.error === 'offline' || (mode === 'login' && answer.error === 'invalid_credentials')) return null;
+    return { ok: false, error: fromServer(answer) };
+  };
+
   const submit = async () => {
     if (busy) return false;
     const invalid = invalidFields();
@@ -203,7 +224,7 @@ export const initAuthForm = ({
     if (remember) values.remember = remember.checked;
     busy = true;
     button.disabled = true;
-    const result = await store[mode](values);
+    const result = (await viaServer(values)) ?? (await store[mode](values));
     busy = false;
     button.disabled = false;
     if (result.error === 'code-required') {
@@ -220,7 +241,7 @@ export const initAuthForm = ({
       field(mode === 'register' && result.error === 'exists' ? 'email' : 'password').focus();
       return false;
     }
-    const moved = mode === 'register' && result.user ? adoptGuestWork({ storage, owner: result.user.id }) : 0;
+    const moved = mode === 'register' && result.user && !isServerUser(result.user) ? adoptGuestWork({ storage, owner: result.user.id }) : 0;
     const said = pick(mode === 'register' ? TEXTS.created : TEXTS.signedIn, pageLanguage(root));
     flash(storage, moved > 0 ? `${said} ${pick(TEXTS.moved, pageLanguage(root), { n: moved })}` : said, 'success');
     navigate(mode === 'register' ? 'welcome.html' : 'dashboard.html');

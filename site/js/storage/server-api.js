@@ -1,0 +1,196 @@
+const SESSION = 'server.session';
+const SESSION_LOCK = 'dslkit.server-session';
+const SKEW_MS = 15_000;
+
+export const DEFAULT_BASE = '/api';
+export const resolveBase = (win = globalThis) => {
+  const raw = win.DSLKIT_API_BASE ?? win.document?.querySelector('meta[name="dslkit-api-base"]')?.getAttribute('content');
+  if (typeof raw !== 'string' || raw === '') return DEFAULT_BASE;
+  if (raw.startsWith('/') && !raw.startsWith('//')) return raw.replace(/\/+$/, '') || DEFAULT_BASE;
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? `${url.origin}${url.pathname.replace(/\/+$/, '')}` : DEFAULT_BASE;
+  } catch {
+    return DEFAULT_BASE;
+  }
+};
+
+const offline = { ok: false, error: 'offline', status: 0 };
+
+export const createServerApi = ({
+  storage,
+  fetchImpl = globalThis.fetch?.bind(globalThis),
+  base = DEFAULT_BASE,
+  now = () => Date.now(),
+  timeoutMs = 4000,
+  locks = globalThis.navigator?.locks,
+  expectedUserId = null,
+}) => {
+  let access = null;
+  let accessUntil = 0;
+  let refreshing = null;
+  let probe = null;
+
+  const saved = () => {
+    const value = storage.get(SESSION, null);
+    if (typeof value?.refreshToken !== 'string') return null;
+    return expectedUserId === null || value.user?.id === expectedUserId ? value : null;
+  };
+  const forget = () => {
+    access = null;
+    storage.remove(SESSION);
+  };
+
+  const call = async (path, { method = 'GET', body = undefined, token = undefined, keepalive = false } = {}) => {
+    if (typeof fetchImpl !== 'function') return offline;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const headers = {};
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetchImpl(`${base}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
+        keepalive,
+      });
+      const text = await response.text();
+      clearTimeout(timer);
+      let data = null;
+      try {
+        data = text === '' ? null : JSON.parse(text);
+      } catch {
+        return offline;
+      }
+      if (response.ok) return { ok: true, status: response.status, data };
+      return { ok: false, status: response.status, error: data?.error?.code ?? 'http', data: data?.error ?? null };
+    } catch {
+      clearTimeout(timer);
+      return offline;
+    }
+  };
+
+  const validSession = (data) =>
+    typeof data?.accessToken === 'string' && typeof data.refreshToken === 'string' && Number.isFinite(data.expiresIn) && typeof data.user?.id === 'string';
+
+  const rotate = async () => {
+    const session = saved();
+    if (!session) return { ok: false, error: 'unauthorized', status: 401 };
+    const result = await call('/auth/refresh', { method: 'POST', body: { refreshToken: session.refreshToken } });
+    if (saved()?.refreshToken !== session.refreshToken) return { ok: false, error: 'unauthorized', status: 401 };
+    if (result.ok) {
+      if (!validSession(result.data)) return offline;
+      take(result.data);
+    } else if (result.status === 401) {
+      forget();
+    }
+    return result;
+  };
+
+  const refresh = () => {
+    if (!refreshing) {
+      const rotation = locks ? locks.request(SESSION_LOCK, rotate) : rotate();
+      refreshing = rotation.finally(() => {
+        refreshing = null;
+      });
+    }
+    return refreshing;
+  };
+
+  const take = (data) => {
+    access = data.accessToken;
+    accessUntil = now() + data.expiresIn * 1000 - SKEW_MS;
+    storage.set(SESSION, { refreshToken: data.refreshToken, user: data.user });
+  };
+
+  const authed = async (path, options) => {
+    if (!saved()) return { ok: false, error: 'unauthorized', status: 401 };
+    if (access === null || now() >= accessUntil) {
+      const result = await refresh();
+      if (!result.ok) return result.error === 'offline' ? result : { ok: false, error: 'unauthorized', status: 401 };
+    }
+    let result = await call(path, { ...options, token: access });
+    if (result.status === 401) {
+      const again = await refresh();
+      if (again.ok) result = await call(path, { ...options, token: access });
+    }
+    return result.status === 401 ? { ok: false, error: 'unauthorized', status: 401 } : result;
+  };
+
+  const session = async (path, body) => {
+    const result = await call(path, { method: 'POST', body });
+    if (!result.ok) return result;
+    if (!validSession(result.data)) return offline;
+    take(result.data);
+    return { ok: true, user: result.data.user };
+  };
+
+  let probedAt = 0;
+  const available = () => {
+    if (probe === null || (probe.settled && !probe.ok && now() - probedAt > 30_000)) {
+      probedAt = now();
+      const entry = { settled: false, ok: false, promise: null };
+      entry.promise = call('/health').then((result) => {
+        entry.ok = result.ok && result.data?.status === 'ok';
+        entry.settled = true;
+        return entry.ok;
+      });
+      probe = entry;
+    }
+    return probe.promise;
+  };
+
+  const page = (path, params) => authed(`${path}?${new URLSearchParams(params)}`);
+  const listAll = async (params) => {
+    const items = [];
+    let total = Infinity;
+    let number = 0;
+    while (items.length < total) {
+      number += 1;
+      const result = await page('/projects', { ...params, page: String(number), pageSize: '50' });
+      if (!result.ok) return result;
+      items.push(...result.data.items);
+      total = result.data.total;
+      if (result.data.items.length === 0) break;
+    }
+    return { ok: true, items };
+  };
+  const project = (id) => `/projects/${encodeURIComponent(id)}`;
+  const one = async (promise) => {
+    const result = await promise;
+    return result.ok ? { ok: true, project: result.data.project, existing: result.data.existing === true } : result;
+  };
+
+  return {
+    available,
+    signedIn: () => saved() !== null,
+    user: () => saved()?.user ?? null,
+    register: ({ email, password, displayName }) => session('/auth/register', { email, password, displayName }),
+    login: ({ email, password }) => session('/auth/login', { email, password }),
+    logout: async () => {
+      const current = saved();
+      forget();
+      if (current) await call('/auth/logout', { method: 'POST', body: { refreshToken: current.refreshToken }, keepalive: true });
+    },
+    forget,
+    list: ({ trashed = false } = {}) => listAll({ mine: 'true', full: 'true', trashed: String(trashed) }),
+    create: (body) => one(authed('/projects', { method: 'POST', body })),
+    update: (id, body) => one(authed(project(id), { method: 'PATCH', body })),
+    trash: (id) => one(authed(`${project(id)}/trash`, { method: 'POST' })),
+    restore: (id) => one(authed(`${project(id)}/restore`, { method: 'POST' })),
+    remove: async (id) => {
+      const result = await authed(project(id), { method: 'DELETE' });
+      return result.ok || result.status === 404 ? { ok: true } : result;
+    },
+    versions: async (id) => {
+      const result = await authed(`${project(id)}/versions`);
+      return result.ok ? { ok: true, items: result.data.items } : result;
+    },
+    version: async (id, rev) => {
+      const result = await authed(`${project(id)}/versions/${encodeURIComponent(rev)}`);
+      return result.ok ? { ok: true, version: result.data.version } : result;
+    },
+  };
+};

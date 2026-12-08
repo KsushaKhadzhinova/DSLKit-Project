@@ -6,7 +6,8 @@ async function purgeOldRecords({ db, config, now }) {
   const t = now();
   const logs = await db.RequestLog.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.logRetentionDays * 86400_000) } } });
   const tokens = await db.RefreshToken.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
-  return { logs, tokens };
+  const trashed = await db.Project.destroy({ where: { deletedAt: { [Op.lt]: new Date(t - config.limits.trashDays * 86400_000) } } });
+  return { logs, tokens, trashed };
 }
 
 module.exports = { purgeOldRecords };

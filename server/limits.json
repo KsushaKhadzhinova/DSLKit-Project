@@ -25,5 +25,7 @@
   "refreshRateMax": 60,
   "refreshRateWindowMinutes": 15,
   "logPageMax": 200,
-  "logRetentionDays": 30
+  "logRetentionDays": 30,
+  "trashDays": 30,
+  "versionsKept": 30
 }

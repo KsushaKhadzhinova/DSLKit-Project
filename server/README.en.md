@@ -23,6 +23,10 @@ $env:TEST_PG_URL = "postgres://postgres:<password>@127.0.0.1:55432/postgres"; np
 
 `.env` is never committed. All settings: `.env.example`. Limits (lengths, rates, token lifetimes): `limits.json`.
 
+## Run the website and API on one origin
+
+Build with `npm run build` at the repository root. Set `SITE_ROOT=../dist` and `JWT_SECRET` in your local `server/.env`. Run `npm start` from `server/`. To use PostgreSQL, set `DB_DIALECT=postgres` and a local `DATABASE_URL`. Run `npm run migrate` before startup when `DB_SYNC` is disabled. Guests work in the browser. After sign-in, they can choose whether to transfer their guest projects.
+
 ## Database
 
 `DB_DIALECT=sqlite` (development and tests, file `DB_STORAGE`) or `postgres` (production, `DATABASE_URL`). Tables: `users` (role in the `role` column), `projects`, `project_members`, `refresh_tokens` (hashes only), `request_logs` (request log: method, path without query, status, user, IP, duration). Tables: outside production they are created by `sequelize.sync()` (`DB_SYNC` defaults to `true`); in production `DB_SYNC` defaults to `false` and the schema comes from the migration: `npm run migrate` (applies `migrations/*.js` in order, tracked in `schema_migrations`, a second run does nothing). A test checks that the migration yields the same schema as the models (SQLite and PostgreSQL).

@@ -55,6 +55,7 @@ const SCHEMAS = {
     description: { rule: free(limits.descriptionMax), default: '' },
     source: { rule: free(limits.sourceMax), default: '' },
     visibility: { rule: oneOf('private', 'shared'), default: 'private' },
+    clientId: { rule: plain(64) },
   },
   projectUpdate: {
     title: { rule: text(1, limits.titleMax) },
@@ -62,6 +63,7 @@ const SCHEMAS = {
     description: { rule: free(limits.descriptionMax) },
     source: { rule: free(limits.sourceMax) },
     visibility: { rule: oneOf('private', 'shared') },
+    baseRev: { integer: true },
   },
   member: { access: { rule: oneOf('read', 'write'), required: true } },
   role: { role: { rule: oneOf('user', 'editor', 'admin'), required: true } },
@@ -80,6 +82,9 @@ function validateBody(body, schemaName, { requireAny = false } = {}) {
     if (raw === undefined) {
       if (def.required) details.push({ field, message: 'is required' });
       else if (def.default !== undefined) value[field] = def.default;
+    } else if (def.integer) {
+      if (Number.isSafeInteger(raw) && raw >= 0) value[field] = raw;
+      else details.push({ field, message: 'must be a non-negative integer' });
     } else if (typeof raw !== 'string') details.push({ field, message: 'must be a string' });
     else {
       const res = def.rule(raw);

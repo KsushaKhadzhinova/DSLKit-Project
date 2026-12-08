@@ -23,6 +23,10 @@ $env:TEST_PG_URL = "postgres://postgres:<пароль>@127.0.0.1:55432/postgres"
 
 `.env` в репозиторий не попадает. Все настройки: `.env.example`. Пределы (длины, лимиты, время жизни токенов): `limits.json`.
 
+## Сайт и API на одном адресе
+
+В корне репозитория выполните `npm run build`. В локальном файле `server/.env` задайте `SITE_ROOT=../dist` и заполните `JWT_SECRET`. Запустите сервер командой `npm start` из каталога `server/`. Для PostgreSQL задайте `DB_DIALECT=postgres` и локальную строку `DATABASE_URL`. При отключённом `DB_SYNC` сначала выполните `npm run migrate`. Гости работают в браузере. После входа можно перенести гостевые проекты по выбору пользователя.
+
 ## База данных
 
 `DB_DIALECT=sqlite` (разработка и тесты, файл `DB_STORAGE`) или `postgres` (боевой режим, `DATABASE_URL`). Таблицы: `users` (роль в поле `role`), `projects`, `project_members`, `refresh_tokens` (только хэши), `request_logs` (журнал запросов: метод, путь без query, статус, пользователь, IP, время). Таблицы: вне production создаются через `sequelize.sync()` (`DB_SYNC` по умолчанию `true`), в production `DB_SYNC` по умолчанию `false`, схему создаёт миграция: `npm run migrate` (применяет `migrations/*.js` по порядку, журнал в таблице `schema_migrations`, повторный запуск ничего не делает). Тест сверяет, что миграция даёт ту же схему, что и модели (SQLite и PostgreSQL).
