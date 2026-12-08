@@ -276,7 +276,9 @@ export const staticServer = (rootDir, fs = nodeFs, accountApi = null) => {
   };
   const httpServer = createServer((req, res) => {
     if (req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?')) {
-      if (accountApi && SERVER_API.has(req.url.split('?')[0].split('/')[2])) return accountApi(req, res);
+      const pathname = req.url.split('?')[0];
+      if (accountApi && SERVER_API.has(pathname.split('/')[2])) return accountApi(req, res);
+      if (pathname === '/api/health') return serve(req, res);
       Object.entries(SECURITY_HEADERS).forEach(([name, value]) => res.setHeader(name, value));
       // A path that only looks like the API (for example /api/../index.html) is not answered by it and goes on to the files.
       // handleApi answers every error itself and never rejects.
