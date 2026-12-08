@@ -314,6 +314,38 @@ test('flush runs one at a time', async () => {
   assert.equal(server.projects.length, 1);
 });
 
+test('saves added during a request remain queued, including a newer save of the same project', async () => {
+  const b = await browser(createFakeServer());
+  const first = save(b, 'First', 'original');
+  const second = save(b, 'Second', 'separate');
+  const sent = [];
+  let release;
+  const wait = new Promise((resolve) => {
+    release = resolve;
+  });
+  const api = {
+    create: async (project) => {
+      sent.push(project.source);
+      if (project.clientId === first.id) await wait;
+      return { ok: true, project: { id: project.clientId, rev: 1 } };
+    },
+    update: async (_id, project) => {
+      sent.push(project.source);
+      return { ok: true, project: { rev: 2 } };
+    },
+  };
+  const sync = createSync({ api, store: b.store, storage: b.storage, owner: OWNER });
+  sync.changed(first.id);
+  const flushing = sync.flush();
+  b.store.save({ id: first.id, title: 'First', notation: 'idef0', source: 'newer' });
+  sync.changed(first.id);
+  sync.changed(second.id);
+  release();
+  assert.equal((await flushing).ok, true);
+  assert.deepEqual(sent, ['original', 'newer', 'separate']);
+  assert.equal(sync.pending(), 0);
+});
+
 test('migration: upload copies the guest projects into the account, marks them, and a retry sends only the rest', async () => {
   const server = createFakeServer();
   const b = await browser(server);

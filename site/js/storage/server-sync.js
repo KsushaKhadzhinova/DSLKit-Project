@@ -11,9 +11,11 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     const saved = storage.get(queueKey, []);
     return Array.isArray(saved) ? saved.filter((item) => typeof item?.op === 'string' && typeof item.id === 'string') : [];
   };
+  let sending = false;
   const enqueue = (op, id, extra = {}) => {
     const items = queue();
-    if (!items.some((item) => item.op === op && item.id === id)) storage.set(queueKey, [...items, { op, id, ...extra }]);
+    const pending = sending ? items.slice(1) : items;
+    if (!pending.some((item) => item.op === op && item.id === id)) storage.set(queueKey, [...items, { op, id, ...extra }]);
   };
 
   const body = (project) => ({ title: project.title.trim().slice(0, TITLE_MAX) || 'Untitled', notation: project.notation, source: project.source });
@@ -80,9 +82,12 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     const conflicts = [];
     const rejected = [];
     for (let items = queue(); items.length > 0; items = queue()) {
-      const result = await step(items[0]);
+      sending = true;
+      const result = await step(items[0]).finally(() => {
+        sending = false;
+      });
       if (result.ok || result.error === 'conflict' || result.error === 'rejected') {
-        storage.set(queueKey, items.slice(1));
+        storage.set(queueKey, queue().slice(1));
         if (result.error === 'conflict') conflicts.push({ id: items[0].id, remote: result.remote, remoteRev: result.remoteRev });
         if (result.error === 'rejected') rejected.push(items[0].id);
       } else return { ok: false, error: result.error, conflicts, rejected };
