@@ -6,6 +6,7 @@ const { securityHeaders, cors, requireJson, requestLog, authenticate, errorHandl
 const { createLogMailer } = require('./mailer');
 const { authRoutes } = require('./routes-auth');
 const { projectRoutes } = require('./routes-projects');
+const { waitlistRoutes } = require('./routes-waitlist');
 const { adminRoutes } = require('./routes-admin');
 
 function createApp({ config, db, now = Date.now, logger = console, mailer = createLogMailer({ logger, production: config.production }) }) {
@@ -28,6 +29,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth, mailer, logger }));
   app.use('/api', projectRoutes({ db, authenticate: auth }));
+  app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
   app.use('/api', adminRoutes({ db, authenticate: auth, now }));
 
   app.use(notFoundHandler);

@@ -291,6 +291,33 @@
           </p>
           <div data-security-server hidden>
             <p>Вход выполнен в серверную учётную запись. Проекты синхронизируются с сервером. Для выхода используйте меню аккаунта.</p>
+            <details data-server-admin hidden>
+              <summary>Заявки и активность сервера</summary>
+              <section data-admin-list="waitlist">
+                <h3 class="security__title">Заявки на связь</h3>
+                <div class="actions">
+                  <button type="button" class="button" data-admin-refresh>Загрузить</button>
+                  <button type="button" class="button" data-admin-previous disabled>Назад</button>
+                  <button type="button" class="button" data-admin-next disabled>Далее</button>
+                </div>
+                <p role="status" class="security__status"></p>
+                <div class="security-table-scroll">
+                  <table class="security-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Дата</th>
+                        <th scope="col">Имя</th>
+                        <th scope="col">Почта</th>
+                        <th scope="col">Нотация</th>
+                        <th scope="col">Команда</th>
+                        <th scope="col">Комментарий</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </section>
+            </details>
           </div>
           <div data-security-user hidden>
             <form class="form" id="security-password-form" novalidate>

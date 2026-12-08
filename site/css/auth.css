@@ -222,3 +222,7 @@ section[aria-labelledby='forgot-title'] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.security-table-scroll {
+  overflow-x: auto;
+}

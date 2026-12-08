@@ -95,8 +95,8 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
         });
         try {
           await mailer.sendPasswordReset({ to: user.email, link: `${config.siteUrl}/app/reset.html#token=${token}`, expiresAt });
-        } catch (err) {
-          logger.error(`password reset mail failed: ${err.message}`);
+        } catch {
+          logger.error('Password reset mail failed');
         }
       }
       res.status(202).json({ status: 'accepted' });

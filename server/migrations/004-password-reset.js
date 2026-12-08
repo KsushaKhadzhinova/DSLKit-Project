@@ -17,4 +17,4 @@ async function up(q, transaction) {
   );
 }
 
-module.exports = { name: '003-password-reset', up };
+module.exports = { name: '004-password-reset', up };

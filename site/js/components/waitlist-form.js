@@ -1,4 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { createServerApi, resolveBase } from '../storage/server-api.js';
+import { pageLanguage } from '../utils/lang.js';
 import { validateWaitlist } from '../utils/validation.js';
 
 const FIELDS = ['name', 'email', 'notation', 'team', 'comment', 'consent'];
@@ -42,6 +44,25 @@ export const initWaitlistForm = ({
 
   let submitting = false;
 
+  const send = async (record) => {
+    submitting = true;
+    const button = form.querySelector('button[type="submit"]');
+    const status = form.querySelector('[data-submit-error]');
+    button.disabled = true;
+    status.hidden = true;
+    const view = root.defaultView;
+    const api = createServerApi({ storage, fetchImpl: view.fetch?.bind(view), base: resolveBase(view) });
+    const result = await api.submitWaitlist({ ...record, consent: true, language: pageLanguage(root), website: form.querySelector('#website')?.value ?? '' });
+    if (result.ok && result.data?.status === 'received') {
+      navigate('request-received.html');
+      return true;
+    }
+    status.hidden = false;
+    button.disabled = false;
+    submitting = false;
+    return false;
+  };
+
   const submit = () => {
     if (submitting) return false;
     const values = readValues(form);
@@ -58,11 +79,11 @@ export const initWaitlistForm = ({
       notation: values.notation,
       team: Number(values.team),
       comment: values.comment.trim(),
-      createdAt: now().toISOString(),
     };
+    if (form.hasAttribute('data-submit-to-server')) return send(record);
     const saved = storage.get('waitlist', []);
     const records = Array.isArray(saved) ? saved : [];
-    records.push(record);
+    records.push({ ...record, createdAt: now().toISOString() });
     storage.set('waitlist', records);
     submitting = true;
     logger.info('DSLKit: заявка сохранена в LocalStorage', record.notation);
@@ -76,6 +97,7 @@ export const initWaitlistForm = ({
   });
 
   form.noValidate = true;
+  if (form.hasAttribute('data-submit-to-server')) form.querySelector('button[type="submit"]').disabled = false;
 
   // While typing only fields already marked invalid are rechecked, so the first error appears on leaving the field.
   const revalidate = (event) => {

@@ -125,7 +125,8 @@ function defineModels(sequelize) {
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
   User.hasMany(PasswordReset, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
-  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, RequestLog };
+  const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
+  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, RequestLog, WaitlistRequest };
 }
 
 function createTransactionRunner(sequelize, serialize) {

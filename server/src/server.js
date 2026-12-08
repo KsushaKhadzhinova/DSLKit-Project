@@ -5,21 +5,32 @@ const { createDatabase } = require('./db');
 const { createApp } = require('./app');
 const { bootstrapAdmin } = require('./bootstrap-admin');
 const { purgeOldRecords } = require('./retention');
+const { waitlistMailer, deliverWaitlist } = require('./waitlist-mail');
 
 async function main() {
   const config = loadConfig(process.env);
+  const mailer = waitlistMailer(process.env);
   const db = await createDatabase(config);
   const boot = await bootstrapAdmin({ db, config, email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
   if (boot.created) console.log('First administrator created');
-  const { app } = createApp({ config, db });
+  const passwordMailer = mailer && {
+    sendPasswordReset: ({ to, link, expiresAt }) =>
+      mailer.send({
+        to,
+        subject: 'DSLKit: Password reset / Сброс пароля',
+        text: `Ссылка для сброса пароля DSLKit / DSLKit password reset link:\n${link}\nДействует до / Expires at: ${expiresAt.toISOString()}.`,
+      }),
+  };
+  const { app } = createApp({ config, db, mailer: passwordMailer || undefined });
   const purge = () => purgeOldRecords({ db, config, now: Date.now }).catch((err) => console.error(`Purge failed: ${err.message}`));
   await purge();
-  const timer = setInterval(purge, 3600_000).unref();
+  const timers = [setInterval(purge, 3600_000).unref()];
+  if (mailer) timers.push(setInterval(() => deliverWaitlist({ db, mailer }).catch(() => console.error('Waitlist mail failed')), 60_000).unref());
   const siteRoot = process.env.SITE_ROOT;
   const server = siteRoot ? (await import('../../tools/server.js')).staticServer(siteRoot, undefined, app) : require('node:http').createServer(app);
   server.listen(config.port, config.host, () => console.log(`DSLKit server listening on ${config.host}:${server.address().port}`));
   const stop = () => {
-    clearInterval(timer);
+    timers.forEach(clearInterval);
     server.close(() => db.sequelize.close().then(() => process.exit(0)));
   };
   process.on('SIGINT', stop);
@@ -27,7 +38,7 @@ async function main() {
 }
 
 // Only a name taken from this fixed list is printed, never text built from the environment.
-const VARIABLES = ['BCRYPT_ROUNDS', 'CORS_ORIGINS', 'DATABASE_URL', 'DB_DIALECT', 'JWT_SECRET', 'PORT', 'TRUST_PROXY'];
+const VARIABLES = ['BCRYPT_ROUNDS', 'CORS_ORIGINS', 'DATABASE_URL', 'DB_DIALECT', 'JWT_SECRET', 'PORT', 'MAIL_OWNER_TO', 'RESEND_API_KEY', 'TRUST_PROXY'];
 
 main().catch((err) => {
   const variable = err instanceof ConfigError ? VARIABLES.find((name) => name === err.variable) : undefined;
