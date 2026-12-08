@@ -40,6 +40,7 @@ import { initQuota } from './components/quota.js';
 import { initTour } from './components/tour.js';
 import { initToasts } from './components/toast.js';
 import { initWelcome } from './components/welcome.js';
+import { initServerAdmin } from './components/server-admin.js';
 import { initWaitlistForm } from './components/waitlist-form.js';
 import { getStorage } from './utils/storage.js';
 
@@ -54,6 +55,7 @@ export const COMPONENTS = [
   initAccordion,
   initNotationFilter,
   initWaitlistForm,
+  initServerAdmin,
   initPricing,
   initAuthForm,
   initNativeValidation,

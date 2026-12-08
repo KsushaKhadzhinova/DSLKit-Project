@@ -290,6 +290,33 @@
           </p>
           <div data-security-server hidden>
             <p>You are signed in to a server account. Projects sync to the server. Use the account menu to sign out.</p>
+            <details data-server-admin hidden>
+              <summary>Contact requests</summary>
+              <section data-admin-list="waitlist">
+                <h3 class="security__title">Contact requests</h3>
+                <div class="actions">
+                  <button type="button" class="button" data-admin-refresh>Load</button>
+                  <button type="button" class="button" data-admin-previous disabled>Previous</button>
+                  <button type="button" class="button" data-admin-next disabled>Next</button>
+                </div>
+                <p role="status" class="security__status"></p>
+                <div class="security-table-scroll">
+                  <table class="security-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Notation</th>
+                        <th scope="col">Team</th>
+                        <th scope="col">Comment</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </section>
+            </details>
           </div>
           <div data-security-user hidden>
             <form class="form" id="security-password-form" novalidate>

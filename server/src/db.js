@@ -111,7 +111,8 @@ function defineModels(sequelize) {
   ProjectMember.belongsTo(User, { as: 'user', foreignKey: 'userId' });
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
-  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, RequestLog };
+  const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
+  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, RequestLog, WaitlistRequest };
 }
 
 async function createDatabase(config) {

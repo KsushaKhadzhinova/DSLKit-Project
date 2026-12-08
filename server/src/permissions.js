@@ -25,6 +25,7 @@ const ACTIONS = {
   'users.setRole': ['admin'],
   'users.unlock': ['admin'],
   'log.read': ['admin'],
+  'waitlist.read': ['admin'],
 };
 
 const can = (role, action) => Object.hasOwn(ACTIONS, action) && ACTIONS[action].includes(role);

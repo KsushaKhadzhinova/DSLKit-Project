@@ -169,6 +169,8 @@ export const createServerApi = ({
     user: () => saved()?.user ?? null,
     register: ({ email, password, displayName }) => session('/auth/register', { email, password, displayName }),
     login: ({ email, password }) => session('/auth/login', { email, password }),
+    adminList: (key, number) => page('/' + key, { page: String(number) }),
+    submitWaitlist: (body) => call('/waitlist', { method: 'POST', body }),
     logout: async () => {
       const current = saved();
       forget();

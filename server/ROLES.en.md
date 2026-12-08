@@ -25,6 +25,7 @@ A guest works only in the browser (local storage) and never calls the server: ev
 | `users.setRole`                  | Change a user role                   | —     | —    | —      | ✓     |
 | `users.unlock`                   | Unlock a locked account              | —     | —    | —      | ✓     |
 | `log.read`                       | Read the request log                 | —     | —    | —      | ✓     |
+| `waitlist.read`                  | Read contact requests                | —     | —    | —      | ✓     |
 
 ## Response rules
 

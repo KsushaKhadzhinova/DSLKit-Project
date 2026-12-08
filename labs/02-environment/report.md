@@ -255,7 +255,7 @@ export const SECURITY_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
-const SERVER_API = new Set(['health', 'auth', 'me', 'projects', 'users', 'logs']);
+const SERVER_API = new Set(['health', 'auth', 'me', 'projects', 'users', 'logs', 'waitlist']);
 
 export const staticServer = (rootDir, fs = nodeFs, accountApi = null) => {
   const root = resolve(rootDir);
