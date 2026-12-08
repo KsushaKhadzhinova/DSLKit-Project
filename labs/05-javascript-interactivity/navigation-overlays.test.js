@@ -186,3 +186,22 @@ test('back link: no history to use means the link is followed; the sign in pages
   assert.equal(initBackLink({ root: inner('/index.html').document }), null);
   assert.equal(initBackLink({ root: new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/app/docs.html' }).window.document }), null);
 });
+
+test('the editor shows a labelled My projects link in the toolbar and in the explorer, and the logo still leads home', () => {
+  for (const lang of ['ru', 'en']) {
+    const { document } = new JSDOM(html[lang], { url: 'http://localhost/app/editor.html' }).window;
+    const word = lang === 'ru' ? 'Мои проекты' : 'My projects';
+    const toolbar = document.querySelector('.editor-toolbar__row > a.editor-toolbar__projects');
+    const side = document.querySelector('.editor-sidebar > a.editor-sidebar__projects');
+    for (const link of [toolbar, side]) {
+      assert.equal(link.getAttribute('href'), 'dashboard.html');
+      assert.equal(link.textContent.trim(), word);
+    }
+    assert.equal(document.querySelector('.editor-toolbar__logo').getAttribute('href'), '../index.html');
+    assert.equal(document.querySelector('.editor-sidebar > h2:first-child').textContent.length > 0, true);
+  }
+});
+
+test('the navigation style sheet is part of the bundle', () => {
+  assert.match(readFileSync('site/css/style.css', 'utf8'), /navigation\.css/);
+});

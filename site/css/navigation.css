@@ -59,7 +59,7 @@
   }
 }
 
-@media (min-width: 56rem) and (min-height: 501px) {
+@media (min-width: 1024px) and (min-height: 501px) {
   .editor-sidebar__projects {
     display: none;
   }
@@ -87,13 +87,29 @@
   }
 }
 
-@media (max-width: 55.99rem) and (min-height: 501px) {
+@media (not (min-width: 1024px)) and (min-height: 501px) {
   .editor-toolbar__row > .editor-toolbar__logo {
     display: none;
   }
+
+  .editor-toolbar__run .button--run {
+    min-inline-size: var(--target-size-small);
+    padding: 0;
+    justify-content: center;
+  }
+
+  .editor-toolbar__run .button--run span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
-@media (min-width: 576px) and (max-width: 1023.98px) and (min-height: 501px) {
+@media (min-width: 576px) and (not (min-width: 1024px)) and (min-height: 501px) {
   .app-page--editor .editor-sidebar.editor-sidebar--open {
     grid-area: main;
     z-index: 30;
@@ -103,8 +119,37 @@
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1199.98px) {
-  .app-page--editor {
-    --sidebar-width: 12rem;
+.editor-toolbar__row .palette__edit[aria-disabled='true'],
+.editor-toolbar__row .palette__remove[aria-disabled='true'] {
+  display: none;
+}
+
+.editor-tabs {
+  overflow-y: hidden;
+}
+
+.editor-activity {
+  overflow-x: hidden;
+}
+
+.file-tree {
+  max-height: min(40dvh, 20rem);
+}
+
+@media (min-width: 576px) and (min-height: 501px) {
+  .app-nav {
+    overflow: visible;
   }
+
+  .app-nav__list {
+    flex-wrap: wrap;
+  }
+}
+
+.filter {
+  overflow: visible;
+}
+
+.editor-view-picker .editor-segmented__button {
+  min-inline-size: var(--target-size-small);
 }
