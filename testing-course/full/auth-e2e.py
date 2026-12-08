@@ -208,8 +208,7 @@ def run_variant(p, tag, root, lang, viewport):
         page.fill("#email", email)
         page.fill("#password", "wrong-phrase-0000")
         page.click("#auth-form [type=submit]")
-        page.wait_for_timeout(600)
-        yes(page.locator("#auth-error").is_visible(), "нет сообщения о неверных данных")
+        page.locator("#auth-error").wait_for(state="visible")
         eq(page.evaluate("localStorage.getItem('dslkit.session')"), None, "сессия при неверном пароле:")
 
     check(f"AUTH-{tag}-09", f"[{tag}] Вход с неверным паролем: понятная ошибка, сессии нет", wrong_login)
