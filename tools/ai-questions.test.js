@@ -13,7 +13,8 @@ const run = async (handler, { method = 'POST', body, ip = '2.2.2.2' } = {}) => {
   const req = Object.assign(Readable.from(raw === '' ? [] : [Buffer.from(raw)]), {
     method,
     url: '/api/ai/clarify',
-    socket: ip === null ? undefined : { remoteAddress: ip },
+    headers: { host: '127.0.0.1:5173' },
+    socket: ip === null ? { localPort: 5173 } : { remoteAddress: ip, localPort: 5173 },
   });
   const out = { status: 0, headers: {}, text: '' };
   const res = { writeHead: (status, headers) => Object.assign(out, { status, headers }), end: (text) => (out.text = text) };

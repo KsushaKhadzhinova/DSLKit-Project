@@ -199,6 +199,8 @@ export const importDiagram = (source) => {
   else if (/^stateDiagram/.test(first) || (plantuml && (lines.some((line) => line.includes('[*]')) || lines.some((line) => /^state\s/i.test(line)))))
     result = importState(lines);
   else if (plantuml && lines.some((line) => /^(class|interface|enum|abstract)\s/i.test(line))) return { ok: false, reason: 'unsupported', name: 'class' };
+  // An entity with a body in braces is an entity-relationship diagram, not a sequence participant: it is refused instead of being read as one.
+  else if (plantuml && lines.some((line) => /^entity\b.*\{$/i.test(line))) return { ok: false, reason: 'unsupported', name: 'erd' };
   else if (plantuml && lines.some((line) => new RegExp(`^${PARTICIPANT_WORD}\\s`, 'i').test(line) || MESSAGE.test(line)))
     result = importSequence(lines, 'plantuml');
   else return { ok: false, reason: 'unknown' };

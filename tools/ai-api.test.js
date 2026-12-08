@@ -9,9 +9,14 @@ const BAD = 'diagram dfd "Shop"\nflow a -> b';
 const KEY = 'test-key-not-real';
 const PNG = Buffer.concat([Buffer.from([0x89]), Buffer.from('PNG'), Buffer.alloc(12)]).toString('base64');
 
-const run = async (handler, { method = 'POST', url = '/api/ai/generate', body, ip = '1.1.1.1' } = {}) => {
+const run = async (handler, { method = 'POST', url = '/api/ai/generate', body, ip = '1.1.1.1', headers = {}, port = 5173 } = {}) => {
   const raw = body === undefined ? '' : typeof body === 'string' ? body : JSON.stringify(body);
-  const req = Object.assign(Readable.from(raw === '' ? [] : [Buffer.from(raw)]), { method, url, socket: { remoteAddress: ip } });
+  const req = Object.assign(Readable.from(raw === '' ? [] : [Buffer.from(raw)]), {
+    method,
+    url,
+    headers: { host: `127.0.0.1:${port}`, ...headers },
+    socket: { remoteAddress: ip, localPort: port },
+  });
   const out = { status: 0, headers: {}, text: '' };
   const res = {
     writeHead: (status, headers) => Object.assign(out, { status, headers }),
@@ -236,7 +241,12 @@ test('the daily ceiling is shared by all addresses and resets the next day', asy
 
 test('a request without a socket address still works and a broken response is a 500', async () => {
   const { handler } = make([text(GOOD)]);
-  const req = Object.assign(Readable.from([Buffer.from(JSON.stringify({ mode: 'idea', text: 'x' }))]), { method: 'POST', url: '/api/ai/generate' });
+  const req = Object.assign(Readable.from([Buffer.from(JSON.stringify({ mode: 'idea', text: 'x' }))]), {
+    method: 'POST',
+    url: '/api/ai/generate',
+    headers: { host: 'localhost:1' },
+    socket: { localPort: 1 },
+  });
   const out = {};
   await handler(req, { writeHead: (status) => (out.status = status), end: () => {} });
   assert.equal(out.status, 200);
@@ -248,7 +258,7 @@ test('a request without a socket address still works and a broken response is a 
     },
     end: () => {},
   };
-  await handler({ url: '/api/ai/status', method: 'GET' }, res);
+  await handler({ url: '/api/ai/status', method: 'GET', headers: { host: 'localhost:1' }, socket: { localPort: 1 } }, res);
   assert.deepEqual(statuses, [200, 500]);
 });
 
@@ -259,4 +269,72 @@ test('warnings of a correct answer are returned and an unknown header gives 422 
   assert.ok(answer.json().warnings.length > 0);
   const wrong = await run(make([text('diagram zzz')]).handler, { body: { mode: 'idea', text: 'x' } });
   assert.equal(wrong.status, 422);
+});
+
+test('the proxy answers 403 for a foreign Origin or Host and for rebinding names, on every endpoint', async () => {
+  const { handler, calls } = make([text(GOOD)]);
+  const body = { mode: 'idea', text: 'x' };
+  const bad = [
+    { headers: { origin: 'https://evil.example' } },
+    { headers: { origin: 'null' } },
+    { headers: { origin: 'http://localhost:9999' } },
+    { headers: { origin: 'http://127.0.0.1:5173.evil.example' } },
+    { headers: { origin: 'http://evil.example/127.0.0.1:5173' } },
+    { headers: { host: 'evil.example' } },
+    { headers: { host: 'localhost.evil.example:5173' } },
+    { headers: { host: '127.0.0.1:5173@evil.example' } },
+    { headers: { host: '127.0.0.1:9999' } },
+    { headers: { host: '127.0.0.1' } },
+    { headers: { host: ['127.0.0.1:5173'] } },
+    { headers: { host: undefined } },
+  ];
+  for (const extra of bad) {
+    for (const url of ['/api/ai/generate', '/api/ai/status', '/api/ai/clarify']) {
+      const answer = await run(handler, { url, method: url.endsWith('status') ? 'GET' : 'POST', body, ...extra });
+      assert.equal(answer.status, 403, JSON.stringify(extra) + url);
+      assert.equal(answer.json().error.code, 'origin');
+    }
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('the proxy accepts the served origin, loopback names with the served port and the hosts of AI_ALLOWED_HOSTS', async () => {
+  const { handler } = make([text(GOOD)], { ANTHROPIC_API_KEY: KEY, AI_ALLOWED_HOSTS: ' App.Example.com , ' });
+  const body = { mode: 'idea', text: 'x' };
+  for (const host of ['127.0.0.1:5173', 'localhost:5173', '[::1]:5173', 'LOCALHOST:5173', 'app.example.com']) {
+    assert.equal((await run(handler, { ip: 'ip1', body, headers: { host, origin: `http://${host}` } })).status, 200, host);
+  }
+  assert.equal((await run(handler, { ip: 'ip2', body, headers: { host: 'app.example.com', origin: 'https://app.example.com' } })).status, 200);
+  assert.equal((await run(handler, { ip: 'ip3', body, port: 8080, headers: { host: 'localhost:8080', origin: 'http://localhost:8080' } })).status, 200);
+  assert.equal((await run(handler, { ip: 'ip4', body, port: 8080, headers: { host: 'localhost:5173' } })).status, 403);
+  assert.equal((await run(handler, { ip: 'ip5', method: 'GET', url: '/api/ai/status', headers: { origin: 'http://localhost:5173' } })).status, 200);
+});
+
+test('no answer or error carries the key or the text of the request, and the proxy never logs', async () => {
+  const logged = [];
+  const originals = ['log', 'error', 'warn', 'info', 'debug'].map((name) => [name, console[name]]);
+  originals.forEach(([name]) => (console[name] = (...args) => logged.push(args.join(' '))));
+  try {
+    const secret = 'PRIVATE-TEXT-' + 'x'.repeat(10);
+    const fail = make([new Error(`boom ${KEY}`)]);
+    const answer = await run(fail.handler, { body: { mode: 'idea', text: secret } });
+    assert.equal(answer.status, 502);
+    assert.ok(!answer.text.includes(KEY) && !answer.text.includes(secret));
+    const broken = await run(fail.handler, { body: '{"mode":"idea","text":"' + secret });
+    assert.equal(broken.status, 400);
+    assert.ok(!broken.text.includes(secret));
+    const huge = await run(fail.handler, { body: { mode: 'idea', text: 'y'.repeat(MAX_TEXT + 1) } });
+    assert.equal(huge.status, 413);
+    assert.ok(!huge.text.includes('yyyy'));
+  } finally {
+    originals.forEach(([name, fn]) => (console[name] = fn));
+  }
+  assert.deepEqual(logged, []);
+});
+
+test('a request body over the limit is cut off with 413 before it is parsed', async () => {
+  const { handler, calls } = make([text(GOOD)]);
+  const answer = await run(handler, { body: JSON.stringify({ mode: 'idea', text: 'a'.repeat(9 * 1024 * 1024) }) });
+  assert.equal(answer.status, 413);
+  assert.equal(calls.length, 0);
 });

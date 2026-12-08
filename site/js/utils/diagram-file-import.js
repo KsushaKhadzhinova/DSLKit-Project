@@ -285,6 +285,9 @@ const fromMxGraph = (graph, lang) => {
         texts += 1;
         return;
       }
+      // A bare picture (the draw.io file that DSLKit itself exports holds the drawing as one SVG image) has no elements to read:
+      // it is not turned into a made-up one-vertex graph, the file is answered with "no structure" instead.
+      if (style.shape === 'image' && cleanLabel(cell.value) === '') return;
       const geo = kid(cell.node, 'mxGeometry');
       const { x, y } = absolute(cell);
       addNode(model, cell.id, {
