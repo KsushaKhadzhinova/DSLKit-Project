@@ -150,6 +150,21 @@ test('back link: one step back in the history after a page of this site, otherwi
   assert.equal(t.back.mock.callCount(), 1);
 });
 
+test('back link preserves native navigation for modified and non-primary clicks', () => {
+  const t = inner('/app/settings.html', { referrer: 'http://localhost/app/docs.html' });
+  const { link } = initBackLink({ root: t.document });
+  for (const options of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+    const event = new t.window.MouseEvent('click', { bubbles: true, cancelable: true, ...options });
+    link.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, false);
+  }
+  const canceled = new t.window.MouseEvent('click', { bubbles: true, cancelable: true });
+  canceled.preventDefault();
+  link.dispatchEvent(canceled);
+  assert.equal(t.back.mock.callCount(), 0);
+  t.window.close();
+});
+
 test('back link: no history to use means the link is followed; the sign in pages go to the home page; the editor and the project list have none', () => {
   const followed = (options) => {
     const t = inner('/en/app/docs.html', { lang: 'en', ...options });
