@@ -9,10 +9,14 @@ const SITEMAP_FILE = /^sitemap(-\d+)?\.xml$/;
 
 const locations = (xml) => [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]);
 
+const SITE_HOST = new URL(ORIGIN).host;
+const PATH_PATTERN = /^\/[A-Za-z0-9._~\-/]*$/;
+
 const checked = (address) => {
   const url = new URL(address);
-  if (url.protocol !== 'https:' || url.origin !== ORIGIN) throw new Error(`Refusing an address outside ${ORIGIN}: ${address}`);
-  return url.href;
+  const path = PATH_PATTERN.exec(url.pathname)?.[0];
+  if (url.protocol !== 'https:' || url.host !== SITE_HOST || path === undefined) throw new Error(`Refusing an address outside ${ORIGIN}: ${address}`);
+  return `https://${SITE_HOST}${path}`;
 };
 
 export const sitemapUrls = (dir) => {
@@ -30,7 +34,7 @@ export const sitemapUrls = (dir) => {
 export const indexNowKey = (env = process.env, config = CONFIG) => {
   const key = env.INDEXNOW_KEY || config.indexNowKey;
   if (!KEY_PATTERN.test(key ?? '')) throw new Error('The IndexNow key must be 8 to 128 hex characters (INDEXNOW_KEY or tools/seo.config.json)');
-  return key;
+  return KEY_PATTERN.exec(key)[0];
 };
 
 export const pingIndexNow = async ({ dir = 'dist', env = process.env, config = CONFIG, send = fetch } = {}) => {
@@ -40,7 +44,7 @@ export const pingIndexNow = async ({ dir = 'dist', env = process.env, config = C
   const response = await send(ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({ host: new URL(ORIGIN).host, key, keyLocation: `${ORIGIN}/${key}.txt`, urlList: urls }),
+    body: JSON.stringify({ host: SITE_HOST, key, keyLocation: `${ORIGIN}/${key}.txt`, urlList: urls }),
   });
   return [{ count: urls.length, status: response.status }];
 };
