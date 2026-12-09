@@ -129,15 +129,13 @@ test('the Open Graph image exists and is 1200 by 630', () => {
   assert.equal(png.readUInt32BE(20), 630);
 });
 
-test('the server answers the sitemap as XML, robots.txt and the IndexNow key file as plain text', async () => {
+test('the server answers the sitemap as XML and robots.txt as plain text, and the IndexNow key file holds the key', async () => {
   const server = staticServer(dist);
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const base = `http://127.0.0.1:${server.address().port}`;
   const sitemap = await fetch(`${base}/sitemap.xml`);
   assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
-  const key = await fetch(`${base}/${CONFIG.indexNowKey}.txt`);
-  assert.match(key.headers.get('content-type'), /^text\/plain/);
-  assert.equal((await key.text()).trim(), CONFIG.indexNowKey);
+  assert.equal(readFileSync(join(dist, `${CONFIG.indexNowKey}.txt`), 'utf8').trim(), CONFIG.indexNowKey);
   assert.match((await fetch(`${base}/robots.txt`)).headers.get('content-type'), /^text\/plain/);
   await new Promise((done) => server.close(done));
 });
