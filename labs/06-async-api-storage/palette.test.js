@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NOTATIONS, TEMPLATES, parseDiagram } from '../../site/js/notations/index.js';
+import { NOTATIONS, TEMPLATES, TEMPLATES_RU, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
 import { addElement, connectElements, gate, linksFor, nextId, paletteFor, removeElement } from '../../site/js/utils/palette.js';
 
 test('every notation gets a palette from its own statements, and an unknown one gets none', () => {
@@ -9,7 +9,7 @@ test('every notation gets a palette from its own statements, and an unknown one 
     ['entity', 'process', 'store'],
   );
   assert.equal(paletteFor('idef0')[0].label[0], 'Блок функции');
-  assert.equal(paletteFor('uml-class').length, 2);
+  assert.equal(paletteFor('uml-class').length, 3);
   assert.deepEqual(paletteFor('unknown'), []);
   assert.equal(paletteFor('gost').find((item) => item.keyword === 'offpage').label[1], 'offpage');
   Object.keys(NOTATIONS).forEach((key) => assert.ok(paletteFor(key).length >= 1, key));
@@ -129,4 +129,73 @@ test('removing keeps comments and quoted words, and reports an unknown element',
   const open = removeElement(['diagram erd "T"', 'entity A {', '  id: int pk'].join('\n'), 'A');
   assert.equal(open.code, 'diagram erd "T"');
   assert.equal(removeElement('entity X.Y', 'X.Y').code, '');
+});
+
+const HARD = new Set(['flow-multi-start', 'mm-root']);
+const COUNTS = {
+  idef0: 2,
+  idef1: 1,
+  idef1x: 1,
+  idef3: 5,
+  idef4: 1,
+  idef5: 3,
+  dfd: 3,
+  erd: 1,
+  bpmn: 7,
+  petri: 2,
+  gost: 13,
+  graph: 1,
+  dag: 1,
+  'uml-class': 3,
+  'uml-object': 1,
+  'uml-component': 2,
+  'uml-composite': 3,
+  'uml-deployment': 4,
+  'uml-package': 2,
+  'uml-profile': 3,
+  'uml-usecase': 2,
+  'uml-activity': 7,
+  'uml-state': 4,
+  'uml-sequence': 2,
+  'uml-communication': 1,
+  'uml-timing': 1,
+  'uml-overview': 7,
+  mindmap: 2,
+  orgchart: 2,
+  c4: 6,
+  network: 6,
+  decision: 3,
+  epc: 5,
+  gantt: 3,
+};
+
+test('the palette of every one of the 34 notations has the expected number of cards, each with a Russian and an English name', () => {
+  assert.deepEqual(Object.keys(COUNTS).sort(), Object.keys(NOTATIONS).sort());
+  Object.entries(COUNTS).forEach(([key, count]) => {
+    const items = paletteFor(key);
+    assert.equal(items.length, count, key);
+    items.forEach((item) => {
+      assert.ok(item.label[0] && item.label[1], `${key} ${item.keyword} label`);
+    });
+  });
+});
+
+test('every card writes valid DSL in both languages that the canvas draws', () => {
+  Object.keys(NOTATIONS).forEach((key) => {
+    ['ru', 'en'].forEach((lang) => {
+      const base = lang === 'ru' ? TEMPLATES_RU[key] : TEMPLATES[key];
+      paletteFor(key, lang).forEach((item) => {
+        const added = addElement(base, key, item, null);
+        const model = parseDiagram(added.code);
+        assert.ok(
+          model.problems.every((problem) => problem.code !== 'syntax' && problem.code !== 'syntax-short'),
+          `${key} ${lang} ${item.keyword} syntax`,
+        );
+        assert.ok(gate(base, added.code, lang).ok || HARD.has(gate(base, added.code, lang).problem.code), `${key} ${lang} ${item.keyword} gate`);
+        const svg = renderNotation(model);
+        assert.match(svg, /<svg/, `${key} ${lang} ${item.keyword} render`);
+        assert.ok(svg.includes(added.id) || key === 'uml-sequence' || key === 'uml-timing' || key === 'idef0', `${key} ${item.keyword} ${added.id} drawn`);
+      });
+    });
+  });
 });

@@ -3,7 +3,9 @@ import { scopedKey } from '../storage/scope.js';
 import { readCode, revealLine, showCode } from './code-lines.js';
 import { createExpertPanel } from './expert-panel.js';
 import { notify } from './toast.js';
-import { addCommit, assistant, diffLines, diffText, replaceAll, searchLines } from '../utils/editor-tools.js';
+import { createDiffView } from './diff-view.js';
+import { countChanges, diffLines, diffText } from '../utils/diff.js';
+import { addCommit, assistant, replaceAll, searchLines } from '../utils/editor-tools.js';
 import { formatDateTime, formatTime, pageLanguage } from '../utils/lang.js';
 
 const TEXTS = {
@@ -153,16 +155,33 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   const messageBox = input(t('message'), t('message'));
   const commitButton = button(t('commit'), 'button button--primary');
   const patchButton = button(t('copyPatch'));
-  const summary = el('p', 'editor-tools__summary');
+  const summary = button('', 'editor-tools__summary');
+  summary.setAttribute('aria-haspopup', 'true');
   const log = el('ul', 'editor-tools__list editor-tools__log');
-  const diffBox = el('pre', 'editor-tools__diff');
-  diffBox.hidden = true;
+  const editorPanel = page.querySelector('.editor-panel');
+  const diffView = createDiffView({
+    root,
+    lang,
+    versions: () => commits,
+    current: code,
+    revert: (entry) => {
+      write(entry.text);
+      renderLog();
+      tell(t('restored', { id: entry.id }));
+    },
+    onClose: () => editorPanel.classList.remove('editor-panel--diff'),
+  });
+  editorPanel?.append(diffView.node);
+  const compare = (id) => {
+    open(null);
+    editorPanel.classList.add('editor-panel--diff');
+    const reachable = buttons.filter((node) => node.dataset.panel === 'git' && node.offsetParent)[0] ?? page.querySelector('.code__input');
+    return diffView.open(id, reachable);
+  };
   const showSummary = () => {
     if (commits.length === 0) summary.textContent = t('untracked');
     else {
-      const ops = diffLines(commits[0].text, code());
-      const add = ops.filter((op) => op.type === 'add').length;
-      const del = ops.filter((op) => op.type === 'del').length;
+      const { add, del } = countChanges(diffLines(commits[0].text, code()));
       summary.textContent = add + del === 0 ? t('clean') : t('changes', { add, del });
     }
     const branch = page.querySelector('.editor-status__branch');
@@ -174,11 +193,11 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
       item.dataset.id = commit.id;
       const title = el('span', 'editor-tools__commit-title', `${commit.id} ${commit.message}`);
       const time = el('time', 'editor-tools__commit-time', formatDateTime(commit.at, lang));
-      const compare = button(t('diff'));
-      compare.dataset.act = 'diff';
+      const compareButton = button(t('diff'));
+      compareButton.dataset.act = 'diff';
       const back = button(t('restore'));
       back.dataset.act = 'restore';
-      item.append(title, time, compare, back);
+      item.append(title, time, compareButton, back);
       return item;
     });
     log.replaceChildren(...(rows.length > 0 ? rows : [el('li', 'editor-tools__empty', t('empty'))]));
@@ -211,14 +230,17 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     const entry = target && commits.find((item) => item.id === target.closest('li').dataset.id);
     if (!entry) return;
     if (target.dataset.act === 'diff') {
-      diffBox.textContent = diffText(diffLines(entry.text, code()));
-      diffBox.hidden = false;
+      compare(entry.id);
       return;
     }
     write(entry.text);
     renderLog();
     tell(t('restored', { id: entry.id }));
   });
+  summary.addEventListener('click', () => {
+    if (commits.length > 0) compare(commits[0].id);
+  });
+  page.addEventListener('dslkit:run', () => diffView.refresh());
   patchButton.addEventListener('click', async () => {
     try {
       await clipboard.writeText(diffText(diffLines(commits[0]?.text ?? '', code())));
@@ -227,7 +249,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
       tell(t('patchFailed'));
     }
   });
-  gitView.append(messageBox, commitButton, patchButton, summary, log, diffBox);
+  gitView.append(messageBox, commitButton, patchButton, summary, log);
 
   // ----- the assistant
   const aiView = el('section', 'editor-tools__view');

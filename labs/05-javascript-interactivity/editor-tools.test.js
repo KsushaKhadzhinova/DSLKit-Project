@@ -200,7 +200,26 @@ test('git: commit, status line, compare, restore, copy the diff', async () => {
   press([...document.querySelectorAll('.editor-tools__view .button')].find((b) => b.textContent === 'Закоммитить'));
   assert.equal(document.querySelectorAll('.editor-tools__commit').length, 2);
   press('.editor-tools__commit [data-act="diff"]');
-  assert.equal($('.editor-tools__diff').hidden, false);
+  assert.equal($('.diff').hidden, false);
+  assert.ok($('.editor-panel').classList.contains('editor-panel--diff'));
+  press('.diff__revert');
+  assert.equal($('.diff__confirm').hidden, false);
+  press('.diff__confirm .button--primary');
+  assert.equal($('.diff').hidden, true);
+  assert.equal($('.editor-panel').classList.contains('editor-panel--diff'), false);
+  assert.match($('.editor-tools__status').textContent, /возвращён/);
+  put(`${firstCode}
+// again`);
+  press('.editor-tools__summary');
+  assert.equal($('.diff').hidden, false);
+  assert.match($('.diff__position').textContent, /Изменение 1 из 1/);
+  press('.diff__close');
+  assert.equal(document.activeElement, $('.code__input'));
+  const gitButton = $('[data-panel="git"]');
+  Object.defineProperty(gitButton, 'offsetParent', { get: () => document.body });
+  press('.editor-tools__summary');
+  press('.diff__close');
+  assert.equal(document.activeElement, gitButton);
   press('.editor-tools__log');
   press(document.querySelectorAll('.editor-tools__commit [data-act="restore"]')[1]);
   assert.equal(code(), firstCode);

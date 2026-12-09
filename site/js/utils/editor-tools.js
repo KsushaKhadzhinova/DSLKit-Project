@@ -26,35 +26,7 @@ export const replaceAll = (text, query, replacement, caseSensitive = false) => {
   return { text: text.replace(new RegExp(escaped, caseSensitive ? 'g' : 'gi'), () => replacement), count: matches.length };
 };
 
-// Line diff by the longest common subsequence: the same view `git diff` gives.
-export const diffLines = (before, after) => {
-  const a = before === '' ? [] : before.split('\n');
-  const b = after === '' ? [] : after.split('\n');
-  const table = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
-  for (let i = a.length - 1; i >= 0; i -= 1)
-    for (let j = b.length - 1; j >= 0; j -= 1) table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
-  const out = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      out.push({ type: 'same', text: a[i] });
-      i += 1;
-      j += 1;
-    } else if (table[i + 1][j] >= table[i][j + 1]) {
-      out.push({ type: 'del', text: a[i] });
-      i += 1;
-    } else {
-      out.push({ type: 'add', text: b[j] });
-      j += 1;
-    }
-  }
-  a.slice(i).forEach((text) => out.push({ type: 'del', text }));
-  b.slice(j).forEach((text) => out.push({ type: 'add', text }));
-  return out;
-};
-
-export const diffText = (ops) => ops.map((op) => `${{ same: ' ', add: '+', del: '-' }[op.type]}${op.text}`).join('\n');
+export { diffLines, diffText } from './diff.js';
 
 export const shortHash = (text) => {
   let hash = 5381;
