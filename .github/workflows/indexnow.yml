@@ -1,0 +1,24 @@
+name: IndexNow ping
+# Manual only. Tells Bing, Yandex, Seznam and Naver about the pages of the sitemap. The key is the public file /<key>.txt, so no secret is needed.
+# Run it after the deploy of main.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node tools/indexnow.mjs dist > payload.json
+      - run: |
+          curl -fsS -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json' --data @payload.json

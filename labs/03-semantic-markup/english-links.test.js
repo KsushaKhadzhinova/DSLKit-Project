@@ -14,7 +14,7 @@ test('pages of the English site link only to English pages, except the language 
     for (const [, tag] of html.matchAll(/<a\b([^>]*)>/g)) {
       const href = /\bhref="([^"#?]*)/.exec(tag)?.[1];
       if (!href || /^(https?:|mailto:)/.test(href) || /hreflang="ru"/.test(tag)) continue;
-      const target = resolve(dirname(file), href);
+      const target = href.startsWith('/') ? join(SITE, href) : resolve(dirname(file), href);
       if (!relative(join(SITE, 'en'), target).startsWith('..')) continue;
       stray.push(`${relative(SITE, file)} -> ${href}`);
     }
