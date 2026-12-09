@@ -48,8 +48,8 @@
 
 .error__title {
   font-size: var(--display-2);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
 }
 
 .error__text {
@@ -94,8 +94,8 @@
 
 .policy__title {
   font-size: var(--display-1);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
 }
 
 .policy__updated {

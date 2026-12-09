@@ -6,6 +6,8 @@
   --phi: 1.618;
   --phi-inverse: 0.618;
   --phi-root: 1.272;
+  --weight-strong: 600;
+  --tracking-display: -0.02em;
 
   --color-primary: #2563eb;
   --color-on-primary: #ffffff;

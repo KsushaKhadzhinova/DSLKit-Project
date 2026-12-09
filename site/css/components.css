@@ -188,7 +188,7 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-size: var(--step-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .steps__title {
@@ -286,7 +286,7 @@
 .plan__amount {
   display: block;
   font-size: var(--display-2);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .plan__period {
@@ -321,7 +321,7 @@
 }
 
 .checkout__value {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .note {
@@ -403,7 +403,7 @@
   padding: 0;
   margin-bottom: var(--space-2);
   font-size: var(--step-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .form__field {
