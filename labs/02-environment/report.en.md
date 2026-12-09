@@ -30,9 +30,9 @@ Table 1 – Environment check results
 
 | Check | Status | Details |
 |---|---|---|
-| Node.js LTS | passed | v24.13.1 |
-| npm package manager | passed | 11.8.0 |
-| Git | passed | git version 2.55.0.windows.3 |
+| Node.js LTS | passed | v24.22.3 |
+| npm package manager | passed | 11.19.1 |
+| Git | passed | git version 2.56.1.windows.1 |
 | Git user name | passed | KsushaKhadzhinova |
 | Git email | passed | 73707328+KsushaKhadzhinova@users.noreply.github.com |
 | Project structure | passed | — |
@@ -44,7 +44,7 @@ Table 1 – Environment check results
 | README.md file | passed | — |
 | Figma design link | passed | — |
 | Remote repository | passed | https://github.com/KsushaKhadzhinova/DSLKit-Project.git |
-| Commit history | passed | 271 |
+| Commit history | passed | 1061 |
 
 All checks passed.
 
@@ -225,6 +225,7 @@ process.exitCode = results.filter((r) => !r.pass).length;
 import * as nodeFs from 'node:fs';
 import { createServer } from 'node:http';
 import { handleAi } from './ai-api.js';
+import { buildCsp } from './csp.js';
 import { handleApi } from './render-api.js';
 import { extname, join, resolve, sep } from 'node:path';
 
@@ -244,12 +245,13 @@ const TYPES = {
 
 // Headers for every answer, the same that a real host should send. The pages have no inline scripts, so scripts come from this site only.
 // Styles may be inline, because the drawings from the rendering service carry style attributes (the SVG is cleaned before it enters the page).
-// Drawings are fetched from Kroki, nothing else leaves the site.
+// Drawings are fetched from Kroki, the analytics hosts are allowed because the tag loads only after the visitor agrees; nothing else leaves the site.
+// The policy itself lives in csp.js and is shared with render.yaml and the meta tag of the Pages build.
 export const SECURITY_HEADERS = {
-  'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://kroki.io; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': buildCsp(),
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Cross-Origin-Opener-Policy': 'same-origin',

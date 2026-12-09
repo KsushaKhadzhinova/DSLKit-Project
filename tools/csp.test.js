@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { buildCsp, stampCspMeta } from './csp.js';
+import { SECURITY_HEADERS } from './server.js';
+
+const EXPECTED =
+  "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self'; connect-src 'self' https://kroki.io https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+test('the policy string is exactly the reviewed one', () => {
+  assert.equal(buildCsp(), EXPECTED);
+});
+
+test('scripts are limited to the site and Google Tag Manager, with no inline or eval', () => {
+  const script = buildCsp()
+    .split('; ')
+    .find((part) => part.startsWith('script-src'));
+  assert.equal(script, "script-src 'self' https://www.googletagmanager.com");
+  assert.doesNotMatch(buildCsp(), /unsafe-eval|script-src[^;]*unsafe-inline|\*/);
+});
+
+test('the meta variant leaves out frame-ancestors, which a meta tag cannot carry', () => {
+  assert.equal(buildCsp({ meta: true }), EXPECTED.replace("; frame-ancestors 'none'", ''));
+});
+
+test('the local server, render.yaml and the headers of every static service send the same policy', () => {
+  assert.equal(SECURITY_HEADERS['Content-Security-Policy'], EXPECTED);
+  const yaml = readFileSync(new URL('../render.yaml', import.meta.url), 'utf8');
+  assert.ok(yaml.includes(`value: "${EXPECTED}"`));
+  const site = yaml.slice(yaml.indexOf('name: dslkit-site'));
+  for (const name of ['Strict-Transport-Security', 'X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy']) {
+    assert.ok(site.includes(`name: ${name}`), name);
+  }
+  assert.ok(site.includes('value: strict-origin-when-cross-origin'));
+  assert.ok(site.includes('value: max-age=31536000; includeSubDomains'));
+});
+
+test('stampCspMeta adds the policy once to every page, nested ones included', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'csp-'));
+  try {
+    mkdirSync(join(dir, 'en'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><html><head lang="ru"><title>a</title></head></html>');
+    writeFileSync(join(dir, 'en', 'a.html'), '<html><head><title>b</title></head></html>');
+    writeFileSync(join(dir, 'robots.txt'), 'x');
+    assert.equal(stampCspMeta(dir), 2);
+    assert.equal(stampCspMeta(dir), 2);
+    for (const file of ['index.html', 'en/a.html']) {
+      const html = readFileSync(join(dir, file), 'utf8');
+      assert.equal(html.split('http-equiv="Content-Security-Policy"').length, 2, file);
+      assert.ok(html.includes(buildCsp({ meta: true })));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

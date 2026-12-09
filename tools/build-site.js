@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
+import { stampCspMeta } from './csp.js';
 
 // The files the worker keeps for offline work: pages, styles, scripts, fonts, images and manifests of the built site.
 // The old mockups and the worker itself are not part of it.
@@ -72,6 +73,7 @@ export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
     external: ['*.svg', '*.png', '*.woff2', '*.woff'],
     logLevel: 'silent',
   });
+  stampCspMeta(to);
   stampWorker(to);
   const size = (file) => statSync(`${to}/${file}`).size;
   return { script: size('js/script.js'), style: size('css/style.css') };
