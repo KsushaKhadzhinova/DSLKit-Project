@@ -126,7 +126,15 @@ const rankNodes = (nodes, edges) => {
   return rank;
 };
 
-export const layout = (nodes, edges, size) => {
+const MAX_GAP = 220;
+
+const gapFor = (edges, labelOf) => {
+  const widest = Math.max(0, ...edges.map((edge) => (labelOf ? textWidth(labelOf(edge) ?? '', 11) : 0)));
+  return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 28));
+};
+
+export const layout = (nodes, edges, size, labelOf) => {
+  const gap = gapFor(edges, labelOf);
   const rank = rankNodes(nodes, edges);
   const columns = [];
   nodes.forEach((node) => {
@@ -146,9 +154,9 @@ export const layout = (nodes, edges, size) => {
       placed.set(item.node.id, { ...item, x: left, y, cx: left + item.w / 2, cy: y + item.h / 2 });
       y += item.h + ROW_GAP + (item.captionHeight ?? 0);
     });
-    x += columnWidth + COLUMN_GAP;
+    x += columnWidth + gap;
   });
-  return { placed, width: Math.max(x - COLUMN_GAP + MARGIN, MARGIN * 2), height: MARGIN * 2 + TITLE_HEIGHT + tallest };
+  return { placed, width: Math.max(x - gap + MARGIN, MARGIN * 2), height: MARGIN * 2 + TITLE_HEIGHT + tallest };
 };
 
 const CLIP = {
@@ -164,6 +172,7 @@ const clip = (item, toward) => {
   return { x: item.cx + dx * t, y: item.cy + dy * t };
 };
 
+const LABEL_SPOTS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
 const round = (value) => Math.round(value * 10) / 10;
 const pairKey = (edge) => [edge.from, edge.to].sort().join('\u0000');
 
@@ -201,6 +210,21 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
         d = `M${round(a.x)} ${round(a.y)}Q${round(control.x)} ${round(control.y)} ${round(b.x)} ${round(b.y)}`;
         lx = (a.x + 2 * control.x + b.x) / 4;
         ly = (a.y + 2 * control.y + b.y) / 4;
+        const text = labelOf(edge);
+        if (text) {
+          const half = textWidth(text, 11) / 2 + 2;
+          const clear = (x, y) =>
+            ![...placed.values()].some((item) => x + half > item.x && x - half < item.x + item.w && y - 14 < item.y + item.h && y + 3 > item.y);
+          const at = (t) => ({
+            x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * control.x + t * t * b.x,
+            y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * control.y + t * t * b.y,
+          });
+          const free = LABEL_SPOTS.map(at).find((spot) => clear(spot.x, spot.y - 5));
+          if (free) {
+            lx = free.x;
+            ly = free.y;
+          }
+        }
       }
       const label = labelOf(edge);
       const caption = label
@@ -259,7 +283,7 @@ export const paint = (markup, color) => {
 
 export const renderLayout = ({ title, nodes, edges, size, draw, style, labelOf }) => {
   const known = edges.filter(({ from, to }) => nodes.some((n) => n.id === from) && nodes.some((n) => n.id === to));
-  const laid = layout(nodes, known, size);
+  const laid = layout(nodes, known, size, labelOf);
   const { placed } = laid;
   const { width, height } = applyPositions(placed, laid);
   const shapes = [...placed.values()]

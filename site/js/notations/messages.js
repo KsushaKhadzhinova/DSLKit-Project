@@ -117,7 +117,10 @@ export const MESSAGES = {
   'idef1x-category-self': { ru: 'Сущность «{id}» не может быть подтипом самой себя', en: 'Entity "{id}" cannot be its own subtype' },
 
   'flow-no-start': { ru: 'Нет начального узла ({kind})', en: 'There is no start node ({kind})' },
-  'flow-multi-start': { ru: 'Лишний начальный узел «{id}» ({kind}): он должен быть один', en: 'Extra start node "{id}" ({kind}): there must be exactly one' },
+  'flow-multi-start': {
+    ru: 'Лишний начальный узел «{id}» ({kind}): в этой нотации поток начинается с одного узла. Используйте существующий начальный узел или удалите его, прежде чем добавлять другой',
+    en: 'Extra start node "{id}" ({kind}): in this notation a flow has exactly one start. Reuse the existing start node or delete it before adding another',
+  },
   'flow-no-end': { ru: 'Нет конечного узла ({kind})', en: 'There is no end node ({kind})' },
   'flow-start-incoming': { ru: 'В начальный узел «{id}» не могут входить потоки', en: 'No flow may enter the start node "{id}"' },
   'flow-end-outgoing': { ru: 'Из конечного узла «{id}» не могут выходить потоки', en: 'No flow may leave the end node "{id}"' },
@@ -283,7 +286,18 @@ export const MESSAGES = {
     en: 'Dependency {from} → {to} is redundant: other paths imply it (transitive reduction)',
   },
 
-  'mm-root': { ru: 'У ментальной карты должен быть ровно один корень, сейчас их {n}', en: 'A mind map needs exactly one root, there are {n}' },
+  'mm-root': {
+    ru: 'У ментальной карты должен быть ровно один корень, сейчас их {n}. Новую ветку подчините существующему корню («Тема»), а не добавляйте второй корень',
+    en: 'A mind map needs exactly one root, there are {n}. Hang a new branch on the existing root (a topic) instead of adding a second root',
+  },
+  'bpmn-intermediate-flow': {
+    ru: 'У промежуточного события «{id}» должны быть и входящий, и исходящий поток',
+    en: 'The intermediate event "{id}" needs both an incoming and an outgoing flow',
+  },
+  'state-initial-branch': {
+    ru: 'Из начального состояния «{id}» выходит {n} переходов, а должен выходить один',
+    en: 'The initial state "{id}" has {n} outgoing transitions, it must have exactly one',
+  },
   'mm-parent': { ru: 'Ветка «{id}» подчинена нескольким веткам, а должна одной', en: 'Topic "{id}" hangs on several topics, it should hang on one' },
   'mm-unreachable': { ru: 'Ветка «{id}» не связана с корнем', en: 'Topic "{id}" is not connected to the root' },
   'mm-cycle': { ru: 'Ветки образуют кольцо: {path}', en: 'The topics form a loop: {path}' },

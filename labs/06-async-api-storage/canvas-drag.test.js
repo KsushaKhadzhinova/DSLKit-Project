@@ -200,3 +200,26 @@ test('after the diagram is drawn again the focus returns to the moved block', as
   assert.notEqual(document.activeElement, node(), 'the focus is returned once');
   assert.ok(remote.querySelector('svg'));
 });
+
+test('every block gets a transparent hit rectangle once, so a press inside an unfilled outline selects it', async () => {
+  const { window, remote, draw } = setup();
+  window.SVGElement.prototype.getBBox = function getBBox() {
+    return { x: 1, y: 2, width: this.dataset.id === 'flat' ? 0 : 30, height: 20 };
+  };
+  const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">${inner}</svg>`;
+  remote.innerHTML = svg(
+    '<g class="notation__node" data-id="t" data-cx="100" data-cy="50"></g><g class="notation__node" data-id="flat"></g>' +
+      '<g class="notation__node" data-id="had"><rect class="notation__hit"/></g><g class="notation__node" data-id="gantt"></g>',
+  );
+  await settle();
+  const hit = (id) => remote.querySelectorAll(`[data-id="${id}"] > .notation__hit`);
+  assert.equal(hit('t').length, 1);
+  assert.equal(hit('t')[0].getAttribute('width'), '30');
+  assert.equal(hit('t')[0].getAttribute('fill'), 'transparent');
+  assert.equal(remote.querySelector('[data-id="t"]').firstChild, hit('t')[0], 'the rectangle lies under the strokes');
+  assert.equal(hit('flat').length, 0, 'a block without size gets none');
+  assert.equal(hit('had').length, 1, 'an existing one is not doubled');
+  assert.equal(hit('gantt').length, 1);
+  assert.equal(remote.querySelector('[data-id="gantt"]').getAttribute('role'), 'button', 'blocks without a position can be focused too');
+  draw();
+});
