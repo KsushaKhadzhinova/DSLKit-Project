@@ -340,10 +340,10 @@ test('Escape closes the panel and the English wizard speaks English', async () =
   await api.build();
   assert.match($('.auto__preview').textContent, /^diagram erd/);
   assert.match(status(), /The diagram is built \(by rules\)/);
+  assert.ok(document.querySelector('.toast'));
   $('.auto').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal($('.auto').hidden, true);
   assert.equal(api.close(), false);
-  assert.ok(document.querySelector('.toast'));
 });
 
 test('the edited rules of a developer are used by the wizard', async () => {
