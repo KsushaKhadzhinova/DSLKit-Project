@@ -75,6 +75,18 @@ const NAMES = {
   inclusive: ['Включающий шлюз', 'Inclusive gateway'],
   choice: ['Выбор', 'Choice'],
   'abstract class': ['Абстрактный класс', 'Abstract class'],
+  predefined: ['Предопределённый процесс', 'Predefined process'],
+  io: ['Ввод-вывод', 'Input-output'],
+  preparation: ['Подготовка', 'Preparation'],
+  manual: ['Ручная операция', 'Manual operation'],
+  document: ['Документ', 'Document'],
+  offpage: ['Межстраничный соединитель', 'Off-page connector'],
+  storage: ['Запоминающее устройство', 'Stored data'],
+  display: ['Дисплей', 'Display'],
+  keyboard: ['Ручной ввод', 'Manual input'],
+  loopstart: ['Начало цикла', 'Loop start'],
+  loopend: ['Конец цикла', 'Loop end'],
+  concurrent: ['Параллельные действия', 'Parallel actions'],
 };
 
 const BOX = {

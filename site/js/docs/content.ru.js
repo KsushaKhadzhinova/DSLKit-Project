@@ -812,7 +812,7 @@ arc take -> free
 
 ## Шаги
 
-1. Символы: \`start\`/\`end\` (терминатор), \`io\` (ввод-вывод), \`preparation\` (подготовка), \`process\` (процесс), \`decision\` (решение). Есть также \`predefined\`, \`manual\`, \`document\`, \`connector\`, \`offpage\`, \`storage\`.
+1. Символы: \`start\`/\`end\` (терминатор), \`io\` (ввод-вывод), \`preparation\` (подготовка), \`process\` (процесс), \`decision\` (решение). Есть также \`predefined\`, \`manual\`, \`document\`, \`connector\`, \`offpage\`, \`storage\`, \`display\` (дисплей), \`keyboard\` (ручной ввод), \`loopstart\` и \`loopend\` (границы цикла), \`concurrent\` (параллельные действия).
 2. Из решения выходят две подписанные ветки: «Да» и «Нет».
 3. Цикл — поток обратно к решению.
 

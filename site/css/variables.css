@@ -121,10 +121,12 @@
   }
 }
 
-/* A mouse needs 34 px; a finger needs 44 px, so touch devices and phones keep the touch size (WCAG 2.5.8). */
+/* A mouse needs a 34 px control with a 40 px hit area; a finger needs 44 px, so touch devices and phones keep the touch size (WCAG 2.5.8). */
 @media (min-width: 768px) and (pointer: fine) {
   :root {
     --control-height: var(--control-height-mouse);
+    --target-size: 40px;
+    --target-size-small: 40px;
   }
 }
 

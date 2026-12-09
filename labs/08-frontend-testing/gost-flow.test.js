@@ -365,3 +365,14 @@ test('routing helpers merge repeated points, write runs and put labels clear of 
   assert.equal(spots.length, 2);
   assert.equal(spots[1].height, 26);
 });
+
+test('the flowchart draws every symbol of the GOST 19.701 list that the language offers', () => {
+  const kinds = ['display', 'keyboard', 'loopstart', 'loopend', 'concurrent', 'manual'];
+  const source = ['diagram gost "Symbols"', 'start s "Start"', ...kinds.map((kind) => `${kind} ${kind[0]}${kind.length} "${kind}"`), 'end e "End"'];
+  const ids = kinds.map((kind) => `${kind[0]}${kind.length}`);
+  const chain = ['s', ...ids, 'e'].slice(1).map((to, at) => `flow ${['s', ...ids, 'e'][at]} -> ${to}`);
+  const svg = renderNotation(parseDiagram([...source, ...chain].join('\n')));
+  assert.equal(parseDiagram([...source, ...chain].join('\n')).problems.filter((item) => item.severity === 'error').length, 0);
+  assert.ok(svg.includes('<polygon') && svg.includes('<path'));
+  assert.deepEqual(clashes([...source, ...chain].join('\n')), []);
+});
