@@ -1,0 +1,22 @@
+# DSLKit
+
+> DSLKit (also written DSL Kit App) is a web editor for diagrams as code. You describe a diagram as text in a compact language (DSL), and the editor checks it against the rules of the notation and draws it next to the code. It is not the football game Dream League Soccer. Russian and English interface. A student project in beta.
+
+## Product
+
+- [Editor](https://dslkit.app/app/editor.html): code on the left, diagram on the right.
+- [Getting started](https://dslkit.app/app/welcome.html): templates for UML, BPMN, ERD, DFD, IDEF0 and Petri nets.
+- [Documentation](https://dslkit.app/app/docs.html): the language, notations and step-by-step guides.
+- [Templates](https://dslkit.app/templates/): ready DSL templates for IDEF0, DFD, BPMN, ERD, Petri nets, UML and GOST flowcharts.
+- [Plans and prices](https://dslkit.app/pricing.html): free in the beta; paid plans are a prototype and cannot be bought yet.
+- [Comparison with PlantUML, Mermaid and draw.io](https://dslkit.app/compare.html)
+- [Privacy policy](https://dslkit.app/privacy.html)
+- [Source code](https://github.com/KsushaKhadzhinova/DSLKit-Project)
+
+## Russian pages
+
+- [Главная](https://dslkit.app/), [редактор](https://dslkit.app/app/editor.html), [тарифы](https://dslkit.app/pricing.html), [сравнение](https://dslkit.app/compare.html)
+
+## Optional
+
+- [Full description for language models](https://dslkit.app/llms-full.txt)
