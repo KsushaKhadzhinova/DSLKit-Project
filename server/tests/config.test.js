@@ -55,3 +55,10 @@ test('a bad config raises a ConfigError that names the variable only', () => {
     (err) => err instanceof ConfigError && /^JWT_SECRET: /.test(err.message),
   );
 });
+
+test('the proxy count defaults to one on Render and to none elsewhere, and TRUST_PROXY overrides both', () => {
+  assert.equal(loadConfig(base()).trustProxy, 0);
+  assert.equal(loadConfig({ ...base(), RENDER: 'true' }).trustProxy, 1);
+  assert.equal(loadConfig({ ...base(), RENDER: 'true', TRUST_PROXY: '2' }).trustProxy, 2);
+  assert.equal(loadConfig({ ...base(), RENDER: 'true', TRUST_PROXY: '0' }).trustProxy, 0);
+});
