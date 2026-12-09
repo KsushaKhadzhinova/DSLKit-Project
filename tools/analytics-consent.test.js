@@ -59,3 +59,26 @@ test('a saved choice is applied on the English homepage', () => {
     assert.equal(root.scripts.length, Number(choice === 'granted'));
   }
 });
+
+test('withdrawing consent after the tag loaded denies storage, clears every _ga cookie and blocks later pushes', () => {
+  const { window, root } = setup();
+  const allow = root.querySelector('[data-analytics-allow]');
+  const deny = root.querySelector('[data-analytics-deny]');
+  initAnalytics({ root });
+  allow.click();
+  root.cookie = '_ga=a; Path=/; Secure';
+  root.cookie = '_ga_ABC123=b; Path=/; Secure';
+  root.cookie = '_gid=c; Path=/; Secure';
+  root.cookie = 'keep=d; Path=/; Secure';
+  deny.click();
+  const update = window.dataLayer.at(-1);
+  assert.deepEqual([update[0], update[1], update[2].analytics_storage], ['consent', 'update', 'denied']);
+  assert.equal(root.cookie, 'keep=d');
+  const length = window.dataLayer.length;
+  window.dataLayer.push({ event: 'page_view' });
+  assert.equal(window.dataLayer.length, length);
+  allow.click();
+  window.dataLayer.push({ event: 'page_view' });
+  assert.equal(window.dataLayer.length, length + 2);
+  assert.equal(window.dataLayer.at(-2)[2].analytics_storage, 'granted');
+});

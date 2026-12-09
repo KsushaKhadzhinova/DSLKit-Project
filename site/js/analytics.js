@@ -12,15 +12,30 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
   const allow = panel.querySelector('[data-analytics-allow]');
   const deny = panel.querySelector('[data-analytics-deny]');
   let loaded = false;
+  let livePush = null;
+
+  function gtag(...args) {
+    win['dataLayer'].push(args);
+  }
+
+  function clearCookies() {
+    for (const entry of root.cookie.split(';')) {
+      const name = entry.split('=')[0].trim();
+      if (!/^_g(a|id|at)/.test(name)) continue;
+      for (const domain of ['', '; Domain=dslkit.app', '; Domain=.dslkit.app']) {
+        root.cookie = `${name}=; Path=/${domain}; Max-Age=0; Secure`;
+      }
+    }
+  }
 
   function start() {
     if (loaded) return;
     loaded = true;
     win['ga-disable-' + MEASUREMENT_ID] = false;
     const queue = (win['dataLayer'] ??= []);
-    function consent(command, type, state) {
-      queue.push(arguments);
-    }
+    const consent = (...args) => {
+      queue.push(args);
+    };
     consent('consent', 'default', {
       analytics_storage: 'denied',
       ad_storage: 'denied',
@@ -43,13 +58,18 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
     deny.setAttribute('aria-pressed', String(!granted));
     if (granted) {
       win['ga-disable-' + MEASUREMENT_ID] = false;
+      if (livePush) {
+        win['dataLayer'].push = livePush;
+        livePush = null;
+        gtag('consent', 'update', { analytics_storage: 'granted' });
+      }
       start();
     } else if (loaded) {
       win['ga-disable-' + MEASUREMENT_ID] = true;
-      for (const name of ['_ga', '_ga_P87EGT69VL']) {
-        root.cookie = `${name}=; Path=/; Max-Age=0; Secure`;
-        root.cookie = `${name}=; Path=/; Domain=dslkit.app; Max-Age=0; Secure`;
-      }
+      gtag('consent', 'update', { analytics_storage: 'denied' });
+      livePush = win['dataLayer'].push;
+      win['dataLayer'].push = () => 0;
+      clearCookies();
     }
   }
 
