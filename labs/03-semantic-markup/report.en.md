@@ -215,7 +215,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
         <meta itemprop="operatingSystem" content="Web" />
         <meta itemprop="url" content="https://dslkit.io/" />
         <div class="hero__content">
-          <h1 class="hero__title" id="hero-title">Пишите код – получайте диаграмму</h1>
+          <h1 class="hero__title" id="hero-title">Пишите код, получайте диаграмму</h1>
           <p class="hero__lead" itemprop="description">
             Веб-редактор диаграмм как кода: опишите схему текстом на DSL, а DSLKit проверит её по правилам нотации и нарисует.
           </p>

@@ -58,8 +58,8 @@
 
 .hero__title {
   font-size: var(--display-1);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
 }
 
 .hero__lead {
@@ -108,8 +108,8 @@
 .hero__fact-value {
   color: var(--color-link);
   font-size: var(--display-2);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
   line-height: 1;
 }
 
@@ -145,8 +145,8 @@
 .section__title {
   margin-bottom: var(--space-3);
   font-size: var(--display-2);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
 }
 
 .section__lead {

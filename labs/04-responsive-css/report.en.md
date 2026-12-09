@@ -215,6 +215,8 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --phi: 1.618;
   --phi-inverse: 0.618;
   --phi-root: 1.272;
+  --weight-strong: 600;
+  --tracking-display: -0.02em;
 
   --color-primary: #2563eb;
   --color-on-primary: #ffffff;
@@ -411,10 +413,12 @@ ol {
 
 h1 {
   font-size: var(--display-1);
+  letter-spacing: var(--tracking-display);
 }
 
 h2 {
   font-size: var(--display-2);
+  letter-spacing: var(--tracking-display);
 }
 
 h3 {
@@ -432,7 +436,6 @@ h4 {
   overflow-wrap: break-word;
   hyphens: auto;
   line-height: var(--line-heading);
-  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -686,8 +689,8 @@ label > span {
   gap: var(--space-2);
   color: var(--color-text);
   font-size: var(--step-1);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
   text-decoration: none;
 }
 
@@ -981,8 +984,8 @@ label > span {
 
 .hero__title {
   font-size: var(--display-1);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
 }
 
 .hero__lead {
@@ -1031,8 +1034,8 @@ label > span {
 .hero__fact-value {
   color: var(--color-link);
   font-size: var(--display-2);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
   line-height: 1;
 }
 
@@ -1068,8 +1071,8 @@ label > span {
 .section__title {
   margin-bottom: var(--space-3);
   font-size: var(--display-2);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
 }
 
 .section__lead {
