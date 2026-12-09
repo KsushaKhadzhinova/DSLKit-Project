@@ -2986,27 +2986,26 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   content: attr(data-sign) ' ';
 }
 .diff__cell--add {
-  background: color-mix(in srgb, #1a7f37 28%, transparent);
-  box-shadow: inset 3px 0 #1a7f37;
+  background: var(--color-code-background);
+  background: color-mix(in srgb, var(--color-diff-add) 28%, transparent);
+  box-shadow: inset 3px 0 var(--color-diff-add);
 }
 .diff__cell--del {
-  background: color-mix(in srgb, #cf222e 28%, transparent);
-  box-shadow: inset 3px 0 #cf222e;
+  background: var(--color-code-background);
+  background: color-mix(in srgb, var(--color-error) 28%, transparent);
+  box-shadow: inset 3px 0 var(--color-error);
 }
 .diff__cell--empty {
+  background: var(--color-code-background);
   background: color-mix(in srgb, var(--color-code-text) 6%, transparent);
 }
 .diff__mark {
   color: inherit;
+  background: var(--color-code-background);
   background: color-mix(in srgb, currentColor 30%, transparent);
-  border-radius: 2px;
+  border-radius: var(--radius-small);
 }
 .diff__row--current {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
-}
-@media (max-width: 40rem) {
-  .diff__select {
-    max-inline-size: none;
-  }
 }

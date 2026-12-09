@@ -232,6 +232,7 @@ Flexbox и Grid поддерживаются всеми современными
   --color-muted: #566074;
   --color-link: #1d4ed8;
   --color-error: #c81e1e;
+  --color-diff-add: #1a7f37;
   --color-warning: #b45309;
   --color-code-background: #eef1f8;
   --color-code-text: #1c1f2e;
@@ -349,6 +350,7 @@ Flexbox и Grid поддерживаются всеми современными
   --color-muted: #9399b2;
   --color-link: #8bb0ff;
   --color-error: #f38ba8;
+  --color-diff-add: #a6e3a1;
   --color-warning: #fab387;
   --color-code-background: #11111b;
   --color-code-text: #cdd6f4;
