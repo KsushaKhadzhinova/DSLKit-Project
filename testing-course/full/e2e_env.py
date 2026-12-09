@@ -64,3 +64,24 @@ def allow_clipboard(ctx, base):
         ctx.add_init_script(FIREFOX_CLIPBOARD)
     else:
         ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
+
+
+def open_more(page):
+    """Open the More menu of the editor toolbar when it is closed."""
+    if not page.locator("details.editor-menu:not(.editor-menu--export)").first.evaluate("e => e.open"):
+        page.locator("details.editor-menu:not(.editor-menu--export) > summary").click()
+
+
+def click_ui(page, selector):
+    """Click a control the way a user reaches it: panels of the activity bar through the More menu, folded tabs after unfolding the bottom panel, board tools inside More."""
+    if page.locator(selector).first.is_visible():
+        page.click(selector)
+    elif selector.startswith('[data-panel="'):
+        open_more(page)
+        page.click(f'[data-proxy="{selector[13:-2]}"]')
+    elif selector.startswith("[data-problems-tab"):
+        page.click('[data-action="panel"]')
+        page.click(selector)
+    else:
+        open_more(page)
+        page.click(selector)

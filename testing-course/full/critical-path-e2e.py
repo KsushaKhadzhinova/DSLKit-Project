@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from e2e_env import OUT, SHOTS, launch, answer
+from e2e_env import click_ui, OUT, SHOTS, launch, answer
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
 out = OUT
@@ -82,7 +82,7 @@ with sync_playwright() as p:
 
     def notation_select():
         # The list of templates sits in the "Templates" panel of the activity bar, so the panel is opened first.
-        page.click('[data-panel="templates"]')
+        click_ui(page, '[data-panel="templates"]')
         sel = page.locator("[data-notation-select]")
         n = sel.locator("option").count()
         yes(n >= 20, f"в списке шаблонов {n}")
