@@ -49,11 +49,14 @@ test('a toast closes by its button and by the timer, errors stay longer, the sam
   notify(t.document, 'Wrong thing', 'error');
   assert.deepEqual(
     t.timers.map((timer) => timer.ms),
-    [3500, 7000],
+    [6000],
   );
   assert.equal(t.document.querySelector('.toast__close').getAttribute('aria-label'), 'Close the notification');
   t.document.querySelector('.toast__close').click();
   assert.equal(t.toasts().length, 1);
+  t.document.querySelector('.toast__close').click();
+  assert.equal(t.toasts().length, 0);
+  notify(t.document, 'Later', 'info');
   t.timers[1].fn();
   assert.equal(t.toasts().length, 0);
   notify(t.document, 'Same', 'success');
@@ -62,6 +65,16 @@ test('a toast closes by its button and by the timer, errors stay longer, the sam
   for (const text of ['a', 'b', 'c', 'd', 'e']) notify(t.document, text, 'info');
   assert.equal(t.toasts().length, 4);
   assert.equal(t.toasts().at(-1).querySelector('.toast__text').textContent, 'e');
+});
+
+test('Escape closes every toast, an error has no timer, any other key does nothing', () => {
+  const t = open();
+  notify(t.document, 'One', 'info');
+  notify(t.document, 'Не удалось', 'error');
+  t.document.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'a' }));
+  assert.equal(t.toasts().length, 2);
+  t.document.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Escape' }));
+  assert.equal(t.toasts().length, 0);
 });
 
 test('an explicit save answers with the note of the status bar', () => {

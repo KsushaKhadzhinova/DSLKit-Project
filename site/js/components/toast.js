@@ -11,7 +11,7 @@ const EVENT = 'dslkit:toast';
 const FLASH = 'flash';
 const KINDS = ['success', 'info', 'error'];
 const MAX_VISIBLE = 4;
-const SHOW_MS = { success: 3500, info: 3500, error: 7000 };
+const SHOW_MS = { success: 6000, info: 6000, error: 0 };
 const ERROR_WORDS =
   /не удалось|не распознан|не поддерж|повреждён|слишком|не сохранен|не добавлен|отклонен|ошибк|лимит|нельзя|неверн|не может|failed|not recognised|not supported|damaged|too large|not saved|not added|refused|error|limit|cannot|wrong|could not/i;
 
@@ -65,11 +65,19 @@ export const initToasts = ({ root = document, storage, setTimer = setTimeout, cl
     toast.append(mark, body, button);
     region.append(toast);
     while (region.children.length > MAX_VISIBLE) region.firstChild.remove();
-    const timer = setTimer(() => close(toast, timer), SHOW_MS[kind]);
-    button.addEventListener('click', () => close(toast, timer));
+    const timer = SHOW_MS[kind] > 0 ? setTimer(() => close(toast, timer), SHOW_MS[kind]) : null;
+    toast.closeNow = () => close(toast, timer);
+    button.addEventListener('click', toast.closeNow);
     return toast;
   };
 
+  root.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape') for (const node of [...region.children]) node.closeNow();
+    },
+    true,
+  );
   root.addEventListener(EVENT, (event) => show(event.detail.text, event.detail.kind));
   // Every explicit save (the Save button, Ctrl+S) answers with a toast that repeats the note of the status bar, after the page has written it.
   root.addEventListener('dslkit:save', () => setTimer(() => notify(root, root.querySelector('.editor-status__saved')?.textContent), 0));

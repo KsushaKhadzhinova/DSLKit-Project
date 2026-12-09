@@ -339,6 +339,27 @@ test('a waiting new version shows a Reload notice, the page reloads only after t
   assert.equal(reloads, 1);
 });
 
+test('the update notice closes by its button, by Escape and by the timer', () => {
+  const make = () => {
+    const document = new JSDOM('<!doctype html><html lang="ru"><body></body></html>').window.document;
+    const timers = [];
+    const notice = showUpdateNotice({ root: document, onReload: () => {}, setTimer: (fn) => timers.push(fn) });
+    return { document, notice, timers };
+  };
+  const byButton = make();
+  assert.equal(byButton.notice.querySelector('.toast__close').getAttribute('aria-label'), 'Закрыть уведомление');
+  byButton.notice.querySelector('.toast__close').click();
+  assert.equal(byButton.document.querySelector('.update-notice'), null);
+  const byKey = make();
+  byKey.document.dispatchEvent(new byKey.document.defaultView.KeyboardEvent('keydown', { key: 'a' }));
+  assert.ok(byKey.document.querySelector('.update-notice'));
+  byKey.document.dispatchEvent(new byKey.document.defaultView.KeyboardEvent('keydown', { key: 'Escape' }));
+  assert.equal(byKey.document.querySelector('.update-notice'), null);
+  const byTimer = make();
+  byTimer.timers[0]();
+  assert.equal(byTimer.document.querySelector('.update-notice'), null);
+});
+
 test('a version installed later is offered too, the first visit and other states are not', () => {
   const ru = new JSDOM('<!doctype html><html lang="ru"><body></body></html>').window.document;
   const registration = fakeRegistration();
