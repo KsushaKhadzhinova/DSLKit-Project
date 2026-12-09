@@ -1,14 +1,15 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { stampSeo } from './seo.js';
+import { writeTemplatePages } from './templates-pages.js';
 
 // The files the worker keeps for offline work: pages, styles, scripts, fonts, images and manifests of the built site.
 // The old mockups and the worker itself are not part of it.
 const OFFLINE = new Set(['.html', '.css', '.js', '.woff2', '.svg', '.png', '.webmanifest', '.txt']);
 // The modules under js/ are inside the bundle of the built site, so only the files next to script.js are kept.
-const SKIPPED = ['design/', 'sw.js', 'robots.txt', /^[0-9a-f]+\.txt$/, /^js\/(?!chunks\/).+\//];
+const SKIPPED = ['design/', 'sw.js', 'robots.txt', 'llms.txt', 'llms-full.txt', /^[0-9a-f]+\.txt$/, /^js\/(?!chunks\/).+\//];
 const listFiles = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? listFiles(join(dir, entry.name)) : [join(dir, entry.name)]));
 
@@ -73,6 +74,7 @@ export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
     external: ['*.svg', '*.png', '*.woff2', '*.woff'],
     logLevel: 'silent',
   });
+  if (existsSync(`${to}/privacy.html`) && existsSync(`${to}/en/privacy.html`)) writeTemplatePages(to);
   stampSeo({ to, from });
   stampWorker(to);
   const size = (file) => statSync(`${to}/${file}`).size;

@@ -183,3 +183,22 @@ test('stampSeo writes the IndexNow key file, the verification files and an index
   stampSeo({ to: bare, lastmodOf: () => '2026-02-03', config: {} });
   assert.equal(existsSync(join(bare, 'undefined.txt')), false);
 });
+
+test('robots.txt names the search and AI crawlers explicitly and keeps them out of the same private paths', () => {
+  const text = robotsTxt();
+  for (const agent of ['OAI-SearchBot', 'GPTBot', 'Google-Extended', 'PerplexityBot', 'YandexBot', 'Bingbot'])
+    assert.ok(text.split(String.fromCharCode(10)).includes(`User-agent: ${agent}`));
+  assert.ok(!text.split(String.fromCharCode(10)).includes('Disallow: /'));
+  assert.match(text, /Disallow: \/errors\//);
+});
+
+test('the home page names both spellings of the brand in JSON-LD and in its title', () => {
+  const html = stampPage(head(), 'index.html');
+  const document = parse(html);
+  assert.match(document.title, /DSLKit \(DSL Kit App\)/);
+  const [organization, site] = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+  assert.deepEqual(organization.alternateName, ['DSL Kit', 'DSL Kit App']);
+  assert.deepEqual(site.alternateName, ['DSL Kit', 'DSL Kit App']);
+  assert.ok(organization.sameAs.every((address) => address.startsWith('https://')));
+  assert.match(parse(stampPage(head(), 'en/index.html')).title, /DSL Kit App/);
+});

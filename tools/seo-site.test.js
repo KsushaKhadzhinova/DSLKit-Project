@@ -139,3 +139,43 @@ test('the server answers the sitemap as XML and robots.txt as plain text, and th
   assert.match((await fetch(`${base}/robots.txt`)).headers.get('content-type'), /^text\/plain/);
   await new Promise((done) => server.close(done));
 });
+
+test('llms.txt and llms-full.txt are served, name the product honestly and link only to pages of the sitemap or the repository', () => {
+  const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  for (const name of ['llms.txt', 'llms-full.txt']) {
+    const text = readFileSync(join(dist, name), 'utf8');
+    assert.match(text, /DSL Kit App/);
+    assert.match(text, /Dream League Soccer/);
+    for (const [match] of text.matchAll(/https:\/\/dslkit\.app[^\s)\]>,]*/g)) {
+      const address = match.replace(/\.+$/, '');
+      if (address.endsWith('.txt') || address === ORIGIN) continue;
+      assert.ok(sitemap.includes(`<loc>${address}</loc>`), `${name}: ${address}`);
+    }
+  }
+  assert.doesNotMatch(readFileSync(join(dist, 'sw.js'), 'utf8'), /llms/);
+});
+
+test('the comparison pages exist in both languages and are indexed', () => {
+  const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  for (const path of ['compare.html', 'en/compare.html']) {
+    assert.ok(sitemap.includes(`<loc>${urlOf(path)}</loc>`), path);
+    assert.equal(docOf(path).querySelectorAll('table').length, 1);
+  }
+});
+
+test('the FAQ does not promise a paid plan that the pricing page says cannot be bought', () => {
+  for (const path of ['index.html', 'en/index.html']) {
+    const text = docOf(path).querySelector('#faq').textContent;
+    assert.doesNotMatch(text, /появится позже|will appear later/, path);
+    assert.match(text, /прототип|prototype/, path);
+  }
+});
+
+test('the template pages are indexed in both languages and linked from the llms files', () => {
+  const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  for (const path of ['templates/index.html', 'en/templates/index.html', 'templates/idef0/index.html', 'en/templates/bpmn/index.html']) {
+    assert.ok(sitemap.includes(`<loc>${urlOf(path)}</loc>`), path);
+    assert.match(attr(docOf(path), 'meta[name="robots"]'), /^index/);
+  }
+  assert.match(readFileSync(join(dist, 'llms.txt'), 'utf8'), /dslkit\.app\/templates\//);
+});

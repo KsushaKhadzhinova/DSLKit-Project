@@ -1,0 +1,57 @@
+# DSLKit (DSL Kit App)
+
+DSLKit is a web editor for diagrams as code, at https://dslkit.app. It is a student project in beta. It is not related to the football game Dream League Soccer, which is sometimes found for the query "dsl kit app".
+
+## What it does
+
+You write a diagram as plain text in a compact language. The editor checks the text against the rules of the chosen notation and shows errors and warnings with the line number. The diagram is drawn next to the code at once.
+
+- The diagram can be drawn by DSLKit's own engine in the browser (no network and no server needed), by the DSLKit server, or by the external Kroki service. Kroki and the DSLKit server need a network.
+- The site installs as a web application (PWA) and works offline with the own engine.
+- The interface is in Russian and in English.
+
+## Notations
+
+More than 35 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), mind maps, organisation charts, C4, network diagrams, decision trees and eEPC. Some notations are marked as beta in the interface.
+
+## Syntax basics
+
+The first line is the header: `diagram <notation> "Title"`. UML adds the kind: `diagram uml class "Shop"`. The next lines hold elements and links.
+
+```
+diagram dfd "Online order"
+entity Customer
+process 1 "Validate order"
+flow Customer -> 1 "order"
+flow 1 -> Customer "receipt"
+```
+
+The language reference is docs/DSL-REFERENCE.en.md in the source repository.
+
+## Export and import
+
+- Export: SVG, PNG, JPEG, draw.io (.drawio) and a self-contained HTML page.
+- Import: parts of Mermaid and PlantUML (flowcharts, sequence diagrams and state diagrams). Anything else is reported as not supported.
+
+## Plans and limits (as of this file)
+
+- Free in the beta: up to five new diagrams a day. A guest can try the editor without an account; an account ties projects to the person, not to one browser.
+- The pricing page shows Pro, Team and Enterprise plans as a prototype. A paid plan cannot be bought yet; online payment is planned for a later version.
+
+## Compared with other tools
+
+- PlantUML: text-based, UML and about 20 other kinds, free and open source. IDEF0, DFD and Petri nets are not stated on its site (checked 14 October 2026).
+- Mermaid: text-based, flowcharts, sequence diagrams and other kinds, with free and paid plans.
+- draw.io: mouse-driven, any diagram, free, Apache 2.0.
+- DSLKit adds notations such as IDEF0, DFD and Petri nets in one text editor, and checks diagrams against the rules of the notation. Full comparison: https://dslkit.app/compare.html
+
+## Links
+
+- Editor: https://dslkit.app/app/editor.html
+- Getting started: https://dslkit.app/app/welcome.html
+- Documentation: https://dslkit.app/app/docs.html
+- Templates: https://dslkit.app/templates/
+- Pricing: https://dslkit.app/pricing.html
+- Comparison: https://dslkit.app/compare.html
+- Privacy: https://dslkit.app/privacy.html
+- Source: https://github.com/KsushaKhadzhinova/DSLKit-Project
