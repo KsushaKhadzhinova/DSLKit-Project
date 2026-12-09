@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { before, test } from 'node:test';
+import { JSDOM } from 'jsdom';
+import { buildSite } from './build-site.js';
+import { staticServer } from './server.js';
+import { CONFIG } from './seo.js';
+import { isIndexed, ORIGIN, pairOf, urlOf } from './seo.js';
+
+let dist;
+const pagesOf = (dir, base = '') =>
+  readdirSync(join(dir, base), { withFileTypes: true }).flatMap((entry) => {
+    const path = base ? `${base}/${entry.name}` : entry.name;
+    if (entry.isDirectory())
+      return ['errors', 'js', 'css', 'fonts', 'images', 'design', 'api', 'assets'].includes(entry.name) && !base ? [] : pagesOf(dir, path);
+    return entry.name.endsWith('.html') ? [path] : [];
+  });
+const docOf = (path) => new JSDOM(readFileSync(join(dist, path), 'utf8')).window.document;
+const attr = (document, selector, name = 'content') => document.querySelector(selector)?.getAttribute(name);
+
+before(async () => {
+  dist = mkdtempSync(join(tmpdir(), 'seo-site-'));
+  await buildSite({ from: 'site', to: dist });
+});
+
+test('every public page has a unique title and description, canonical, hreflang, Open Graph, Twitter tags and JSON-LD', () => {
+  const titles = new Set();
+  const descriptions = new Set();
+  const indexed = pagesOf(dist).filter(isIndexed);
+  assert.ok(indexed.length >= 12);
+  for (const path of indexed) {
+    const document = docOf(path);
+    const lang = path.startsWith('en/') ? 'en' : 'ru';
+    assert.equal(document.documentElement.lang, lang, path);
+    const title = document.title.trim();
+    const description = attr(document, 'meta[name="description"]');
+    assert.ok(title.length > 5 && title.length <= 70, `${path} title`);
+    assert.ok(description?.length >= 50 && description.length <= 200, `${path} description`);
+    assert.ok(!titles.has(title), `${path} duplicate title`);
+    assert.ok(!descriptions.has(description), `${path} duplicate description`);
+    titles.add(title);
+    descriptions.add(description);
+    assert.equal(attr(document, 'link[rel="canonical"]', 'href'), urlOf(path), path);
+    assert.equal(document.querySelectorAll('link[rel="canonical"]').length, 1, path);
+    assert.equal(attr(document, 'link[hreflang="x-default"]', 'href'), urlOf(path.replace(/^en\//, '')), path);
+    assert.equal(attr(document, `link[hreflang="${lang}"]`, 'href'), urlOf(path), path);
+    assert.equal(attr(document, `link[hreflang="${lang === 'en' ? 'ru' : 'en'}"]`, 'href'), urlOf(pairOf(path)), path);
+    assert.equal(attr(document, 'meta[property="og:title"]'), title, path);
+    assert.equal(attr(document, 'meta[property="og:description"]'), description, path);
+    assert.equal(attr(document, 'meta[property="og:url"]'), urlOf(path), path);
+    assert.equal(attr(document, 'meta[property="og:image"]'), `${ORIGIN}/images/og-image.png`, path);
+    assert.ok(attr(document, 'meta[property="og:image:alt"]'), path);
+    assert.equal(attr(document, 'meta[name="twitter:card"]'), 'summary_large_image', path);
+    assert.equal(attr(document, 'meta[name="twitter:title"]'), title, path);
+    assert.equal(attr(document, 'meta[name="twitter:image"]'), `${ORIGIN}/images/og-image.png`, path);
+    assert.doesNotMatch(attr(document, 'meta[name="robots"]'), /noindex/, path);
+    assert.ok(JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].length >= 1, path);
+    assert.ok(document.querySelector('link[rel="manifest"]'), path);
+  }
+});
+
+test('the home pages describe the Organization and the WebSite, the editor the SoftwareApplication, the other pages a breadcrumb trail', () => {
+  const types = (path) => JSON.parse(docOf(path).querySelector('script[type="application/ld+json"]').textContent)['@graph'].map((item) => item['@type']);
+  for (const home of ['index.html', 'en/index.html']) assert.deepEqual(types(home), ['Organization', 'WebSite']);
+  for (const editor of ['app/editor.html', 'en/app/editor.html']) assert.deepEqual(types(editor), ['BreadcrumbList', 'SoftwareApplication']);
+  for (const docs of ['app/docs.html', 'en/app/docs.html']) assert.deepEqual(types(docs), ['BreadcrumbList']);
+});
+
+test('private screens are noindex and stay out of the sitemap', () => {
+  const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  const privatePages = ['login', 'register', 'reset', 'dashboard', 'settings'].flatMap((name) => [`app/${name}.html`, `en/app/${name}.html`]);
+  for (const path of [...privatePages, 'request.html', 'thanks.html', 'offline.html', 'en/offline.html']) {
+    assert.match(attr(docOf(path), 'meta[name="robots"]'), /noindex/, path);
+    assert.equal(sitemap.includes(`<loc>${urlOf(path)}</loc>`), false, path);
+  }
+});
+
+test('every page has one h1, the heading levels never skip, and every image has alternative text', () => {
+  for (const path of pagesOf(dist).filter((name) => !name.includes('offline'))) {
+    const document = docOf(path);
+    assert.equal(document.querySelectorAll('h1').length, 1, `${path} h1`);
+    let level = 0;
+    for (const heading of document.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
+      const next = Number(heading.tagName[1]);
+      assert.ok(next <= level + 1, `${path}: ${heading.tagName} after h${level}`);
+      level = next;
+    }
+    for (const image of document.querySelectorAll('img')) {
+      assert.ok(image.hasAttribute('alt'), `${path}: ${image.getAttribute('src')} has no alt`);
+      if (!/logo|mascot|loader|notations\//.test(image.getAttribute('src')))
+        assert.ok(image.getAttribute('alt').trim(), `${path}: ${image.getAttribute('src')} needs a description`);
+    }
+  }
+});
+
+test('the landing page, the documentation and the editor link to each other', () => {
+  const links = (path) => [...docOf(path).querySelectorAll('a[href]')].map((node) => node.getAttribute('href').split(/[?#]/)[0]);
+  assert.ok(links('index.html').includes('app/docs.html') && links('index.html').includes('app/editor.html'));
+  assert.ok(links('en/index.html').includes('app/docs.html') && links('en/index.html').includes('app/editor.html'));
+  assert.ok(links('app/editor.html').includes('docs.html') && links('app/editor.html').includes('../index.html'));
+  assert.ok(links('app/docs.html').includes('editor.html') && links('app/docs.html').includes('../index.html'));
+  assert.ok(links('en/app/docs.html').includes('editor.html') && links('en/app/editor.html').includes('docs.html'));
+});
+
+test('robots.txt points to the sitemap and every sitemap address exists in the build, with its translation and a real date', () => {
+  assert.match(readFileSync(join(dist, 'robots.txt'), 'utf8'), new RegExp(`Sitemap: ${ORIGIN}/sitemap.xml`));
+  const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  const locations = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]);
+  assert.ok(locations.length >= 12);
+  for (const location of locations) {
+    assert.ok(location.startsWith(`${ORIGIN}/`), location);
+    const path = location.slice(ORIGIN.length + 1);
+    const file = path === '' || path.endsWith('/') ? `${path}index.html` : path;
+    assert.ok(existsSync(join(dist, file)), `${location} is not in the build`);
+    assert.ok(locations.includes(urlOf(pairOf(file))), `${location} has no translation`);
+  }
+  for (const [, date] of sitemap.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)) {
+    assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(Date.parse(date) <= Date.now() + 86400000, date);
+  }
+  assert.equal(sitemap.match(/<lastmod>/g).length, locations.length);
+});
+
+test('the Open Graph image exists and is 1200 by 630', () => {
+  const png = readFileSync(join(dist, 'images', 'og-image.png'));
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+});
+
+test('the server answers the sitemap as XML and robots.txt as plain text, and the IndexNow key file holds the key', async () => {
+  const server = staticServer(dist);
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const sitemap = await fetch(`${base}/sitemap.xml`);
+  assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
+  assert.equal(readFileSync(join(dist, `${CONFIG.indexNowKey}.txt`), 'utf8').trim(), CONFIG.indexNowKey);
+  assert.match((await fetch(`${base}/robots.txt`)).headers.get('content-type'), /^text\/plain/);
+  await new Promise((done) => server.close(done));
+});

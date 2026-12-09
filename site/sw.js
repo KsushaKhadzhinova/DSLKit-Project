@@ -1,13 +1,15 @@
 // DSLKit service worker: the pages and files of the site work without a network after the first visit.
 // Only files of this site are cached. Requests to other servers, such as the Kroki diagram service, always go to the network.
 // In the production build (npm run build) this version and the list below are generated from the files of dist and the version is a hash of their content.
-const VERSION = 'dslkit-v11';
+const VERSION = 'dslkit-v12';
 const SHELL = [
   './',
   'index.html',
   'en/index.html',
   'pricing.html',
   'en/pricing.html',
+  'offline.html',
+  'en/offline.html',
   'app/dashboard.html',
   'app/editor.html',
   'app/settings.html',
@@ -65,26 +67,49 @@ const forgetOldCaches = async () => {
   await Promise.all(names.filter((name) => name !== VERSION).map((name) => caches.delete(name)));
 };
 
+const PRIVATE = /(^|,)\s*(no-store|private)/i;
+const NETWORK_WAIT = 4000;
+
 const keep = async (request, response) => {
-  if (response.ok) (await caches.open(VERSION)).put(request, response.clone());
+  if (response.ok && !PRIVATE.test(response.headers.get('Cache-Control') ?? '')) (await caches.open(VERSION)).put(request, response.clone());
   return response;
 };
 
-// Pages: the saved copy at once and a fresh copy in the background (the next visit shows it), so switching screens never waits for the network.
-// With no saved copy the network is asked, and its failure gets a plain message in the language of the page.
+const withinTime = (request) =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('slow network')), NETWORK_WAIT);
+    fetch(request).then(
+      (response) => {
+        clearTimeout(timer);
+        resolve(response);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+
+// Pages: the network first, so a visit always shows the current page; the saved copy answers when the network fails, is slow or returns a server error.
+// With no saved copy the offline page in the language of the requested page is shown.
 const page = async (request) => {
-  const saved = await caches.match(request, { ignoreSearch: true });
-  const fresh = fetch(request).then((response) => keep(request, response));
-  if (saved) {
-    fresh.catch(() => {});
-    return saved;
-  }
+  let answer = null;
   try {
-    return await fresh;
+    answer = await withinTime(request);
   } catch {
-    const message = new URL(request.url).pathname.includes('/en/') ? 'No network connection.' : 'Нет соединения с сетью.';
-    return new Response(message, { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    answer = null;
   }
+  if (answer?.ok) return keep(request, answer);
+  const saved = await caches.match(request, { ignoreSearch: true });
+  if (saved) return saved;
+  if (answer) return answer;
+  const english = new URL(request.url).pathname.includes('/en/');
+  const offline = await caches.match(new URL(english ? 'en/offline.html' : 'offline.html', self.location).href);
+  if (offline) return offline;
+  return new Response(english ? 'No network connection.' : 'Нет соединения с сетью.', {
+    status: 503,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
 };
 
 // Other files: the saved copy at once and a fresh copy in the background.
