@@ -1,0 +1,313 @@
+import { escapeXml, textWidth } from './common.js';
+import { INK, MUTED, applyPositions, paint, svgDocument } from './svg.js';
+import { crosses, placeLabels, polyline, segmentsOf } from './routing.js';
+
+const MARGIN = 40;
+const TITLE_BAND = 32;
+const ROW_GAP = 64;
+const COLUMN_GAP = 72;
+const LANE_GAP = 26;
+const LANE_STEP = 12;
+const PAIR_OFFSET = 9;
+const LABEL_SIZE = 11;
+const LINE_HEIGHT = 13;
+const round = (value) => Math.round(value * 10) / 10;
+
+// Edges that close a cycle do not take part in ranking: they are drawn round the diagram.
+const backEdgesOf = (nodes, edges) => {
+  const state = new Map();
+  const back = new Set();
+  const visit = (id) => {
+    state.set(id, 1);
+    edges
+      .filter((edge) => edge.from === id)
+      .forEach((edge) => {
+        if (state.get(edge.to) === 1) back.add(edge);
+        else if (!state.has(edge.to)) visit(edge.to);
+      });
+    state.set(id, 2);
+  };
+  nodes.forEach((node) => state.has(node.id) || visit(node.id));
+  return back;
+};
+
+const rankOf = (nodes, edges, back) => {
+  const rank = new Map(nodes.map((node) => [node.id, 0]));
+  nodes.forEach(() => edges.filter((edge) => !back.has(edge)).forEach(({ from, to }) => rank.set(to, Math.max(rank.get(to), rank.get(from) + 1))));
+  return rank;
+};
+
+// The first branch of a node stays in its column, the others open new columns to the right; a node is placed once, so two blocks never share a cell.
+const columnsOf = (nodes, edges, back) => {
+  const column = new Map();
+  let widest = -1;
+  const visit = (id, at) => {
+    column.set(id, at);
+    widest = Math.max(widest, at);
+    edges
+      .filter((edge) => edge.from === id && !back.has(edge))
+      .map((edge) => edge.to)
+      .filter((kid, index, list) => list.indexOf(kid) === index)
+      .forEach((kid, index) => column.has(kid) || visit(kid, index === 0 ? at : widest + 1));
+  };
+  nodes.forEach((node) => column.has(node.id) || visit(node.id, widest + 1));
+  return column;
+};
+
+const DROP = {
+  box: () => 0,
+  ellipse: (off, half) => half * (1 - Math.sqrt(Math.max(0, 1 - (off / half) ** 2))),
+  diamond: (off, half, other) => Math.abs(off) * (other / half),
+};
+
+// A point in the middle of a side, moved along the side by off (parallel arrows) and back onto the outline.
+const portOf = (item, side, off) => {
+  const { x, y, w, h, cx, cy, outline } = item;
+  if (side === 'top') return { x: cx + off, y: y + DROP[outline](off, w / 2, h / 2) };
+  if (side === 'bottom') return { x: cx + off, y: y + h - DROP[outline](off, w / 2, h / 2) };
+  if (side === 'left') return { x: x + DROP[outline](off, h / 2, w / 2), y: cy + off };
+  return { x: x + w - DROP[outline](off, h / 2, w / 2), y: cy + off };
+};
+
+const FORWARD = [
+  ['bottom', 'top'],
+  ['right', 'top'],
+  ['left', 'top'],
+  ['right', 'left'],
+  ['left', 'right'],
+  ['right', 'right'],
+  ['left', 'left'],
+];
+const BACK = [
+  ['top', 'bottom'],
+  ['right', 'right'],
+  ['left', 'left'],
+  ['left', 'right'],
+  ['right', 'left'],
+];
+const PREFERENCE = [
+  ['bottom', 'right', 'left'],
+  ['right', 'left', 'bottom'],
+  ['left', 'right', 'bottom'],
+];
+
+const boundsOf = (item, margin = 0) => ({ x0: item.x - margin, y0: item.y - margin, x1: item.x + item.w + margin, y1: item.y + item.h + margin });
+const runsOf = (points) => points.slice(1).map((point, index) => [points[index], point]);
+const cuts = (p, q, r, s) => {
+  const vertical = Math.abs(p.x - q.x) < 0.5;
+  if (vertical === Math.abs(r.x - s.x) < 0.5) return false;
+  const [v0, v1] = vertical ? [p, q] : [r, s];
+  const [h0, h1] = vertical ? [r, s] : [p, q];
+  return v0.x > Math.min(h0.x, h1.x) && v0.x < Math.max(h0.x, h1.x) && h0.y > Math.min(v0.y, v1.y) && h0.y < Math.max(v0.y, v1.y);
+};
+const shares = (p, q, r, s) => {
+  const vertical = Math.abs(p.x - q.x) < 0.5 && Math.abs(r.x - s.x) < 0.5 && Math.abs(p.x - r.x) < 1;
+  const horizontal = Math.abs(p.y - q.y) < 0.5 && Math.abs(r.y - s.y) < 0.5 && Math.abs(p.y - r.y) < 1;
+  if (vertical) return Math.min(Math.max(p.y, q.y), Math.max(r.y, s.y)) - Math.max(Math.min(p.y, q.y), Math.min(r.y, s.y)) > 2;
+  return horizontal && Math.min(Math.max(p.x, q.x), Math.max(r.x, s.x)) - Math.max(Math.min(p.x, q.x), Math.min(r.x, s.x)) > 2;
+};
+
+// Candidate routes of one arrow in the abstract space where the flow goes down; each one is made of horizontal and vertical runs.
+const candidatesOf = (a, b, off, ctx) => {
+  const forward = b.cy > a.cy + 1;
+  const lane = (side) => {
+    const span = ctx.items.filter((item) => item !== a && item !== b && item.y + item.h > Math.min(a.y, b.y) && item.y < Math.max(a.y + a.h, b.y + b.h));
+    const edge = side === 'right' ? Math.max(a.x + a.w, b.x + b.w, ...span.map((item) => item.x + item.w)) : Math.min(a.x, b.x, ...span.map((item) => item.x));
+    const used = ctx.lanes.get(side) ?? 0;
+    ctx.lanes.set(side, used + 1);
+    return side === 'right' ? edge + LANE_GAP + used * LANE_STEP : edge - LANE_GAP - used * LANE_STEP;
+  };
+  const found = [];
+  (forward ? FORWARD : BACK).forEach(([exit, enter]) => {
+    const pa = portOf(a, exit, off);
+    const pb = portOf(b, enter, off);
+    let points = null;
+    if (exit === 'bottom' && enter === 'top') {
+      const turn = b.y - ROW_GAP / 2;
+      points = Math.abs(pa.x - pb.x) < 0.5 ? [pa, pb] : [pa, { x: pa.x, y: turn }, { x: pb.x, y: turn }, pb];
+    } else if (enter === 'top' && exit !== 'bottom') {
+      if ((exit === 'right') === pb.x > pa.x) points = [pa, { x: pb.x, y: pa.y }, pb];
+    } else if (exit !== enter && enter !== 'top' && exit !== 'top') {
+      const ahead = exit === 'right' ? pb.x > pa.x + 12 : pb.x < pa.x - 12;
+      if (ahead) points = [pa, { x: (pa.x + pb.x) / 2, y: pa.y }, { x: (pa.x + pb.x) / 2, y: pb.y }, pb];
+    } else if (exit === enter && exit !== 'top') {
+      const x = lane(exit);
+      points = [pa, { x, y: pa.y }, { x, y: pb.y }, pb];
+    } else if (exit === 'top' && Math.abs(pa.x - pb.x) < 0.5) points = [pa, pb];
+    if (points) found.push({ exit, enter, points: polyline(points) });
+  });
+  return found;
+};
+
+const costOf = (route, a, b, ctx) => {
+  const runs = runsOf(route.points);
+  let cost = 0;
+  ctx.items.forEach((item) => {
+    const shell = boundsOf(item, item === a || item === b ? -2 : 4);
+    const own = item === a || item === b;
+    runs.forEach(([p, q], index) => {
+      const touches = own ? index !== 0 && index !== runs.length - 1 : true;
+      if (touches && crosses(p, q, shell, 0)) cost += 1000;
+    });
+  });
+  ctx.routes.forEach((other) =>
+    runs.forEach(([p, q]) =>
+      runsOf(other).forEach(([r, s]) => {
+        if (cuts(p, q, r, s)) cost += 6;
+        if (shares(p, q, r, s)) cost += 40;
+      }),
+    ),
+  );
+  const length = runs.reduce((sum, [p, q]) => sum + Math.abs(p.x - q.x) + Math.abs(p.y - q.y), 0);
+  return cost + length / 100;
+};
+
+const labelMarkup = (label) =>
+  label.lines
+    .map(
+      (line, index) =>
+        `<text class="notation__edge-label" x="${round(label.x)}" y="${round(label.y + index * LINE_HEIGHT)}" text-anchor="${label.anchor}" font-size="${LABEL_SIZE}" fill="${MUTED}" stroke="#ffffff" stroke-width="3" paint-order="stroke">${escapeXml(line)}</text>`,
+    )
+    .join('');
+
+const arrowAttrs = (look) =>
+  `fill="none" stroke="${INK}" stroke-width="1.5"${look.dash ? ' stroke-dasharray="6 4"' : ''}${look.end ? ` marker-end="url(#m-${look.end})"` : ''}`;
+
+const turned = (item) => ({ ...item, x: item.y, y: item.x, w: item.h, h: item.w, cx: item.cy, cy: item.cx });
+const flip = (point) => ({ x: point.y, y: point.x });
+
+// Layered layout with square-cornered arrows: flowcharts run from the top down, data flow diagrams from the left to the right.
+// size(node) -> { w, h, outline, lines }; draw(item) -> SVG of the block; look(edge) -> { start, end, dash }.
+export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, direction = 'TB', attached, pad = { x: 0, y: 0 } }) => {
+  const known = edges.filter(({ from, to }) => nodes.some((n) => n.id === from) && nodes.some((n) => n.id === to));
+  const grid = nodes.filter((node) => !attached(node));
+  const flows = known.filter((edge) => grid.some((n) => n.id === edge.from) && grid.some((n) => n.id === edge.to));
+  const back = backEdgesOf(grid, flows);
+  const rank = rankOf(grid, flows, back);
+  const column = columnsOf(grid, flows, back);
+  const sizes = new Map(nodes.map((node) => [node.id, { ...size(node), node }]));
+  const along = (item) => (direction === 'TB' ? item.h : item.w);
+  const across = (item) => (direction === 'TB' ? item.w : item.h);
+
+  const level = (key) => {
+    const values = [...new Set(grid.map((node) => key.get(node.id)))].sort((p, q) => p - q);
+    return values;
+  };
+  const centres = (key, measure, gap) => {
+    const at = new Map();
+    let cursor = 0;
+    level(key).forEach((value) => {
+      const span = Math.max(...grid.filter((n) => key.get(n.id) === value).map((n) => measure(sizes.get(n.id))));
+      at.set(value, cursor + span / 2);
+      cursor += span + gap;
+    });
+    return at;
+  };
+  const widest = Math.max(0, ...known.map((edge) => (labelOf(edge) ? textWidth(labelOf(edge), LABEL_SIZE) : 0)));
+  const rowGap = direction === 'LR' ? Math.max(ROW_GAP, Math.ceil(widest) + 40) : ROW_GAP;
+  const rowAt = centres(rank, along, rowGap);
+  const colAt = centres(column, across, COLUMN_GAP);
+
+  const placed = new Map();
+  grid.forEach((node) => {
+    const item = sizes.get(node.id);
+    const main = rowAt.get(rank.get(node.id));
+    const cross = colAt.get(column.get(node.id));
+    const cx = MARGIN + pad.x + (direction === 'TB' ? cross : main);
+    const cy = MARGIN + TITLE_BAND + pad.y + (direction === 'TB' ? main : cross);
+    placed.set(node.id, { ...item, x: cx - item.w / 2, y: cy - item.h / 2, cx, cy });
+  });
+  nodes.filter(attached).forEach((node) => {
+    const item = sizes.get(node.id);
+    const host = known.find((edge) => edge.from === node.id || edge.to === node.id);
+    const target = placed.get(host?.from === node.id ? host.to : host?.from);
+    const x = target ? target.x + target.w + 48 : MARGIN;
+    const cy = target ? target.cy : MARGIN + TITLE_BAND + item.h / 2;
+    placed.set(node.id, { ...item, x, y: cy - item.h / 2, cx: x + item.w / 2, cy });
+  });
+  const laid = {
+    width: Math.max(...[...placed.values()].map((item) => item.x + item.w)) + MARGIN,
+    height: Math.max(...[...placed.values()].map((item) => item.y + item.h)) + MARGIN,
+  };
+  const { width, height } = applyPositions(placed, laid);
+
+  const view = (item) => (direction === 'TB' ? item : turned(item));
+  const items = [...placed.values()].map(view);
+  const byId = new Map(items.map((item) => [item.node.id, item]));
+  const ctx = { items, routes: [], lanes: new Map() };
+  const exits = new Map();
+  const used = new Set();
+  const routed = known.map((edge) => {
+    const a = byId.get(edge.from);
+    const b = byId.get(edge.to);
+    if (edge.from === edge.to) {
+      const start = { x: a.x + a.w, y: a.cy - 8 };
+      return { edge, points: [start, { x: start.x + 22, y: start.y }, { x: start.x + 22, y: start.y + 16 }, { x: start.x, y: start.y + 16 }] };
+    }
+    if (attached(a.node) || attached(b.node)) {
+      const [first, second] = a.cx <= b.cx ? [a, b] : [b, a];
+      return {
+        edge,
+        points: [
+          { x: first.x + first.w, y: first.cy },
+          { x: second.x, y: second.cy },
+        ],
+      };
+    }
+    const mate = known.some((other) => other.from === edge.to && other.to === edge.from);
+    const off = mate ? (edge.from < edge.to ? PAIR_OFFSET : -PAIR_OFFSET) : 0;
+    const order = exits.get(edge.from) ?? 0;
+    exits.set(edge.from, order + 1);
+    const wish = PREFERENCE[Math.min(order, 2)];
+    const options = candidatesOf(a, b, off, ctx).map((route) => {
+      const exitKey = `${a.node.id}:${route.exit}`;
+      const enterKey = `${b.node.id}:${route.enter}`;
+      const clash = mate ? 0 : (used.has(exitKey) ? 30 : 0) + (used.has(enterKey) && route.enter !== 'top' ? 30 : 0);
+      const taste = mate ? 0 : wish.includes(route.exit) ? wish.indexOf(route.exit) * 2 : 8;
+      return { ...route, cost: costOf(route, a, b, ctx) + clash + taste, exitKey, enterKey };
+    });
+    const best = options.reduce((one, two) => (two.cost < one.cost ? two : one));
+    used.add(best.exitKey).add(best.enterKey);
+    ctx.routes.push(best.points);
+    return { edge, points: best.points };
+  });
+  const real = routed.map(({ edge, points }) => ({ edge, points: direction === 'TB' ? points : points.map(flip) }));
+
+  const left = Math.min(...real.flatMap(({ points }) => points.map((point) => point.x)));
+  const upper = Math.min(...real.flatMap(({ points }) => points.map((point) => point.y)));
+  if (pad.x === 0 && pad.y === 0 && (left < MARGIN || upper < MARGIN + TITLE_BAND))
+    return renderFlow({
+      title,
+      nodes,
+      edges,
+      size,
+      draw,
+      look,
+      labelOf,
+      direction,
+      attached,
+      pad: { x: Math.max(0, Math.ceil(MARGIN - left)), y: Math.max(0, Math.ceil(MARGIN + TITLE_BAND - upper)) },
+    });
+
+  const rectOf = (item) => ({ x0: item.x, y0: item.y, x1: item.x + item.w, y1: item.y + item.h });
+  const wanted = real.map(({ edge, points }) => ({ points, lines: labelOf(edge) ? [labelOf(edge)] : [] }));
+  const fixed = [...placed.values()].map(rectOf);
+  const labels = placeLabels(wanted, fixed, { size: LABEL_SIZE, lineHeight: LINE_HEIGHT, near: true });
+  const reachX = Math.max(
+    width,
+    ...real.flatMap(({ points }) => points.map((point) => point.x + MARGIN)),
+    ...labels.map((label) => label.x + label.width + MARGIN),
+  );
+  const reachY = Math.max(height, ...real.flatMap(({ points }) => points.map((point) => point.y + MARGIN)));
+
+  const arrows = real
+    .map(({ edge, points }, index) => `<path class="notation__edge" id="edge-${index}" d="${segmentsOf(points)}" ${arrowAttrs(look(edge))}/>`)
+    .join('');
+  const shapes = [...placed.values()]
+    .map(
+      (item) =>
+        `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}">${paint(draw(item), item.node.attrs?.color)}</g>`,
+    )
+    .join('');
+  return svgDocument(reachX, reachY, title, `${arrows}${shapes}${labels.map(labelMarkup).join('')}`);
+};

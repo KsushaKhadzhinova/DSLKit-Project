@@ -1,5 +1,6 @@
 import { ID, LETTERS, STR, parseAttrs, problem, quoteDot, unquote } from './common.js';
 import { SHAPES, renderLayout } from './svg.js';
+import { renderFlow } from './flow-render.js';
 import { inkOn, isColor, normalizeColor } from '../utils/color.js';
 
 const ATTRS = `((?:\\s+[\\w${LETTERS}.-]+(?:=[\\w${LETTERS}.#-]+)?)*)`;
@@ -96,13 +97,15 @@ export const defineGraph = (spec) => {
   };
 
   const render = (model) =>
-    renderLayout({
+    (spec.flow ? renderFlow : renderLayout)({
+      ...(spec.flow ?? {}),
       title: model.title,
       nodes: model.nodes,
       edges: model.edges,
       size: (node) => kindOf(node).size(node),
       draw: (item) => SHAPES[kindOf(item.node).shape](item),
       style: (edge, source, target) => spec.edgeKinds[edge.kind].look(edge, source, target),
+      look: (edge) => spec.edgeKinds[edge.kind].look(edge),
       labelOf: edgeLabel,
     });
 

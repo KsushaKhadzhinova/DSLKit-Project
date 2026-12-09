@@ -9,12 +9,14 @@ const LINE = still({});
 const longest = (lines) => Math.max(...lines.map((line) => textWidth(line)));
 
 // A circle that grows with its label.
-const roundSize = (min, wrapAt) => (node) => {
-  const lines = wrap(node.label, wrapAt);
-  // The text block is a rectangle inscribed in the circle, so the diameter is its diagonal plus a margin.
-  const d = Math.ceil(Math.max(min, Math.hypot(longest(lines), lines.length * 15) + 16));
-  return { lines, outline: 'ellipse', w: d, h: d };
-};
+const roundSize =
+  (min, wrapAt, extra = 0) =>
+  (node) => {
+    const lines = wrap(node.label, wrapAt);
+    // The text block is a rectangle inscribed in the circle, so the diameter is its diagonal plus a margin.
+    const d = Math.ceil(Math.max(min, Math.hypot(longest(lines), (lines.length + extra) * 15) + 16));
+    return { lines, outline: 'ellipse', w: d, h: d };
+  };
 
 // A symbol whose width is 1.5 times its height, as the GOST flowchart symbols are drawn.
 const ratioSize = (a, wrapAt, outline) => (node) => {
@@ -42,24 +44,42 @@ export const isolated = (model, skip) => {
 export const kindMap = (model) => new Map(model.nodes.map((node) => [node.id, node.kind]));
 
 // ---------- DFD (Yourdon / Gane-Sarson) ----------
+const PROCESS_NUMBER = /^\d+(?:\.\d+)*$/;
+const STORE_NUMBER = /^D\d+$/;
 export const dfd = defineGraph({
   notation: 'dfd',
+  flow: { direction: 'LR', attached: () => false },
   nodes: { entity: 'entity', process: 'process', store: 'store' },
   edges: { flow: 'flow' },
   kinds: {
     entity: { shape: 'rect', size: sizer(110, 50, 'box', 16), text: plain, dot: 'shape=box, peripheries=2', mermaid: ['[', ']'], plantuml: 'rectangle' },
-    process: { shape: 'circle', size: roundSize(96, 12), text: plain, dot: 'shape=circle', mermaid: ['((', '))'], plantuml: 'usecase' },
-    store: { shape: 'store', size: sizer(130, 44, 'box', 18), text: plain, dot: 'shape=cds', mermaid: ['[(', ')]'], plantuml: 'database' },
+    process: { shape: 'bubble', size: roundSize(104, 12, 1), text: plain, dot: 'shape=circle', mermaid: ['((', '))'], plantuml: 'usecase' },
+    store: {
+      shape: 'store',
+      size: (node) => {
+        const base = sizer(130, 44, 'box', 18)(node);
+        return { ...base, w: base.w + 34 };
+      },
+      text: plain,
+      dot: 'shape=cds',
+      mermaid: ['[(', ')]'],
+      plantuml: 'database',
+    },
   },
   edgeKinds: { flow: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' } },
   validate: (model) => {
     const out = [];
     const kinds = kindMap(model);
     model.edges.forEach((edge) => {
-      if (kinds.get(edge.from) !== 'process' && kinds.get(edge.to) !== 'process')
+      if (kinds.get(edge.from) === 'store' && kinds.get(edge.to) === 'store')
+        out.push(problem(edge.line, 'error', 'dfd-store-store', { from: edge.from, to: edge.to }));
+      else if (kinds.get(edge.from) !== 'process' && kinds.get(edge.to) !== 'process')
         out.push(problem(edge.line, 'error', 'dfd-no-process', { from: edge.from, to: edge.to }));
       if (edge.label === '') out.push(problem(edge.line, 'warning', 'dfd-unlabelled', { from: edge.from, to: edge.to }));
     });
+    model.nodes
+      .filter((node) => (node.kind === 'process' && !PROCESS_NUMBER.test(node.id)) || (node.kind === 'store' && !STORE_NUMBER.test(node.id)))
+      .forEach((node) => out.push(problem(node.line, 'info', node.kind === 'process' ? 'dfd-process-number' : 'dfd-store-number', { id: node.id })));
     const count = degrees(model);
     model.nodes
       .filter((node) => node.kind === 'process')
@@ -402,6 +422,7 @@ const connectorLink = (model) => {
 };
 export const gostFlow = defineGraph({
   notation: 'gost',
+  flow: { direction: 'TB', attached: (node) => node.kind === 'comment' },
   nodes: {
     start: 'start',
     end: 'end',
@@ -462,6 +483,9 @@ export const gostFlow = defineGraph({
         links.push({ from: first.id, to: second.id, label: '', kind: 'flow', attrs: {}, line: first.line });
       }
     });
+    body.nodes
+      .filter((node) => node.kind !== 'decision' && deg.get(node.id).out > 1)
+      .forEach((node) => out.push(problem(node.line, 'warning', 'gost-branch', { id: node.id })));
     body.nodes
       .filter((node) => node.kind === 'decision')
       .forEach((node) => {

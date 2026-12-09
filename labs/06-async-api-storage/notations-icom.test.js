@@ -62,15 +62,19 @@ test('IDEF0 arrows between boxes enter the target on the side of their port and 
   assert.equal(svg.querySelectorAll('.local-engine__edge').length, 4);
   const edges = [...svg.querySelectorAll('.local-engine__edge')].map((edge) => edge.getAttribute('d'));
   assert.ok(edges.every((d) => d.startsWith('M')));
-  const segments = (path) => [...path.matchAll(/([HV])(-?[\d.]+)/g)].slice(-3).map((part) => [part[1], Number(part[2])]);
-  const input = segments(edges[0]);
-  assert.equal(input[0][0], 'H');
-  assert.equal(input[2][0], 'H');
-  assert.ok(input[0][1] < input[2][1], 'input enters from the left');
-  const control = segments(edges[1]);
-  assert.ok(control[0][1] < control[2][1], 'control enters from above');
-  const mechanism = segments(edges[2]);
-  assert.ok(mechanism[0][1] > mechanism[2][1], 'mechanism enters from below');
+  const parts = (path) => [...path.matchAll(/([MHV])(-?[\d.]+)(?: (-?[\d.]+))?/g)].map((part) => [part[1], Number(part[2]), Number(part[3])]);
+  const input = parts(edges[0]);
+  assert.deepEqual(
+    input.map((part) => part[0]),
+    ['M', 'H', 'V', 'H'],
+  );
+  assert.ok(input[1][1] < input[3][1], 'input enters from the left');
+  const control = parts(edges[1]);
+  assert.equal(control.at(-1)[0], 'V');
+  assert.ok(control.at(-1)[1] > control[0][2], 'control enters from above');
+  const mechanism = parts(edges[2]);
+  assert.equal(mechanism.at(-1)[0], 'V');
+  assert.ok(mechanism.at(-1)[1] < mechanism.at(-2)[1], 'mechanism enters from below');
   assert.match(svg.textContent, /Spare/);
   assert.equal(svg.textContent.includes('Draft rule'), false);
   assert.ok(sanitizeSvg(renderNotation(parseDiagram(source)), parser));
@@ -92,7 +96,7 @@ test('automatic layout reserves room for multiline captions under fixed-size sym
     { id: 'a', label: 'Длинная подпись начального события для проверки отступов' },
     { id: 'b', label: 'Нижнее событие' },
   ];
-  const { placed, width, height } = layout(nodes, [], size);
+  const { placed, width, height } = layout(nodes, [], size, () => '');
   const a = placed.get('a');
   const b = placed.get('b');
   assert.equal(a.w, 36);
