@@ -87,7 +87,9 @@ with sync_playwright() as p:
         page.wait_for_timeout(200)
         yes("−" in page.inner_text(".editor-tools__summary") or "+" in page.inner_text(".editor-tools__summary"), page.inner_text(".editor-tools__summary"))
         page.click('.editor-tools__commit [data-act="diff"]')
-        yes(page.locator(".editor-tools__diff").is_visible(), "нет diff")
+        yes(page.locator(".diff").is_visible(), "нет diff")
+        page.click(".diff__close")
+        click_ui(page, '[data-panel="git"]')
         page.click('.editor-tools__commit [data-act="restore"]')
         eq(code(), original)
 

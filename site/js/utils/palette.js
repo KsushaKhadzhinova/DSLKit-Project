@@ -71,6 +71,10 @@ const NAMES = {
   comment: ['Комментарий', 'Comment'],
   connector: ['Соединитель', 'Connector'],
   data: ['Данные', 'Data'],
+  chance: ['Случайность', 'Chance'],
+  inclusive: ['Включающий шлюз', 'Inclusive gateway'],
+  choice: ['Выбор', 'Choice'],
+  'abstract class': ['Абстрактный класс', 'Abstract class'],
 };
 
 const BOX = {
@@ -102,6 +106,7 @@ const OWN = {
   erd: [{ keyword: 'entity', prefix: 'E', make: (id) => `entity ${id} {\n  id: int pk\n}` }],
   'uml-class': [
     { keyword: 'class', prefix: 'C', make: (id) => `class ${id} {\n  + name: String\n}` },
+    { keyword: 'abstract class', prefix: 'A', make: (id) => `abstract class ${id} {\n  + run(): void\n}` },
     { keyword: 'interface', prefix: 'I', make: (id) => `interface ${id} {\n  + run(): void\n}` },
   ],
   idef4: [{ keyword: 'class', prefix: 'C', make: (id) => `class ${id} {\n  + name: String\n}` }],
@@ -299,15 +304,15 @@ export const renameElement = (code, id, label) => {
 // The picture of an element on its button: one of a few shapes, as in a shape library of a drawing tool.
 const SHAPES = {
   circle: ['start', 'end', 'intermediate', 'place', 'vertex', 'initial', 'final', 'and', 'or', 'xor', 'port', 'connector', 'individual'],
-  diamond: ['exclusive', 'decision', 'question', 'merge'],
+  diamond: ['exclusive', 'inclusive', 'choice', 'decision', 'question', 'merge'],
   bar: ['fork', 'join', 'transition', 'parallel'],
   cylinder: ['database', 'store'],
   cloud: ['cloud'],
   actor: ['actor', 'person', 'client'],
   doc: ['note', 'comment', 'artifact', 'data'],
   hexagon: ['event', 'router', 'switch', 'server'],
-  round: ['process', 'task', 'usecase', 'state', 'function', 'system', 'external', 'unit', 'topic', 'root', 'outcome', 'object', 'interaction'],
-  class: ['class', 'interface', 'entity', 'classifier', 'metaclass', 'stereotype'],
+  round: ['process', 'task', 'usecase', 'state', 'function', 'system', 'external', 'unit', 'topic', 'root', 'outcome', 'object', 'interaction', 'chance'],
+  class: ['class', 'abstract class', 'interface', 'entity', 'classifier', 'metaclass', 'stereotype'],
 };
 const PATHS = {
   circle: '<circle cx="10" cy="10" r="6.5"/>',

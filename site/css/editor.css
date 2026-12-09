@@ -1587,17 +1587,15 @@
   color: var(--color-muted);
   font-size: var(--text-label);
 }
-.editor-tools__diff {
-  max-block-size: 14rem;
-  margin: 0;
-  padding: 0.5rem;
-  overflow: auto;
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
-  line-height: var(--line-body);
-  background: var(--color-code-background);
-  color: var(--color-code-text);
-  border-radius: var(--radius-small);
+.editor-tools__summary {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .editor-tools__message--user {
   color: var(--color-primary-text);
@@ -1752,8 +1750,12 @@
   z-index: 40;
   inset-block-start: calc(100% + 0.5rem);
   inset-inline-start: var(--space-3);
-  inline-size: min(17rem, 90vw);
+  inline-size: min(17rem, calc(100vw - 1rem));
+  max-block-size: calc(100vh - 8rem);
+  max-block-size: calc(100dvh - 8rem);
   padding: var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
   background: var(--color-surface);
@@ -1763,10 +1765,13 @@
   display: none;
 }
 .board-tools .palette {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
   gap: var(--space-2);
 }
-.board-tools .palette__item {
+.board-tools .palette .palette__item {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   display: grid;
   justify-items: center;
   align-content: start;
@@ -2910,4 +2915,100 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 .editor-status__register {
   color: var(--color-link);
   font-size: var(--step--1);
+}
+
+/* Version comparison: replaces the code while it is open */
+.editor-panel--diff > .code {
+  display: none;
+}
+.diff {
+  display: grid;
+  min-height: 100%;
+  grid-template-rows: auto auto auto 1fr;
+  background: var(--color-code-background);
+  color: var(--color-code-text);
+}
+.diff[hidden],
+.diff__confirm[hidden] {
+  display: none;
+}
+.diff__bar,
+.diff__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+}
+.diff__select {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  max-inline-size: 18rem;
+}
+.diff__position {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: var(--text-label);
+}
+.diff__heads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  font-size: var(--text-label);
+  color: var(--color-muted);
+}
+.diff__head {
+  padding: var(--space-1) var(--space-3);
+}
+.diff__body {
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--line-body);
+}
+.diff__row {
+  display: grid;
+  grid-template-columns: 3.5ch minmax(0, 1fr) 3.5ch minmax(0, 1fr);
+  gap: 0 var(--space-2);
+  min-inline-size: max-content;
+}
+.diff__body--inline .diff__row {
+  grid-template-columns: 3.5ch minmax(0, 1fr);
+}
+.diff__no {
+  color: var(--color-muted);
+  text-align: end;
+  user-select: none;
+}
+.diff__cell {
+  white-space: pre;
+  min-block-size: 1.6em;
+}
+.diff__body--inline .diff__cell::before {
+  content: attr(data-sign) ' ';
+}
+.diff__cell--add {
+  background: var(--color-code-background);
+  background: color-mix(in srgb, var(--color-diff-add) 28%, transparent);
+  box-shadow: inset 3px 0 var(--color-diff-add);
+}
+.diff__cell--del {
+  background: var(--color-code-background);
+  background: color-mix(in srgb, var(--color-error) 28%, transparent);
+  box-shadow: inset 3px 0 var(--color-error);
+}
+.diff__cell--empty {
+  background: var(--color-code-background);
+  background: color-mix(in srgb, var(--color-code-text) 6%, transparent);
+}
+.diff__mark {
+  color: inherit;
+  background: var(--color-code-background);
+  background: color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: var(--radius-small);
+}
+.diff__row--current {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
