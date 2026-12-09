@@ -9,12 +9,14 @@ const LINE = still({});
 const longest = (lines) => Math.max(...lines.map((line) => textWidth(line)));
 
 // A circle that grows with its label.
-const roundSize = (min, wrapAt, extra = 0) => (node) => {
-  const lines = wrap(node.label, wrapAt);
-  // The text block is a rectangle inscribed in the circle, so the diameter is its diagonal plus a margin.
-  const d = Math.ceil(Math.max(min, Math.hypot(longest(lines), (lines.length + extra) * 15) + 16));
-  return { lines, outline: 'ellipse', w: d, h: d };
-};
+const roundSize =
+  (min, wrapAt, extra = 0) =>
+  (node) => {
+    const lines = wrap(node.label, wrapAt);
+    // The text block is a rectangle inscribed in the circle, so the diameter is its diagonal plus a margin.
+    const d = Math.ceil(Math.max(min, Math.hypot(longest(lines), (lines.length + extra) * 15) + 16));
+    return { lines, outline: 'ellipse', w: d, h: d };
+  };
 
 // A symbol whose width is 1.5 times its height, as the GOST flowchart symbols are drawn.
 const ratioSize = (a, wrapAt, outline) => (node) => {
@@ -46,13 +48,23 @@ const PROCESS_NUMBER = /^\d+(?:\.\d+)*$/;
 const STORE_NUMBER = /^D\d+$/;
 export const dfd = defineGraph({
   notation: 'dfd',
-  flow: { direction: 'LR' },
+  flow: { direction: 'LR', attached: () => false },
   nodes: { entity: 'entity', process: 'process', store: 'store' },
   edges: { flow: 'flow' },
   kinds: {
     entity: { shape: 'rect', size: sizer(110, 50, 'box', 16), text: plain, dot: 'shape=box, peripheries=2', mermaid: ['[', ']'], plantuml: 'rectangle' },
     process: { shape: 'bubble', size: roundSize(104, 12, 1), text: plain, dot: 'shape=circle', mermaid: ['((', '))'], plantuml: 'usecase' },
-    store: { shape: 'store', size: (node) => { const base = sizer(130, 44, 'box', 18)(node); return { ...base, w: base.w + 34 }; }, text: plain, dot: 'shape=cds', mermaid: ['[(', ')]'], plantuml: 'database' },
+    store: {
+      shape: 'store',
+      size: (node) => {
+        const base = sizer(130, 44, 'box', 18)(node);
+        return { ...base, w: base.w + 34 };
+      },
+      text: plain,
+      dot: 'shape=cds',
+      mermaid: ['[(', ')]'],
+      plantuml: 'database',
+    },
   },
   edgeKinds: { flow: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' } },
   validate: (model) => {

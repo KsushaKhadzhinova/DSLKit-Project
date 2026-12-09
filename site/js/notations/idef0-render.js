@@ -41,6 +41,8 @@ const RANKS = {
   mechanism: { forward: 0, stub: 1, back: 2 },
 };
 
+const stubsOn = (list) => list.filter((slot) => slot.kind === 'stub');
+
 const buildSlots = (model, arrows) => {
   const slots = new Map(model.boxes.map((box) => [box.id, Object.fromEntries(SIDES.map((side) => [side, []]))]));
   arrows.forEach((arrow, index) => {
@@ -65,7 +67,14 @@ const POINT = {
   mechanism: (p, i, n) => ({ x: p.x + ((i + 1) * p.w) / (n + 1), y: p.y + p.h }),
 };
 
-const block = (lines, x, top, anchor) => ({ lines, x, y: top + LINE_HEIGHT - 3, anchor, width: Math.max(...lines.map((line) => textWidth(line, LABEL_SIZE))), height: lines.length * LINE_HEIGHT });
+const block = (lines, x, top, anchor) => ({
+  lines,
+  x,
+  y: top + LINE_HEIGHT - 3,
+  anchor,
+  width: Math.max(...lines.map((line) => textWidth(line, LABEL_SIZE))),
+  height: lines.length * LINE_HEIGHT,
+});
 
 // A boundary arrow starts or ends outside the box; its label sits beside the stub and never over the box.
 const stubOf = (side, pt, label) => {
@@ -74,7 +83,8 @@ const stubOf = (side, pt, label) => {
   const tall = lines.length * LINE_HEIGHT;
   if (side === 'input') return { d: `M${round(pt.x - len)} ${round(pt.y)}H${round(pt.x)}`, label: block(lines, pt.x - 6, pt.y - 4 - tall, 'end') };
   if (side === 'output') return { d: `M${round(pt.x)} ${round(pt.y)}H${round(pt.x + len)}`, label: block(lines, pt.x + 6, pt.y - 4 - tall, 'start') };
-  if (side === 'control') return { d: `M${round(pt.x)} ${round(pt.y - STUB)}V${round(pt.y)}`, label: block(lines, pt.x + 6, pt.y - STUB / 2 - tall / 2, 'start') };
+  if (side === 'control')
+    return { d: `M${round(pt.x)} ${round(pt.y - STUB)}V${round(pt.y)}`, label: block(lines, pt.x + 6, pt.y - STUB / 2 - tall / 2, 'start') };
   return { d: `M${round(pt.x)} ${round(pt.y + STUB)}V${round(pt.y)}`, label: block(lines, pt.x + 6, pt.y + STUB / 2 - tall / 2, 'start') };
 };
 
@@ -164,7 +174,7 @@ export const renderIdef0 = (model) => {
   const { lines, w, h } = sizing(model, slots);
   const reach = Math.max(
     STUB,
-    ...model.boxes.flatMap((box) => ['input', 'output'].flatMap((side) => slots.get(box.id)[side].filter((slot) => slot.kind === 'stub').map((slot) => stubLength(slot.label)))),
+    ...model.boxes.flatMap((box) => ['input', 'output'].flatMap((side) => stubsOn(slots.get(box.id)[side]).map((slot) => stubLength(slot.label)))),
   );
   const gap = Math.max(130, reach + 54);
   const step = Math.round(h * 0.9);
@@ -175,7 +185,19 @@ export const renderIdef0 = (model) => {
       const at = order.get(box.id);
       const x = left + at * (w + gap);
       const y = top + at * step;
-      return [box.id, { node: { id: box.id, label: box.name, box, pos: box.pos, attrs: { pos: box.pos } }, x, y, w, h, lines: lines.get(box.id), cx: x + w / 2, cy: y + h / 2 }];
+      return [
+        box.id,
+        {
+          node: { id: box.id, label: box.name, box, pos: box.pos, attrs: { pos: box.pos } },
+          x,
+          y,
+          w,
+          h,
+          lines: lines.get(box.id),
+          cx: x + w / 2,
+          cy: y + h / 2,
+        },
+      ];
     }),
   );
   const count = model.boxes.length;
@@ -187,11 +209,18 @@ export const renderIdef0 = (model) => {
   const boxes = items.map((item) => boxMarkup(item, slots, labels)).join('');
   const point = (id, side, index) => {
     const list = slots.get(id)[side];
-    return POINT[side](placed.get(id), list.findIndex((slot) => slot.kind !== 'stub' && slot.index === index), list.length);
+    return POINT[side](
+      placed.get(id),
+      list.findIndex((slot) => slot.kind !== 'stub' && slot.index === index),
+      list.length,
+    );
   };
   const routes = arrows.map((arrow, index) => polyline(routeOf(arrow, point(arrow.from, 'output', index), point(arrow.to, arrow.side, index), ctx)));
   const wanted = arrows.map((arrow, index) => {
-    const own = slots.get(arrow.from).output.filter((slot) => slot.kind !== 'stub').findIndex((slot) => slot.index === index);
+    const own = slots
+      .get(arrow.from)
+      .output.filter((slot) => slot.kind !== 'stub')
+      .findIndex((slot) => slot.index === index);
     const label = model.boxes.find((box) => box.id === arrow.from).ports.output[own] ?? '';
     return { points: routes[index], lines: label === '' ? [] : stubLabel(label) };
   });

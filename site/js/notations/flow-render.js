@@ -178,7 +178,7 @@ const flip = (point) => ({ x: point.y, y: point.x });
 
 // Layered layout with square-cornered arrows: flowcharts run from the top down, data flow diagrams from the left to the right.
 // size(node) -> { w, h, outline, lines }; draw(item) -> SVG of the block; look(edge) -> { start, end, dash }.
-export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, direction = 'TB', attached = () => false, pad = { x: 0, y: 0 } }) => {
+export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, direction = 'TB', attached, pad = { x: 0, y: 0 } }) => {
   const known = edges.filter(({ from, to }) => nodes.some((n) => n.id === from) && nodes.some((n) => n.id === to));
   const grid = nodes.filter((node) => !attached(node));
   const flows = known.filter((edge) => grid.some((n) => n.id === edge.from) && grid.some((n) => n.id === edge.to));
@@ -217,16 +217,14 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
     const cy = MARGIN + TITLE_BAND + pad.y + (direction === 'TB' ? main : cross);
     placed.set(node.id, { ...item, x: cx - item.w / 2, y: cy - item.h / 2, cx, cy });
   });
-  nodes
-    .filter(attached)
-    .forEach((node) => {
-      const item = sizes.get(node.id);
-      const host = known.find((edge) => edge.from === node.id || edge.to === node.id);
-      const target = placed.get(host?.from === node.id ? host.to : host?.from);
-      const x = target ? target.x + target.w + 48 : MARGIN;
-      const cy = target ? target.cy : MARGIN + TITLE_BAND + item.h / 2;
-      placed.set(node.id, { ...item, x, y: cy - item.h / 2, cx: x + item.w / 2, cy });
-    });
+  nodes.filter(attached).forEach((node) => {
+    const item = sizes.get(node.id);
+    const host = known.find((edge) => edge.from === node.id || edge.to === node.id);
+    const target = placed.get(host?.from === node.id ? host.to : host?.from);
+    const x = target ? target.x + target.w + 48 : MARGIN;
+    const cy = target ? target.cy : MARGIN + TITLE_BAND + item.h / 2;
+    placed.set(node.id, { ...item, x, y: cy - item.h / 2, cx: x + item.w / 2, cy });
+  });
   const laid = {
     width: Math.max(...[...placed.values()].map((item) => item.x + item.w)) + MARGIN,
     height: Math.max(...[...placed.values()].map((item) => item.y + item.h)) + MARGIN,
@@ -248,7 +246,13 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
     }
     if (attached(a.node) || attached(b.node)) {
       const [first, second] = a.cx <= b.cx ? [a, b] : [b, a];
-      return { edge, points: [{ x: first.x + first.w, y: first.cy }, { x: second.x, y: second.cy }] };
+      return {
+        edge,
+        points: [
+          { x: first.x + first.w, y: first.cy },
+          { x: second.x, y: second.cy },
+        ],
+      };
     }
     const mate = known.some((other) => other.from === edge.to && other.to === edge.from);
     const off = mate ? (edge.from < edge.to ? PAIR_OFFSET : -PAIR_OFFSET) : 0;
@@ -272,16 +276,33 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
   const left = Math.min(...real.flatMap(({ points }) => points.map((point) => point.x)));
   const upper = Math.min(...real.flatMap(({ points }) => points.map((point) => point.y)));
   if (pad.x === 0 && pad.y === 0 && (left < MARGIN || upper < MARGIN + TITLE_BAND))
-    return renderFlow({ title, nodes, edges, size, draw, look, labelOf, direction, attached, pad: { x: Math.max(0, Math.ceil(MARGIN - left)), y: Math.max(0, Math.ceil(MARGIN + TITLE_BAND - upper)) } });
+    return renderFlow({
+      title,
+      nodes,
+      edges,
+      size,
+      draw,
+      look,
+      labelOf,
+      direction,
+      attached,
+      pad: { x: Math.max(0, Math.ceil(MARGIN - left)), y: Math.max(0, Math.ceil(MARGIN + TITLE_BAND - upper)) },
+    });
 
   const rectOf = (item) => ({ x0: item.x, y0: item.y, x1: item.x + item.w, y1: item.y + item.h });
   const wanted = real.map(({ edge, points }) => ({ points, lines: labelOf(edge) ? [labelOf(edge)] : [] }));
   const fixed = [...placed.values()].map(rectOf);
   const labels = placeLabels(wanted, fixed, { size: LABEL_SIZE, lineHeight: LINE_HEIGHT, near: true });
-  const reachX = Math.max(width, ...real.flatMap(({ points }) => points.map((point) => point.x + MARGIN)), ...labels.map((label) => label.x + label.width + MARGIN));
+  const reachX = Math.max(
+    width,
+    ...real.flatMap(({ points }) => points.map((point) => point.x + MARGIN)),
+    ...labels.map((label) => label.x + label.width + MARGIN),
+  );
   const reachY = Math.max(height, ...real.flatMap(({ points }) => points.map((point) => point.y + MARGIN)));
 
-  const arrows = real.map(({ edge, points }, index) => `<path class="notation__edge" id="edge-${index}" d="${segmentsOf(points)}" ${arrowAttrs(look(edge))}/>`).join('');
+  const arrows = real
+    .map(({ edge, points }, index) => `<path class="notation__edge" id="edge-${index}" d="${segmentsOf(points)}" ${arrowAttrs(look(edge))}/>`)
+    .join('');
   const shapes = [...placed.values()]
     .map(
       (item) =>

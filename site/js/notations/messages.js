@@ -63,8 +63,14 @@ export const MESSAGES = {
     ru: 'Поток {from} → {to} соединяет два хранилища: данные между хранилищами передаёт процесс',
     en: 'Flow {from} → {to} joins two data stores: a process must move data between stores',
   },
-  'dfd-process-number': { ru: 'Процесс «{id}» без номера: идентификатор процесса записывают числом (1, 2, 1.1)', en: 'Process "{id}" has no number: write the process id as a number (1, 2, 1.1)' },
-  'dfd-store-number': { ru: 'Хранилище «{id}» без номера: идентификатор хранилища записывают как D1, D2', en: 'Data store "{id}" has no number: write the store id as D1, D2' },
+  'dfd-process-number': {
+    ru: 'Процесс «{id}» без номера: идентификатор процесса записывают числом (1, 2, 1.1)',
+    en: 'Process "{id}" has no number: write the process id as a number (1, 2, 1.1)',
+  },
+  'dfd-store-number': {
+    ru: 'Хранилище «{id}» без номера: идентификатор хранилища записывают как D1, D2',
+    en: 'Data store "{id}" has no number: write the store id as D1, D2',
+  },
   'dfd-unlabelled': { ru: 'Поток {from} → {to} без названия', en: 'Flow {from} → {to} has no label' },
   'dfd-miracle': {
     ru: 'Процесс «{id}» только создаёт данные: нет входящих потоков («чудо»)',
@@ -174,7 +180,10 @@ export const MESSAGES = {
     en: 'Connector "{label}" ({id}) has no pair: exactly two with the same mark are needed',
   },
   'gost-decision': { ru: 'Решение «{id}» должно иметь не меньше двух ветвей', en: 'Decision "{id}" must have at least two branches' },
-  'gost-branch': { ru: 'Из блока «{id}» выходит несколько линий: ветвление в блок-схеме выражают решением', en: 'Block "{id}" has several outgoing lines: a branch in a flowchart is a decision' },
+  'gost-branch': {
+    ru: 'Из блока «{id}» выходит несколько линий: ветвление в блок-схеме выражают решением',
+    en: 'Block "{id}" has several outgoing lines: a branch in a flowchart is a decision',
+  },
   'gost-decision-label': { ru: 'Ветвь решения «{id}» без подписи (Да/Нет)', en: 'A branch of decision "{id}" has no label (Yes/No)' },
 
   'idef4-construct': { ru: 'В IDEF4 нет конструкции «{what}»', en: 'IDEF4 has no construct "{what}"' },
