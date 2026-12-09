@@ -39,7 +39,7 @@
   gap: var(--space-2);
   color: var(--color-text);
   font-size: var(--step-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 
@@ -155,7 +155,7 @@
   background: var(--color-secondary);
   color: var(--color-link);
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 /* Sidebar: sticky under the top bar, quota block below it */
@@ -702,7 +702,7 @@
   padding: 0;
   margin-bottom: var(--space-3);
   font-size: var(--step-1);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .settings-list {
@@ -857,7 +857,7 @@
   background: var(--color-surface);
   color: var(--color-on-primary);
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   line-height: 1;
 }
 
