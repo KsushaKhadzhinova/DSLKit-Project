@@ -102,6 +102,26 @@ jobs:
         working-directory: server
         run: npm audit --omit=dev --audit-level=high
 
+  course-app:
+    name: Course app ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [server, client]
+    defaults:
+      run:
+        working-directory: course-project/app/${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+
   build:
     name: Production build of the site
     runs-on: ubuntu-latest
