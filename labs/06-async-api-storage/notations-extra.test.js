@@ -50,7 +50,7 @@ test('GOST flowchart draws every symbol of the standard', () => {
 test('self loops, titles and untitled diagrams render and export', () => {
   assert.match(
     svg('diagram dfd "Loops"\nprocess 1\nprocess 2\nflow 1 -> 1 "again"\nflow 1 -> 2 "next"\nflow 2 -> 1 "back"'),
-    /C[\d.]+ [\d.-]+ [\d.]+ [\d.-]+ [\d.]+ [\d.-]+/,
+    /class="notation__edge" id="edge-0" d="M[\d.]+ [\d.]+V[\d.]+H[\d.]+V[\d.]+"/,
   );
   assert.doesNotMatch(svg('diagram dfd\nprocess 1'), /font-size="16"/);
   assert.doesNotMatch(generate(parseDiagram('diagram uml sequence\nparticipant A\nparticipant B\nA -> B'), 'plantuml'), /title/);
