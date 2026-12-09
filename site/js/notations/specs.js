@@ -93,7 +93,14 @@ export const dfd = defineGraph({
 });
 
 // ---------- BPMN ----------
-const BPMN_FLOW = { start: ['start'], end: ['end'], requireEnd: true, deadEnd: 'error', gateways: ['exclusive', 'inclusive', 'parallel'], labelled: ['exclusive', 'inclusive'] };
+const BPMN_FLOW = {
+  start: ['start'],
+  end: ['end'],
+  requireEnd: true,
+  deadEnd: 'error',
+  gateways: ['exclusive', 'inclusive', 'parallel'],
+  labelled: ['exclusive', 'inclusive'],
+};
 export const bpmn = defineGraph({
   notation: 'bpmn',
   nodes: { start: 'start', end: 'end', intermediate: 'intermediate', task: 'task', exclusive: 'exclusive', inclusive: 'inclusive', parallel: 'parallel' },
@@ -111,7 +118,14 @@ export const bpmn = defineGraph({
     end: { shape: 'event-end', size: fixed(36, 36, 'ellipse', 14), text: plain, dot: 'shape=circle, penwidth=3', mermaid: ['(((', ')))'], plantuml: 'circle' },
     task: { shape: 'rounded', size: sizer(110, 50, 'box', 16), text: plain, dot: 'shape=box, style=rounded', mermaid: ['(', ')'], plantuml: 'rectangle' },
     exclusive: { shape: 'diamond-x', size: fixed(44, 44, 'diamond', 14), text: plain, dot: 'shape=diamond', mermaid: ['{', '}'], plantuml: 'diamond' },
-    inclusive: { shape: 'diamond', size: fixed(44, 44, 'diamond', 14), text: plain, dot: 'shape=diamond, style=dashed', mermaid: ['{', '}'], plantuml: 'diamond' },
+    inclusive: {
+      shape: 'diamond',
+      size: fixed(44, 44, 'diamond', 14),
+      text: plain,
+      dot: 'shape=diamond, style=dashed',
+      mermaid: ['{', '}'],
+      plantuml: 'diamond',
+    },
     parallel: {
       shape: 'diamond-plus',
       size: fixed(44, 44, 'diamond', 14),

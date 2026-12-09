@@ -1770,7 +1770,10 @@
   grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
   gap: var(--space-2);
 }
-.board-tools .palette__item {
+.board-tools .palette .palette__item {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   display: grid;
   justify-items: center;
   align-content: start;

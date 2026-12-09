@@ -181,7 +181,8 @@ export const decision = defineGraph({
       else if (edge.label === '') out.push(problem(edge.line, 'error', 'dt-answer-label', { from: edge.from, to: edge.to }));
     });
     model.nodes.forEach((node) => {
-      if ((node.kind === 'question' || node.kind === 'chance') && degree.get(node.id).out === 1) out.push(problem(node.line, 'warning', 'dt-branches', { id: node.id }));
+      if ((node.kind === 'question' || node.kind === 'chance') && degree.get(node.id).out === 1)
+        out.push(problem(node.line, 'warning', 'dt-branches', { id: node.id }));
       if (into.get(node.id).length > 1) out.push(problem(node.line, 'error', 'dt-many-parents', { id: node.id }));
     });
     const roots = model.nodes.filter((node) => into.get(node.id).length === 0 && degree.get(node.id).out > 0);
