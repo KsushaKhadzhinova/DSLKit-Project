@@ -271,6 +271,9 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --space-4: 1.25rem;
   --space-5: 2rem;
   --space-6: 3.25rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 3rem;
 
   --radius-small: 5px;
   --radius-medium: 8px;
@@ -1362,4 +1365,5 @@ label > span {
 @import url('orientation.css');
 @import url('phone.css');
 @import url('navigation.css');
+@import url('spacing.css');
 ```

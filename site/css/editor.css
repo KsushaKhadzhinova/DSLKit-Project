@@ -1428,8 +1428,12 @@
 
 /* the outlined part is low on the screen: the card goes to the top */
 .tour[data-placement='top'] {
-  top: var(--space-3);
+  top: calc(var(--space-6) + var(--space-3));
   bottom: auto;
+  max-height: calc(100dvh - var(--space-6) - 2 * var(--space-3));
+}
+.tour[data-side='start'] {
+  margin-inline: 0 auto;
 }
 
 .tour[data-placement='bottom'] {

@@ -161,6 +161,12 @@ test('low screens: the card keeps its buttons outside the scrolling text and is 
   };
   press(document, 'Далее');
   assert.equal(card(document).dataset.placement, 'top', 'a target in the bottom half leaves the top for the card');
+  assert.equal(card(document).dataset.side, 'end', 'a target on the left leaves the right side');
+  window.HTMLElement.prototype.getBoundingClientRect = function rect() {
+    return this.classList.contains('tour__target') ? { top: 600, bottom: 700, left: 900, right: 1000 } : { top: 0, bottom: 0, left: 0, right: 0 };
+  };
+  press(document, 'Назад');
+  assert.equal(card(document).dataset.side, 'start', 'a target on the right leaves the left side');
 });
 
 test('low screens: the card is focusable and Tab stays inside it', () => {

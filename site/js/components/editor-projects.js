@@ -12,6 +12,8 @@ import { openServer } from './server-session.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = {
+  editor: { ru: 'Редактор', en: 'Editor' },
+  examples: { ru: 'Примеры', en: 'Examples' },
   saved: { ru: 'Сохранено в «Мои проекты»: {title}', en: 'Saved to "My projects": {title}' },
   notFound: { ru: 'Проект не найден, открыта новая диаграмма.', en: 'The project is not found, a new diagram is open.' },
   templateSaved: { ru: 'Шаблон сохранён в «Мои шаблоны»: {title}', en: 'Template saved to "My templates": {title}' },
@@ -124,7 +126,13 @@ export const initEditorProjects = ({
   let baseline = null;
   let timer = null;
 
+  const label = (text) => {
+    root.title = `${pick(TEXTS.editor, lang)} ${text} – DSLKit`;
+    const heading = page.querySelector('h1');
+    if (heading) heading.textContent = `${pick(TEXTS.editor, lang)} ${text}`;
+  };
   const name = (title) => {
+    label(fileName(title));
     page.querySelectorAll('.editor-topbar__title').forEach((node) => (node.textContent = fileName(title)));
     const tab = page.querySelector('.editor-tabs__tab--active span');
     if (tab) tab.textContent = fileName(title);
@@ -142,6 +150,7 @@ export const initEditorProjects = ({
     const tl = TEMPLATE_LANGS.includes(params.get('tl')) ? params.get('tl') : lang;
     baseline = start?.source ?? templateFor(key, tl) ?? templateFor('idef0', tl);
     showCode(root, codeLines, baseline);
+    label(parseDiagram(baseline).notation.toUpperCase());
     if ((params.has('p') || params.has('tpl') || params.has('my')) && !start && note) note.textContent = TEXTS.notFound[lang];
   }
   // The draft belongs to what the address opens: a project, a template of the user or a new diagram.
@@ -191,21 +200,42 @@ export const initEditorProjects = ({
   const renderTree = () => {
     showQuota(quotaText, quotaBar, store.createdOn(), lang, can(user, 'diagram.unlimited'));
     if (!tree) return;
-    const rows = store.list().map((item) => ({ id: item.id, label: fileName(titleOf(item, lang)), active: item.id === project?.id }));
+    const items = store.list();
+    const labelOf = (item) => {
+      const plain = fileName(titleOf(item, lang));
+      return items.filter((other) => fileName(titleOf(other, lang)) === plain).length > 1 ? fileName(`${titleOf(item, lang)} ${item.notation}`) : plain;
+    };
+    const rowOf = (item) => ({ id: item.id, label: labelOf(item), active: item.id === project?.id });
+    const rows = items.filter((item) => !item.seed).map(rowOf);
+    const examples = items.filter((item) => item.seed).map(rowOf);
     if (!project) rows.unshift({ id: '', label: (template ? TEXTS.editingTemplate : TEXTS.fresh)[lang], active: true });
-    tree.replaceChildren(
-      ...rows.map((row) => {
-        const li = root.createElement('li');
-        const button = root.createElement('button');
-        button.type = 'button';
-        button.className = `file-tree__item${row.active ? ' file-tree__item--active' : ''}`;
-        button.dataset.project = row.id;
-        if (row.active) button.setAttribute('aria-current', 'true');
-        button.textContent = row.label;
-        li.append(button);
-        return li;
-      }),
-    );
+    const entry = (row) => {
+      const li = root.createElement('li');
+      const button = root.createElement('button');
+      button.type = 'button';
+      button.className = `file-tree__item${row.active ? ' file-tree__item--active' : ''}`;
+      button.dataset.project = row.id;
+      if (row.active) button.setAttribute('aria-current', 'true');
+      button.textContent = row.label;
+      li.append(button);
+      return li;
+    };
+    const nodes = rows.map(entry);
+    if (examples.length > 0) {
+      const group = root.createElement('li');
+      const details = root.createElement('details');
+      details.className = 'file-tree__examples';
+      details.open = examples.some((row) => row.active);
+      const summary = root.createElement('summary');
+      summary.textContent = `${pick(TEXTS.examples, lang)} (${examples.length})`;
+      const list = root.createElement('ul');
+      list.className = 'file-tree__group';
+      list.append(...examples.map(entry));
+      details.append(summary, list);
+      group.append(details);
+      nodes.push(group);
+    }
+    tree.replaceChildren(...nodes);
   };
   tree?.addEventListener('click', (event) => {
     const id = event.target.closest('[data-project]')?.dataset.project;
