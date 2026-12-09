@@ -1698,6 +1698,9 @@
   margin-block-start: var(--space-2);
   justify-content: flex-start;
 }
+.canvas__remote .notation__node .notation__hit {
+  stroke: none;
+}
 .notation__node--picked rect,
 .notation__node--picked ellipse,
 .notation__node--picked polygon,

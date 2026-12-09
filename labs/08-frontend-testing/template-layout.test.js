@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { textWidth } from '../../site/js/notations/common.js';
-import { NOTATION_KEYS, TEMPLATES, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
+import { NOTATION_KEYS, TEMPLATES, TEMPLATES_RU, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
 
 const attr = (tag, name) => {
   const found = new RegExp(`(?:^|\\s)${name}="(-?[\\d.]+)"`).exec(tag);
@@ -37,6 +37,45 @@ const blocksOf = (svg) =>
     .filter((item) => item.box);
 
 const touches = (a, b) => a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 1 && b.y0 < a.y1 - 1;
+
+const SETS = { en: TEMPLATES, ru: TEMPLATES_RU };
+
+const captionsOf = (svg) =>
+  [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="middle" font-size="11"[^>]*paint-order="stroke">([^<]+)</g)].map((item) => {
+    const width = textWidth(item[3], 11);
+    return { text: item[3], box: { x0: Number(item[1]) - width / 2, x1: Number(item[1]) + width / 2, y0: Number(item[2]) - 9, y1: Number(item[2]) + 3 } };
+  });
+
+for (const [lang, set] of Object.entries(SETS)) {
+  test(`no edge label of a ${lang} starter template lies over a block`, () => {
+    for (const key of NOTATION_KEYS) {
+      if (!set[key]) continue;
+      const svg = renderNotation(parseDiagram(set[key]));
+      const blocks = blocksOf(svg);
+      const clashes = [];
+      captionsOf(svg).forEach((caption) =>
+        blocks.forEach((block) => {
+          if (touches(caption.box, block.box)) clashes.push(`"${caption.text}" over ${block.id}`);
+        }),
+      );
+      assert.deepEqual(clashes, [], `${lang} ${key}: edge label over a block`);
+    }
+  });
+
+  test(`no two blocks of a ${lang} starter template overlap`, () => {
+    for (const key of NOTATION_KEYS) {
+      if (!set[key]) continue;
+      const blocks = blocksOf(renderNotation(parseDiagram(set[key])));
+      const clashes = [];
+      blocks.forEach((a, index) =>
+        blocks.slice(index + 1).forEach((b) => {
+          if (touches(a.box, b.box)) clashes.push(`${a.id}/${b.id}`);
+        }),
+      );
+      assert.deepEqual(clashes, [], `${lang} ${key}: overlapping blocks`);
+    }
+  });
+}
 
 test('no two blocks of a starter template overlap', () => {
   for (const key of NOTATION_KEYS) {

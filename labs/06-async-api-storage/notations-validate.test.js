@@ -417,3 +417,12 @@ test('DAG: durations, cycles with line numbers, order, layers, critical path and
     true,
   );
 });
+
+test('BPMN: an intermediate event needs a flow in and a flow out; UML state: the initial state has one way out', () => {
+  has('diagram bpmn\nstart s "Go"\nintermediate m "Wait"\nend e "Done"\nflow s -> m\n', 'bpmn-intermediate-flow');
+  has('diagram bpmn\nstart s "Go"\nintermediate m "Wait"\nend e "Done"\nflow m -> e\nflow s -> e\n', 'bpmn-intermediate-flow');
+  lacks('diagram bpmn\nstart s "Go"\nintermediate m "Wait"\nend e "Done"\nflow s -> m\nflow m -> e\n', 'bpmn-intermediate-flow');
+  const states = 'diagram uml-state\ninitial i "Start"\nstate a "A"\nstate b "B"\nfinal f "End"\n';
+  has(`${states}transition i -> a\ntransition i -> b\ntransition a -> f\ntransition b -> f\n`, 'state-initial-branch');
+  lacks(`${states}transition i -> a\ntransition a -> b\ntransition b -> f\n`, 'state-initial-branch');
+});
