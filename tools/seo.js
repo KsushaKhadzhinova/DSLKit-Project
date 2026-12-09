@@ -1,17 +1,31 @@
-import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { basename, join, relative, sep } from 'node:path';
 
 export const ORIGIN = 'https://dslkit.app';
 export const CONFIG = JSON.parse(readFileSync(new URL('./seo.config.json', import.meta.url), 'utf8'));
 const VERIFICATION_NAMES = { google: 'google-site-verification', bing: 'msvalidate.01', yandex: 'yandex-verification' };
 export const SITEMAP_LIMIT = 5000;
+const REPOSITORY = 'https://github.com/KsushaKhadzhinova/DSLKit-Project';
 const IMAGE = `${ORIGIN}/images/og-image.png`;
 const OLD_ORIGIN = /https:\/\/dslkit\.io/g;
 
-const INDEXED = new Set(['index.html', 'pricing.html', 'privacy.html', 'app/docs.html', 'app/editor.html', 'app/welcome.html']);
+const INDEXED = new Set(['index.html', 'pricing.html', 'compare.html', 'privacy.html', 'app/docs.html', 'app/editor.html', 'app/welcome.html']);
 
 const COPY = {
+  'index.html': {
+    ru: {
+      title: 'DSLKit (DSL Kit App): редактор диаграмм как код – UML, BPMN, IDEF0',
+      description:
+        'DSLKit, он же DSL Kit App – онлайн-редактор диаграмм как кода: UML, BPMN, ERD, IDEF0, DFD и сети Петри. Опишите схему текстом и сразу получите диаграмму.',
+    },
+    en: {
+      title: 'DSLKit (DSL Kit App): online diagram-as-code editor, UML, BPMN',
+      description:
+        'DSLKit, also written DSL Kit App, is an online diagram-as-code editor for UML, BPMN, ERD, IDEF0, DFD and Petri nets. Write the diagram as text and see it drawn at once.',
+    },
+  },
   'app/welcome.html': {
     ru: {
       title: 'Начало работы с DSLKit: первая диаграмма за минуту',
@@ -51,7 +65,10 @@ export const urlOf = (path) => {
 };
 export const langOf = (path) => (path.startsWith('en/') ? 'en' : 'ru');
 export const pairOf = (path) => (path.startsWith('en/') ? path.slice(3) : `en/${path}`);
-export const isIndexed = (path) => INDEXED.has(path.startsWith('en/') ? path.slice(3) : path);
+export const isIndexed = (path) => {
+  const plain = path.startsWith('en/') ? path.slice(3) : path;
+  return INDEXED.has(plain) || plain.startsWith('templates/');
+};
 
 const escapeAttr = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 const unescapeAttr = (text) => text.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&amp;', '&');
@@ -84,8 +101,24 @@ const structuredData = ({ path, lang, title, description }) => {
   const graph = [];
   if (path.endsWith('index.html')) {
     graph.push(
-      { '@type': 'Organization', '@id': `${ORIGIN}/#organization`, name: 'DSLKit', url: ORIGIN, logo: `${ORIGIN}/images/icons/icon-512.png` },
-      { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, name: 'DSLKit', url: home, inLanguage: lang, publisher: { '@id': `${ORIGIN}/#organization` } },
+      {
+        '@type': 'Organization',
+        '@id': `${ORIGIN}/#organization`,
+        name: 'DSLKit',
+        alternateName: ['DSL Kit', 'DSL Kit App'],
+        sameAs: [REPOSITORY],
+        url: ORIGIN,
+        logo: `${ORIGIN}/images/icons/icon-512.png`,
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${ORIGIN}/#website`,
+        name: 'DSLKit',
+        alternateName: ['DSL Kit', 'DSL Kit App'],
+        url: home,
+        inLanguage: lang,
+        publisher: { '@id': `${ORIGIN}/#organization` },
+      },
     );
   } else graph.push(breadcrumbs(path, lang, title.split(/ [–—] /)[0]));
   if (path.endsWith('app/editor.html')) {
@@ -161,17 +194,19 @@ export const stampPage = (html, path, config = CONFIG) => {
   return text.replace(/([ \t]*)<\/head>/, (_, indent) => `${lines.map((line) => `${indent}  ${line}`).join('\n')}\n${indent}</head>`);
 };
 
-const gitDate = (root) => (path) => {
-  try {
-    const date = execFileSync('git', ['log', '-1', '--format=%cs', '--', join(root, path)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    if (date) return date;
-  } catch {
-    // no git history here, the file date is used below
-  }
-  return statSync(join(root, path)).mtime.toISOString().slice(0, 10);
+const GENERATED_FROM = [new URL('./templates-pages.js', import.meta.url), new URL('../site/js/notations/templates.js', import.meta.url)].map(fileURLToPath);
+
+const fileDate = (file) => {
+  const date = spawnSync('git', ['log', '-1', '--format=%cs', '--', file], { encoding: 'utf8' }).stdout.trim();
+  return date || statSync(file).mtime.toISOString().slice(0, 10);
 };
 
-export const robotsTxt = () => `User-agent: *\nAllow: /\nDisallow: /errors/\nDisallow: /api/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
+const gitDate = (root) => (path) => (existsSync(join(root, path)) ? fileDate(join(root, path)) : GENERATED_FROM.map(fileDate).sort().at(-1));
+
+const CRAWLERS = ['*', 'OAI-SearchBot', 'GPTBot', 'Google-Extended', 'PerplexityBot', 'YandexBot', 'Bingbot'];
+
+export const robotsTxt = () =>
+  `${CRAWLERS.map((agent) => `User-agent: ${agent}`).join('\n')}\nAllow: /\nDisallow: /errors/\nDisallow: /api/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
 
 const entryOf = (path, lastmod) => {
   const ru = urlOf(langOf(path) === 'ru' ? path : pairOf(path));

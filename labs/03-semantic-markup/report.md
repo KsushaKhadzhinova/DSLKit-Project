@@ -215,7 +215,7 @@ Google Rich Results Test не запускался: сайт не опублик
         <meta itemprop="operatingSystem" content="Web" />
         <meta itemprop="url" content="https://dslkit.app/" />
         <div class="hero__content">
-          <h1 class="hero__title" id="hero-title">Пишите код – получайте диаграмму</h1>
+          <h1 class="hero__title" id="hero-title">Пишите код, получайте диаграмму</h1>
           <p class="hero__lead" itemprop="description">
             Веб-редактор диаграмм как кода: опишите схему текстом на DSL, а DSLKit проверит её по правилам нотации и нарисует.
           </p>
@@ -456,8 +456,8 @@ Google Rich Results Test не запускался: сайт не опублик
           <summary class="faq__question" itemprop="name">Сколько это стоит?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
             <p itemprop="text">
-              Бесплатно, до пяти диаграмм в день. Платный тариф Pro с расширенными возможностями появится позже. Попробовать можно без регистрации; аккаунт
-              нужен, чтобы проекты были привязаны к вам, а не только к этому браузеру.
+              Бесплатно в бете, до пяти новых диаграмм в день. Платные тарифы на странице цен пока прототип: купить их сейчас нельзя, оплата появится в
+              следующей версии. Попробовать можно без регистрации; аккаунт нужен, чтобы проекты были привязаны к вам, а не только к этому браузеру.
             </p>
           </div>
         </details>
@@ -476,6 +476,7 @@ Google Rich Results Test не запускался: сайт не опублик
             <li class="footer__item"><a class="footer__link" href="#notations">Нотации</a></li>
             <li class="footer__item"><a class="footer__link" href="app/docs.html">Документация</a></li>
             <li class="footer__item"><a class="footer__link" href="#pricing">Тарифы</a></li>
+            <li class="footer__item"><a class="footer__link" href="compare.html">Сравнение с PlantUML, Mermaid и draw.io</a></li>
             <li class="footer__item"><a class="footer__link" href="#faq">Вопросы и ответы</a></li>
             <li class="footer__item"><a class="footer__link" href="request.html">Заявка на связь</a></li>
             <li class="footer__item"><a class="footer__link" href="privacy.html">Политика конфиденциальности</a></li>
@@ -742,7 +743,7 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/request-received.html',
   ])
     assert.ok(names.includes(page), page);
-  assert.equal(names.length, 40);
+  assert.equal(names.length, 42);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);
