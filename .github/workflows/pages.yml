@@ -3,7 +3,7 @@ name: Deploy site
 # One-time setup by the owner: Settings, Pages, Source = "GitHub Actions". No secret is needed.
 on:
   push:
-    branches: [main, docs/overview-and-ab-tests]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
