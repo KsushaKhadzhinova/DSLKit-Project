@@ -129,7 +129,7 @@ const rankNodes = (nodes, edges) => {
 const MAX_GAP = 220;
 
 const gapFor = (edges, labelOf) => {
-  const widest = Math.max(0, ...edges.map((edge) => (labelOf ? textWidth(labelOf(edge) ?? '', 11) : 0)));
+  const widest = Math.max(0, ...edges.map((edge) => textWidth(labelOf(edge) ?? '', 11)));
   return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 28));
 };
 
