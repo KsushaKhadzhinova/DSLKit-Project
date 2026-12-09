@@ -171,10 +171,11 @@ test('a saved autosave value and a corrupted settings object are handled', () =>
 test('the view switch shows one view, marks the pressed buttons and is saved', () => {
   const { window, document, storage, api } = setup();
   assert.equal(api.view(), 'canvas');
-  const code = document.querySelector('.editor-segmented__button[data-view="code"]');
+  const code = document.querySelector('.editor-bottom-nav__item[data-view="code"]');
   click(window, code);
   assert.equal(api.view(), 'code');
   assert.equal(code.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('.editor-view-picker [data-view="code"]').getAttribute('aria-checked'), 'true');
   assert.equal(document.querySelector('.editor-bottom-nav__item[data-view="canvas"]').getAttribute('aria-pressed'), 'false');
   assert.equal(storage.get('editor-view'), 'code');
 });
@@ -198,7 +199,7 @@ test('wide and narrow view choices are independent and the split view can be res
   assert.equal(api.view(), 'both');
   click(window, button('code'));
   assert.equal(api.view(), 'code');
-  assert.equal(button('code').getAttribute('aria-pressed'), 'true');
+  assert.equal(button('code').getAttribute('aria-checked'), 'true');
   media.matches = false;
   media.dispatchEvent(new window.Event('change'));
   assert.equal(api.view(), 'canvas');
@@ -319,4 +320,32 @@ test('the dialog says the file is closed and Save saves it before the editor is 
   dialog.returnValue = 'cancel';
   dialog.dispatchEvent(new window.Event('close'));
   assert.deepEqual(events, ['dslkit:save']);
+});
+
+test('the view picker is a radio group: one tab stop, arrows move and select, the ends wrap', () => {
+  const { window, document, api } = setup();
+  const group = document.querySelector('.editor-view-picker');
+  assert.equal(group.getAttribute('role'), 'radiogroup');
+  const radios = [...group.querySelectorAll('[role="radio"]')];
+  assert.deepEqual(
+    radios.map((radio) => radio.dataset.view),
+    ['code', 'canvas', 'both'],
+  );
+  for (const radio of radios) assert.ok(radio.getAttribute('aria-label') && radio.querySelector('svg'));
+  const stops = () => radios.filter((radio) => radio.tabIndex === 0).map((radio) => radio.dataset.view);
+  assert.deepEqual(stops(), [api.view()]);
+  api.showView('both');
+  const arrow = (key, from) => press(window, from, key);
+  assert.equal(arrow('ArrowRight', radios[2]).defaultPrevented, true);
+  assert.equal(api.view(), 'code');
+  assert.equal(document.activeElement, radios[0]);
+  arrow('ArrowLeft', radios[0]);
+  assert.equal(api.view(), 'both');
+  arrow('ArrowDown', radios[2]);
+  assert.equal(api.view(), 'code');
+  arrow('ArrowUp', radios[0]);
+  assert.equal(api.view(), 'both');
+  assert.deepEqual(stops(), ['both']);
+  assert.equal(arrow('Home', radios[2]).defaultPrevented, false);
+  assert.equal(api.view(), 'both');
 });

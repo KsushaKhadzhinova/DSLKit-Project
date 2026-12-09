@@ -288,6 +288,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     DRAWER_VIEWS.forEach((view) => (views[view].hidden = view !== name));
     buttons.forEach((node) => node.setAttribute('aria-pressed', String(node.dataset.panel === name)));
     if (name === 'ai') {
+      tabs.filter((node) => node.dataset.problemsTab === 'ai').forEach((node) => node.click());
       selectTab('ai');
       askBox.focus();
       return name;

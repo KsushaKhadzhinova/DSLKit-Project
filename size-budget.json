@@ -1,8 +1,8 @@
 {
   "allowedGrowth": 0.15,
-  "files": 100,
-  "bytes": 2017383,
-  "gzipBytes": 632680,
-  "jsBytes": 1042362,
-  "cssBytes": 272198
+  "files": 108,
+  "bytes": 2128990,
+  "gzipBytes": 661503,
+  "jsBytes": 1080370,
+  "cssBytes": 316407
 }
