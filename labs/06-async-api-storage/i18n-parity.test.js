@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { stampSeo } from '../../tools/seo.js';
 import { DEFAULT_LANGUAGE, LANGUAGES, pageLanguage } from '../../site/js/utils/lang.js';
 import { createTranslator } from '../../site/js/utils/i18n.js';
 import { DOCS as DOCS_EN } from '../../site/js/docs/content.en.js';
@@ -331,7 +333,7 @@ test('the English pages have no Russian text, attribute or title except the mark
 
 test('the language of every page is declared and the other-language links lead to the copy of the same page', () => {
   for (const [name, document] of documents) {
-    if (name.startsWith('errors/')) continue;
+    if (name.startsWith('errors/') || name.endsWith('offline.html')) continue;
     const english = name.startsWith('en/');
     assert.equal(document.documentElement.lang, english ? 'en' : 'ru', name);
     const links = [...document.querySelectorAll('a[hreflang]')];
@@ -377,10 +379,13 @@ test('the error pages carry both languages in the title, the skip link and the f
 });
 
 test('the sitemap lists both versions of every indexed page with the hreflang links, and the manifests match the languages', () => {
-  const sitemap = readFileSync(join(SITE, 'sitemap.xml'), 'utf8');
-  for (const name of ['', 'privacy.html', 'pricing.html']) {
-    assert.ok(sitemap.includes(`<loc>https://dslkit.io/${name}</loc>`), name);
-    assert.ok(sitemap.includes(`<loc>https://dslkit.io/en/${name}</loc>`), name);
+  const built = mkdtempSync(join(tmpdir(), 'sitemap-'));
+  cpSync(SITE, built, { recursive: true });
+  stampSeo({ to: built, from: SITE });
+  const sitemap = readFileSync(join(built, 'sitemap.xml'), 'utf8');
+  for (const name of ['', 'privacy.html', 'pricing.html', 'app/docs.html', 'app/editor.html']) {
+    assert.ok(sitemap.includes(`<loc>https://dslkit.app/${name}</loc>`), name);
+    assert.ok(sitemap.includes(`<loc>https://dslkit.app/en/${name}</loc>`), name);
   }
   assert.equal(JSON.parse(readFileSync(join(SITE, 'manifest.webmanifest'), 'utf8')).lang, 'ru');
   assert.equal(JSON.parse(readFileSync(join(SITE, 'en', 'manifest.webmanifest'), 'utf8')).lang, 'en');

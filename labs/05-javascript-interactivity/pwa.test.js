@@ -55,6 +55,9 @@ const load = ({ failing = new Set() } = {}) => {
     Promise,
     Response,
     URL,
+    Error,
+    setTimeout: (...args) => setTimeout(...args),
+    clearTimeout: (...args) => clearTimeout(...args),
     fetch: async (request) => {
       const url = typeof request === 'string' ? new URL(request, `${ORIGIN}/`).href : request.url;
       calls.fetched.push(url);
@@ -80,8 +83,8 @@ test('the worker installs the shell of the site, one missing file does not stop 
   worker.dispatch('install');
   await worker.settle();
   const names = [...worker.caches.stores.keys()];
-  assert.deepEqual(names, ['dslkit-v11']);
-  const saved = [...worker.caches.stores.get('dslkit-v11').keys()];
+  assert.deepEqual(names, ['dslkit-v12']);
+  const saved = [...worker.caches.stores.get('dslkit-v12').keys()];
   assert.ok(saved.includes(`${ORIGIN}/app/editor.html`));
   assert.ok(saved.includes(`${ORIGIN}/js/script.js`));
   assert.ok(!saved.includes(`${ORIGIN}/app/welcome.html`), 'the failing file is skipped');
@@ -105,10 +108,10 @@ test('the worker installs the shell of the site, one missing file does not stop 
 test('on activation the caches of older versions are deleted and the open pages are claimed', async () => {
   const worker = load();
   worker.caches.stores.set('dslkit-v10', new Map([[request('api/projects').url, new Response('private')]]));
-  worker.caches.stores.set('dslkit-v11', new Map());
+  worker.caches.stores.set('dslkit-v12', new Map());
   worker.dispatch('activate');
   await worker.settle();
-  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v11']);
+  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v12']);
   assert.equal(worker.calls.claim, 1);
 });
 
@@ -131,40 +134,64 @@ test('a page comes from the network the first time and a good answer is kept', a
   assert.equal(await worker.caches.match(request('missing.html')), undefined, 'an error answer is not kept');
 });
 
-test('a kept page answers at once and is renewed in the background, so switching screens never waits for the network', async () => {
+test('a page comes from the network first, so a visit shows the current page, and the kept copy is renewed', async () => {
   const worker = load();
   await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
-  let asked = 0;
-  worker.sandbox.fetch = async () => {
-    asked += 1;
-    return new Response('newer', { status: 200 });
-  };
+  worker.sandbox.fetch = async () => new Response('newer', { status: 200 });
   const second = await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
-  assert.equal(await textOf(second), `fresh ${ORIGIN}/app/settings.html`, 'the kept copy answers first');
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(asked, 1);
+  assert.equal(await textOf(second), 'newer', 'the network answers first');
   assert.equal(await textOf((await worker.caches.match(request('app/settings.html'))).clone()), 'newer');
-  worker.sandbox.fetch = async () => {
-    throw new TypeError('offline');
-  };
-  const third = await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
-  assert.equal(await textOf(third), 'newer', 'a failed renewal does not matter');
-  await new Promise((resolve) => setTimeout(resolve, 0));
 });
 
-test('without a network a page comes from the kept copy, else a short message with the code 503', async () => {
+test('a page answer that must stay private is shown but never kept', async () => {
+  const worker = load();
+  for (const control of ['no-store', 'private, max-age=0', 'max-age=0, No-Store']) {
+    worker.sandbox.fetch = async () => new Response('secret', { status: 200, headers: { 'Cache-Control': control } });
+    const answer = await worker.dispatch('fetch', { request: request('app/dashboard.html', { mode: 'navigate' }) }).answer;
+    assert.equal(await textOf(answer), 'secret');
+  }
+  assert.equal(await worker.caches.match(request('app/dashboard.html')), undefined);
+  worker.sandbox.fetch = async () => new Response('public', { status: 200, headers: { 'Cache-Control': 'public, max-age=60' } });
+  await worker.dispatch('fetch', { request: request('app/dashboard.html', { mode: 'navigate' }) }).answer;
+  assert.ok(await worker.caches.match(request('app/dashboard.html')));
+});
+
+test('a server error or a slow network falls back to the kept copy, and an error with no kept copy is passed on', async () => {
+  const worker = load();
+  await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
+  worker.sandbox.fetch = async () => new Response('bad gateway', { status: 502 });
+  const failed = await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
+  assert.equal(await textOf(failed.clone()), `fresh ${ORIGIN}/app/settings.html`);
+  worker.sandbox.fetch = () => new Promise(() => {});
+  const realSetTimeout = worker.sandbox.setTimeout;
+  worker.sandbox.setTimeout = (callback) => realSetTimeout(callback, 0);
+  const slow = await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
+  assert.equal(await textOf(slow.clone()), `fresh ${ORIGIN}/app/settings.html`, 'the kept copy answers when the network is too slow');
+  worker.sandbox.fetch = async () => new Response('bad gateway', { status: 502 });
+  const unkept = await worker.dispatch('fetch', { request: request('app/other.html', { mode: 'navigate' }) }).answer;
+  assert.equal(unkept.status, 502);
+});
+
+test('without a network a page comes from the kept copy, else the offline page of its language, else a short message', async () => {
   const online = load();
   await online.dispatch('fetch', { request: request('app/editor.html?x=1', { mode: 'navigate' }) }).answer;
+  await online.dispatch('install');
+  await online.settle();
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v11', new Map(online.caches.stores.get('dslkit-v11')));
+  worker.caches.stores.set('dslkit-v12', new Map(online.caches.stores.get('dslkit-v12')));
   const again = await worker.dispatch('fetch', { request: request('app/editor.html?x=2', { mode: 'navigate' }) }).answer;
   assert.equal(await textOf(again), `fresh ${ORIGIN}/app/editor.html?x=1`);
   const none = await worker.dispatch('fetch', { request: request('app/unknown.html', { mode: 'navigate' }) }).answer;
-  assert.equal(none.status, 503);
-  assert.match(await textOf(none), /Нет соединения/);
-  assert.equal(none.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.equal(await textOf(none), `fresh ${ORIGIN}/offline.html`);
   const english = await worker.dispatch('fetch', { request: request('en/app/unknown.html', { mode: 'navigate' }) }).answer;
-  assert.equal(await textOf(english), 'No network connection.');
+  assert.equal(await textOf(english), `fresh ${ORIGIN}/en/offline.html`);
+  const bare = load({ failing: new Set(['all']) });
+  const message = await bare.dispatch('fetch', { request: request('app/unknown.html', { mode: 'navigate' }) }).answer;
+  assert.equal(message.status, 503);
+  assert.match(await textOf(message), /Нет соединения/);
+  assert.equal(message.headers.get('content-type'), 'text/plain; charset=utf-8');
+  const bareEnglish = await bare.dispatch('fetch', { request: request('en/app/unknown.html', { mode: 'navigate' }) }).answer;
+  assert.equal(await textOf(bareEnglish), 'No network connection.');
 });
 
 test('a file comes from the kept copy at once and is renewed in the background', async () => {
@@ -183,7 +210,7 @@ test('a kept file still works when the network is gone, a file that was never ke
   const online = load();
   await online.dispatch('fetch', { request: request('js/script.js') }).answer;
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v11', new Map(online.caches.stores.get('dslkit-v11')));
+  worker.caches.stores.set('dslkit-v12', new Map(online.caches.stores.get('dslkit-v12')));
   const kept = await worker.dispatch('fetch', { request: request('js/script.js') }).answer;
   assert.equal(await textOf(kept), `fresh ${ORIGIN}/js/script.js`);
   await assert.rejects(worker.dispatch('fetch', { request: request('js/other.js') }).answer, TypeError);

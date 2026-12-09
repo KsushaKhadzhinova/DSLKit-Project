@@ -660,10 +660,12 @@ export const parityProblems = (first, second) => {
 
 ```js
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { stampSeo } from '../../tools/seo.js';
 import {
   alternateProblems,
   bemProblems,
@@ -734,7 +736,7 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/request-received.html',
   ])
     assert.ok(names.includes(page), page);
-  assert.equal(names.length, 38);
+  assert.equal(names.length, 40);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);
@@ -795,14 +797,17 @@ test('the Russian pages declare lang ru and the English pages declare lang en', 
   for (const name of names.filter((page) => !page.startsWith('en/') && !page.startsWith('errors/'))) assert.equal(pages[name].documentElement.lang, 'ru', name);
 });
 
-test('the sitemap lists existing indexable pages and robots.txt points to it', () => {
-  const sitemap = readFileSync(join(SITE, 'sitemap.xml'), 'utf8');
-  const locations = [...sitemap.matchAll(/<loc>https:\/\/dslkit\.io\/([^<]*)<\/loc>/g)].map((match) => match[1] || 'index.html');
+test('the generated sitemap lists existing indexable pages and the generated robots.txt points to it', () => {
+  const built = mkdtempSync(join(tmpdir(), 'sitemap-'));
+  cpSync(SITE, built, { recursive: true });
+  stampSeo({ to: built, from: SITE });
+  const sitemap = readFileSync(join(built, 'sitemap.xml'), 'utf8');
+  const locations = [...sitemap.matchAll(/<loc>https:\/\/dslkit\.app\/([^<]*)<\/loc>/g)].map((match) => match[1] || 'index.html');
   assert.ok(locations.length >= 4);
   for (const location of locations) assert.ok(names.includes(location.endsWith('/') ? `${location}index.html` : location), location);
-  for (const noindex of names.filter((name) => pages[name].querySelector('meta[name="robots"][content="noindex"]')))
-    assert.ok(!locations.includes(noindex), noindex);
-  assert.match(readFileSync(join(SITE, 'robots.txt'), 'utf8'), /Sitemap: https:\/\/dslkit\.io\/sitemap\.xml/);
+  for (const name of names.filter((page) => !page.startsWith('errors/')))
+    if (parse(readFileSync(join(built, name), 'utf8')).querySelector('meta[name="robots"][content="noindex"]')) assert.ok(!locations.includes(name), name);
+  assert.match(readFileSync(join(built, 'robots.txt'), 'utf8'), /Sitemap: https:\/\/dslkit\.app\/sitemap\.xml/);
 });
 
 test('every local href and src resolves to an existing file', () => {
