@@ -139,7 +139,7 @@ const gapFor = (edges, labelOf) => {
   return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 28));
 };
 
-export const layout = (nodes, edges, size, labelOf = () => '') => {
+export const layout = (nodes, edges, size, labelOf) => {
   const gap = gapFor(edges, labelOf);
   const rank = rankNodes(nodes, edges);
   const columns = [];

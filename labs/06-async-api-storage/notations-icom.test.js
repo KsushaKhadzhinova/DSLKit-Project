@@ -96,7 +96,7 @@ test('automatic layout reserves room for multiline captions under fixed-size sym
     { id: 'a', label: 'Длинная подпись начального события для проверки отступов' },
     { id: 'b', label: 'Нижнее событие' },
   ];
-  const { placed, width, height } = layout(nodes, [], size);
+  const { placed, width, height } = layout(nodes, [], size, () => '');
   const a = placed.get('a');
   const b = placed.get('b');
   assert.equal(a.w, 36);
