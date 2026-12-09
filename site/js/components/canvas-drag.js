@@ -3,6 +3,7 @@ import { setNodePosition } from '../utils/node-position.js';
 import { readCode, showCode } from './code-lines.js';
 
 const NODE = '.notation__node[data-cx]';
+const NODE_ANY = '.notation__node[data-id]';
 const MIN_MOVE = 3;
 const STEP = 10;
 const BIG_STEP = 50;
@@ -36,9 +37,21 @@ export const initCanvasDrag = ({ root = document } = {}) => {
 
   // Every block can be reached with the keyboard after each drawing.
   const prepare = () =>
-    remote.querySelectorAll(NODE).forEach((node) => {
+    remote.querySelectorAll(NODE_ANY).forEach((node) => {
       node.setAttribute('tabindex', '0');
       node.setAttribute('role', 'button');
+      const box = node.getBBox?.();
+      if (box && box.width > 0 && !node.querySelector(':scope > .notation__hit')) {
+        const hit = root.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        hit.setAttribute('class', 'notation__hit');
+        hit.setAttribute('x', String(box.x));
+        hit.setAttribute('y', String(box.y));
+        hit.setAttribute('width', String(box.width));
+        hit.setAttribute('height', String(box.height));
+        hit.setAttribute('fill', 'transparent');
+        hit.setAttribute('pointer-events', 'all');
+        node.prepend(hit);
+      }
       // No aria-label on purpose: the name comes from the title and the text of the block, so the visible text is part of it (WCAG 2.5.3).
       if (node.dataset.id === refocus) node.focus();
     });

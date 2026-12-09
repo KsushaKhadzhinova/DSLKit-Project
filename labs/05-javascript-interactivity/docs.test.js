@@ -106,6 +106,7 @@ test('without texts the page loads the ones of its language by itself, and only 
 const open = ({ lang = 'ru', search = '', storage = createStorage(createMemoryBackend()), developerHash } = {}) => {
   const page = lang === 'ru' ? 'site/app/docs.html' : 'site/en/app/docs.html';
   const window = new JSDOM(readFileSync(page, 'utf8'), { url: `http://localhost/app/docs.html${search}` }).window;
+  window.Element.prototype.scrollIntoView = () => {};
   const api = initDocs({ root: window.document, storage, developerHash, defaults: { ru: RU, en: EN } });
   const $ = (selector) => window.document.querySelector(selector);
   const press = (node) => node.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -115,7 +116,7 @@ const open = ({ lang = 'ru', search = '', storage = createStorage(createMemoryBa
 test('the page lists the sections of a kind, shows one, and a kind comes from the address', () => {
   const t = open();
   assert.equal(t.api.kind(), 'project');
-  assert.equal(t.$('.docs__list').children.length, RU.project.length);
+  assert.equal(t.window.document.querySelectorAll('.docs__list [data-docs-id]').length, RU.project.length);
   assert.equal(t.$('.docs__article h2').textContent, RU.project[0].title);
   assert.equal(t.$('[data-docs-edit]').hidden, true);
   t.press(t.$('[data-docs-kind="code"]'));
@@ -130,12 +131,10 @@ test('the page lists the sections of a kind, shows one, and a kind comes from th
 
 test('a section is picked from the list, and an unknown section says so', () => {
   const t = open();
-  const second = t.$('.docs__list li:nth-child(2) button');
-  if (second) {
-    t.press(second);
-    assert.equal(t.api.current(), second.dataset.docsId);
-    assert.equal(second.getAttribute('aria-current'), 'true');
-  }
+  const second = t.window.document.querySelectorAll('.docs__link')[1];
+  t.press(second);
+  assert.equal(t.api.current(), second.dataset.docsId);
+  assert.equal(second.getAttribute('aria-current'), 'true');
   t.press(t.$('.docs__list'));
   assert.equal(t.api.showSection('missing'), null);
   assert.ok(t.$('.docs__article p'));

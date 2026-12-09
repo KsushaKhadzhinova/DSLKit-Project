@@ -106,7 +106,10 @@ export const bpmn = defineGraph({
     const split = model.nodes
       .filter((node) => node.kind === 'task' && count.get(node.id).out > 1)
       .map((node) => problem(node.line, 'warning', 'bpmn-implicit-split', { id: node.id }));
-    return [...checkFlow(model, BPMN_FLOW), ...split];
+    const middle = model.nodes
+      .filter((node) => node.kind === 'intermediate' && (count.get(node.id).in === 0 || count.get(node.id).out === 0))
+      .map((node) => problem(node.line, 'warning', 'bpmn-intermediate-flow', { id: node.id }));
+    return [...checkFlow(model, BPMN_FLOW), ...split, ...middle];
   },
 });
 
@@ -298,6 +301,12 @@ export const state = defineGraph({
   },
   validate: (model) => {
     const out = checkFlow(model, STATE_FLOW);
+    model.nodes
+      .filter((node) => node.kind === 'initial')
+      .forEach((node) => {
+        const n = model.edges.filter((edge) => edge.from === node.id).length;
+        if (n > 1) out.push(problem(node.line, 'error', 'state-initial-branch', { id: node.id, n }));
+      });
     const seen = new Map();
     model.edges
       .filter((edge) => edge.label !== '')
