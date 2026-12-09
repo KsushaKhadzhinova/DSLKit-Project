@@ -366,3 +366,10 @@
     display: none;
   }
 }
+
+@media (min-width: 768px) {
+  .editor-toolbar .editor-menu--export .editor-menu__panel {
+    right: auto;
+    left: 0;
+  }
+}

@@ -64,3 +64,18 @@ test('opening the toolbar menu closes an open drawer of the activity bar', () =>
   document.body.dispatchEvent(new window.Event('toggle'));
   assert.equal(pressed, 1);
 });
+
+test('pressing a board tool inside the open More menu keeps that menu open', () => {
+  const window = page();
+  const { document } = window;
+  initPopups({ root: document });
+  const menu = document.querySelector('details.editor-menu');
+  menu.open = true;
+  const tools = document.createElement('div');
+  tools.className = 'board-tools';
+  const add = document.createElement('button');
+  tools.append(add);
+  menu.append(tools);
+  down(window, add);
+  assert.equal(menu.open, true);
+});
