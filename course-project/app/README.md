@@ -25,22 +25,22 @@ docker compose up --build
 Файл `render.yaml` лежит в корне репозитория (ветка `main`) и описывает три ресурса: базу PostgreSQL `dslkit-db`, сервер `dslkit-api` (Node.js) и клиент `dslkit-web` (статический сайт). Секретов в файле нет: `JWT_SECRET` создаёт сам Render, его можно прочитать во вкладке Environment.
 
 1. В панели Render выберите New, Blueprint, подключите репозиторий и ветку с `render.yaml`.
-2. Render создаст три ресурса без вопросов о значениях: `JWT_SECRET` будет сгенерирован, адреса `CORS_ORIGIN` и `VITE_API_URL` уже вписаны. Первого администратора и демо-пользователей файл не создаёт: добавьте во вкладке Environment сервера `ADMIN_EMAIL`, `ADMIN_PASSWORD` (10 символов и больше) и при желании `DEMO_USER_PASSWORD`, затем перезапустите сервер.
+2. Render создаст три ресурса без вопросов о значениях: `JWT_SECRET` будет сгенерирован, адреса `CORS_ORIGIN` и `VITE_API_URL` уже вписаны. Первого администратора и демо-пользователей файл не создаёт: добавьте во вкладке Environment сервера `ADMIN_EMAIL`, `ADMIN_PASSWORD` (10 символов и больше) и при желании `DEMO_USER_PASSWORD`, затем один раз выполните `npm run db:seed` в оболочке (Shell) сервера на Render.
 3. Если Render дал сервисам другие имена (имя занято), поправьте адреса. Затем перезапустите сервер и пересоберите клиент (Manual Deploy), потому что `VITE_API_URL` вшивается при сборке.
-4. Сервер запускается командой `npx sequelize-cli db:migrate && npx sequelize-cli db:seed:all && node server.js` (как в Dockerfile), состояние проверяется по `/health`, сборка: `npm ci --omit=dev`.
+4. Сервер запускается командой `npx sequelize-cli db:migrate && node server.js`, сиды при старте не выполняются (демо-данные в боевой базе нежелательны), состояние проверяется по `/health`, сборка: `npm ci --omit=dev`.
 5. Бесплатные план базы и сервера Render ограничены по сроку и засыпают без запросов: первый ответ после простоя медленный. Проверьте актуальные условия плана перед защитой.
 
-Не проверено: развёртывание на самом Render не выполнялось. Render по умолчанию ставит `NODE_ENV=production`, и в этом режиме сервер требует `DATABASE_SSL=true` и проверяемый сертификат (`DATABASE_SSL_CA`), поэтому первый запуск 14 ноября упал с этой ошибкой. В `render.yaml` теперь `NODE_ENV=development`: база доступна только по частной сети аккаунта (`ipAllowList` пуст). Для боевого режима нужен сертификат центра выдачи Render в `DATABASE_SSL_CA`.
+Не проверено: развёртывание на самом Render не выполнялось. `render.yaml` задаёт `NODE_ENV=production` и `DATABASE_PRIVATE_NETWORK=true`: база доступна только по частной сети аккаунта (`ipAllowList` пуст), поэтому TLS не требуется явным решением. Для внешней базы уберите `DATABASE_PRIVATE_NETWORK` и задайте `DATABASE_SSL=true` и `DATABASE_SSL_CA`.
 
 The `render.yaml` file in the repository root (branch `main`) describes three resources: the PostgreSQL database `dslkit-db`, the Node.js server `dslkit-api` and the static client `dslkit-web`. It holds no secrets: they are typed in the Render dashboard.
 
 1. In the Render dashboard choose New, Blueprint, connect the repository and the branch that has `render.yaml`.
-2. Render creates the three resources without asking for values: `JWT_SECRET` is generated, the addresses `CORS_ORIGIN` and `VITE_API_URL` are already filled in. The file does not create the first administrator and demo users: add `ADMIN_EMAIL`, `ADMIN_PASSWORD` (10 characters or more) and optionally `DEMO_USER_PASSWORD` in the Environment tab of the server, then restart it.
+2. Render creates the three resources without asking for values: `JWT_SECRET` is generated, the addresses `CORS_ORIGIN` and `VITE_API_URL` are already filled in. The file does not create the first administrator and demo users: add `ADMIN_EMAIL`, `ADMIN_PASSWORD` (10 characters or more) and optionally `DEMO_USER_PASSWORD` in the Environment tab of the server, then run `npm run db:seed` once in the Shell of the server on Render.
 3. If Render gave the services other names (a name is taken), fix the addresses. Then restart the server and rebuild the client (Manual Deploy), because `VITE_API_URL` is baked into the build.
-4. The server starts with `npx sequelize-cli db:migrate && npx sequelize-cli db:seed:all && node server.js` (as in the Dockerfile), health is checked at `/health`, the build is `npm ci --omit=dev`.
+4. The server starts with `npx sequelize-cli db:migrate && node server.js`, seeders do not run at start (demo data in a production database is unwanted), health is checked at `/health`, the build is `npm ci --omit=dev`.
 5. The free Render plans of the database and the server are time-limited and sleep without traffic: the first answer after idle is slow. Check the current plan terms before the defense.
 
-Not verified: no deployment to Render was performed. Render sets `NODE_ENV=production` by default, and in that mode the server requires `DATABASE_SSL=true` and a verifiable certificate (`DATABASE_SSL_CA`), so the first start on 14 November failed with that error. `render.yaml` now sets `NODE_ENV=development`: the database is reached only through the private network of the account (`ipAllowList` is empty). A production mode needs the certificate authority of Render in `DATABASE_SSL_CA`.
+Not verified: no deployment to Render was performed. `render.yaml` sets `NODE_ENV=production` and `DATABASE_PRIVATE_NETWORK=true`: the database is reached only through the private network of the account (`ipAllowList` is empty), so TLS is waived by an explicit decision. For an external database remove `DATABASE_PRIVATE_NETWORK` and set `DATABASE_SSL=true` and `DATABASE_SSL_CA`.
 
 ## Запуск без Docker
 

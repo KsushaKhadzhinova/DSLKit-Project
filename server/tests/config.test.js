@@ -55,3 +55,17 @@ test('a bad config raises a ConfigError that names the variable only', () => {
     (err) => err instanceof ConfigError && /^JWT_SECRET: /.test(err.message),
   );
 });
+
+test('the proxy count defaults to one on Render and to none elsewhere, and TRUST_PROXY overrides both', () => {
+  assert.equal(loadConfig(base()).trustProxy, 0);
+  assert.equal(loadConfig({ ...base(), RENDER: 'true' }).trustProxy, 1);
+  assert.equal(loadConfig({ ...base(), RENDER: 'true', TRUST_PROXY: '2' }).trustProxy, 2);
+  assert.equal(loadConfig({ ...base(), RENDER: 'true', TRUST_PROXY: '0' }).trustProxy, 0);
+});
+
+test('the site address defaults to the public site in production and to the local one elsewhere', () => {
+  const db = { DB_DIALECT: 'sqlite', JWT_SECRET: randomSecret() };
+  assert.equal(loadConfig({ ...db, NODE_ENV: 'production' }).siteUrl, 'https://dslkit.app');
+  assert.equal(loadConfig({ ...db, NODE_ENV: 'test' }).siteUrl, 'http://localhost:5173');
+  assert.equal(loadConfig({ ...db, NODE_ENV: 'production', SITE_URL: 'https://example.test/' }).siteUrl, 'https://example.test');
+});

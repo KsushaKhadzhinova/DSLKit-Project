@@ -108,21 +108,18 @@ export const sourceKey = (source) => {
 };
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-const BLOCKED_TAGS = [
-  'script',
-  'foreignObject',
-  'iframe',
-  'object',
-  'embed',
-  'style',
-  'use',
-  'image',
-  'feImage',
-  'set',
-  'animate',
-  'animateTransform',
-  'animateMotion',
-];
+const ALLOWED_TAGS = new Set(
+  (
+    'svg g defs title desc metadata path rect circle ellipse line polyline polygon text tspan textPath a marker symbol clipPath mask pattern ' +
+    'linearGradient radialGradient stop filter feGaussianBlur feOffset feColorMatrix feBlend feFlood feMerge feMergeNode feComposite feDropShadow ' +
+    'feComponentTransfer feFuncR feFuncG feFuncB feFuncA feMorphology feTurbulence feDisplacementMap'
+  )
+    .split(' ')
+    .map((tag) => tag.toLowerCase()),
+);
+const ALLOWED_ATTRIBUTES =
+  /^(?:id|class|style|transform|d|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|fx|fy|dx|dy|width|height|points|viewbox|preserveaspectratio|version|xmlns(?::xlink)?|xml:space|xlink:(?:href|title)|href|role|tabindex|target|rel|rotate|offset|orient|refx|refy|visibility|display|overflow|opacity|color|textlength|lengthadjust|startoffset|method|spacing|side|clip-rule|fill-rule|mix-blend-mode|vector-effect|paint-order|shape-rendering|text-rendering|image-rendering|color-interpolation(?:-filters)?|fill(?:-opacity)?|stroke(?:-[a-z]+)?|font(?:-[a-z]+)?|text-[a-z]+|letter-spacing|word-spacing|writing-mode|direction|unicode-bidi|dominant-baseline|alignment-baseline|baseline-shift|marker(?:-start|-mid|-end|width|height|units)?|clip-path|clippathunits|mask|mask(?:units|contentunits)|filter|filterunits|primitiveunits|flood-(?:color|opacity)|lighting-color|stop-(?:color|opacity)|gradient(?:units|transform)|spreadmethod|pattern(?:units|contentunits|transform)|stddeviation|in2?|result|mode|operator|type|values|tablevalues|slope|intercept|amplitude|exponent|k[1-4]|radius|basefrequency|numoctaves|seed|scale|xchannelselector|ychannelselector|aria-[a-z]+|data-[a-z0-9_.-]+)$/i;
+const URL_ATTRIBUTES = /^(?:fill|stroke|filter|mask|clip-path|marker-start|marker-mid|marker-end|style)$/i;
 const SAFE_LINK = /^(?:#|https?:\/\/)/i;
 
 // The SVG comes from another server, so scripts, animations, external loads, event handlers and unsafe links are removed before it enters the page.
@@ -130,17 +127,21 @@ export const sanitizeSvg = (svgText, parser) => {
   const doc = parser.parseFromString(svgText, 'image/svg+xml');
   const svg = doc.documentElement;
   if (!svg || svg.localName !== 'svg' || doc.querySelector('parsererror')) return null;
-  BLOCKED_TAGS.forEach((tag) => svg.querySelectorAll(tag).forEach((node) => node.remove()));
-  // Elements from other namespaces (for example XHTML meta, base or form) have no place in a drawing.
-  [...svg.querySelectorAll('*')].filter((node) => node.namespaceURI !== SVG_NAMESPACE).forEach((node) => node.remove());
+  // Only the elements of the allowlist stay: a tag nobody listed (scripts, embeds, animation, other namespaces) is removed with its children.
+  [...svg.querySelectorAll('*')]
+    .filter((node) => node.namespaceURI !== SVG_NAMESPACE || !ALLOWED_TAGS.has(node.localName.toLowerCase()))
+    .forEach((node) => node.remove());
   [svg, ...svg.querySelectorAll('*')].forEach((node) => {
     [...node.attributes].forEach(({ name, value }) => {
       // Control characters inside a scheme are ignored by browsers, so they are removed before the link is judged.
       const link = value.replace(new RegExp('[\u0000-\u0020\u007f-\u009f]', 'g'), '');
-      const unsafeLink = /(?:^|:)href$/i.test(name) && !SAFE_LINK.test(link);
+      const isLink = /(?:^|:)href$/i.test(name);
+      const unsafeLink = isLink && !(node.localName === 'a' ? SAFE_LINK : /^#/).test(link);
+      // A reference with url() may only point inside the drawing, otherwise the browser would fetch a remote resource.
+      const remoteUrl = URL_ATTRIBUTES.test(name) && /url\((?!['"]?#)/i.test(link);
       // CSS escapes hide a function name from a text check, so a style that contains a backslash is dropped as well.
-      const unsafeStyle = name === 'style' && (/url\(|expression\(|javascript:/i.test(value) || value.includes(String.fromCharCode(92)));
-      if (/^on/i.test(name) || unsafeLink || unsafeStyle) node.removeAttribute(name);
+      const unsafeStyle = name === 'style' && (/url\(|expression\(|javascript:|@import/i.test(value) || value.includes(String.fromCharCode(92)));
+      if (!ALLOWED_ATTRIBUTES.test(name) || unsafeLink || remoteUrl || unsafeStyle) node.removeAttribute(name);
     });
   });
   return svg;

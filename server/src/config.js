@@ -39,7 +39,7 @@ function loadConfig(env, limitsOverride = {}) {
     .filter(Boolean);
   if (corsOrigins.some((o) => o === '*' || o === 'null')) fail('CORS_ORIGINS', 'must be an explicit list, no wildcard');
 
-  const siteUrl = (env.SITE_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  const siteUrl = (env.SITE_URL || (production ? 'https://dslkit.app' : 'http://localhost:5173')).replace(/\/+$/, '');
   if (!/^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(siteUrl)) fail('SITE_URL', 'must be an http or https address');
 
   return {
@@ -55,7 +55,7 @@ function loadConfig(env, limitsOverride = {}) {
     jwtSecret,
     bcryptRounds,
     corsOrigins,
-    trustProxy: parseInteger('TRUST_PROXY', env.TRUST_PROXY, 0, 0, 10),
+    trustProxy: parseInteger('TRUST_PROXY', env.TRUST_PROXY, env.RENDER === 'true' ? 1 : 0, 0, 10),
     limits: { ...defaultLimits, ...limitsOverride },
   };
 }

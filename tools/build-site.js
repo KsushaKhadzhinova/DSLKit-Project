@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
+import { stampCspMeta } from './csp.js';
 import { stampSeo } from './seo.js';
 import { writeTemplatePages } from './templates-pages.js';
 
@@ -75,6 +76,7 @@ export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
     logLevel: 'silent',
   });
   if (existsSync(`${to}/privacy.html`) && existsSync(`${to}/en/privacy.html`)) writeTemplatePages(to);
+  stampCspMeta(to);
   stampSeo({ to, from });
   stampWorker(to);
   const size = (file) => statSync(`${to}/${file}`).size;

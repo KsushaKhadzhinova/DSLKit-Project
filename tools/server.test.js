@@ -213,7 +213,7 @@ test('every answer carries the security headers, also errors and HEAD requests',
     ]) {
       const { headers } = await get(server, path, method);
       assert.match(headers['content-security-policy'], /default-src 'self'/, `${method} ${path}`);
-      assert.match(headers['content-security-policy'], /script-src 'self'(;|$)/);
+      assert.match(headers['content-security-policy'], /script-src 'self' https:\/\/www\.googletagmanager\.com;/);
       assert.match(headers['content-security-policy'], /frame-ancestors 'none'/);
       assert.equal(headers['x-content-type-options'], 'nosniff');
       assert.equal(headers['x-frame-options'], 'DENY');

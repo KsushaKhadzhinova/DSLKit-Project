@@ -31,6 +31,7 @@ const uniqueEmail = (prefix = 'user') => `${prefix}${++counter}-${crypto.randomB
 
 const HIGH_LIMITS = {
   loginRateMax: 100000,
+  loginFailedPerIpMax: 100000,
   registerRateMax: 100000,
   refreshRateMax: 100000,
   generalRateMax: 100000,
