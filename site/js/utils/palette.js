@@ -191,14 +191,11 @@ export const nextId = (code, prefix) => {
 const NO_PLACE = new Set(['uml-sequence', 'uml-timing', 'graph']);
 
 // The new element goes to the end of the code; a place on the board is written as pos=XxY.
-// The drawing of IDEF0 is shifted inside the page, so a place taken from the page is moved back into the space of the layout.
-const ORIGIN = { idef0: { x: 90, y: 40 } };
 
 export const addElement = (code, notation, item, at) => {
   const id = nextId(code, item.prefix);
   const text = `${code.replace(/\s+$/, '')}\n${item.make(id, code)}`;
-  const origin = ORIGIN[notation] ?? { x: 0, y: 0 };
-  const placed = at && !NO_PLACE.has(notation) ? setNodePosition(text, id, at.x - origin.x, at.y - origin.y) : text;
+  const placed = at && !NO_PLACE.has(notation) ? setNodePosition(text, id, at.x, at.y) : text;
   return { code: placed ?? text, id };
 };
 

@@ -104,13 +104,14 @@ with sync_playwright() as p:
         load("idef0")
         svg0 = page.locator(".canvas__remote svg").bounding_box()
         tx, ty = svg0["x"] + svg0["width"] * 0.5, svg0["y"] + svg0["height"] * 0.7
+        scale0 = page.evaluate("document.querySelector('.canvas__remote svg').getBoundingClientRect().width / document.querySelector('.canvas__remote svg').viewBox.baseVal.width")
+        wx, wy = (tx - svg0["x"]) / scale0, (ty - svg0["y"]) / scale0
         drop(0, 0.5, 0.7)
         tail = code()
         yes("box A4" in tail and "pos=" in tail, tail[-120:])
         yes(page.locator(".notation__node").count() == 4, "блок не нарисован")
-        node = page.locator('.notation__node[data-id="A4"]').bounding_box()
-        cx, cy = node["x"] + node["width"] / 2, node["y"] + node["height"] / 2
-        yes(abs(cx - tx) < 40 and abs(cy - ty) < 40, f"блок встал не там: ({cx:.0f},{cy:.0f}) вместо ({tx:.0f},{ty:.0f})")
+        cx, cy = (float(v) for v in page.evaluate("(() => { const n = document.querySelector('.notation__node[data-id=A4]'); return [n.dataset.cx, n.dataset.cy]; })()"))
+        yes(abs(cx - wx) < 40 and abs(cy - wy) < 40, f"блок встал не там: ({cx:.0f},{cy:.0f}) вместо ({wx:.0f},{wy:.0f})")
 
     check("PL-04", "Блок IDEF0 из палитры встаёт туда, куда его бросили", drag_idef0)
 

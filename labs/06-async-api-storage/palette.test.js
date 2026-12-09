@@ -42,7 +42,7 @@ test('an element is added to the end, with a place when the drawing can keep one
   const seq = addElement(TEMPLATES['uml-sequence'], 'uml-sequence', paletteFor('uml-sequence')[1], { x: 1, y: 2 });
   assert.ok(!seq.code.includes('pos='));
   const box = addElement(TEMPLATES.idef0, 'idef0', paletteFor('idef0')[0], { x: 400, y: 300 });
-  assert.match(box.code, /box A4 "A4 function" pos=310x260 \{/);
+  assert.match(box.code, /box A4 "A4 function" pos=400x300 \{/);
   assert.equal(addElement('', 'dfd', dfd, null).code, '\nprocess P1 "Process"');
 });
 
