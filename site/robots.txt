@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /errors/
-
-Sitemap: https://dslkit.app/sitemap.xml
