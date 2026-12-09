@@ -5,6 +5,7 @@ import { createAccountStore } from '../storage/accounts.js';
 import { can } from '../auth/permissions.js';
 import { createDocsStore } from '../storage/docs.js';
 import { pageLanguage } from '../utils/lang.js';
+import { navGroups, groupOf } from '../docs/nav.js';
 
 const KINDS = ['project', 'guides', 'code'];
 const TEXTS = {
@@ -61,6 +62,10 @@ const mountDocs = ({ root, storage, developerHash, adminHash, defaults }) => {
   const view = root.defaultView;
   const list = root.querySelector('.docs__list');
   const buttons = [...root.querySelectorAll('[data-docs-kind]')];
+  const filter = root.querySelector('.docs__filter');
+  const empty = root.querySelector('.docs__empty');
+  const toggle = root.querySelector('.docs__toggle');
+  const panel = root.querySelector('.docs__panel');
   const editor = root.querySelector('.docs__editor');
   const text = root.querySelector('.docs__text');
   const editButton = root.querySelector('[data-docs-edit]');
@@ -69,6 +74,8 @@ const mountDocs = ({ root, storage, developerHash, adminHash, defaults }) => {
   const params = new view.URLSearchParams(view.location.search);
   let kind = KINDS.includes(params.get('kind')) ? params.get('kind') : 'project';
   let current = null;
+  let groups = [];
+  const expanded = new Set();
 
   const say = (message) => {
     status.textContent = message;
@@ -96,33 +103,106 @@ const mountDocs = ({ root, storage, developerHash, adminHash, defaults }) => {
       article.append(note);
     }
     list.querySelectorAll('[data-docs-id]').forEach((button) => button.setAttribute('aria-current', String(button.dataset.docsId === id)));
+    expanded.add(groupOf(groups, id));
+    syncGroups();
     editButton.hidden = !developer();
     return id;
+  };
+
+  const syncGroups = () => {
+    const searching = filter.value.trim() !== '';
+    list.querySelectorAll('[data-docs-group]').forEach((button) => {
+      const open = searching || expanded.has(button.dataset.docsGroup);
+      button.setAttribute('aria-expanded', String(open));
+      button.nextElementSibling.hidden = !open;
+    });
+  };
+
+  const renderList = () => {
+    const query = filter.value.trim().toLocaleLowerCase();
+    const shown = groups
+      .map((group) => ({ ...group, items: group.items.filter((item) => item.search.includes(query)) }))
+      .filter((group) => group.items.length > 0);
+    list.replaceChildren(
+      ...shown.map((group) => {
+        const item = root.createElement('li');
+        item.className = 'docs__group';
+        const head = root.createElement('button');
+        head.type = 'button';
+        head.className = 'docs__group-title';
+        head.dataset.docsGroup = group.id;
+        head.setAttribute('aria-controls', `docs-group-${group.id}`);
+        head.textContent = group.title;
+        const items = root.createElement('ul');
+        items.className = 'docs__items';
+        items.id = `docs-group-${group.id}`;
+        items.append(
+          ...group.items.map((entry) => {
+            const row = root.createElement('li');
+            const button = root.createElement('button');
+            button.type = 'button';
+            button.className = 'docs__link';
+            button.dataset.docsId = entry.id;
+            button.textContent = entry.label;
+            button.title = entry.title;
+            button.setAttribute('aria-current', String(entry.id === current));
+            row.append(button);
+            return row;
+          }),
+        );
+        item.append(head, items);
+        return item;
+      }),
+    );
+    empty.hidden = shown.length > 0;
+    syncGroups();
   };
 
   const showKind = (name) => {
     kind = name;
     buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.docsKind === kind)));
     const sections = docs.sections(lang, kind);
-    list.replaceChildren(
-      ...sections.map(({ id, title }) => {
-        const item = root.createElement('li');
-        const button = root.createElement('button');
-        button.type = 'button';
-        button.className = 'docs__link';
-        button.dataset.docsId = id;
-        button.textContent = title;
-        item.append(button);
-        return item;
-      }),
-    );
-    return showSection(sections[0].id);
+    groups = navGroups(lang, kind, sections);
+    filter.value = '';
+    expanded.clear();
+    const first = showSection(sections[0].id);
+    renderList();
+    return first;
   };
+
+  const setDrawer = (open) => {
+    toggle.setAttribute('aria-expanded', String(open));
+    panel.toggleAttribute('data-open', open);
+  };
+  toggle.addEventListener('click', () => setDrawer(toggle.getAttribute('aria-expanded') !== 'true'));
+  root.querySelector('.docs__nav').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      setDrawer(false);
+      toggle.focus();
+    }
+  });
+  filter.addEventListener('input', renderList);
 
   buttons.forEach((button) => button.addEventListener('click', () => showKind(button.dataset.docsKind)));
   list.addEventListener('click', (event) => {
+    const head = event.target.closest('[data-docs-group]');
+    if (head) {
+      const id = head.dataset.docsGroup;
+      if (!expanded.delete(id)) expanded.add(id);
+      syncGroups();
+      return;
+    }
     const button = event.target.closest('[data-docs-id]');
-    if (button) showSection(button.dataset.docsId);
+    if (button) {
+      const drawerWasOpen = toggle.getAttribute('aria-expanded') === 'true';
+      showSection(button.dataset.docsId);
+      if (drawerWasOpen) {
+        setDrawer(false);
+        article.tabIndex = -1;
+        article.focus();
+        article.scrollIntoView({ block: 'start' });
+      }
+    }
   });
 
   editButton.addEventListener('click', () => {

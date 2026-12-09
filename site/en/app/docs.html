@@ -136,12 +136,18 @@
     <main id="main" class="settings docs">
       <h1 class="visually-hidden">Documentation</h1>
       <nav class="docs__nav" aria-label="Documentation sections">
-        <div class="docs__kinds" role="group" aria-label="Documentation sections">
-          <button type="button" class="button button--ghost" data-docs-kind="project" aria-pressed="true">Program</button>
-          <button type="button" class="button button--ghost" data-docs-kind="guides" aria-pressed="false">Guides</button>
-          <button type="button" class="button button--ghost" data-docs-kind="code" aria-pressed="false">Code</button>
+        <button type="button" class="button docs__toggle" aria-expanded="false" aria-controls="docs-panel">Contents</button>
+        <div class="docs__panel" id="docs-panel">
+          <div class="docs__kinds" role="group" aria-label="Documentation sections">
+            <button type="button" class="button button--ghost" data-docs-kind="project" aria-pressed="true">Program</button>
+            <button type="button" class="button button--ghost" data-docs-kind="guides" aria-pressed="false">Guides</button>
+            <button type="button" class="button button--ghost" data-docs-kind="code" aria-pressed="false">Code</button>
+          </div>
+          <label class="visually-hidden" for="docs-filter">Filter sections</label>
+          <input id="docs-filter" class="docs__filter" type="search" placeholder="Find a section…" autocomplete="off" />
+          <ul class="docs__list"></ul>
+          <p class="docs__empty" role="status" hidden>Nothing found.</p>
         </div>
-        <ul class="docs__list"></ul>
       </nav>
       <article class="docs__article" aria-live="polite">
         <p class="docs__hint">Pick a section on the left.</p>
