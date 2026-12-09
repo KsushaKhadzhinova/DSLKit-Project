@@ -123,6 +123,21 @@ describe('auth', () => {
     assert.equal((await s.api('POST', '/api/auth/login', { body: { email: u.email, password: u.password } })).status, 200);
   });
 
+  test('one address cannot lock many accounts: failed logins are capped per address', async () => {
+    const strict = await startServer({ limits: { loginFailedPerIpMax: 3 } });
+    try {
+      const users = [await strict.signup(), await strict.signup(), await strict.signup()];
+      for (const u of users) assert.equal((await strict.api('POST', '/api/auth/login', { body: { email: u.email, password: strongPassword() } })).status, 401);
+      const blocked = await strict.api('POST', '/api/auth/login', { body: { email: users[0].email, password: users[0].password } });
+      assert.equal(blocked.status, 429);
+      assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+      strict.clock.advance(16 * 60 * 1000);
+      assert.equal((await strict.api('POST', '/api/auth/login', { body: { email: users[0].email, password: users[0].password } })).status, 200);
+    } finally {
+      await strict.close();
+    }
+  });
+
   test('parallel wrong passwords cannot dodge the lockout (atomic counter)', async () => {
     const u = await s.signup();
     const results = await Promise.all(

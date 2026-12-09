@@ -55,7 +55,7 @@ function loadConfig(env, limitsOverride = {}) {
     jwtSecret,
     bcryptRounds,
     corsOrigins,
-    trustProxy: parseInteger('TRUST_PROXY', env.TRUST_PROXY, 0, 0, 10),
+    trustProxy: parseInteger('TRUST_PROXY', env.TRUST_PROXY, env.RENDER === 'true' ? 1 : 0, 0, 10),
     limits: { ...defaultLimits, ...limitsOverride },
   };
 }

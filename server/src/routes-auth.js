@@ -4,7 +4,7 @@ const bcrypt = require('bcrypt');
 const crypto = require('node:crypto');
 const { UniqueConstraintError, Op } = require('sequelize');
 const { validateBody } = require('./schema');
-const { conflict, unauthorized, badRequest } = require('./errors');
+const { conflict, unauthorized, badRequest, tooMany } = require('./errors');
 const { sha256 } = require('./tokens');
 
 const ownUser = (u) => ({ id: u.id, email: u.email, displayName: u.displayName, role: u.role });
@@ -14,6 +14,7 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
   const router = express.Router();
   // Compared against when the email is unknown, so timing does not reveal which emails exist.
   const dummyHash = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), config.bcryptRounds);
+  const failedLogins = limit.counter({ name: 'login-failed', max: limits.loginFailedPerIpMax, windowMinutes: limits.loginFailedPerIpWindowMinutes });
   const invalid = () => unauthorized('invalid_credentials', 'Wrong email or password');
 
   // Atomic: concurrent wrong guesses are all counted, none can slip past the lock.
@@ -33,8 +34,8 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
   router.post('/auth/register', limit({ name: 'register', max: limits.registerRateMax, windowMinutes: limits.registerRateWindowMinutes }), async (req, res) => {
     const input = validateBody(req.body, 'register');
     const taken = () => conflict('email_taken', 'This email is already registered');
-    if (await db.User.findOne({ where: { email: input.email } })) throw taken();
     const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds);
+    if (await db.User.findOne({ where: { email: input.email } })) throw taken();
     let user;
     try {
       // The role is never taken from input: every self-registered account is a plain user.
@@ -47,18 +48,22 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
 
   router.post('/auth/login', limit({ name: 'login', max: limits.loginRateMax, windowMinutes: limits.loginRateWindowMinutes }), async (req, res) => {
     const input = validateBody(req.body, 'login');
+    if (failedLogins.blocked(req.ip)) throw tooMany('rate_limited', 'Too many failed sign-in attempts', failedLogins.retryAfter(req.ip));
     const user = await db.User.findOne({ where: { email: input.email.trim().toLowerCase() } });
     if (!user) {
       await bcrypt.compare(input.password, dummyHash);
+      failedLogins.add(req.ip);
       throw invalid();
     }
     const t = now();
     // A locked account answers like a wrong password: the lock must not reveal that the account exists.
     if (user.lockedUntil && user.lockedUntil.getTime() > t) {
       await bcrypt.compare(input.password, dummyHash);
+      failedLogins.add(req.ip);
       throw invalid();
     }
     if (!(await bcrypt.compare(input.password, user.passwordHash))) {
+      failedLogins.add(req.ip);
       await registerFailure(user.id, t);
       throw invalid();
     }
@@ -93,11 +98,9 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
           await db.PasswordReset.update({ usedAt: new Date(now()) }, { where: { userId: user.id, usedAt: null }, transaction });
           await db.PasswordReset.create({ userId: user.id, tokenHash: sha256(token), expiresAt }, { transaction });
         });
-        try {
-          await mailer.sendPasswordReset({ to: user.email, link: `${config.siteUrl}/app/reset.html#token=${token}`, expiresAt });
-        } catch {
-          logger.error('Password reset mail failed');
-        }
+        Promise.resolve()
+          .then(() => mailer.sendPasswordReset({ to: user.email, link: `${config.siteUrl}/app/reset.html#token=${token}`, expiresAt }))
+          .catch(() => logger.error('Password reset mail failed'));
       }
       res.status(202).json({ status: 'accepted' });
     },

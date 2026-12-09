@@ -16,6 +16,8 @@
   "maxRefreshTokensPerUser": 10,
   "loginMaxAttempts": 5,
   "loginLockMinutes": 15,
+  "loginFailedPerIpMax": 10,
+  "loginFailedPerIpWindowMinutes": 15,
   "generalRateMax": 300,
   "generalRateWindowMinutes": 1,
   "loginRateMax": 20,
