@@ -1,5 +1,5 @@
-import { pingIndexNow } from './indexnow.js';
+import { curlCommand, indexNowPayload } from './indexnow.js';
 
-const results = await pingIndexNow({ dir: process.argv[2] ?? 'dist' });
-for (const { count, status } of results) console.log(`IndexNow: ${count} addresses sent, answer ${status}`);
-process.exitCode = results.every(({ status }) => status === 200 || status === 202) ? 0 : 1;
+const payload = indexNowPayload({ dir: process.argv[2] ?? 'dist' });
+console.log(JSON.stringify(payload, null, 2));
+console.error(`${payload.urlList.length} addresses. Send with: ${curlCommand()}`);

@@ -31,7 +31,7 @@
     "tc:reports": "node testing-course/lab3/run.js && node testing-course/build-reports.js",
     "dev:code": "node tools/dev-code-cli.js",
     "build": "node tools/build-site-cli.js",
-    "seo:ping": "npm run build && node tools/indexnow.mjs dist",
+    "seo:ping": "npm run build && node tools/indexnow.mjs dist > payload.json",
     "start:prod": "node tools/serve.js dist 5173",
     "dsl:reference": "node tools/dsl-reference-cli.js docs",
     "lint": "eslint .",

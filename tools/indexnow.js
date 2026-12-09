@@ -37,14 +37,11 @@ export const indexNowKey = (env = process.env, config = CONFIG) => {
   return KEY_PATTERN.exec(key)[0];
 };
 
-export const pingIndexNow = async ({ dir = 'dist', env = process.env, config = CONFIG, send = fetch } = {}) => {
+export const indexNowPayload = ({ dir = 'dist', env = process.env, config = CONFIG } = {}) => {
   const key = indexNowKey(env, config);
   const urls = sitemapUrls(dir);
   if (urls.length === 0 || urls.length > MAX_URLS) throw new Error(`Expected 1 to ${MAX_URLS} addresses, found ${urls.length}`);
-  const response = await send(ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({ host: SITE_HOST, key, keyLocation: `${ORIGIN}/${key}.txt`, urlList: urls }),
-  });
-  return [{ count: urls.length, status: response.status }];
+  return { host: SITE_HOST, key, keyLocation: `${ORIGIN}/${key}.txt`, urlList: urls };
 };
+
+export const curlCommand = (file = 'payload.json') => `curl -fsS -X POST ${ENDPOINT} -H 'Content-Type: application/json' --data @${file}`;

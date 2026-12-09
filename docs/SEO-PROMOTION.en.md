@@ -35,7 +35,7 @@ The file holds empty slots; nothing is invented. Fill them after the consoles gi
 3. **Yandex Webmaster.** Add the site, verify with `verification.yandex` or the HTML file through `verificationFiles`. Region and language: Belarus / Russia, Russian.
 4. **Sitemap.** In each console submit `https://dslkit.app/sitemap.xml`.
 5. **Request indexing** (Google: URL Inspection, Request indexing; Yandex: Page re-crawl) for `/`, `/en/`, `/pricing.html`, `/app/editor.html`, `/app/docs.html`.
-6. **IndexNow** (Bing, Yandex, Seznam, Naver) after the deploy of main: `npm run seo:ping`. It runs on demand only and is not part of CI.
+6. **IndexNow** (Bing, Yandex, Seznam, Naver) after the deploy of main: run the manual workflow "IndexNow ping" (Actions tab, Run workflow). It builds the site, prints the payload with `node tools/indexnow.mjs dist > payload.json` and posts it with `curl`. The script itself sends nothing; `npm run seo:ping` only writes `payload.json` locally. Never part of CI.
 7. **Check.** After a few days search `site:dslkit.app`, then the brand name "DSLKit". In Search Console look at Pages (indexed, excluded) and Enhancements. Check a card in a social network debugger.
 
 ## What not to do

@@ -35,7 +35,7 @@ English version: [SEO-PROMOTION.en.md](SEO-PROMOTION.en.md).
 3. **Яндекс Вебмастер.** Добавьте сайт, подтвердите через `verification.yandex` или HTML-файл в `verificationFiles`. Регион и язык: Беларусь / Россия, русский.
 4. **Карта сайта.** В каждой консоли отправьте `https://dslkit.app/sitemap.xml`.
 5. **Запросите индексацию** (Google: «Проверка URL», «Запросить индексирование»; Яндекс: «Переобход страниц») для `/`, `/en/`, `/pricing.html`, `/app/editor.html`, `/app/docs.html`.
-6. **IndexNow** (Bing, Яндекс, Seznam, Naver) после выкладки main: `npm run seo:ping`. Запускается только по требованию, в CI не входит.
+6. **IndexNow** (Bing, Яндекс, Seznam, Naver) после выкладки main: запустите ручной workflow «IndexNow ping» (вкладка Actions, Run workflow). Он собирает сайт, печатает данные командой `node tools/indexnow.mjs dist > payload.json` и отправляет их через `curl`. Сам скрипт ничего не отправляет; `npm run seo:ping` только записывает `payload.json` локально. В CI не входит.
 7. **Проверка.** Через несколько дней выполните поиск `site:dslkit.app`, затем по названию «DSLKit». В Search Console смотрите «Страницы» (в индексе, исключены). Карточку проверьте в отладчике соцсетей.
 
 ## Чего не делать

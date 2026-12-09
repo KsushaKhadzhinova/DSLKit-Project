@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ENDPOINT, indexNowKey, MAX_URLS, pingIndexNow, sitemapUrls } from './indexnow.js';
+import { curlCommand, ENDPOINT, indexNowKey, indexNowPayload, MAX_URLS, sitemapUrls } from './indexnow.js';
 import { ORIGIN } from './seo.js';
 
 const urlset = (...paths) => `<urlset>${paths.map((path) => `<url><loc>${ORIGIN}/${path}</loc></url>`).join('')}</urlset>`;
@@ -23,24 +23,17 @@ test('the addresses come from one sitemap or from every file of a sitemap index'
   assert.deepEqual(sitemapUrls(indexed), [`${ORIGIN}/a.html`, `${ORIGIN}/b.html`]);
 });
 
-test('the addresses are posted to the fixed IndexNow endpoint with the key and the key file location', async () => {
+test('the payload holds the host, the key, the key file location and the site addresses, and nothing is sent', () => {
   const dir = folder();
   writeFileSync(join(dir, 'sitemap.xml'), urlset('', 'en/', 'pricing.html'));
-  const calls = [];
-  const send = async (url, init) => {
-    calls.push({ url, init });
-    return { status: 200 };
-  };
-  const results = await pingIndexNow({ dir, env: {}, config: { indexNowKey: 'abcdef12' }, send });
-  assert.deepEqual(results, [{ count: 3, status: 200 }]);
-  assert.equal(calls[0].url, ENDPOINT);
-  assert.equal(calls[0].init.method, 'POST');
-  assert.deepEqual(JSON.parse(calls[0].init.body), {
+  assert.deepEqual(indexNowPayload({ dir, env: {}, config: { indexNowKey: 'abcdef12' } }), {
     host: 'dslkit.app',
     key: 'abcdef12',
     keyLocation: `${ORIGIN}/abcdef12.txt`,
     urlList: [`${ORIGIN}/`, `${ORIGIN}/en/`, `${ORIGIN}/pricing.html`],
   });
+  assert.equal(curlCommand(), `curl -fsS -X POST ${ENDPOINT} -H 'Content-Type: application/json' --data @payload.json`);
+  assert.match(curlCommand('x.json'), /@x\.json$/);
 });
 
 test('the key comes from the environment first and must be 8 to 128 hex characters', () => {
@@ -51,24 +44,23 @@ test('the key comes from the environment first and must be 8 to 128 hex characte
 });
 
 test('addresses outside the site, plain http and unexpected sitemap files are refused before any request', async () => {
-  const send = async () => assert.fail('no request');
   for (const bad of ['https://evil.test/x', 'http://dslkit.app/x', 'https://dslkit.app.evil.test/']) {
     const dir = folder();
     writeFileSync(join(dir, 'sitemap.xml'), `<urlset><url><loc>${bad}</loc></url></urlset>`);
-    await assert.rejects(pingIndexNow({ dir, env: {}, config: { indexNowKey: 'abcdef12' }, send }), /outside/);
+    assert.throws(() => indexNowPayload({ dir, env: {}, config: { indexNowKey: 'abcdef12' } }), /outside/);
   }
   const dir = folder();
   writeFileSync(join(dir, 'sitemap.xml'), `<sitemapindex><sitemap><loc>${ORIGIN}/secret.xml</loc></sitemap></sitemapindex>`);
-  await assert.rejects(pingIndexNow({ dir, env: {}, config: { indexNowKey: 'abcdef12' }, send }), /Unexpected sitemap/);
+  assert.throws(() => indexNowPayload({ dir, env: {}, config: { indexNowKey: 'abcdef12' } }), /Unexpected sitemap/);
 });
 
 test('an empty or oversized list is refused, and the defaults read the real config and the dist folder', async () => {
   const empty = folder();
   writeFileSync(join(empty, 'sitemap.xml'), '<urlset></urlset>');
   const config = { indexNowKey: 'abcdef12' };
-  await assert.rejects(pingIndexNow({ dir: empty, env: {}, config, send: async () => assert.fail('no request') }), /Expected 1 to/);
+  assert.throws(() => indexNowPayload({ dir: empty, env: {}, config }), /Expected 1 to/);
   const big = folder();
   writeFileSync(join(big, 'sitemap.xml'), urlset(...Array.from({ length: MAX_URLS + 1 }, (_, index) => `p${index}.html`)));
-  await assert.rejects(pingIndexNow({ dir: big, env: {}, config, send: async () => assert.fail('no request') }), /Expected 1 to/);
-  await assert.rejects(pingIndexNow({ dir: folder() }), /ENOENT/);
+  assert.throws(() => indexNowPayload({ dir: big, env: {}, config }), /Expected 1 to/);
+  assert.throws(() => indexNowPayload({ dir: folder() }), /ENOENT/);
 });
