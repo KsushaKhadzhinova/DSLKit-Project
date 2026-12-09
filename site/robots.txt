@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /errors/
 
-Sitemap: https://dslkit.io/sitemap.xml
+Sitemap: https://dslkit.app/sitemap.xml

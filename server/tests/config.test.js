@@ -62,3 +62,10 @@ test('the proxy count defaults to one on Render and to none elsewhere, and TRUST
   assert.equal(loadConfig({ ...base(), RENDER: 'true', TRUST_PROXY: '2' }).trustProxy, 2);
   assert.equal(loadConfig({ ...base(), RENDER: 'true', TRUST_PROXY: '0' }).trustProxy, 0);
 });
+
+test('the site address defaults to the public site in production and to the local one elsewhere', () => {
+  const db = { DB_DIALECT: 'sqlite', JWT_SECRET: randomSecret() };
+  assert.equal(loadConfig({ ...db, NODE_ENV: 'production' }).siteUrl, 'https://dslkit.app');
+  assert.equal(loadConfig({ ...db, NODE_ENV: 'test' }).siteUrl, 'http://localhost:5173');
+  assert.equal(loadConfig({ ...db, NODE_ENV: 'production', SITE_URL: 'https://example.test/' }).siteUrl, 'https://example.test');
+});
