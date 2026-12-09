@@ -40,12 +40,17 @@ describe('auth', () => {
     }
   });
 
-  test('registering the same email twice, in any letter case, is a conflict', async () => {
+  test('registering a taken email, in any letter case, looks like a success but yields no usable session', async () => {
     const body = reg();
-    assert.equal((await s.api('POST', '/api/auth/register', { body })).status, 201);
-    const again = await s.api('POST', '/api/auth/register', { body: { ...body, email: body.email.toUpperCase() } });
-    assert.equal(again.status, 409);
-    assert.equal(again.body.error.code, 'email_taken');
+    const first = await s.api('POST', '/api/auth/register', { body });
+    const again = await s.api('POST', '/api/auth/register', { body: { ...body, password: strongPassword(), email: body.email.toUpperCase() } });
+    assert.equal(again.status, 201);
+    assert.deepEqual(Object.keys(again.body).sort(), Object.keys(first.body).sort());
+    assert.deepEqual(Object.keys(again.body.user).sort(), Object.keys(first.body.user).sort());
+    assert.notEqual(again.body.user.id, first.body.user.id);
+    assert.equal((await s.api('GET', '/api/me', { token: again.body.accessToken })).status, 401);
+    assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: again.body.refreshToken } })).status, 401);
+    assert.equal((await s.api('POST', '/api/auth/login', { body: { email: body.email, password: body.password } })).status, 200);
   });
 
   const invalid = [
@@ -159,11 +164,11 @@ describe('auth', () => {
     assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: winner.body.refreshToken } })).status, 401);
   });
 
-  test('parallel registrations of one email give one account and conflicts', async () => {
+  test('parallel registrations of one email give one account and the same answer to all', async () => {
     const body = reg();
     const results = await Promise.all(Array.from({ length: 4 }, () => s.api('POST', '/api/auth/register', { body })));
-    assert.equal(results.filter((r) => r.status === 201).length, 1);
-    assert.ok(results.filter((r) => r.status !== 201).every((r) => r.status === 409));
+    assert.ok(results.every((r) => r.status === 201));
+    assert.equal(await s.db.User.count({ where: { email: body.email.toLowerCase() } }), 1);
   });
 
   test('a successful login resets the failure counter', async () => {

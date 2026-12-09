@@ -4,7 +4,7 @@ const bcrypt = require('bcrypt');
 const crypto = require('node:crypto');
 const { UniqueConstraintError, Op } = require('sequelize');
 const { validateBody } = require('./schema');
-const { conflict, unauthorized, badRequest, tooMany } = require('./errors');
+const { unauthorized, badRequest, tooMany } = require('./errors');
 const { sha256 } = require('./tokens');
 
 const ownUser = (u) => ({ id: u.id, email: u.email, displayName: u.displayName, role: u.role });
@@ -33,15 +33,26 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
 
   router.post('/auth/register', limit({ name: 'register', max: limits.registerRateMax, windowMinutes: limits.registerRateWindowMinutes }), async (req, res) => {
     const input = validateBody(req.body, 'register');
-    const taken = () => conflict('email_taken', 'This email is already registered');
+    // A taken email gets the same answer as a new one: a session of an account that does not exist, so nothing tells the two cases apart.
+    const decoy = () => {
+      const id = crypto.randomInt(2 ** 30, 2 ** 31 - 1);
+      const access = tokens.signAccess(id);
+      return {
+        user: { id, email: input.email, displayName: input.displayName, role: 'user' },
+        accessToken: access.token,
+        expiresIn: access.expiresIn,
+        refreshToken: crypto.randomBytes(32).toString('base64url'),
+      };
+    };
     const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds);
-    if (await db.User.findOne({ where: { email: input.email } })) throw taken();
+    if (await db.User.findOne({ where: { email: input.email } })) return res.status(201).json(decoy());
     let user;
     try {
       // The role is never taken from input: every self-registered account is a plain user.
       user = await db.User.create({ email: input.email, passwordHash, displayName: input.displayName, role: 'user' });
     } catch (err) {
-      throw err instanceof UniqueConstraintError ? taken() : err;
+      if (err instanceof UniqueConstraintError) return res.status(201).json(decoy());
+      throw err;
     }
     res.status(201).json(await session(user));
   });

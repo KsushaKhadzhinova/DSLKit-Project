@@ -9,5 +9,5 @@ English version. Русская версия: [SECURITY-HARDENING.md](SECURITY-H
 - **Consent.** Withdrawing consent after the tag loaded sends `analytics_storage: denied`, removes every `_ga*`, `_gid` and `_gat` cookie and blocks further `dataLayer` pushes.
 - **SVG.** An imported drawing is cleaned with an allowlist of elements and attributes; `url()` pointing outside in `fill`, `stroke`, `filter`, `mask`, `clip-path`, markers and `href` outside `a` links is removed.
 - **Sign-in.** Failed sign-ins per address are capped (`loginFailedPerIpMax` per `loginFailedPerIpWindowMinutes`), so one address cannot lock many accounts. Registration timing no longer depends on whether the email exists, and the reset mail is sent in the background. Behind the Render proxy one proxy is trusted by default (`RENDER=true`).
-- **Unchanged.** The registration answer still tells a taken email apart (409): one answer for both cases needs email confirmation.
+- **Registration.** A taken email gets the same 201 answer as a new one, with a session of an account that does not exist: its tokens fail verification. The owner of the email just signs in as usual; the 'email taken' message is no longer returned.
 - **Site address.** The server `SITE_URL` defaults to `https://dslkit.app` in production; the site pages use `dslkit.app` for the address and the mailbox instead of `dslkit.io`.
