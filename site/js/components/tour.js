@@ -124,6 +124,7 @@ export const initTour = ({ root = document, storage } = {}) => {
     const box = target.getBoundingClientRect();
     const view = root.defaultView.innerHeight;
     card.dataset.placement = (box.top + box.bottom) / 2 > view / 2 ? 'top' : 'bottom';
+    card.dataset.side = (box.left + box.right) / 2 > root.defaultView.innerWidth / 2 ? 'start' : 'end';
     forward.focus();
   };
 

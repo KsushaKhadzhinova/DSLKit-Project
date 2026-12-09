@@ -101,10 +101,28 @@ body:has(.editor-bottom-nav) :is(.toasts, .update-notice) {
   inset-block-end: calc(4.5rem + var(--space-3) + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 768px) {
+  .toasts {
+    justify-items: start;
+    inset-inline-start: calc(var(--space-6) + var(--space-3));
+  }
   .update-notice {
     inset-inline-end: auto;
   }
   body:has(.editor-bottom-nav) :is(.toasts, .update-notice) {
     inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   }
+}
+.file-tree__examples summary {
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-3);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--color-text-light);
+  font-weight: 600;
+}
+.file-tree__group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
