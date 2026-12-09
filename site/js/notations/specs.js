@@ -93,10 +93,10 @@ export const dfd = defineGraph({
 });
 
 // ---------- BPMN ----------
-const BPMN_FLOW = { start: ['start'], end: ['end'], requireEnd: true, deadEnd: 'error', gateways: ['exclusive', 'parallel'], labelled: ['exclusive'] };
+const BPMN_FLOW = { start: ['start'], end: ['end'], requireEnd: true, deadEnd: 'error', gateways: ['exclusive', 'inclusive', 'parallel'], labelled: ['exclusive', 'inclusive'] };
 export const bpmn = defineGraph({
   notation: 'bpmn',
-  nodes: { start: 'start', end: 'end', intermediate: 'intermediate', task: 'task', exclusive: 'exclusive', parallel: 'parallel' },
+  nodes: { start: 'start', end: 'end', intermediate: 'intermediate', task: 'task', exclusive: 'exclusive', inclusive: 'inclusive', parallel: 'parallel' },
   edges: { flow: 'flow' },
   kinds: {
     start: { shape: 'event-start', size: fixed(36, 36, 'ellipse', 14), text: plain, dot: 'shape=circle', mermaid: ['((', '))'], plantuml: 'circle' },
@@ -111,6 +111,7 @@ export const bpmn = defineGraph({
     end: { shape: 'event-end', size: fixed(36, 36, 'ellipse', 14), text: plain, dot: 'shape=circle, penwidth=3', mermaid: ['(((', ')))'], plantuml: 'circle' },
     task: { shape: 'rounded', size: sizer(110, 50, 'box', 16), text: plain, dot: 'shape=box, style=rounded', mermaid: ['(', ')'], plantuml: 'rectangle' },
     exclusive: { shape: 'diamond-x', size: fixed(44, 44, 'diamond', 14), text: plain, dot: 'shape=diamond', mermaid: ['{', '}'], plantuml: 'diamond' },
+    inclusive: { shape: 'diamond', size: fixed(44, 44, 'diamond', 14), text: plain, dot: 'shape=diamond, style=dashed', mermaid: ['{', '}'], plantuml: 'diamond' },
     parallel: {
       shape: 'diamond-plus',
       size: fixed(44, 44, 'diamond', 14),
@@ -289,7 +290,7 @@ const stateDeclarations = (model, names) =>
   model.nodes.filter((node) => node.kind === 'state').map((node) => `state "${stateText(node.label)}" as ${names.get(node.id)}`);
 export const state = defineGraph({
   notation: 'uml-state',
-  nodes: { initial: 'initial', final: 'final', state: 'state' },
+  nodes: { initial: 'initial', final: 'final', state: 'state', choice: 'choice' },
   edges: { transition: 'transition' },
   kinds: {
     initial: {
@@ -302,6 +303,7 @@ export const state = defineGraph({
     },
     final: { shape: 'bullseye', size: fixed(28, 28, 'ellipse', 8), text: plain, dot: 'shape=doublecircle', mermaid: ['(((', ')))'], plantuml: 'circle' },
     state: { shape: 'rounded', size: sizer(100, 46, 'box', 16), text: plain, dot: 'shape=box, style=rounded', mermaid: ['(', ')'], plantuml: 'rectangle' },
+    choice: { shape: 'diamond', size: fixed(40, 40, 'diamond', 12), text: plain, dot: 'shape=diamond', mermaid: ['{', '}'], plantuml: 'diamond' },
   },
   edgeKinds: { transition: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' } },
   custom: {
