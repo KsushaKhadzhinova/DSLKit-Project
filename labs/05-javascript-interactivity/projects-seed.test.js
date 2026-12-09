@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { initDashboard } from '../../site/js/components/dashboard.js';
 import { initEditorProjects } from '../../site/js/components/editor-projects.js';
 import { createAccountStore } from '../../site/js/storage/accounts.js';
-import { createProjectStore } from '../../site/js/storage/projects.js';
+import { createProjectStore, createTemplateStore } from '../../site/js/storage/projects.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
 const memory = () => createStorage(createMemoryBackend());
@@ -110,4 +110,50 @@ test('the editor of a signed-in user saves into the projects of that user', asyn
   dom.window.document.querySelector('.app-page--editor').dispatchEvent(new dom.window.CustomEvent('dslkit:save', { bubbles: true }));
   assert.equal(storage.get(`projects.${user.id}`).length, 1);
   assert.equal(storage.get('projects'), null);
+});
+
+test('the explorer groups the examples under a folded folder, keeps own files on top and tells equal names apart', () => {
+  const storage = memory();
+  const store = createProjectStore({ storage, now: () => NOW });
+  store.seed([
+    { title: 'Shop', notation: 'erd', source: 'diagram erd "Shop"\n', age: 1000 },
+    { title: 'Shop', notation: 'uml-class', source: 'diagram uml class "Shop"\n', age: 2000 },
+    { title: 'Plain', notation: 'idef0', source: 'diagram idef0 "Plain"\n', age: 3000 },
+  ]);
+  const dom = new JSDOM(editor, { url: 'http://localhost/app/editor.html' });
+  const { document } = dom.window;
+  initEditorProjects({ root: document, storage, navigate: () => {}, seed: false });
+  const folder = document.querySelector('.file-tree__examples');
+  assert.equal(folder.open, false);
+  assert.match(folder.querySelector('summary').textContent, /^Примеры \(3\)$/);
+  const names = [...folder.querySelectorAll('.file-tree__item')].map((item) => item.textContent);
+  assert.equal(new Set(names).size, 3);
+  assert.ok(names.includes('shop-erd.dsl') && names.includes('shop-uml-class.dsl') && names.includes('plain.dsl'));
+  const own = [...document.querySelectorAll('.file-tree > li > .file-tree__item')];
+  assert.equal(own.length, 1);
+});
+
+test('the explorer opens the folder of the examples when one of them is the open file, and the title follows the file', () => {
+  const storage = memory();
+  const store = createProjectStore({ storage, now: () => NOW });
+  store.seed([{ title: 'Order', notation: 'idef0', source: 'diagram idef0 "Order"\n', age: 1000 }]);
+  const id = store.list()[0].id;
+  const dom = new JSDOM(editor, { url: `http://localhost/app/editor.html?p=${id}` });
+  const { document } = dom.window;
+  initEditorProjects({ root: document, storage, navigate: () => {}, seed: false });
+  assert.equal(document.querySelector('.file-tree__examples').open, true);
+  assert.equal(document.title, 'Редактор order.dsl – DSLKit');
+  const starter = new JSDOM(editor, { url: 'http://localhost/app/editor.html?template=erd' });
+  initEditorProjects({ root: starter.window.document, storage: memory(), navigate: () => {}, seed: false });
+  assert.equal(starter.window.document.title, 'Редактор ERD – DSLKit');
+  assert.equal(starter.window.document.querySelector('h1').textContent, 'Редактор ERD');
+});
+
+test('a starter without a known notation is titled as IDEF0, and a page without a heading still gets its title', () => {
+  const storage = memory();
+  const saved = createTemplateStore({ storage, now: () => NOW }).save({ title: 'Odd', notation: 'idef0', source: 'not a diagram' });
+  const dom = new JSDOM(editor, { url: `http://localhost/app/editor.html?my=${saved.id}` });
+  dom.window.document.querySelector('h1').remove();
+  initEditorProjects({ root: dom.window.document, storage, navigate: () => {}, seed: false });
+  assert.equal(dom.window.document.title, 'Редактор IDEF0 – DSLKit');
 });

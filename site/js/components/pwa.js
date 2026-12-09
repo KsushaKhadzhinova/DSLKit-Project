@@ -4,11 +4,14 @@ import { pageLanguage, pick } from '../utils/lang.js';
 const TEXTS = {
   message: { ru: 'Доступна новая версия DSLKit.', en: 'A new version of DSLKit is available.' },
   reload: { ru: 'Перезагрузить', en: 'Reload' },
+  close: { ru: 'Закрыть уведомление', en: 'Close the notification' },
 };
+
+const NOTICE_MS = 6000;
 
 // Shows the "new version" notice with a Reload button; the page is not reloaded by itself, so the text being typed is never taken away.
 // The unsaved text is written into a draft when the page is left, and the editor offers it back after the reload.
-export const showUpdateNotice = ({ root = document, onReload }) => {
+export const showUpdateNotice = ({ root = document, onReload, setTimer = setTimeout }) => {
   if (root.querySelector('.update-notice')) return null;
   const lang = pageLanguage(root);
   const notice = root.createElement('div');
@@ -24,7 +27,22 @@ export const showUpdateNotice = ({ root = document, onReload }) => {
     button.disabled = true;
     onReload();
   });
-  notice.append(text, button);
+  const dismiss = root.createElement('button');
+  dismiss.type = 'button';
+  dismiss.className = 'toast__close';
+  dismiss.setAttribute('aria-label', pick(TEXTS.close, lang));
+  dismiss.textContent = '×';
+  const remove = () => {
+    root.removeEventListener('keydown', onKey, true);
+    notice.remove();
+  };
+  const onKey = (event) => {
+    if (event.key === 'Escape') remove();
+  };
+  dismiss.addEventListener('click', remove);
+  root.addEventListener('keydown', onKey, true);
+  setTimer(remove, NOTICE_MS);
+  notice.append(text, button, dismiss);
   root.body.append(notice);
   return notice;
 };
