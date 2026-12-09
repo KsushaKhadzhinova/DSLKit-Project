@@ -154,7 +154,13 @@ const initViews = ({ page, storage }) => {
   const storageKey = () => (wide?.matches ? 'editor-view-wide' : 'editor-view');
   const apply = (view) => {
     if (main) main.dataset.view = view;
-    viewButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+    viewButtons.forEach((button) => {
+      const on = button.dataset.view === view;
+      if (button.getAttribute('role') === 'radio') {
+        button.setAttribute('aria-checked', String(on));
+        button.tabIndex = on ? 0 : -1;
+      } else button.setAttribute('aria-pressed', String(on));
+    });
   };
   const showView = (view) => {
     apply(view);
@@ -166,6 +172,15 @@ const initViews = ({ page, storage }) => {
     apply(available ? saved : wide?.matches ? 'both' : 'canvas');
   };
   viewButtons.forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
+  page.querySelector('[role="radiogroup"]')?.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const radios = [...event.currentTarget.querySelectorAll('[role="radio"]')];
+    const next = radios[(radios.indexOf(event.target.closest('[role="radio"]')) + step + radios.length) % radios.length];
+    next.focus();
+    showView(next.dataset.view);
+  });
   wide?.addEventListener('change', restore);
   split?.addEventListener('change', restore);
   restore();

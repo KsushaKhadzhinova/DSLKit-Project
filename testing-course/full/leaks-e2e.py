@@ -12,7 +12,7 @@ import json
 import os
 import sys
 from playwright.sync_api import sync_playwright
-from e2e_env import OUT, answer, launch
+from e2e_env import click_ui, OUT, answer, launch
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
 CYCLES = int(os.environ.get("LEAK_CYCLES") or 50)
@@ -92,12 +92,12 @@ with sync_playwright() as p:
 
     def panel_cycle():
         for name in panels:
-            page.click(f'[data-panel="{name}"]')
-            page.click(f'[data-panel="{name}"]')
+            click_ui(page, f'[data-panel="{name}"]')
+            click_ui(page, f'[data-panel="{name}"]')
 
     check("LEAK-01", f"Редактор: {CYCLES} раз открыть и закрыть панели (файлы, шаблоны, поиск, Git, AI), DOM и слушатели не растут", lambda: within("panels", grow("panels", page, cdp, panel_cycle)))
 
-    page.click('[data-panel="templates"]')
+    click_ui(page, '[data-panel="templates"]')
     options = page.locator("[data-notation-select] option").count()
     state = {"i": 0}
 

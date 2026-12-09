@@ -371,3 +371,16 @@ test('a block cannot be linked to itself in the connect mode', () => {
   assert.equal(t.$('.palette__message').textContent, 'Блок нельзя соединить с самим собой: выберите другой блок.');
   assert.equal(t.api.connecting(), true);
 });
+
+test('without the menu group the tools stay in the toolbar after Save', () => {
+  const window = new JSDOM(pages.ru, { url: 'http://localhost/', pretendToBeVisual: true }).window;
+  const { document } = window;
+  document.querySelector('[data-board-tools]').remove();
+  assert.ok(initEditorPalette({ root: document }));
+  assert.equal(document.querySelector('[data-action="save"]').nextElementSibling.classList.contains('board-tools'), true);
+});
+
+test('the tools sit in the More menu group', () => {
+  const t = setup();
+  assert.notEqual(t.$('[data-board-tools] .board-tools'), null);
+});
