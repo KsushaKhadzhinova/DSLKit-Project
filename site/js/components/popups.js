@@ -26,7 +26,7 @@ export const initPopups = ({ root = document } = {}) => {
     let closed = 0;
     MENUS.forEach((menu) =>
       root.querySelectorAll(menu.open).forEach((node) => {
-        if (except && except.contains(node)) return;
+        if (except && (except.contains(node) || node.contains(except))) return;
         menu.close(node);
         closed += 1;
       }),

@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from e2e_env import OUT, SHOTS, launch
+from e2e_env import click_ui, OUT, SHOTS, launch
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
 out = OUT
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     def pal(**kw):
         """The shapes of the palette sit in the menu of the "Element" button of the toolbar: open it, then return the items."""
         if page.locator(".board-tools__pop").is_hidden():
-            page.click(".board-tools__add")
+            click_ui(page, ".board-tools__add")
         return page.locator(".palette__item", **kw)
 
     def load(template):
@@ -147,7 +147,7 @@ with sync_playwright() as p:
 
     def connect_ok():
         load("dfd")
-        page.click(".palette__mode")
+        click_ui(page, ".palette__mode")
         nodes = page.locator(".canvas__remote .notation__node")
         ids = page.evaluate("[...document.querySelectorAll('.canvas__remote .notation__node')].map(n => n.dataset.id)")
         yes("Customer" in ids and "2" in ids, str(ids))
@@ -161,7 +161,7 @@ with sync_playwright() as p:
 
     def connect_refused():
         load("dfd")
-        page.click(".palette__mode")
+        click_ui(page, ".palette__mode")
         before = code()
         page.locator('.notation__node[data-id="Customer"]').click()
         page.locator('.notation__node[data-id="Bank"]').click()

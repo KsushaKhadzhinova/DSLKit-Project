@@ -20,10 +20,52 @@
       <h1 class="visually-hidden">Editor order.dsl</h1>
 
       <div class="editor-toolbar__row">
-        <div class="editor-view-picker" role="group" aria-label="Editor view">
-          <button type="button" class="editor-segmented__button" data-view="code" aria-pressed="false" aria-controls="editor-panel">Code</button>
-          <button type="button" class="editor-segmented__button" data-view="canvas" aria-pressed="false" aria-controls="canvas-figure">Canvas</button>
-          <button type="button" class="editor-segmented__button" data-view="both" aria-pressed="true" aria-controls="editor-panel canvas-figure">Both</button>
+        <div class="editor-view-picker" role="radiogroup" aria-label="Editor view">
+          <button
+            type="button"
+            role="radio"
+            class="editor-segmented__button"
+            data-view="code"
+            aria-checked="false"
+            aria-label="Code"
+            data-tip="Code"
+            aria-controls="editor-panel"
+            tabindex="-1"
+          >
+            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M7 6l-4 4 4 4M13 6l4 4-4 4" /></svg
+            ><span class="editor-segmented__label">Code</span></button
+          ><button
+            type="button"
+            role="radio"
+            class="editor-segmented__button"
+            data-view="canvas"
+            aria-checked="false"
+            aria-label="Canvas"
+            data-tip="Canvas"
+            aria-controls="canvas-figure"
+            tabindex="-1"
+          >
+            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="4" width="14" height="12" rx="1.5" />
+              <path d="M7 9h6M7 12h4" /></svg
+            ><span class="editor-segmented__label">Canvas</span></button
+          ><button
+            type="button"
+            role="radio"
+            class="editor-segmented__button"
+            data-view="both"
+            aria-checked="true"
+            aria-label="Both"
+            data-tip="Both"
+            aria-controls="editor-panel canvas-figure"
+            tabindex="0"
+          >
+            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="4" width="14" height="12" rx="1.5" />
+              <path d="M10 4v12" /></svg
+            ><span class="editor-segmented__label">Both</span>
+          </button>
         </div>
         <a class="editor-toolbar__logo" href="../index.html" aria-label="DSLKit: home"
           ><img class="app-topbar__logo-image" src="../../images/logo-editor.svg" alt="" width="24" height="24" /><span class="app-topbar__logo-text"
@@ -53,21 +95,6 @@
           <p class="editor-toolbar__reason" id="run-reason">Fix the errors in the problems panel to run</p>
         </div>
 
-        <div class="editor-toolbar__group">
-          <button type="button" class="button button--icon" data-action="undo" aria-label="Undo" data-tip="Undo">
-            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M8 5L4 9l4 4" />
-              <path d="M4 9h7a4 4 0 010 8H9" />
-            </svg>
-          </button>
-          <button type="button" class="button button--icon" data-action="redo" aria-label="Redo" data-tip="Redo">
-            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M12 5l4 4-4 4" />
-              <path d="M16 9H9a4 4 0 000 8h2" />
-            </svg>
-          </button>
-        </div>
-
         <button type="button" class="button button--icon" data-action="save" aria-label="Save" data-tip="Save (Ctrl+S)">
           <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M4 4h10l2 2v10H4z" />
@@ -86,6 +113,36 @@
             </svg>
           </summary>
           <div class="editor-menu__panel">
+            <div class="editor-menu__group" role="group" aria-label="Elements" data-board-tools>
+              <p class="editor-menu__title" aria-hidden="true">Elements</p>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="Edit">
+              <button type="button" class="button button--ghost editor-menu__action" data-action="undo" aria-label="Undo" data-tip="Undo">
+                <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M8 5L4 9l4 4" />
+                  <path d="M4 9h7a4 4 0 010 8H9" /></svg
+                ><span>Undo</span>
+              </button>
+              <button type="button" class="button button--ghost editor-menu__action" data-action="redo" aria-label="Redo" data-tip="Redo">
+                <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M12 5l4 4-4 4" />
+                  <path d="M16 9H9a4 4 0 000 8h2" /></svg
+                ><span>Redo</span>
+              </button>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="Panels">
+              <p class="editor-menu__title" aria-hidden="true">Panels</p>
+              <button type="button" class="button button--ghost" data-proxy="templates">Templates</button
+              ><button type="button" class="button button--ghost" data-proxy="search">Search</button
+              ><button type="button" class="button button--ghost" data-proxy="git">Git</button
+              ><button type="button" class="button button--ghost" data-proxy="ai">AI assistant</button>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="Zoom">
+              <p class="editor-menu__title" aria-hidden="true">Zoom</p>
+              <button type="button" class="button button--ghost" data-action="zoom-in">Zoom in</button
+              ><button type="button" class="button button--ghost" data-action="zoom-out">Zoom out</button
+              ><button type="button" class="button button--ghost" data-action="zoom-fit">Fit the diagram to the screen</button>
+            </div>
             <div class="editor-menu__group" role="group" aria-label="Diagram">
               <p class="editor-menu__title" aria-hidden="true">Diagram</p>
               <button type="button" class="button button--ghost" data-action="check">Check</button>
@@ -110,21 +167,6 @@
               <a class="button button--ghost" href="expert.html">Expert system</a>
               <a class="button button--ghost" href="decision.html">Decision support</a>
             </div>
-            <details class="editor-menu__sub">
-              <summary class="button button--ghost editor-menu__subsummary">Export</summary>
-              <button type="button" class="button button--ghost" data-export="svg">Export SVG</button>
-              <button type="button" class="button button--ghost" data-export="png">Export PNG</button>
-              <button type="button" class="button button--ghost" data-export="jpeg">Export JPEG</button>
-              <button type="button" class="button button--ghost" data-export="drawio">Export draw.io</button>
-              <button type="button" class="button button--ghost" data-export="html">Export HTML</button>
-              <button type="button" class="button button--ghost" data-export="puml" aria-disabled="false" aria-describedby="export-text-note">
-                Export PlantUML (.puml)
-              </button>
-              <button type="button" class="button button--ghost" data-export="mmd" aria-disabled="false" aria-describedby="export-text-note">
-                Export Mermaid (.mmd)
-              </button>
-              <p class="editor-menu__note" id="export-text-note" data-export-note></p>
-            </details>
             <div class="editor-menu__group" role="group" aria-label="View and help">
               <p class="editor-menu__title" aria-hidden="true">View and help</p>
               <a class="button button--ghost" href="docs.html?kind=code">Code documentation</a>
@@ -144,8 +186,29 @@
                 <span class="button button--ghost" data-auth-name data-auth-user hidden></span>
                 <button type="button" class="button button--ghost" data-auth-logout data-auth-user hidden>Sign out</button>
               </div>
+              <a class="button button--ghost" href="settings.html">Settings</a>
               <a class="button button--ghost" href="../../app/editor.html" hreflang="ru" lang="ru">Русская версия</a>
             </div>
+          </div>
+        </details>
+        <details class="editor-menu editor-menu--export">
+          <summary class="button button--ghost editor-menu__summary editor-export__summary" aria-label="Export">
+            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M10 3v9M6.5 8.5L10 12l3.5-3.5M4 14v3h12v-3" /></svg
+            ><span>Export</span>
+          </summary>
+          <div class="editor-menu__panel" role="group" aria-label="Export">
+            <button type="button" class="button button--ghost" data-export="svg">Export SVG</button
+            ><button type="button" class="button button--ghost" data-export="png">Export PNG</button
+            ><button type="button" class="button button--ghost" data-export="jpeg">Export JPEG</button
+            ><button type="button" class="button button--ghost" data-export="drawio">Export draw.io</button
+            ><button type="button" class="button button--ghost" data-export="html">Export HTML</button
+            ><button type="button" class="button button--ghost" data-export="puml" aria-disabled="false" aria-describedby="export-text-note">
+              Export PlantUML (.puml)</button
+            ><button type="button" class="button button--ghost" data-export="mmd" aria-disabled="false" aria-describedby="export-text-note">
+              Export Mermaid (.mmd)
+            </button>
+            <p class="editor-menu__note" id="export-text-note" data-export-note></p>
           </div>
         </details>
 
@@ -186,7 +249,7 @@
     </header>
 
     <nav class="editor-activity" aria-label="Action bar">
-      <button type="button" class="editor-activity__button" data-panel="files" aria-label="Files" aria-pressed="true" data-tip="Files">
+      <button type="button" class="editor-activity__button" data-panel="files" aria-label="Files" aria-pressed="false" data-tip="Files">
         <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M3 6h5l2 2h7v8H3z" />
         </svg>

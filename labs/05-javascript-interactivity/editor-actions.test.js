@@ -364,29 +364,29 @@ test('zoom works without the drawing area and unknown buttons are ignored', () =
 });
 
 for (const lang of ['ru', 'en']) {
-  test(`the bottom panel folds and opens again with an accessible name (${lang})`, () => {
+  test(`the bottom panel starts folded, opens and folds again with an accessible name (${lang})`, () => {
     const { document, press } = setup({ lang });
     const page = document.querySelector('.app-page--editor');
     const button = document.querySelector('[data-action="panel"]');
-    const open = button.getAttribute('aria-label');
-    press('[data-action="panel"]');
     assert.equal(page.dataset.panel, 'collapsed');
     assert.equal(button.getAttribute('aria-expanded'), 'false');
     assert.equal(button.getAttribute('aria-label'), button.dataset.expand);
     press('[data-action="panel"]');
     assert.equal('panel' in page.dataset, false);
-    assert.equal(button.getAttribute('aria-label'), open);
+    assert.equal(button.getAttribute('aria-label'), button.dataset.collapse);
+    press('[data-action="panel"]');
+    assert.equal(page.dataset.panel, 'collapsed');
     for (const opener of ['[data-problems-tab="output"]', '[data-action="check"]', '.editor-banner [data-action="problems"]']) {
-      press('[data-action="panel"]');
       press(opener);
       assert.equal('panel' in page.dataset, false, opener);
+      press('[data-action="panel"]');
     }
   });
 }
 
 test('without the collapse button the panel still opens on Check', () => {
   const { api } = setup({ prepare: (document) => document.querySelector('[data-action="panel"]').remove() });
-  assert.equal(api.actions.panel(), false);
+  assert.equal(api.actions.panel(), true);
 });
 
 test('the status note is optional', async () => {
@@ -464,19 +464,44 @@ test('opening a link of the Share button puts its code into the editor', () => {
   assert.equal(t.code(), code);
 });
 
-test('the folded state of the bottom panel is remembered and an old layout still loads', () => {
+test('the panels are folded by default and each project remembers how the user left them', () => {
   const storage = memory();
-  const first = setup({ storage });
+  const url = 'http://localhost/app/editor.html?project=p1';
+  const first = setup({ storage, url });
+  assert.equal(first.document.querySelector('.app-page--editor').dataset.panel, 'collapsed');
+  assert.equal(first.document.querySelector('.editor-sidebar').classList.contains('editor-sidebar--open'), false);
+  first.press('[data-panel="files"]');
   first.press('[data-action="panel"]');
-  assert.equal(storage.get('editor_layout').collapsed, true);
-  first.press('[data-problems-tab="ai"]');
-  assert.equal('collapsed' in storage.get('editor_layout'), false);
-  first.press('[data-action="panel"]');
-  const again = setup({ storage });
-  assert.equal(again.document.querySelector('.app-page--editor').dataset.panel, 'collapsed');
-  assert.equal(again.document.querySelector('[data-action="panel"]').getAttribute('aria-expanded'), 'false');
+  assert.equal(storage.get('editor_layout')['problems:p1'], true);
+  assert.equal(storage.get('editor_layout')['explorer:p1'], true);
+  const again = setup({ storage, url });
+  assert.equal('panel' in again.document.querySelector('.app-page--editor').dataset, false);
+  assert.equal(again.document.querySelector('.editor-sidebar').classList.contains('editor-sidebar--open'), true);
+  assert.equal(again.document.querySelector('[data-panel="files"]').getAttribute('aria-pressed'), 'true');
+  const other = setup({ storage, url: 'http://localhost/app/editor.html?project=p2' });
+  assert.equal(other.document.querySelector('.app-page--editor').dataset.panel, 'collapsed');
+  assert.equal(other.document.querySelector('.editor-sidebar').classList.contains('editor-sidebar--open'), false);
   storage.set('editor_layout', { sidebar: 240, split: 50 });
-  assert.equal('panel' in setup({ storage }).document.querySelector('.app-page--editor').dataset, false);
+  assert.equal(setup({ storage }).document.querySelector('.app-page--editor').dataset.panel, 'collapsed');
+});
+
+test('the menu entries of the side panels press the button of the activity bar and close the menu', () => {
+  const { document, press } = setup();
+  const menu = document.querySelector('.editor-menu');
+  menu.setAttribute('open', '');
+  const pressed = [];
+  document.querySelector('.editor-activity [data-panel="git"]').addEventListener('click', () => pressed.push('git'));
+  press('[data-proxy="git"]');
+  assert.deepEqual(pressed, ['git']);
+  assert.equal(menu.hasAttribute('open'), false);
+});
+
+test('a menu entry without its button in the activity bar does nothing', () => {
+  const { document, press } = setup({ prepare: (doc) => doc.querySelector('.editor-activity [data-panel="git"]').remove() });
+  assert.doesNotThrow(() => press('[data-proxy="git"]'));
+  const loose = document.createElement('button');
+  loose.dataset.proxy = 'git';
+  assert.ok(loose);
 });
 
 // Pointer events of a mouse or a finger: jsdom has no PointerEvent, so the fields are added to a mouse event.

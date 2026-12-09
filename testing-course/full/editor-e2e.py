@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from e2e_env import OUT, SHOTS, launch, allow_clipboard
+from e2e_env import click_ui, OUT, SHOTS, launch, allow_clipboard
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
 out = OUT
@@ -53,7 +53,7 @@ with sync_playwright() as p:
     check("E2E-05", "Новая диаграмма без ошибок: кнопка «Запустить» активна (aria-disabled=false)", lambda: eq(page.locator(".button--run").first.get_attribute("aria-disabled"), "false"))
 
     def panel_open(name, title):
-        page.click(f'[data-panel="{name}"]')
+        click_ui(page, f'[data-panel="{name}"]')
         yes(page.locator(".editor-tools").is_visible(), f"панель {name} не открылась")
         eq(page.inner_text(".editor-tools__heading"), title)
 
@@ -67,23 +67,23 @@ with sync_playwright() as p:
         page.fill('.editor-tools__input[placeholder="Заменить на"]', "node")
         page.click("text=Заменить всё")
         yes("node A0" in code() or "node A1" in code(), code())
-        page.click('[data-action="undo"]')
+        click_ui(page, '[data-action="undo"]')
 
     check("E2E-07", "Поиск находит, подсвечивает строку и заменяет всё; отмена возвращает", search_replace)
 
     def git_flow():
-        page.click('[data-panel="git"]')
+        click_ui(page, '[data-panel="git"]')
         original = code()
         page.fill('.editor-tools__input[placeholder="Сообщение коммита"]', "первый")
         page.click("text=Закоммитить")
         yes("создан" in page.inner_text(".editor-tools__status"), "нет коммита")
         page.click("text=Закоммитить")
         yes("Нет изменений" in page.inner_text(".editor-tools__status"), "повторный коммит")
-        page.click('[data-panel="files"]')
+        click_ui(page, '[data-panel="files"]')
         eq(page.locator(".editor-tools").is_visible(), False, "панель Git должна закрыться:")
-        page.click('[data-panel="templates"]')
+        click_ui(page, '[data-panel="templates"]')
         page.click('[data-template="dfd"]')
-        page.click('[data-panel="git"]')
+        click_ui(page, '[data-panel="git"]')
         page.wait_for_timeout(200)
         yes("−" in page.inner_text(".editor-tools__summary") or "+" in page.inner_text(".editor-tools__summary"), page.inner_text(".editor-tools__summary"))
         page.click('.editor-tools__commit [data-act="diff"]')
@@ -94,16 +94,16 @@ with sync_playwright() as p:
     check("E2E-08", "Git: коммит, повторный коммит без изменений, шаблон меняет код, diff, возврат", git_flow)
 
     def versions_tab():
-        page.click('[data-problems-tab="versions"]')
+        click_ui(page, '[data-problems-tab="versions"]')
         yes("первый" in page.inner_text(".problems__extra:not([hidden])"), "нет версии")
-        page.click('[data-problems-tab="output"]')
+        click_ui(page, '[data-problems-tab="output"]')
         yes("Запуск" in page.inner_text(".problems__extra:not([hidden])"), "нет вывода")
-        page.click('[data-problems-tab="problems"]')
+        click_ui(page, '[data-problems-tab="problems"]')
 
     check("E2E-09", "Вкладки «Версии» и «Вывод» показывают коммиты и журнал запусков", versions_tab)
 
     def ai_fix():
-        page.click('[data-panel="ai"]')
+        click_ui(page, '[data-panel="ai"]')
         # The assistant opens as a tab of the bottom panel, not in the side drawer.
         yes(page.locator(".editor-tools__chat").is_visible(), "нет панели")
         page.fill('.editor-tools__input[placeholder="Спросите помощника"]', "исправь ошибки")
@@ -128,7 +128,7 @@ with sync_playwright() as p:
     check("E2E-12", "Помощник создаёт ERD по просьбе «создай erd»", create)
 
     def run_enabled():
-        page.click('[data-panel="ai"]')  # close drawer
+        click_ui(page, '[data-panel="ai"]')  # close drawer
         page.click(".button--run")
         page.wait_for_timeout(400)
         eq(page.locator(".button--run").first.get_attribute("aria-disabled"), "false")
@@ -138,7 +138,7 @@ with sync_playwright() as p:
 
     def toolbar():
         for action in ["undo", "redo", "format", "layout", "check", "zoom-in", "zoom-out", "zoom-fit", "save", "theme", "theme"]:
-            if action in ("check", "format", "layout", "theme"):
+            if action != "save":
                 if not page.locator(".editor-menu").first.evaluate("e => e.open"):
                     page.click(".editor-menu__summary")
                 page.locator(f'.editor-menu [data-action="{action}"]').click()
@@ -213,10 +213,11 @@ with sync_playwright() as p:
     page.screenshot(path=str(SHOTS / "editor-desktop.png"))
 
     ctx2 = b.new_context(viewport={"width": 1366, "height": 800})
+    ctx2.add_init_script('localStorage.setItem("dslkit.tour-done","true")')
     en = ctx2.new_page()
     en.goto(base + "/en/app/editor.html")
     en.wait_for_timeout(500)
-    check("E2E-21", "Английская версия: движок назван без слова Kroki, панель поиска открывается", lambda: (eq(en.inner_text(".editor-status__engine"), "Own engine (in the browser)"), en.click('[data-panel="search"]'), yes(en.locator(".editor-tools").is_visible(), "нет панели")))
+    check("E2E-21", "Английская версия: движок назван без слова Kroki, панель поиска открывается", lambda: (eq(en.inner_text(".editor-status__engine"), "Own engine (in the browser)"), click_ui(en, '[data-panel="search"]'), yes(en.locator(".editor-tools").is_visible(), "нет панели")))
     b.close()
 
 json.dump({"results": results, "console_errors": errors}, open(out / "editor-e2e.json", "w", encoding="utf8"), ensure_ascii=False, indent=2)
