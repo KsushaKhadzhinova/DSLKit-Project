@@ -1,3 +1,4 @@
+const { ForeignKeyConstraintError } = require('sequelize');
 const { notFound, forbidden } = require('../errors');
 const { parseListQuery } = require('../middleware/list-query');
 
@@ -31,8 +32,13 @@ const createCommentsController = ({ Diagram, Comment }) => {
     // The author comes from the token and the diagram from the URL, the body holds only the text.
     create: async (req, res, next) => {
       if (!(await Diagram.findByPk(req.diagramId, { attributes: ['id'] }))) return next(diagramMissing(req.diagramId));
-      const comment = await Comment.create({ ...req.commentFields, diagramId: req.diagramId, authorId: req.user.id });
-      return res.status(201).location(`/comments/${comment.id}`).json(comment);
+      try {
+        const comment = await Comment.create({ ...req.commentFields, diagramId: req.diagramId, authorId: req.user.id });
+        return res.status(201).location(`/comments/${comment.id}`).json(comment);
+      } catch (err) {
+        if (err instanceof ForeignKeyConstraintError) return next(diagramMissing(req.diagramId));
+        throw err;
+      }
     },
 
     update: async (req, res, next) => {

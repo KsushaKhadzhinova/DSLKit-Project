@@ -35,7 +35,7 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
     const input = validateBody(req.body, 'register');
     // A taken email gets the same answer as a new one: a session of an account that does not exist, so nothing tells the two cases apart.
     const decoy = () => {
-      const id = crypto.randomInt(2 ** 30, 2 ** 31 - 1);
+      const id = crypto.randomUUID();
       const access = tokens.signAccess(id);
       return {
         user: { id, email: input.email, displayName: input.displayName, role: 'user' },
