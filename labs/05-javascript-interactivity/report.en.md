@@ -124,6 +124,7 @@ Modular JavaScript is written for the DSLKit project: an entry point, storage an
 
 ```js
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { initAnalytics } from './analytics.js';
 import { initAccordion } from './components/accordion.js';
 import { initBackLink } from './components/back-link.js';
 import { initAutomation } from './components/automation.js';
@@ -171,6 +172,7 @@ import { initWaitlistForm } from './components/waitlist-form.js';
 import { getStorage } from './utils/storage.js';
 
 export const COMPONENTS = [
+  initAnalytics,
   initTheme,
   initLangSwitch,
   initToasts,
