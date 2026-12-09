@@ -1,0 +1,54 @@
+{
+  "results": [
+    {
+      "id": "DIFF-1",
+      "kind": "diff",
+      "title": "Compare opens a side-by-side diff in the code area with added lines marked",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "DIFF-2",
+      "kind": "diff",
+      "title": "Prev/Next and the Inline / Side by side toggle work",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "DIFF-3",
+      "kind": "diff",
+      "title": "Escape closes the diff and gives the focus back",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "DIFF-4",
+      "kind": "diff",
+      "title": "The +N -M summary opens the diff against the last commit",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "DIFF-5",
+      "kind": "diff",
+      "title": "Revert to this version asks first, then restores the code",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "PAL-390",
+      "kind": "diff",
+      "title": "The palette popup fits 390x844",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "PAL-568",
+      "kind": "diff",
+      "title": "The palette popup fits 568x320",
+      "status": "Passed",
+      "note": ""
+    }
+  ],
+  "errors": []
+}

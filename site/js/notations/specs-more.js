@@ -92,7 +92,7 @@ export const orgchart = defineGraph({
 // ---------- C4 model (context and containers) ----------
 export const c4 = defineGraph({
   notation: 'c4',
-  nodes: { person: 'person', system: 'system', external: 'external', container: 'container', database: 'database' },
+  nodes: { person: 'person', system: 'system', external: 'external', container: 'container', component: 'component', database: 'database' },
   edges: { uses: 'uses' },
   kinds: {
     person: { shape: 'actor', size: fixed(70, 84, 'box', 12), text: plain, dot: 'shape=box', mermaid: ['([', '])'], plantuml: 'actor' },
@@ -113,6 +113,7 @@ export const c4 = defineGraph({
       plantuml: 'rectangle',
     },
     container: { shape: 'rounded', size: sizer(140, 56, 'box', 18), text: plain, dot: 'shape=box, style=rounded', mermaid: ['[', ']'], plantuml: 'component' },
+    component: { shape: 'rect', size: sizer(130, 52, 'box', 18), text: plain, dot: 'shape=component', mermaid: ['[', ']'], plantuml: 'component' },
     database: { shape: 'cylinder', size: sizer(120, 60, 'box', 16), text: plain, dot: 'shape=cylinder', mermaid: ['[(', ')]'], plantuml: 'database' },
   },
   edgeKinds: { uses: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' } },
@@ -155,10 +156,11 @@ export const network = defineGraph({
 // ---------- Decision tree ----------
 export const decision = defineGraph({
   notation: 'decision',
-  nodes: { question: 'question', outcome: 'outcome' },
+  nodes: { question: 'question', chance: 'chance', outcome: 'outcome' },
   edges: { answer: 'answer' },
   kinds: {
     question: { shape: 'diamond', size: sizer(130, 70, 'diamond', 14), text: plain, dot: 'shape=diamond', mermaid: ['{', '}'], plantuml: 'usecase' },
+    chance: { shape: 'ellipse', size: sizer(110, 60, 'ellipse', 14), text: plain, dot: 'shape=ellipse', mermaid: ['((', '))'], plantuml: 'usecase' },
     outcome: {
       shape: 'pill',
       size: sizer(110, 40, 'box', 18),
@@ -179,7 +181,8 @@ export const decision = defineGraph({
       else if (edge.label === '') out.push(problem(edge.line, 'error', 'dt-answer-label', { from: edge.from, to: edge.to }));
     });
     model.nodes.forEach((node) => {
-      if (node.kind === 'question' && degree.get(node.id).out === 1) out.push(problem(node.line, 'warning', 'dt-branches', { id: node.id }));
+      if ((node.kind === 'question' || node.kind === 'chance') && degree.get(node.id).out === 1)
+        out.push(problem(node.line, 'warning', 'dt-branches', { id: node.id }));
       if (into.get(node.id).length > 1) out.push(problem(node.line, 'error', 'dt-many-parents', { id: node.id }));
     });
     const roots = model.nodes.filter((node) => into.get(node.id).length === 0 && degree.get(node.id).out > 0);
