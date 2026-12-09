@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { initDashboard } from '../../site/js/components/dashboard.js';
 import { initEditorProjects } from '../../site/js/components/editor-projects.js';
+import { starterProjects } from '../../site/js/storage/seeds.js';
 import { createAccountStore } from '../../site/js/storage/accounts.js';
 import { createProjectStore, createTemplateStore } from '../../site/js/storage/projects.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
@@ -74,32 +75,42 @@ test('every user has projects of their own, a guest has the shared ones', () => 
   assert.equal(storage.get('projects.u1').length, 1);
 });
 
-test('the dashboard seeds a project of every notation for a guest once, marks the published ones and keeps the quota at zero', () => {
+test('a new account and a guest start with zero projects: the dashboard and the editor seed nothing, the examples stay in the gallery', async () => {
   const storage = memory();
+  const window = new JSDOM(dashboard, { url: 'http://localhost/' }).window;
+  const api = initDashboard({ root: window.document, storage });
+  assert.equal(cards(window.document).length, 0);
+  assert.equal(api.store.list().length, 0);
+  assert.equal(api.store.createdOn(), 0);
+  assert.equal(storage.get('projects'), null);
+  assert.equal(storage.get('seeded'), null);
+  await createAccountStore({ storage }).register({ name: 'Ксения', email: 'k@example.com', password: 'correct horse' });
+  const english = new JSDOM(readFileSync('site/en/app/dashboard.html', 'utf8'), { url: 'http://localhost/' }).window;
+  const own = initDashboard({ root: english.document, storage });
+  assert.equal(cards(english.document).length, 0);
+  assert.equal(own.store.list().length, 0);
+  assert.equal(english.document.querySelector('#projects-empty').hidden, false);
+  assert.equal(english.document.querySelector('#projects-empty .dashboard__empty-title').textContent, 'No projects yet');
+  assert.equal(english.document.querySelector('[data-empty-templates]').getAttribute('href'), 'welcome.html');
+  assert.equal(english.document.querySelector('[data-empty-blank]').getAttribute('href'), 'editor.html');
+  assert.equal(english.document.querySelector('#project-count').textContent, '');
+  const editorPage = new JSDOM(editor, { url: 'http://localhost/app/editor.html' });
+  assert.equal(initEditorProjects({ root: editorPage.window.document, storage, navigate: () => {} }).store.list().length, 0);
+  const gallery = new JSDOM(dashboard, { url: 'http://localhost/#shared' }).window;
+  initDashboard({ root: gallery.document, storage });
+  assert.equal(gallery.document.querySelectorAll('.project-list__item:not([hidden])').length, 34);
+});
+
+test('an existing user keeps the examples that an older version seeded, and the empty state stays away', () => {
+  const storage = memory();
+  const old = createProjectStore({ storage, now: () => NOW });
+  old.seed(starterProjects());
   const window = new JSDOM(dashboard, { url: 'http://localhost/' }).window;
   const api = initDashboard({ root: window.document, storage });
   assert.equal(cards(window.document).length, 34);
   assert.equal(window.document.querySelectorAll('[data-project] .badge').length, 13);
   assert.equal(api.store.createdOn(), 0);
-  assert.match(window.document.querySelector('.app-nav__quota-text').textContent, /0 из 5/);
-  api.store.list().forEach((project) => api.store.remove(project.id));
-  const again = new JSDOM(dashboard, { url: 'http://localhost/' }).window;
-  initDashboard({ root: again.document, storage });
-  assert.equal(cards(again.document).length, 0);
-});
-
-test('a new user gets seeds of their own, the guest projects stay apart, and the English badge is English', async () => {
-  const storage = memory();
-  const guest = new JSDOM(dashboard, { url: 'http://localhost/' }).window;
-  initDashboard({ root: guest.document, storage });
-  await createAccountStore({ storage }).register({ name: 'Ксения', email: 'k@example.com', password: 'correct horse' });
-  const english = new JSDOM(readFileSync('site/en/app/dashboard.html', 'utf8'), { url: 'http://localhost/' }).window;
-  const api = initDashboard({ root: english.document, storage });
-  assert.equal(cards(english.document).length, 34);
-  assert.equal(english.document.querySelector('[data-project] .badge').textContent, 'published');
-  assert.equal(api.store.list().length, 34);
-  assert.equal(storage.get('projects').length, 34);
-  assert.equal(Object.keys(storage.get('accounts')[0]).includes('hash'), true);
+  assert.equal(window.document.querySelector('#projects-empty').hidden, true);
 });
 
 test('the editor of a signed-in user saves into the projects of that user', async () => {
@@ -156,4 +167,17 @@ test('a starter without a known notation is titled as IDEF0, and a page without 
   dom.window.document.querySelector('h1').remove();
   initEditorProjects({ root: dom.window.document, storage, navigate: () => {}, seed: false });
   assert.equal(dom.window.document.title, 'Редактор IDEF0 – DSLKit');
+});
+
+test('the Templates page says a template is not the user project, and every card offers to use it', () => {
+  for (const [file, note, caption] of [
+    ['site/app/welcome.html', /не ваши и не меняются/, 'Использовать шаблон'],
+    ['site/en/app/welcome.html', /not yours and never change/, 'Use template'],
+  ]) {
+    const { document } = new JSDOM(readFileSync(file, 'utf8')).window;
+    assert.match(document.querySelector('.welcome__note').textContent, note);
+    const captions = [...document.querySelectorAll('.template-card__caption')].map((item) => item.textContent);
+    assert.equal(captions.length, 6);
+    assert.ok(captions.every((text) => text === caption));
+  }
 });

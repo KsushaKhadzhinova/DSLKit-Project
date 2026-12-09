@@ -6,7 +6,6 @@ import { openServer } from './server-session.js';
 import { scopedKey } from '../storage/scope.js';
 import { can } from '../auth/permissions.js';
 import { notify } from './toast.js';
-import { starterProjects } from '../storage/seeds.js';
 import { TRASH_DAYS, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { formatDateTime, pageLanguage } from '../utils/lang.js';
 import { fillPreview } from './project-preview.js';
@@ -62,6 +61,12 @@ const LABELS = {
     askPurge: (title) => `Удалить проект «${title}» навсегда? Это нельзя отменить.`,
     actions: (title) => `Действия с проектом ${title}`,
     titles: { mine: 'Мои проекты', templates: 'Мои шаблоны', shared: 'Общие примеры', trash: 'Корзина' },
+    leads: {
+      mine: 'Проекты — ваши сохранённые диаграммы: их можно менять, переименовывать и удалять.',
+      templates: 'Мои шаблоны — ваши заготовки: начинайте новые диаграммы с них. Готовые шаблоны DSLKit лежат на странице «Шаблоны».',
+      shared: 'Общие примеры — готовые диаграммы только для просмотра. «Сохранить копию» создаёт ваш проект, сам пример не меняется.',
+      trash: 'Удалённые проекты хранятся 30 дней, потом стираются.',
+    },
     templateLang: 'Язык шаблонов',
     templateOption: { ru: 'Шаблон: русский', en: 'Шаблон: English' },
   },
@@ -111,6 +116,12 @@ const LABELS = {
     askPurge: (title) => `Delete the project "${title}" forever? This cannot be undone.`,
     actions: (title) => `Actions for the project ${title}`,
     titles: { mine: 'My projects', templates: 'My templates', shared: 'Shared examples', trash: 'Trash' },
+    leads: {
+      mine: 'Projects are your own saved diagrams: you can edit, rename and delete them.',
+      templates: 'My templates are your own starting points: begin new diagrams from them. The ready DSLKit templates are on the "Templates" page.',
+      shared: 'Shared examples are ready diagrams to look at. "Save a copy" creates your own project, the example itself never changes.',
+      trash: 'Deleted projects stay here for 30 days and are then erased.',
+    },
     templateLang: 'Template language',
     templateOption: { ru: 'Template: Russian', en: 'Template: English' },
   },
@@ -125,7 +136,7 @@ const normalize = (saved) => ({
 // A dialog answers with a promise; a replaced (test) dialog may answer at once, and then nothing waits.
 const then = (value, next) => (typeof value?.then === 'function' ? value.then(next) : next(value));
 
-export const initDashboard = ({ root = document, storage, now = () => Date.now(), seed = true, navigate, dialogs = createDialogs(root) } = {}) => {
+export const initDashboard = ({ root = document, storage, now = () => Date.now(), navigate, dialogs = createDialogs(root) } = {}) => {
   const list = root.querySelector('#project-list');
   if (!list) return null;
 
@@ -139,13 +150,14 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
   const go = navigate ?? ((url) => view.location.assign(url));
   const server = openServer({ root, storage, user, store, now });
   store.purgeExpired();
-  if (seed) store.seed(starterProjects());
   const chips = [...root.querySelectorAll('.filter__chip[data-filter]')];
   const others = root.querySelector('#notation-filter');
   const search = root.querySelector('.app-topbar__search-input');
   const sortSelect = root.querySelector('#project-sort');
   const count = root.querySelector('#project-count');
   const heading = root.querySelector('.dashboard__title');
+  const lead = root.querySelector('#section-lead');
+  const empty = root.querySelector('#projects-empty');
   const newTemplate = root.querySelector('[data-new-template]');
   const likesKey = `likes-${owner ?? 'guest'}`;
   const likes = () => {
@@ -358,6 +370,8 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       else node.removeAttribute('aria-current');
     });
     if (heading) heading.textContent = labels.titles[section];
+    if (lead) lead.textContent = labels.leads[section];
+    if (empty) empty.hidden = section !== 'mine' || store.list().length > 0;
     if (others) others.value = chipKeys.has(state.filter) ? '' : state.filter;
     if (search) search.value = state.query;
     if (sortSelect) sortSelect.value = state.sort;
@@ -378,7 +392,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     if (count) {
       const own = section === 'templates';
       if (shown > 0) count.textContent = own ? labels.foundTemplates(shown) : labels.found(shown);
-      else count.textContent = own ? labels.noneTemplates : labels.none;
+      else count.textContent = own ? labels.noneTemplates : empty?.hidden === false ? '' : labels.none;
     }
     showQuota(quotaText, quotaBar, store.createdOn(), lang, can(user, 'diagram.unlimited'));
     storage.set(scopedKey(storage, 'dashboard'), state);

@@ -207,15 +207,11 @@ const dashboard = ({ lang = 'ru', storage = memory(), answers = {}, now = clock(
   return { dom, document: dom.window.document, api, press, visible, storage };
 };
 
-test('the dashboard seeds the shared starter projects by default, seed:false skips it', () => {
-  const seeded = memory();
+test('the dashboard seeds nothing: an account starts with zero projects', () => {
+  const storage = memory();
   const dom = new JSDOM(pages.dashboard, { url: 'http://localhost/app/dashboard.html' });
-  initDashboard({ root: dom.window.document, storage: seeded, now: clock() });
-  assert.equal(createProjectStore({ storage: seeded }).list().length > 0, true);
-  const skipped = memory();
-  const dom2 = new JSDOM(pages.dashboard, { url: 'http://localhost/app/dashboard.html' });
-  initDashboard({ root: dom2.window.document, storage: skipped, now: clock(), seed: false });
-  assert.deepEqual(createProjectStore({ storage: skipped }).list(), []);
+  initDashboard({ root: dom.window.document, storage, now: clock() });
+  assert.deepEqual(createProjectStore({ storage }).list(), []);
 });
 
 test('My projects shows only the saved diagrams, newest first, with a link that opens them in the editor', () => {
@@ -233,11 +229,15 @@ test('My projects shows only the saved diagrams, newest first, with a link that 
 
 test('an empty list of projects says so, the shared examples and the trash are their own sections', () => {
   const { document, press, visible, api } = dashboard();
-  assert.equal(document.querySelector('#project-count').textContent, 'Проектов не найдено');
+  assert.equal(document.querySelector('#project-count').textContent, '');
+  assert.equal(document.querySelector('#projects-empty').hidden, false);
+  assert.equal(document.querySelector('#section-lead').textContent, 'Проекты — ваши сохранённые диаграммы: их можно менять, переименовывать и удалять.');
   press(document.querySelector('[data-section="shared"]'));
   assert.equal(api.section(), 'shared');
   assert.equal(visible().length, 34);
   assert.equal(document.querySelector('.dashboard__title').textContent, 'Общие примеры');
+  assert.equal(document.querySelector('#projects-empty').hidden, true);
+  assert.match(document.querySelector('#section-lead').textContent, /только для просмотра/);
   assert.equal(document.querySelector('[data-section="shared"]').getAttribute('aria-current'), 'page');
   assert.equal(document.querySelector('[data-section="mine"]').hasAttribute('aria-current'), false);
   assert.match(document.querySelector('.project-list__item .project-card__updated').textContent, /Общий пример/);
