@@ -468,6 +468,14 @@ Google Rich Results Test не запускался: сайт не опублик
       <p class="policy__text">Разрешить Google Analytics измерять посещения главной страницы? Вы можете изменить выбор здесь в любое время.</p>
       <button class="button" type="button" data-analytics-allow aria-pressed="false">Разрешить</button>
       <button class="button" type="button" data-analytics-deny aria-pressed="false">Отклонить</button>
+      <p
+        class="policy__status"
+        data-analytics-status
+        role="status"
+        aria-live="polite"
+        data-granted="Выбор сохранён: измерение разрешено."
+        data-denied="Выбор сохранён: измерение отключено."
+      ></p>
     </section>
     <footer class="footer">
       <div class="footer__inner">

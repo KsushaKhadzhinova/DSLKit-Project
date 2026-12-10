@@ -11,6 +11,7 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
 
   const allow = panel.querySelector('[data-analytics-allow]');
   const deny = panel.querySelector('[data-analytics-deny]');
+  const status = panel.querySelector('[data-analytics-status]');
   let loaded = false;
   let livePush = null;
 
@@ -56,6 +57,7 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
     storage.set(KEY, granted ? 'granted' : 'denied');
     allow.setAttribute('aria-pressed', String(granted));
     deny.setAttribute('aria-pressed', String(!granted));
+    status.textContent = status.dataset[granted ? 'granted' : 'denied'];
     if (granted) {
       win['ga-disable-' + MEASUREMENT_ID] = false;
       if (livePush) {
