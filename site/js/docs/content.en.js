@@ -812,7 +812,7 @@ Draw the algorithm of the sum of numbers 1…n by GOST 19.701-90.
 
 ## Steps
 
-1. Symbols: \`start\`/\`end\` (terminator), \`io\` (input-output), \`preparation\`, \`process\`, \`decision\`. There are also \`predefined\`, \`manual\`, \`document\`, \`connector\`, \`offpage\`, \`storage\`.
+1. Symbols: \`start\`/\`end\` (terminator), \`io\` (input-output), \`preparation\`, \`process\`, \`decision\`. There are also \`predefined\`, \`manual\`, \`document\`, \`connector\`, \`offpage\`, \`storage\`, \`display\`, \`keyboard\` (manual input), \`loopstart\` and \`loopend\` (loop limits), \`concurrent\` (parallel actions).
 2. Two labelled branches leave a decision: "Yes" and "No".
 3. A loop is a flow back to the decision.
 

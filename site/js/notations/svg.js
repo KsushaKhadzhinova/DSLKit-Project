@@ -73,7 +73,16 @@ export const SHAPES = {
     `<polygon points="${p.x + 16},${p.y} ${p.x + p.w - 16},${p.y} ${p.x + p.w},${p.cy} ${p.x + p.w - 16},${p.y + p.h} ${p.x + 16},${p.y + p.h} ${p.x},${p.cy}" ${strokeOf(1.5)}/>${inside(p)}`,
   predefined: (p) =>
     `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" ${strokeOf(1.5)}/><path d="M${p.x + 10} ${p.y}V${p.y + p.h}M${p.x + p.w - 10} ${p.y}V${p.y + p.h}" stroke="${INK}" stroke-width="1.5"/>${inside(p)}`,
-  manual: (p) => `<polygon points="${p.x},${p.y + 10} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h} ${p.x},${p.y + p.h}" ${strokeOf(1.5)}/>${inside(p)}`,
+  manual: (p) => `<polygon points="${p.x},${p.y} ${p.x + p.w},${p.y} ${p.x + p.w - 14},${p.y + p.h} ${p.x + 14},${p.y + p.h}" ${strokeOf(1.5)}/>${inside(p)}`,
+  keyboard: (p) => `<polygon points="${p.x},${p.y + 12} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h} ${p.x},${p.y + p.h}" ${strokeOf(1.5)}/>${inside(p)}`,
+  display: (p) =>
+    `<path d="M${p.x} ${p.cy}L${p.x + 16} ${p.y}H${p.x + p.w - 16}Q${p.x + p.w} ${p.y} ${p.x + p.w} ${p.cy}Q${p.x + p.w} ${p.y + p.h} ${p.x + p.w - 16} ${p.y + p.h}H${p.x + 16}Z" ${strokeOf(1.5)}/>${inside(p)}`,
+  loopstart: (p) =>
+    `<polygon points="${p.x + 12},${p.y} ${p.x + p.w - 12},${p.y} ${p.x + p.w},${p.y + 12} ${p.x + p.w},${p.y + p.h} ${p.x},${p.y + p.h} ${p.x},${p.y + 12}" ${strokeOf(1.5)}/>${inside(p)}`,
+  loopend: (p) =>
+    `<polygon points="${p.x},${p.y} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h - 12} ${p.x + p.w - 12},${p.y + p.h} ${p.x + 12},${p.y + p.h} ${p.x},${p.y + p.h - 12}" ${strokeOf(1.5)}/>${inside(p)}`,
+  concurrent: (p) =>
+    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01"/><path d="M${p.x} ${p.y}H${p.x + p.w}M${p.x} ${p.y + 4}H${p.x + p.w}M${p.x} ${p.y + p.h - 4}H${p.x + p.w}M${p.x} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="1.5"/>`,
   document: (p) =>
     `<path d="M${p.x} ${p.y}H${p.x + p.w}V${p.y + p.h - 10}Q${p.x + p.w * 0.75} ${p.y + p.h + 8} ${p.cx} ${p.y + p.h - 10}T${p.x} ${p.y + p.h - 10}Z" ${strokeOf(1.5)}/>${inside(p)}`,
   offpage: (p) =>

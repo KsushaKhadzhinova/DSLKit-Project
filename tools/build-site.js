@@ -49,6 +49,7 @@ export const stampWorker = (to) => {
 export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
   rmSync(to, { recursive: true, force: true });
   cpSync(from, to, { recursive: true });
+  if (existsSync(`${to}/errors/404.html`)) cpSync(`${to}/errors/404.html`, `${to}/404.html`);
   // The folders of the source modules are inside the bundles, so shipping them as well would only double the weight of the site.
   readdirSync(`${from}/js`, { withFileTypes: true }).forEach(
     (entry) => entry.isDirectory() && rmSync(`${to}/js/${entry.name}`, { recursive: true, force: true }),

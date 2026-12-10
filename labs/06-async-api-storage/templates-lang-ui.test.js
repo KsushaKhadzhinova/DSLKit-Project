@@ -77,3 +77,13 @@ test('?tl= in the address picks the template language and a wrong value is ignor
   assert.equal(ru.second(), 'entity Клиент');
   assert.equal(open('en', '?tl=xx').choice.value, 'en');
 });
+
+test('the title of the page names the notation of the loaded starter and keeps the name of an opened project', () => {
+  const starter = open('en');
+  starter.editor.loadTemplate('dfd');
+  assert.equal(starter.document.title, 'Editor DFD — data flow diagram – DSLKit');
+  const mine = open('ru', '?p=missing');
+  const before = mine.document.title;
+  mine.editor.loadTemplate('dfd');
+  assert.equal(mine.document.title, before);
+});

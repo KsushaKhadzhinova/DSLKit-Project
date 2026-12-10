@@ -220,6 +220,10 @@ const initTemplates = ({ page, root }) => {
     if (!codeLines || source === undefined) return false;
     showCode(root, codeLines, source);
     loaded = { key, source };
+    // A diagram of the user keeps the name of its file; a starter is named by its notation.
+    if (!new root.defaultView.URLSearchParams(root.defaultView.location.search).has('p')) {
+      root.title = `${root.title.split(' ')[0]} ${NOTATIONS[key].name[lang]} – DSLKit`;
+    }
     page.dispatchEvent(new root.defaultView.CustomEvent('dslkit:open', { bubbles: true }));
     announceRun(page, root);
     return true;

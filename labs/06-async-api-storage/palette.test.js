@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NOTATIONS, TEMPLATES, TEMPLATES_RU, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
-import { addElement, connectElements, gate, linksFor, nextId, paletteFor, removeElement } from '../../site/js/utils/palette.js';
+import { addElement, connectElements, gate, kindName, linksFor, nextId, paletteFor, removeElement } from '../../site/js/utils/palette.js';
 
 test('every notation gets a palette from its own statements, and an unknown one gets none', () => {
   assert.deepEqual(
@@ -11,7 +11,8 @@ test('every notation gets a palette from its own statements, and an unknown one 
   assert.equal(paletteFor('idef0')[0].label[0], 'Блок функции');
   assert.equal(paletteFor('uml-class').length, 3);
   assert.deepEqual(paletteFor('unknown'), []);
-  assert.equal(paletteFor('gost').find((item) => item.keyword === 'offpage').label[1], 'offpage');
+  assert.equal(paletteFor('gost').find((item) => item.keyword === 'offpage').label[1], 'Off-page connector');
+  assert.deepEqual(kindName('zzz', 'ru'), 'zzz');
   Object.keys(NOTATIONS).forEach((key) => assert.ok(paletteFor(key).length >= 1, key));
 });
 
@@ -143,7 +144,7 @@ const COUNTS = {
   erd: 1,
   bpmn: 7,
   petri: 2,
-  gost: 13,
+  gost: 18,
   graph: 1,
   dag: 1,
   'uml-class': 3,

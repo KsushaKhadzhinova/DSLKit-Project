@@ -11,6 +11,8 @@ test('the build replaces the entry files by single bundles and keeps every other
   const to = join(root, 'dist');
   mkdirSync(join(from, 'js'), { recursive: true });
   mkdirSync(join(from, 'css'));
+  mkdirSync(join(from, 'errors'));
+  writeFileSync(join(from, 'errors', '404.html'), '<p>missing</p>');
   writeFileSync(join(from, 'index.html'), '<p>home</p>');
   writeFileSync(join(from, 'js', 'one.js'), "export const one = () => 'first module';\n");
   writeFileSync(join(from, 'js', 'script.js'), "import { one } from './one.js';\nconsole.log(one());\n");
@@ -27,6 +29,7 @@ test('the build replaces the entry files by single bundles and keeps every other
   assert.match(style, /logo\.svg/);
   assert.equal(readFileSync(join(to, 'index.html'), 'utf8'), '<p>home</p>');
   assert.equal(existsSync(join(to, 'js', 'one.js')), true);
+  assert.equal(readFileSync(join(to, '404.html'), 'utf8'), '<p>missing</p>');
   const again = await buildSite({ from, to });
   assert.deepEqual(again, sizes);
 });
