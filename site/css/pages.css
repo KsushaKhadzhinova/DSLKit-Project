@@ -151,6 +151,10 @@
 .back-link {
   min-inline-size: var(--target-size);
   justify-content: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
 @media (min-width: 576px) {
@@ -164,6 +168,9 @@
 
   .back-link {
     justify-content: flex-start;
+    border: 0;
+    border-radius: 0;
+    font-size: inherit;
   }
 }
 
@@ -183,4 +190,23 @@
 
 .policy .security-table tbody th {
   min-width: 9rem;
+}
+
+/* Analytics choice: side gutters on a phone, a visible pressed state and a status line */
+.policy[data-analytics-consent] {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding-inline: var(--space-4);
+}
+
+.policy[data-analytics-consent] .button[aria-pressed='true'] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.policy__status {
+  margin: 0;
+  min-block-size: 1.5em;
+  color: var(--color-text-light);
 }
