@@ -1,0 +1,113 @@
+name: Checks
+# Additional gates (layout, slow regular expressions, workflow security, dependencies, server load).
+# A separate workflow on purpose: auto-merge waits for the "CI" workflow only, so these block a merge only when the ruleset lists them as required.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '7 4 * * 1'
+  workflow_dispatch:
+# The token of the workflow may only read the code.
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  responsive:
+    name: Responsive layout (viewports, zoom, rotation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_BROWSER: chromium
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - name: Start the site on port 5173
+        run: |
+          node tools/serve.js site 5173 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:5173/ > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/serve.log"
+          exit 1
+      - name: Check the layout
+        run: |
+          E2E_OUT="$RUNNER_TEMP/responsive" E2E_SHOTS="$RUNNER_TEMP/responsive" python testing-course/full/responsive-e2e.py
+
+  regex:
+    name: Slow regular expressions (ReDoS ratchet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: npm ci --prefix ci/regex-lint
+      - run: node ci/regex-lint/run.mjs
+
+  zizmor:
+    name: Workflow security (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - run: pip install zizmor==1.33.1
+      - run: zizmor --offline --format plain .github
+
+  dependencies:
+    name: Dependency audit (all tools, high and critical)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      # The jobs of CI audit what reaches the user; this one also covers the development tools of the product folders.
+      - name: Audit the lock files of the product
+        run: |
+          status=0
+          for dir in . server react-app ci/regex-lint; do
+            echo "::group::$dir"
+            (cd "$dir" && npm audit --package-lock-only --audit-level=high) || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  load:
+    name: Server load smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: server
+      - run: node ci/load-smoke.mjs

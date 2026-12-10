@@ -1,7 +1,8 @@
 name: Auto merge
 # GitHub Flow with a trunk: a branch whose CI run is green gets a pull request and auto-merge.
 # GitHub then merges it into main only when every required check of the ruleset passes on the pull request.
-on:
+# No code of the branch is checked out or run here, and only push events pass the job condition, so a fork cannot reach this job.
+on: # zizmor: ignore[dangerous-triggers]
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -28,6 +29,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
       BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - name: Open the pull request when there is none
         run: |
@@ -35,7 +37,7 @@ jobs:
           existing=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -z "$existing" ]; then
             gh pr create --base main --head "$BRANCH" \
-              --title "$(gh api "repos/$GH_REPO/commits/${{ github.event.workflow_run.head_sha }}" --jq '.commit.message | split("\n")[0]')" \
+              --title "$(gh api "repos/$GH_REPO/commits/$HEAD_SHA" --jq '.commit.message | split("\n")[0]')" \
               --body "Opened automatically: the CI run of this branch passed. It merges into main when all required checks pass."
           fi
       - name: Turn on auto-merge
