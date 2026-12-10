@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from e2e_env import OUT, SHOTS, launch, answer
+from e2e_env import OUT, SHOTS, launch, answer, click_ui
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
 out = OUT
@@ -123,8 +123,10 @@ def run_variant(p, tag, root, lang, viewport):
         page.wait_for_timeout(400)
         yes(page.locator("[data-auth-logout]:visible").count() == 1, "нет кнопки выхода в шапке приложения")
         yes(page.locator("[data-auth-guest]:visible").count() == 0, "у вошедшего видны гостевые ссылки")
-        # One starter diagram per notation (34 in total, see site/js/storage/seeds.js) and the diagram the guest saved before registering.
-        eq(page.locator("[data-project]").count(), 35, "стартовые диаграммы и проект гостя у нового пользователя:")
+        # No starter diagrams any more: the new account holds only the diagram the guest saved before registering.
+        eq(page.locator("[data-project]").count(), 1, "у нового пользователя только проект гостя:")
+        yes(page.locator("#projects-empty").is_hidden(), "пустое состояние показано при непустом списке")
+        yes(page.locator("#section-lead").is_visible(), "нет пояснения под заголовком «Мои проекты»")
         # The diagram the guest saved before registering moved into the account and counts for today.
         yes("1" in page.inner_text(".app-nav__quota-text"), page.inner_text(".app-nav__quota-text"))
         page.goto(prefix + "/")
@@ -133,6 +135,34 @@ def run_variant(p, tag, root, lang, viewport):
         yes(page.locator("[data-auth-logout]:visible").count() == 1, "нет кнопки выхода на главной")
 
     check(f"AUTH-{tag}-05", f"[{tag}] Вошедший: имя и «Выйти» в шапке (главная и приложение), у него свои стартовые проекты", signed_header)
+
+    def empty_account():
+        # A second, brand-new account in a clean context: zero projects, a clear empty state, templates only as a separate gallery.
+        ctx2 = b.new_context(viewport=viewport)
+        ctx2.add_init_script("try { localStorage.setItem('dslkit.tour-done', 'true'); } catch (e) {}")
+        fresh = ctx2.new_page()
+        fresh.set_default_timeout(8000)
+        fresh.goto(prefix + "/app/register.html")
+        fresh.fill("#name", "Анна" if ru else "Anna")
+        fresh.fill("#email", f"fresh-{tag}@example.com")
+        fresh.fill("#password", PASSWORD)
+        fresh.fill("#confirm", PASSWORD)
+        fresh.click("#auth-form [type=submit]")
+        fresh.wait_for_url("**/app/welcome.html")
+        yes(fresh.locator(".welcome__note").is_visible(), "нет пояснения «шаблоны не ваши» на странице шаблонов")
+        click_ui(fresh, '.app-nav__link[href="dashboard.html"]')
+        fresh.wait_for_url("**/dashboard.html")
+        eq(fresh.locator("[data-project]").count(), 0, "у нового аккаунта есть проекты:")
+        yes(fresh.locator("#projects-empty").is_visible(), "нет пустого состояния")
+        yes(fresh.locator("#section-lead").is_visible(), "нет пояснения под заголовком")
+        click_ui(fresh, "[data-empty-templates]")
+        fresh.wait_for_url("**/welcome.html")
+        fresh.go_back()
+        click_ui(fresh, "[data-empty-blank]")
+        fresh.wait_for_url("**/editor.html")
+        ctx2.close()
+
+    check(f"AUTH-{tag}-05b", f"[{tag}] Новый аккаунт: ноль проектов, пустое состояние с двумя кнопками, шаблоны отдельно", empty_account)
 
     def create_after_login(title):
         page.goto(prefix + "/app/dashboard.html")

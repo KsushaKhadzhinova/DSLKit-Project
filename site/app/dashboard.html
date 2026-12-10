@@ -143,6 +143,7 @@
 
     <main id="main" class="dashboard">
       <h1 class="dashboard__title">Мои проекты</h1>
+      <p class="dashboard__lead" id="section-lead">Проекты — ваши сохранённые диаграммы: их можно менять, переименовывать и удалять.</p>
 
       <div class="dashboard__toolbar">
         <div class="filter" role="group" aria-label="Фильтр по нотации">
@@ -167,6 +168,15 @@
       </div>
 
       <button type="button" class="button button--primary" data-new-template hidden>Новый шаблон</button>
+
+      <div class="dashboard__empty" id="projects-empty" hidden>
+        <h2 class="dashboard__empty-title">Проектов пока нет</h2>
+        <p class="dashboard__empty-text">Выберите шаблон или создайте пустую диаграмму.</p>
+        <div class="dashboard__empty-actions">
+          <a class="button button--primary" href="welcome.html" data-empty-templates>Выбрать шаблон</a>
+          <a class="button button--ghost" href="editor.html" data-empty-blank>Пустая диаграмма</a>
+        </div>
+      </div>
 
       <p class="dashboard__count" id="project-count" role="status" aria-live="polite"></p>
 

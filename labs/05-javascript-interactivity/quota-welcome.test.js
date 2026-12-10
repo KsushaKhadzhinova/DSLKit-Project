@@ -48,16 +48,15 @@ test('the welcome page lists the templates of the user after the built-in ones',
   assert.equal(initWelcome({ root: new JSDOM('<!doctype html><html><body></body></html>').window.document, storage }), null);
 });
 
-test('the first open of the editor puts the starter diagrams into the list once', () => {
+test('the first open of the editor puts nothing into the list', () => {
   const storage = memory();
   const open = () => {
     const dom = new JSDOM(readFileSync('site/app/editor.html', 'utf8'), { url: 'http://localhost/app/editor.html' });
     return initEditorProjects({ root: dom.window.document, storage, navigate: () => {} });
   };
   const first = open();
-  assert.equal(first.store.list().length, 34);
+  assert.equal(first.store.list().length, 0);
   assert.equal(first.store.createdOn(), 0);
-  first.store.list().forEach((project) => first.store.remove(project.id));
   assert.equal(open().store.list().length, 0);
 });
 

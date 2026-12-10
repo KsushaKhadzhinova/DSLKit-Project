@@ -129,7 +129,7 @@ Note: a deleted project still counts in the daily quota for the day of its creat
     {
       id: 'shared-examples',
       title: 'Shared examples, likes and copying',
-      body: `The "Shared" section holds one ready example for every notation of the editor. These are the same templates the editor puts in.
+      body: `The "Shared" section holds one ready example for every notation of the editor. These are the same templates the editor puts in. Templates are starting points that are not yours: they are read-only and never change. "My projects" holds only your own saved diagrams, and a new account starts with none of them (the empty list offers "Pick a template" and "Blank diagram").
 
 - The title of an example opens the editor with it (\`editor.html?template=<notation>\`). No project is created until you change the code.
 - **Like** is a like mark (♡ becomes ♥ "Liked"). It copies nothing; pressing it again removes the mark.
@@ -1261,7 +1261,7 @@ POST /api/external/<language>  proxies the source to a Kroki-compatible service 
 \`\`\`
 projects[.<id>]     projects (no suffix: guest)
 templates[.<id>]    own templates
-seeded[.<id>]       flag "starter diagrams already added"
+seeded[.<id>]       flag "starter diagrams already added" (set by older versions only; nothing is seeded now)
 accounts            accounts (password hashes)
 session             { userId }
 settings            settings (engine, autosave, ...)
@@ -1283,7 +1283,7 @@ diagram_cache, run_history   SVG cache (20 entries, TTL 24 h) and the last 5 run
 
 ## seeds.js
 
-\`starterProjects()\` builds the starter set, one project per notation from \`TEMPLATES\` with an age and a publication flag; \`store.seed(...)\` adds them once.
+\`starterProjects()\` builds the starter set, one project per notation from \`TEMPLATES\` with an age and a publication flag; \`store.seed(...)\` adds them once; no page calls it any more, a new account starts with zero projects and the examples live only in the "Shared" gallery.
 
 ## Rule
 

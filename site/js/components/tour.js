@@ -18,8 +18,14 @@ const STEPS = [
   },
   {
     selector: '[data-notation-select]',
-    ru: ['Шаблоны', 'Выберите нотацию, и редактор подставит готовый пример, который можно изменить.'],
-    en: ['Templates', 'Choose a notation and the editor puts in a ready example that you can change.'],
+    ru: [
+      'Шаблоны',
+      'Выберите нотацию, и редактор подставит готовый пример. Шаблон не ваш: правьте его копию, а после сохранения она появится в «Мои проекты».',
+    ],
+    en: [
+      'Templates',
+      'Choose a notation and the editor puts in a ready example. A template is not yours: edit its copy, and after you save it, it appears in "My projects".',
+    ],
   },
   {
     selector: '.editor-menu',

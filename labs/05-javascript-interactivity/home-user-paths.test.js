@@ -259,10 +259,7 @@ test('a guest save offers an account once and the registration takes the guest w
   const [account] = storage.get('accounts');
   const own = createProjectStore({ storage, owner: account.id }).list();
   assert.equal(own.filter((item) => !item.seed).length, 1, 'the guest project moved');
-  assert.ok(
-    own.some((item) => item.seed),
-    'the ready examples are there too',
-  );
+  assert.equal(own.length, 1, 'no ready examples are added');
   assert.equal(createProjectStore({ storage }).list().length, 0);
   assert.match(storage.get('flash').text, /перенесены: 1/);
 });

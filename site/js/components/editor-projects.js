@@ -4,7 +4,6 @@ import { notify } from './toast.js';
 import { TEMPLATE_LANGS, parseDiagram, templateFor } from '../notations/index.js';
 import { currentUser } from '../storage/accounts.js';
 import { can } from '../auth/permissions.js';
-import { starterProjects } from '../storage/seeds.js';
 import { createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { createDraftStore } from '../storage/drafts.js';
 import { createDialogs } from './dialog.js';
@@ -97,7 +96,6 @@ export const initEditorProjects = ({
   setTimer = setTimeout,
   clearTimer = clearTimeout,
   navigate,
-  seed = true,
   dialogs = createDialogs(root),
 } = {}) => {
   const page = root.querySelector('.app-page--editor');
@@ -111,7 +109,6 @@ export const initEditorProjects = ({
   const templates = createTemplateStore({ storage, now, owner });
   const server = openServer({ root, storage, user, store, now });
   const drafts = createDraftStore({ storage, now, owner });
-  if (seed) store.seed(starterProjects());
   const note = page.querySelector('.editor-status__saved');
   const switchButton = page.querySelector('.editor-toolbar__switch');
   const params = new view.URLSearchParams(view.location.search);
