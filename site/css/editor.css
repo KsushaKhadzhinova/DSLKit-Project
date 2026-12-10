@@ -3024,3 +3024,21 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   color: var(--color-text-light);
   font-size: var(--text-small);
 }
+
+/* How to leave the code field: read by a screen reader with the field, shown while the keyboard is in it */
+.code__tab-hint {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  bottom: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text-light);
+  font-size: var(--text-small);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.code__input:focus-visible + .code__tab-hint {
+  opacity: 1;
+}
