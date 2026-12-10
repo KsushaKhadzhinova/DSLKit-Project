@@ -1,58 +1,46 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { pageLanguage } from '../utils/lang.js';
-const STEPS = [
-  {
-    selector: '.code',
-    ru: ['Код диаграммы', 'Пишите диаграмму текстом: одна строка описывает один элемент или связь.'],
-    en: ['Diagram code', 'Write the diagram as text: one line describes one element or link.'],
-  },
-  {
-    selector: '.editor-toolbar__run .button--run',
-    ru: ['Запуск', 'Нажмите «Запустить» или Ctrl+Enter, и диаграмма будет нарисована.'],
-    en: ['Run', 'Press Run or Ctrl+Enter and the diagram is drawn.'],
-  },
-  {
-    selector: '.canvas',
-    ru: ['Холст', 'Здесь видна диаграмма. Кнопки справа меняют масштаб и подгоняют рисунок под окно.'],
-    en: ['Canvas', 'The diagram is shown here. The buttons on the right zoom and fit the drawing to the window.'],
-  },
-  {
-    selector: '[data-notation-select]',
-    ru: [
-      'Шаблоны',
-      'Выберите нотацию, и редактор подставит готовый пример. Шаблон не ваш: правьте его копию, а после сохранения она появится в «Мои проекты».',
-    ],
-    en: [
-      'Templates',
-      'Choose a notation and the editor puts in a ready example. A template is not yours: edit its copy, and after you save it, it appears in "My projects".',
-    ],
-  },
-  {
-    selector: '.editor-menu',
-    ru: ['Экспорт и настройки', 'В меню «⋯» экспорт в SVG, PNG, JPEG, draw.io и HTML, автосохранение и этот тур.'],
-    en: ['Export and settings', 'The "⋯" menu has export to SVG, PNG, JPEG, draw.io and HTML, autosave and this tour.'],
-  },
-];
+import { TOURS } from './tour-steps.js';
 
 const LABELS = {
-  ru: { next: 'Далее', back: 'Назад', done: 'Готово', skip: 'Пропустить', step: (n, total) => `Шаг ${n} из ${total}` },
-  en: { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip', step: (n, total) => `Step ${n} of ${total}` },
+  ru: { next: 'Далее', back: 'Назад', done: 'Готово', skip: 'Пропустить', start: 'Показать тур', step: (n, total) => `Шаг ${n} из ${total}` },
+  en: { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip', start: 'Show the tour', step: (n, total) => `Step ${n} of ${total}` },
 };
 
 export const TOUR_KEY = 'tour-done';
-export const TOUR_STEPS = STEPS.length;
+export const TOUR_STEPS = TOURS.editor.steps.length;
 
-// A five step tour of the editor. It opens once for a new visitor, the menu can open it again, Escape or Skip closes it.
-export const initTour = ({ root = document, storage } = {}) => {
-  const page = root.querySelector('.app-page--editor');
+// A part is on the screen when the browser draws it and it has not been pushed out sideways (a closed drawer).
+const isShown = (node) => {
+  if (node.closest('[hidden]')) return false;
+  if (!node.checkVisibility) return true;
+  const box = node.getBoundingClientRect();
+  return node.checkVisibility({ visibilityProperty: true }) && box.width > 0 && box.right > 0 && box.left < node.ownerDocument.defaultView.innerWidth;
+};
+
+// A short tour of a page. It opens once for a new visitor, the button of the page opens it again, Escape or Skip closes it.
+export const initTour = ({ root = document, storage, visible = isShown } = {}) => {
+  const name = Object.keys(TOURS).find((key) => root.querySelector(TOURS[key].page));
+  const tour = TOURS[name];
+  const page = tour && root.querySelector(tour.page);
   const lang = pageLanguage(root);
   const words = LABELS[lang];
-  const steps = page ? STEPS.filter((step) => page.querySelector(step.selector)) : [];
+  const key = name === 'editor' ? TOUR_KEY : `${TOUR_KEY}-${name}`;
+  const find = (selectors) => selectors.flatMap((selector) => [...root.querySelectorAll(selector)]);
+  const steps = tour ? tour.steps.filter((step) => find(step.targets).length > 0) : [];
   if (steps.length === 0) return null;
 
   let card = null;
   let index = 0;
+  let opening = false;
+  let view = null;
   const marked = () => root.querySelector('.tour__target');
+  const pressed = () => find(['button[data-view][aria-pressed="true"]']).find(visible);
+  const press = (node) => {
+    opening = true;
+    node.click();
+    opening = false;
+  };
 
   const close = (finished) => {
     marked()?.classList.remove('tour__target');
@@ -60,11 +48,13 @@ export const initTour = ({ root = document, storage } = {}) => {
     card = null;
     root.removeEventListener('keydown', onKey);
     root.removeEventListener('click', onOutside, true);
-    if (finished) storage.set(TOUR_KEY, true);
+    // The tour may have switched between the code and the canvas, so the choice of the visitor comes back.
+    if (view && view.getAttribute('aria-pressed') !== 'true') press(view);
+    if (finished) storage.set(key, true);
   };
   // A press outside the card closes the tour, so the panels under it can be reached again (on a phone the card covers a good part of the screen).
   function onOutside(event) {
-    if (card && !card.contains(event.target) && !event.target.closest?.('[data-tour-start]')) close(true);
+    if (!opening && card && !card.contains(event.target) && !event.target.closest?.('[data-tour-start]')) close(true);
   }
   function onKey(event) {
     if (event.key === 'Escape') close(true);
@@ -88,13 +78,22 @@ export const initTour = ({ root = document, storage } = {}) => {
     }
   }
 
+  // The first part of the list that is on the screen; a step may first switch to the view that holds it. A hidden part is never outlined.
+  const targetOf = (step) => {
+    const shown = () => find(step.targets).find(visible);
+    if (shown()) return shown();
+    const opener = find(step.open ?? []).find(visible);
+    if (opener) press(opener);
+    return shown() ?? null;
+  };
+
   const show = (position) => {
     index = position;
     marked()?.classList.remove('tour__target');
     const step = steps[index];
-    const target = page.querySelector(step.selector);
-    target.classList.add('tour__target');
-    target.scrollIntoView?.({ block: 'nearest' });
+    const target = targetOf(step);
+    target?.classList.add('tour__target');
+    target?.scrollIntoView?.({ block: 'nearest' });
     const [title, text] = step[lang];
     const last = index === steps.length - 1;
     card.replaceChildren();
@@ -127,15 +126,16 @@ export const initTour = ({ root = document, storage } = {}) => {
     scroller.append(heading, body, count);
     card.append(scroller, actions);
     // The card goes to the half of the screen the outlined part is not in.
-    const box = target.getBoundingClientRect();
-    const view = root.defaultView.innerHeight;
-    card.dataset.placement = (box.top + box.bottom) / 2 > view / 2 ? 'top' : 'bottom';
-    card.dataset.side = (box.left + box.right) / 2 > root.defaultView.innerWidth / 2 ? 'start' : 'end';
+    const box = target?.getBoundingClientRect() ?? { top: 0, bottom: 0, left: 0, right: 0 };
+    const window = root.defaultView;
+    card.dataset.placement = (box.top + box.bottom) / 2 > window.innerHeight / 2 ? 'top' : 'bottom';
+    card.dataset.side = (box.left + box.right) / 2 > window.innerWidth / 2 ? 'start' : 'end';
     forward.focus();
   };
 
   const start = () => {
     if (card) close(false);
+    view = pressed();
     card = root.createElement('div');
     card.className = 'tour';
     card.setAttribute('role', 'dialog');
@@ -147,8 +147,21 @@ export const initTour = ({ root = document, storage } = {}) => {
     show(0);
   };
 
-  page.querySelectorAll('[data-tour-start]').forEach((button) => button.addEventListener('click', start));
-  if (storage.get(TOUR_KEY, false) !== true) start();
+  // The editor has the button in its menu; the other pages get one at the end of their content.
+  if (root.querySelectorAll('[data-tour-start]').length === 0) {
+    const again = root.createElement('button');
+    again.type = 'button';
+    again.className = 'button button--ghost tour-start';
+    again.dataset.tourStart = '';
+    again.textContent = words.start;
+    page.append(again);
+  }
+  root.querySelectorAll('[data-tour-start]').forEach((button) => button.addEventListener('click', start));
+  if (storage.get(key, false) !== true) {
+    start();
+    // The other components are still drawing while the tour starts: the first step is shown again once the page is on the screen.
+    root.defaultView.requestAnimationFrame?.(() => card && show(index));
+  }
   return {
     start,
     close: () => close(true),

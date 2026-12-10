@@ -3012,3 +3012,15 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
 }
+
+/* The button that opens a page tour again, outside the editor */
+.tour-start {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+.editor-tools__about {
+  margin: 0;
+  color: var(--color-text-light);
+  font-size: var(--text-small);
+}

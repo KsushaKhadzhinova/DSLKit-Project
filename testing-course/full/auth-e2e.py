@@ -50,7 +50,7 @@ def run_variant(p, tag, root, lang, viewport):
     }
     b = launch(p)
     ctx = b.new_context(viewport=viewport)
-    ctx.add_init_script("try { localStorage.setItem('dslkit.tour-done', 'true'); } catch (e) {}")
+    ctx.add_init_script("try { localStorage.setItem('dslkit.tour-done', 'true'); `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`)); } catch (e) {}")
     page = ctx.new_page()
     PAGE[0] = page
     page.set_default_timeout(8000)
@@ -139,7 +139,7 @@ def run_variant(p, tag, root, lang, viewport):
     def empty_account():
         # A second, brand-new account in a clean context: zero projects, a clear empty state, templates only as a separate gallery.
         ctx2 = b.new_context(viewport=viewport)
-        ctx2.add_init_script("try { localStorage.setItem('dslkit.tour-done', 'true'); } catch (e) {}")
+        ctx2.add_init_script("try { localStorage.setItem('dslkit.tour-done', 'true'); `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`)); } catch (e) {}")
         fresh = ctx2.new_page()
         fresh.set_default_timeout(8000)
         fresh.goto(prefix + "/app/register.html")

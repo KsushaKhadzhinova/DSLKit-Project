@@ -140,6 +140,7 @@ import { initDashboard } from './components/dashboard.js';
 import { initDecision } from './components/decision.js';
 import { initDocs } from './components/docs.js';
 import { initExpert } from './components/expert.js';
+import { initFilePick } from './components/file-pick.js';
 import { initFonts } from './components/fonts.js';
 import { initDiagramRunner } from './components/diagram-runner.js';
 import { initEditor } from './components/editor.js';
@@ -197,6 +198,7 @@ export const COMPONENTS = [
   initAppSearch,
   initSettings,
   initFonts,
+  initFilePick,
   initSecurity,
   initAccountTransfer,
   initEditor,
@@ -1037,9 +1039,16 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
   navigation.forEach((node) =>
     node.addEventListener('click', (event) => {
       event.preventDefault();
-      show(node.dataset.section);
+      const name = node.dataset.section;
+      if (name !== section) view.history.pushState(null, '', name === 'mine' ? view.location.pathname + view.location.search : `#${name}`);
+      show(name);
     }),
   );
+  // The browser Back and Forward move between the sections instead of leaving the page.
+  view.addEventListener('popstate', () => {
+    const name = view.location.hash.slice(1);
+    show(SECTIONS.includes(name) ? name : 'mine');
+  });
 
   const storageFailed = () => {
     if (count) count.textContent = labels.storage;
@@ -1168,7 +1177,14 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       return;
     }
     const target = event.target.closest('[data-act]');
-    if (target) act(target.dataset.act, target.closest('.project-list__item'));
+    if (!target) return;
+    const item = target.closest('.project-list__item');
+    // The menu of the card closes before a dialog opens over the page.
+    if (target.dataset.act !== 'like') {
+      target.closest('.project-card__actions').hidden = true;
+      item.querySelector('.project-card__menu').setAttribute('aria-expanded', 'false');
+    }
+    act(target.dataset.act, item);
   });
 
   // Another tab may have changed the projects, the templates or the trash: the list follows at once, so no card acts on a stale entry.

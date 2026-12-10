@@ -28,7 +28,7 @@ with sync_playwright() as p:
     b = launch(p)
     for vp_name, w, h in VIEWPORTS:
         ctx = b.new_context(viewport={"width": w, "height": h}, accept_downloads=True)
-        ctx.add_init_script("try { localStorage.setItem('dslkit.tour-done', 'true'); } catch (e) {}")
+        ctx.add_init_script("try { localStorage.setItem('dslkit.tour-done', 'true'); `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`)); } catch (e) {}")
         ctx.add_init_script(INIT)
         errors = []
 

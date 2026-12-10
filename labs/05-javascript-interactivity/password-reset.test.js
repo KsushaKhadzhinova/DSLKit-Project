@@ -75,11 +75,13 @@ test('a malformed fragment is ignored', () => {
 });
 
 test('request: a wrong email is refused on the page and nothing is sent', async () => {
-  const { document, server } = setup();
+  const { document, server, api } = setup();
+  await api.ready;
+  const asked = server.calls.length;
   fillRequest(document, 'nope');
   await submit(document, 'reset-request');
   assert.equal(messageOf(document, 'reset-request').hidden, false);
-  assert.equal(server.calls.length, 0);
+  assert.equal(server.calls.length, asked);
 });
 
 test('request: the same neutral answer is shown after a good request', async () => {

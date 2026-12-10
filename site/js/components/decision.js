@@ -209,7 +209,9 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
       const remove = button('×', 'button button--icon');
       remove.setAttribute('aria-label', t('removeCriterion', { n: c + 1 }));
       remove.dataset.decisionRemoveCriterion = String(c);
-      cell.append(name, weight, direction, remove);
+      const line = el('div', 'decision__name');
+      line.append(name, remove);
+      cell.append(line, weight, direction);
       head.append(cell);
     });
     const rows = problem.alternatives.map((alternative, a) => {
@@ -220,7 +222,9 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
       const remove = button('×', 'button button--icon');
       remove.setAttribute('aria-label', t('removeAlternative', { n: a + 1 }));
       remove.dataset.decisionRemoveAlternative = String(a);
-      first.append(name, remove);
+      const line = el('div', 'decision__name');
+      line.append(name, remove);
+      first.append(line);
       row.append(first);
       alternative.scores.forEach((score, c) => {
         const cell = el('td');

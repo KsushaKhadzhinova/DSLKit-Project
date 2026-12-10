@@ -226,3 +226,10 @@ section[aria-labelledby='forgot-title'] {
 .security-table-scroll {
   overflow-x: auto;
 }
+
+/* Sign in, registration, reset and the request form stand in the middle of a wide screen. */
+.section:has(> .auth-form),
+.section:has(> #waitlist-form) {
+  max-width: calc(var(--measure) + var(--space-6));
+  margin-inline: auto;
+}

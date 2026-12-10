@@ -1217,3 +1217,21 @@
   justify-content: center;
   gap: var(--space-3);
 }
+
+/* The section tabs of the settings wrap instead of being cut off, a long search placeholder ends with an ellipsis. */
+.settings-nav__list {
+  flex-wrap: wrap;
+}
+
+.app-topbar__search-input {
+  text-overflow: ellipsis;
+}
+
+.welcome__intro {
+  text-align: start;
+}
+
+.welcome__note {
+  text-align: start;
+  margin-inline: 0;
+}

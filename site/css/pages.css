@@ -166,3 +166,21 @@
     justify-content: flex-start;
   }
 }
+
+/* A page with a comparison table is wider than running text, and the table scrolls sideways instead of breaking words into letters. */
+.policy:has(.security-table-scroll) {
+  max-width: var(--container);
+}
+
+.policy .security-table {
+  min-width: 40rem;
+}
+
+.policy .security-table th,
+.policy .security-table td {
+  overflow-wrap: normal;
+}
+
+.policy .security-table tbody th {
+  min-width: 9rem;
+}

@@ -8,7 +8,7 @@ from e2e_env import OUT, launch
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5173"
 only = sys.argv[2].split(",") if len(sys.argv) > 2 else None
 langs = ["en", "ru"]
-INIT = """() => { try { localStorage.setItem('dslkit.tour-done', 'true'); if (localStorage.getItem('dslkit.accounts') === null) {
+INIT = """() => { try { localStorage.setItem('dslkit.tour-done', 'true'); `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`)); if (localStorage.getItem('dslkit.accounts') === null) {
   localStorage.setItem('dslkit.accounts', JSON.stringify([{ id: 'e2e0000000000001', name: 'Test User', email: 'e2e@example.com', salt: '00', hash: '00', iterations: 1, role: 'user' }]));
   localStorage.setItem('dslkit.session', JSON.stringify({ userId: 'e2e0000000000001' }));
   localStorage.setItem('dslkit.seeded.e2e0000000000001', 'true'); } } catch (e) {} }"""

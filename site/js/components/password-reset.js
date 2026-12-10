@@ -86,6 +86,8 @@ export const initPasswordReset = ({ root = document, storage, navigate = (url) =
     else show(requestForm, failure(result));
   };
   guard(requestForm, asked);
+  // Without a server no letter can come, so the page says it before the visitor types anything.
+  const ready = token === null ? api.available().then((ok) => ok || show(requestForm, text('unavailable'))) : Promise.resolve(true);
 
   const password = confirmForm.querySelector('#reset-password');
   const again = confirmForm.querySelector('#reset-confirm-password');
@@ -113,5 +115,5 @@ export const initPasswordReset = ({ root = document, storage, navigate = (url) =
   };
   guard(confirmForm, changed);
 
-  return { token: () => token };
+  return { token: () => token, ready };
 };

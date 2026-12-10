@@ -36,6 +36,10 @@ const TEXTS = {
   copyPatch: { ru: 'Скопировать diff', en: 'Copy the diff' },
   patchCopied: { ru: 'Diff скопирован в буфер обмена.', en: 'The diff is copied to the clipboard.' },
   patchFailed: { ru: 'Не удалось скопировать diff.', en: 'The diff could not be copied.' },
+  about: {
+    ru: 'Выполняет команды над открытым кодом по готовым правилам, это не нейросеть. Выбрать нотацию или разобрать диаграмму подробно: «Эксперт». Сравнить варианты по критериям: «Решения».',
+    en: 'Runs commands on the open code by fixed rules, it is not a neural network. To choose a notation or review a diagram in detail use Expert. To compare options by criteria use Decisions.',
+  },
   ask: { ru: 'Спросите помощника', en: 'Ask the assistant' },
   send: { ru: 'Отправить', en: 'Send' },
   fix: { ru: 'Исправить ошибки', en: 'Fix errors' },
@@ -285,7 +289,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     if (event.key === 'Enter') ask(askBox.value);
   });
   quick.forEach((node) => node.addEventListener('click', () => ask(node.dataset.prompt)));
-  aiView.append(chat, askBox, sendButton, ...quick);
+  aiView.append(el('p', 'editor-tools__about', t('about')), chat, askBox, sendButton, ...quick);
   message(t('helper'), assistant('?', '', lang).text);
 
   // ----- the drawer with the three views

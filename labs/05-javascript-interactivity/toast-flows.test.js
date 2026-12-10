@@ -22,9 +22,9 @@ const submitForm = async (name, values, storage) => {
 test('signing in and registration leave a note for the next page, in both languages', async () => {
   const storage = memory();
   await submitForm('app/register.html', { name: 'Анна', email: 'ru@example.com', password: 'correct horse', confirm: 'correct horse' }, storage);
-  assert.equal(storage.get('flash').text, 'Аккаунт создан, добро пожаловать!');
+  assert.equal(storage.get('flash').text, 'Аккаунт создан.');
   await submitForm('en/app/register.html', { name: 'Anna', email: 'en@example.com', password: 'correct horse', confirm: 'correct horse' }, storage);
-  assert.equal(storage.get('flash').text, 'The account is created, welcome!');
+  assert.equal(storage.get('flash').text, 'The account is created.');
   createAccountStore({ storage }).logout();
   await submitForm('app/login.html', { email: 'ru@example.com', password: 'correct horse' }, storage);
   assert.equal(storage.get('flash').text, 'Вы вошли в аккаунт.');
