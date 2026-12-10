@@ -2,6 +2,8 @@
 // flowcharts (Mermaid), sequence diagrams and state diagrams (both languages). Anything else is reported, never guessed.
 
 const MAX_LABEL = 80;
+// The characters of a name: letters and digits of any alphabet, so Russian names are read as they are.
+const CH = '\\p{L}\\p{M}\\p{N}_';
 const SKIPPED_FLOW = /^(subgraph|end|classDef|class|style|linkStyle|click|direction|accTitle|accDescr)\b/;
 const SKIPPED_STATE = /^(note|direction|hide|skinparam|--|state\s+\S+\s*\{|.*<<.*>>)/i;
 const PARTICIPANT_WORD = '(participant|actor|boundary|control|entity|database|collections|queue)';
@@ -9,7 +11,7 @@ const PARTICIPANT_WORD = '(participant|actor|boundary|control|entity|database|co
 const sanitizeId = (raw) => {
   const id = String(raw)
     .replace(/^"|"$/g, '')
-    .replace(/[^\w.-]+/g, '_')
+    .replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, '_')
     .replace(/^-+|-+$/g, '');
   return id === '' ? 'n' : id;
 };
@@ -46,7 +48,7 @@ const importFlowchart = (lines) => {
   const skipped = [];
   const touch = (token) => {
     const [head] = token.trim().split(':::');
-    const found = /^([\w.-]+)(.*)$/.exec(head.trim());
+    const found = /^([\p{L}\p{M}\p{N}_.-]+)(.*)$/u.exec(head.trim());
     if (!found) return null;
     const id = sanitizeId(found[1]);
     const label = cleanText(unquoted(found[2].replace(/^[[\](){}/\\>|]+/, '').replace(/[[\](){}/\\|]+$/, '')));
@@ -83,8 +85,8 @@ const ARROWS = {
   plantuml: { '->': 'sync', '->>': 'async', '-->': 'return', '-->>': 'return', '<-': 'sync', '<--': 'return', '<<-': 'async' },
 };
 const SIGNS = { sync: '->', async: '->>', return: '-->' };
-const NAME = '("[^"]+"|[\\w.]+(?:-[\\w.]+)*)';
-const MESSAGE = new RegExp(`^${NAME}\\s*(<<-|<--|<-|-->>|->>|--\\)|-\\)|--x|-x|-->|->)\\s*[+-]?\\s*${NAME}\\s*(?::\\s*(.*))?$`);
+const NAME = `("[^"]+"|[${CH}.]+(?:-[${CH}.]+)*)`;
+const MESSAGE = new RegExp(`^${NAME}\\s*(<<-|<--|<-|-->>|->>|--\\)|-\\)|--x|-x|-->|->)\\s*[+-]?\\s*${NAME}\\s*(?::\\s*(.*))?$`, 'u');
 
 // Sequence diagrams: participants first, then the messages in the order of the lines.
 const importSequence = (lines, dialect) => {
@@ -121,7 +123,7 @@ const importSequence = (lines, dialect) => {
     const kind = ARROWS[dialect][arrow] ?? 'sync';
     const reversed = arrow.startsWith('<');
     const names = [first, second].map(resolve);
-    names.forEach(({ id, label }) => declare(id, id === label.replace(/[^\w.-]+/g, '_') ? '' : label, 'participant'));
+    names.forEach(({ id, label }) => declare(id, id === label.replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, '_') ? '' : label, 'participant'));
     const [from, to] = reversed ? [names[1], names[0]] : names;
     messages.push({ from: from.id, to: to.id, kind, text: cleanText(text) });
   });
@@ -154,11 +156,11 @@ const importState = (lines) => {
       states.set(id, cleanText(named[1] ?? named[4]));
       return;
     }
-    const plain = /^state\s+(\w[\w.-]*)$/i.exec(line);
+    const plain = /^state\s+([\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_.-]*)$/iu.exec(line);
     if (plain) return void stateId(plain[1]);
     const arrow = /^(\S+)\s*-->\s*(\S+?)\s*(?::\s*(.*))?$/.exec(line);
     if (!arrow) {
-      const described = /^(\w[\w.-]*)\s*:\s*(.+)$/.exec(line);
+      const described = /^([\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_.-]*)\s*:\s*(.+)$/u.exec(line);
       if (described) return void stateId(described[1]);
       return addUnique(skipped, line.split(/\s+/)[0]);
     }
