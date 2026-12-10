@@ -57,7 +57,7 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
     storage.set(KEY, granted ? 'granted' : 'denied');
     allow.setAttribute('aria-pressed', String(granted));
     deny.setAttribute('aria-pressed', String(!granted));
-    if (status) status.textContent = status.dataset[granted ? 'granted' : 'denied'] ?? '';
+    status.textContent = status.dataset[granted ? 'granted' : 'denied'];
     if (granted) {
       win['ga-disable-' + MEASUREMENT_ID] = false;
       if (livePush) {

@@ -4,7 +4,8 @@ import { JSDOM } from 'jsdom';
 import { initAnalytics } from '../site/js/analytics.js';
 
 const url = 'https://dslkit.app/';
-const markup = '<section data-analytics-consent hidden><button data-analytics-allow>Allow</button><button data-analytics-deny>Decline</button></section>';
+const markup =
+  '<section data-analytics-consent hidden><button data-analytics-allow>Allow</button><button data-analytics-deny>Decline</button><p data-analytics-status data-granted="on" data-denied="off"></p></section>';
 
 function setup(options = {}, html = markup) {
   const { window } = new JSDOM(html, { url, ...options });
