@@ -20,10 +20,10 @@ const TEXTS = {
 };
 
 // Downloads a text as a file through a temporary link.
-export const downloadText = (root, name, text) => {
+export const downloadText = (root, name, text, type = 'application/json') => {
   const { URL, Blob } = root.defaultView;
   const link = root.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  link.href = URL.createObjectURL(new Blob([text], { type }));
   link.download = name;
   root.body.append(link);
   link.click();

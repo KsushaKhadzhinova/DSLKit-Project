@@ -1,6 +1,7 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { renderMarkdown } from '../utils/markdown.js';
 import { notify } from './toast.js';
+import { downloadText } from './account-transfer.js';
 import { createAccountStore } from '../storage/accounts.js';
 import { can } from '../auth/permissions.js';
 import { createDocsStore } from '../storage/docs.js';
@@ -204,6 +205,20 @@ const mountDocs = ({ root, storage, developerHash, adminHash, defaults }) => {
       }
     }
   });
+
+  // The download takes the texts as shown, with the edits of a developer: one section or every section of the open kind, in Markdown.
+  const markdownOf = (id) => {
+    const section = docs.get(lang, kind, id);
+    return `# ${section.title}\n\n${section.body.trim()}\n`;
+  };
+  const save = (name, ids) => downloadText(root, name, ids.map(markdownOf).join('\n'), 'text/markdown');
+  root.querySelector('[data-docs-download]').addEventListener('click', () => save(`dslkit-${current}-${lang}.md`, [current]));
+  root.querySelector('[data-docs-download-all]').addEventListener('click', () =>
+    save(
+      `dslkit-docs-${kind}-${lang}.md`,
+      docs.sections(lang, kind).map((section) => section.id),
+    ),
+  );
 
   editButton.addEventListener('click', () => {
     const section = docs.get(lang, kind, current);

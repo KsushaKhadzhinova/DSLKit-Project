@@ -117,3 +117,25 @@ test('both pages carry the same controls of the sidebar', () => {
     assert.equal(doc.querySelector('#docs-filter').type, 'search');
   }
 });
+
+test('one section or every section of the kind is downloaded as Markdown', async () => {
+  const t = open('en');
+  const files = [];
+  t.window.URL.createObjectURL = (blob) => {
+    files.push({ blob });
+    return 'blob:docs';
+  };
+  t.window.URL.revokeObjectURL = () => {};
+  t.window.HTMLAnchorElement.prototype.click = function click() {
+    files.at(-1).name = this.download;
+  };
+  t.api.showSection('trash');
+  t.press(t.$('[data-docs-download]'));
+  t.press(t.$('[data-docs-download-all]'));
+  assert.deepEqual(
+    files.map((file) => file.name),
+    ['dslkit-trash-en.md', 'dslkit-docs-project-en.md'],
+  );
+  assert.equal(files[0].blob.type, 'text/markdown');
+  assert.ok(files[1].blob.size > files[0].blob.size);
+});

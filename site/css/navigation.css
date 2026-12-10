@@ -96,10 +96,6 @@
     order: 8;
   }
 
-  .editor-activity > :not([data-panel='files']) {
-    display: none;
-  }
-
   .canvas__zoom {
     display: none;
   }
@@ -120,7 +116,7 @@
   }
 
   .editor-export__summary span,
-  .editor-segmented__label {
+  .editor-view-picker .editor-segmented__label {
     position: static;
     width: auto;
     height: auto;
