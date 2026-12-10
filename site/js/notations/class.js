@@ -1,5 +1,5 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
-import { ID, STR, escapeXml, findCycle, problem, quoteDot, textWidth, unquote } from './common.js';
+import { ID, safeName, STR, escapeXml, findCycle, problem, quoteDot, textWidth, unquote } from './common.js';
 import { INK, MUTED, renderLayout, text } from './svg.js';
 
 const CLASS = new RegExp(`^(class|abstract class|interface)\\s+(${ID})(?:\\s+${STR})?((?:\\s+pos=\\S+)?)\\s*(\\{)?\\s*$`);
@@ -43,7 +43,6 @@ const MERMAID = { inheritance: '--|>', realization: '..|>', association: '-->', 
 
 const signature = (member) => `${member.vis}${member.name}${member.method ? `(${member.params})` : ''}${member.type ? `: ${member.type}` : ''}`;
 const stereotype = (cls) => ({ interface: '«interface»', 'abstract class': '«abstract»', class: '' })[cls.stereotype];
-const word = (value) => String(value).replace(/\W+/g, '_');
 
 export const parseClassModel = (lines, header, notation) => {
   const model = { notation, kind: 'class', title: header.title, classes: [], relations: [], problems: [] };
@@ -143,11 +142,11 @@ const toDot = (model) => {
 const toMermaid = (model) => {
   const lines = ['classDiagram'];
   model.classes.forEach((cls) => {
-    lines.push(`  class ${word(cls.id)}["${cls.label.replace(/"/g, "'")}"] {`);
+    lines.push(`  class ${safeName(cls.id)}["${cls.label.replace(/"/g, "'")}"] {`);
     if (stereotype(cls)) lines.push(`    <<${cls.stereotype === 'interface' ? 'interface' : 'abstract'}>>`);
     cls.members.forEach((member) =>
       lines.push(
-        `    ${member.vis}${member.method ? `${member.name}(${member.params})${member.type ? ` ${member.type}` : ''}` : `${member.type ? `${word(member.type)} ` : ''}${member.name}`}`,
+        `    ${member.vis}${member.method ? `${member.name}(${member.params})${member.type ? ` ${member.type}` : ''}` : `${member.type ? `${safeName(member.type)} ` : ''}${member.name}`}`,
       ),
     );
     lines.push('  }');
@@ -156,8 +155,8 @@ const toMermaid = (model) => {
     const quoted = (value) => (value ? `"${value}" ` : '');
     const arrow = relation.kind === 'association' && !relation.directed ? '--' : MERMAID[relation.kind];
     const head = ['inheritance', 'realization'].includes(relation.kind)
-      ? `${word(relation.to)} ${quoted(relation.toMult)}${relation.kind === 'inheritance' ? '<|--' : '<|..'} ${quoted(relation.fromMult)}${word(relation.from)}`
-      : `${word(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${word(relation.to)}`;
+      ? `${safeName(relation.to)} ${quoted(relation.toMult)}${relation.kind === 'inheritance' ? '<|--' : '<|..'} ${quoted(relation.fromMult)}${safeName(relation.from)}`
+      : `${safeName(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${safeName(relation.to)}`;
     lines.push(`  ${head}${relation.label ? ` : ${relation.label.replace(/[:\n]/g, ' ')}` : ''}`);
   });
   return lines.join('\n');
@@ -167,7 +166,7 @@ const toPlantUml = (model) => {
   const lines = ['@startuml', 'skinparam classAttributeIconSize 0'];
   if (model.title) lines.push(`title ${model.title}`);
   model.classes.forEach((cls) => {
-    lines.push(`${cls.stereotype} "${cls.label.replace(/"/g, "'")}" as ${word(cls.id)} {`);
+    lines.push(`${cls.stereotype} "${cls.label.replace(/"/g, "'")}" as ${safeName(cls.id)} {`);
     cls.members.forEach((member) => lines.push(`  ${signature(member)}`));
     lines.push('}');
   });
@@ -175,7 +174,7 @@ const toPlantUml = (model) => {
     const quoted = (value) => (value ? `"${value}" ` : '');
     const arrow = relation.kind === 'association' && !relation.directed ? '--' : PLANT[relation.kind];
     lines.push(
-      `${word(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${word(relation.to)}${relation.label ? ` : ${relation.label}` : ''}`,
+      `${safeName(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${safeName(relation.to)}${relation.label ? ` : ${relation.label}` : ''}`,
     );
   });
   return [...lines, '@enduml'].join('\n');

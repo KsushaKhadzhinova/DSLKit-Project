@@ -1,4 +1,4 @@
-import { ID, STR, escapeXml, problem, unquote } from './common.js';
+import { ID, STR, escapeXml, problem, safeName, unquote } from './common.js';
 import { INK, MUTED, SHAPES, svgDocument, text } from './svg.js';
 
 const PARTICIPANT = new RegExp(`^(participant|actor)\\s+(${ID})(?:\\s+${STR})?\\s*$`);
@@ -38,7 +38,7 @@ export const parseSequence = (lines, header) => {
   return model;
 };
 
-const word = (id) => `p${id.replace(/\W+/g, '_')}`;
+const word = (id) => `p${safeName(id)}`;
 const clean = (value) => String(value).replace(/"/g, "'");
 
 const toMermaid = (model) => {
