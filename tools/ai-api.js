@@ -108,10 +108,20 @@ export const originAllowed = (req, hosts) => {
   return typeof origin === 'string' && [...hosts].some((item) => origin.toLowerCase() === `http://${item}` || origin.toLowerCase() === `https://${item}`);
 };
 
+const LOOPBACK = /^(::1|(::ffff:)?127\.\d+\.\d+\.\d+)$/;
+// The owner working on this computer: the connection, the Host and the missing proxy headers all say so. Anything else is public.
+export const isLocal = (req) =>
+  LOOPBACK.test(req.socket?.remoteAddress ?? '') &&
+  req.headers['x-forwarded-for'] === undefined &&
+  req.headers.forwarded === undefined &&
+  originAllowed(req, allowedHosts(req.socket.localPort));
+const SPENDING = new Set(['/api/ai/generate', '/api/ai/clarify']);
+
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 // The handler keeps its own counters, so a test (or a second server) never shares the limits of another.
-export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, readReference } = {}) => {
+// `authorize` names the account behind a request (or null); without it only this computer may spend the key.
+export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, readReference, authorize } = {}) => {
   const hits = new Map();
   const day = { key: '', count: 0 };
   const reference = readReference ?? (() => readFileSync(REFERENCE_FILE, 'utf8'));
@@ -223,6 +233,13 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       if (pathname !== '/api/ai' && !pathname.startsWith('/api/ai/')) return false;
       if (!originAllowed(req, allowedHosts(req.socket?.localPort, env.AI_ALLOWED_HOSTS)))
         return fail(res, 403, 'origin', 'This address or page is not allowed to use the AI');
+      let client = req.socket?.remoteAddress ?? 'unknown';
+      if (SPENDING.has(pathname) && !isLocal(req)) {
+        const user = authorize ? await authorize(req) : null;
+        if (!user) return fail(res, 401, 'auth', 'Sign in to use the AI on this server');
+        // Behind a proxy every visitor has one address, so the limit follows the account.
+        client = `user:${user}`;
+      }
       const config = settings();
       if (pathname === '/api/ai/status') {
         if (req.method !== 'GET') return fail(res, 405, 'method', 'Use GET', {}, { Allow: 'GET' });
@@ -230,7 +247,7 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       }
       if (pathname === '/api/ai/clarify') {
         const system = (lang) => buildSystemPrompt(safeReference(), lang);
-        return handleClarify({ req, res, config, ask, system, readBody, json, fail, rateLimited, dayExhausted });
+        return handleClarify({ req, res, config, ask, system, readBody, json, fail, rateLimited: () => rateLimited(client), dayExhausted });
       }
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
@@ -244,7 +261,7 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       }
       const checked = check(body, config);
       if (checked.input === undefined) return fail(res, checked.status, checked.code, checked.message);
-      const wait = rateLimited(req.socket?.remoteAddress ?? 'unknown');
+      const wait = rateLimited(client);
       if (wait > 0) return fail(res, 429, 'rate-limit', 'Too many requests, try again later', {}, { 'Retry-After': String(wait) });
       if (dayExhausted(config.daily)) return fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up');
       let result;

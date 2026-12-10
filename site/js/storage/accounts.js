@@ -271,6 +271,22 @@ export const createAccountStore = ({
     return { ok: true };
   };
 
+  // The server account is gone: what this browser kept for it goes too.
+  const forgetServerAccount = () => {
+    const user = current();
+    if (!isServerUser(user)) return false;
+    storage.set(
+      ACCOUNTS,
+      read().filter((item) => item.id !== user.id),
+    );
+    revokeSessions(storage, user.id);
+    forgetUser(storage, user.id);
+    forgetOwnedData(storage, user.id);
+    ['map', 'queue', 'migrated', 'migrate'].forEach((name) => storage.remove(`server.${name}.${user.id}`));
+    storage.remove(SESSION);
+    return true;
+  };
+
   const sessions = () => {
     const user = current();
     return user ? listSessions(storage, user.id, storage.get(SESSION, null)?.sid, now(), config) : [];
@@ -426,6 +442,7 @@ export const createAccountStore = ({
     leaveDeveloper,
     changePassword,
     deleteAccount,
+    forgetServerAccount,
     sessions,
     revoke,
     revokeOthers,

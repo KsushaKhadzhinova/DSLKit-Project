@@ -50,6 +50,7 @@ const SCHEMAS = {
   login: { email: { rule: plain(limits.emailMax), required: true }, password: { rule: plain(200), required: true } },
   resetRequest: { email: { rule: email, required: true } },
   resetConfirm: { token: { rule: plain(200), required: true }, password: { rule: password, required: true } },
+  deleteAccount: { password: { rule: plain(200), required: true } },
   token: { refreshToken: { rule: plain(200), required: true } },
   projectCreate: {
     title: { rule: text(1, limits.titleMax), required: true },

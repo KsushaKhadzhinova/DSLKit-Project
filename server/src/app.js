@@ -28,13 +28,15 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth, mailer, logger }));
-  app.use('/api', projectRoutes({ db, authenticate: auth }));
+  app.use('/api', projectRoutes({ db, authenticate: auth, projectsPerUser: limits.projectsPerUser }));
   app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
   app.use('/api', adminRoutes({ db, authenticate: auth, now }));
 
   app.use(notFoundHandler);
   app.use(errorHandler(logger));
-  return { app };
+  // For the AI proxy that stands next to the API: the account behind a request, or null.
+  const identify = (req) => new Promise((resolve) => auth(req, null, (error) => resolve(error ? null : req.user.id)));
+  return { app, identify };
 }
 
 module.exports = { createApp };

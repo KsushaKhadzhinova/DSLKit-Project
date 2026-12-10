@@ -125,7 +125,7 @@ const run = async (handler, body) => {
     method: 'POST',
     url: '/api/ai/generate',
     headers: { host: '127.0.0.1:5173' },
-    socket: { remoteAddress: '9.9.9.9', localPort: 5173 },
+    socket: { remoteAddress: '127.0.0.1', localPort: 5173 },
   });
   const out = { status: 0, text: '' };
   const res = {

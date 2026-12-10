@@ -8,7 +8,7 @@ const KEY = 'test-key-not-real';
 const BPMN = 'diagram bpmn "x"\ntask a "A"\ntask b "B"\nflow a -> b';
 const NL = String.fromCharCode(10);
 
-const run = async (handler, { method = 'POST', body, ip = '2.2.2.2' } = {}) => {
+const run = async (handler, { method = 'POST', body, ip = '127.0.0.1' } = {}) => {
   const raw = body === undefined ? '' : typeof body === 'string' ? body : JSON.stringify(body);
   const req = Object.assign(Readable.from(raw === '' ? [] : [Buffer.from(raw)]), {
     method,
@@ -31,9 +31,9 @@ const fakeApi = (answers) => {
   };
   return { fetchImpl, calls };
 };
-const make = (answers = [], env = { ANTHROPIC_API_KEY: KEY }) => {
+const make = (answers = [], env = { ANTHROPIC_API_KEY: KEY }, extra = {}) => {
   const api = fakeApi(answers);
-  return { ...api, handler: createAiHandler({ env, fetchImpl: api.fetchImpl, readReference: () => 'REFERENCE' }) };
+  return { ...api, handler: createAiHandler({ env, fetchImpl: api.fetchImpl, readReference: () => 'REFERENCE', ...extra }) };
 };
 const noKey = () => make([], {}).handler;
 
@@ -162,7 +162,7 @@ test('the limits of requests apply to the model but not to the rules', async () 
 });
 
 test('a request without a socket address is still counted', async () => {
-  const { handler } = make(['[]']);
+  const { handler } = make(['[]'], undefined, { authorize: async () => 'u1' });
   assert.equal((await run(handler, { ip: null, body: { step: 'questions', code: BPMN } })).status, 200);
 });
 

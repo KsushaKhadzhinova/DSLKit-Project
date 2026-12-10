@@ -124,7 +124,7 @@ export const handleClarify = async (c) => {
   const aiAnswers = body.step === 'complete' ? body.answers.filter((item) => item.id.startsWith('ai-') && item.answer.trim() !== '') : [];
   const needsAi = body.step === 'questions' || aiAnswers.length > 0;
   if (config.key === '' || !needsAi) return c.json(res, 200, rules);
-  const wait = c.rateLimited(req.socket?.remoteAddress ?? 'unknown');
+  const wait = c.rateLimited();
   if (wait > 0) return c.fail(res, 429, 'rate-limit', 'Too many requests, try again later', {}, { 'Retry-After': String(wait) });
   if (c.dayExhausted(config.daily)) return c.fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up');
   try {
