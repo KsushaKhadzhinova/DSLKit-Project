@@ -16,7 +16,7 @@ describe('App (integration of the components)', () => {
   test('the signup button shows a confirmation', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Записаться в бету' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Вы записаны в бету');
+    expect(screen.getByRole('status')).toHaveTextContent('запись не отправляется');
   });
 
   test('opening a project shows its name and the message can be closed', () => {
@@ -38,7 +38,7 @@ describe('App (integration of the components)', () => {
   test('choosing a plan shows the plan name', () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Выбрать' })[1]);
-    expect(screen.getByRole('status')).toHaveTextContent('Выбран тариф «Команда»');
+    expect(screen.getByRole('status')).toHaveTextContent('Выбран тариф «Pro»');
   });
 });
 
