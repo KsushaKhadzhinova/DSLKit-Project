@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { stampCspMeta } from './csp.js';
+import { splitPages } from './page-bundles.js';
 import { stampSeo } from './seo.js';
 import { writeTemplatePages } from './templates-pages.js';
 
@@ -49,14 +50,14 @@ export const stampWorker = (to) => {
 export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
   rmSync(to, { recursive: true, force: true });
   cpSync(from, to, { recursive: true });
+  // The mockups of the design are a part of the source, not of the site.
+  rmSync(`${to}/design`, { recursive: true, force: true });
   if (existsSync(`${to}/errors/404.html`)) cpSync(`${to}/errors/404.html`, `${to}/404.html`);
   // The folders of the source modules are inside the bundles, so shipping them as well would only double the weight of the site.
   readdirSync(`${from}/js`, { withFileTypes: true }).forEach(
     (entry) => entry.isDirectory() && rmSync(`${to}/js/${entry.name}`, { recursive: true, force: true }),
   );
-  await build({
-    entryPoints: [`${from}/js/script.js`],
-    outdir: `${to}/js`,
+  const options = {
     // The documentation texts are loaded with import() when the page needs them: they become chunks in js/chunks, not a part of script.js.
     splitting: true,
     chunkNames: 'chunks/[name]-[hash]',
@@ -66,7 +67,8 @@ export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
     minify: true,
     legalComments: 'none',
     logLevel: 'silent',
-  });
+  };
+  await build({ ...options, entryPoints: [`${from}/js/script.js`], outdir: `${to}/js` });
   // Only whitespace is removed from the styles: the pairs of a plain colour and a color-mix() with the same property must stay as they are.
   await build({
     entryPoints: [`${from}/css/style.css`],
@@ -77,9 +79,11 @@ export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
     logLevel: 'silent',
   });
   if (existsSync(`${to}/privacy.html`) && existsSync(`${to}/en/privacy.html`)) writeTemplatePages(to);
+  const script = statSync(`${to}/js/script.js`).size;
+  const pages = await splitPages({ from, to, options });
   stampCspMeta(to);
   stampSeo({ to, from });
   stampWorker(to);
   const size = (file) => statSync(`${to}/${file}`).size;
-  return { script: size('js/script.js'), style: size('css/style.css') };
+  return { script: pages ? Math.max(...Object.values(pages)) : script, style: size('css/style.css'), pages };
 };
