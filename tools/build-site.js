@@ -11,7 +11,7 @@ import { writeTemplatePages } from './templates-pages.js';
 // The old mockups and the worker itself are not part of it.
 const OFFLINE = new Set(['.html', '.css', '.js', '.woff2', '.svg', '.png', '.webmanifest', '.txt']);
 // The modules under js/ are inside the bundle of the built site, so only the files next to script.js are kept.
-const SKIPPED = ['design/', 'sw.js', 'robots.txt', 'llms.txt', 'llms-full.txt', /^[0-9a-f]+\.txt$/, /^js\/(?!chunks\/).+\//];
+const SKIPPED = ['design/', 'images/screenshots/', 'sw.js', 'robots.txt', 'llms.txt', 'llms-full.txt', /^[0-9a-f]+\.txt$/, /^js\/(?!chunks\/).+\//];
 const listFiles = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? listFiles(join(dir, entry.name)) : [join(dir, entry.name)]));
 
@@ -24,6 +24,8 @@ export const stampWorker = (to) => {
       (path) => OFFLINE.has(extname(path)) && !SKIPPED.some((skip) => (skip instanceof RegExp ? skip.test(path) : path === skip || path.startsWith(skip))),
     )
     .sort();
+  // A page in a folder is opened by the address of the folder (templates/erd/), and the cache answers only the address it has saved.
+  const folders = files.filter((path) => path.endsWith('/index.html')).map((path) => path.slice(0, -'index.html'.length));
   const hash = createHash('sha256');
   files.forEach((path) => hash.update(path).update(readFileSync(join(to, path))));
   const worker = join(to, 'sw.js');
@@ -40,7 +42,7 @@ export const stampWorker = (to) => {
   const version = `dslkit-${hash.update(logic).digest('hex').slice(0, 10)}`;
   const source = text
     .replace(versionPattern, () => `const VERSION = '${version}';`)
-    .replace(shellPattern, () => `const SHELL = ${JSON.stringify(['./', ...files], null, 2)};`);
+    .replace(shellPattern, () => `const SHELL = ${JSON.stringify(['./', ...folders, ...files], null, 2)};`);
   writeFileSync(worker, source);
   return { version, files: files.length };
 };
