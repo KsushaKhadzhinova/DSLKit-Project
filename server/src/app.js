@@ -3,6 +3,7 @@ const express = require('express');
 const { createTokens } = require('./tokens');
 const { createRateLimiter } = require('./rate-limit');
 const { securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
+const { gzipJson } = require('./compress');
 const { createLogMailer } = require('./mailer');
 const { authRoutes } = require('./routes-auth');
 const { projectRoutes } = require('./routes-projects');
@@ -21,14 +22,25 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
 
   app.use(securityHeaders(config.production));
   app.use(cors(config.corsOrigins));
+  app.use(gzipJson);
   app.use(requestLog({ db, now, logger }));
   app.use(limit({ name: 'general', max: limits.generalRateMax, windowMinutes: limits.generalRateWindowMinutes }));
   app.use(requireJson);
   app.use(express.json({ limit: limits.bodyBytes, strict: true }));
 
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
-  app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth, mailer, logger }));
-  app.use('/api', projectRoutes({ db, authenticate: auth, projectsPerUser: limits.projectsPerUser }));
+  const mailConfigured = mailer.configured !== false;
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok', mail: mailConfigured }));
+  app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth, mailer, logger, mailConfigured }));
+  app.use(
+    '/api',
+    projectRoutes({
+      db,
+      authenticate: auth,
+      projectsPerUser: limits.projectsPerUser,
+      projectsPerDay: limits.projectsPerDay,
+      storageBytesPerUser: limits.storageBytesPerUser,
+    }),
+  );
   app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
   app.use('/api', adminRoutes({ db, authenticate: auth, now }));
 
