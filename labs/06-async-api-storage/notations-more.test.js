@@ -74,7 +74,7 @@ test('an eEPC alternates events and functions and starts and ends with events', 
   assert.deepEqual(codes('diagram epc\nevent a\nfunction f\nevent b\nand c\nflow a -> f\nflow f -> c\nflow c -> b'), []);
   assert.ok(codes('diagram epc\nevent a\nevent b\nflow a -> b').includes('error:epc-alternate'));
   assert.ok(codes('diagram epc\nfunction f\nfunction g\nflow f -> g').includes('error:epc-alternate'));
-  assert.ok(codes('diagram epc\nfunction f\nevent a\nflow f -> a').includes('warning:epc-start'));
+  assert.ok(codes('diagram epc\nfunction f\nevent a\nflow f -> a').includes('error:epc-start'));
   assert.ok(codes('diagram epc\nevent a\nfunction f\nflow a -> f').includes('warning:epc-end'));
   assert.deepEqual(codes('diagram epc\nor x\nxor y'), ['warning:isolated', 'warning:isolated']);
 });

@@ -14,6 +14,7 @@ test('IDEF0: syntax, duplicates, numbering and arrow ports are checked', () => {
   has(`diagram idef0\n${box('A1')}\n${box('A1')}`, 'duplicate');
   has(`diagram idef0\n${box('Z9')}`, 'idef0-id');
   lacks(`diagram idef0\n${box('A-0')}`, 'idef0-id', 'idef0-context', 'idef0-count');
+  lacks(`diagram idef0\n${box('A0')}`, 'idef0-context', 'idef0-count');
   has(`diagram idef0\n${box('A1')}\narrow A1 -> Nope`, 'unknown-ref');
   has(`diagram idef0\n${box('A1')}\n${box('A2')}\narrow A1.input -> A2.input`, 'idef0-arrow-from');
   has(`diagram idef0\n${box('A1')}\n${box('A2')}\narrow A1.output -> A2.output`, 'idef0-arrow-to');

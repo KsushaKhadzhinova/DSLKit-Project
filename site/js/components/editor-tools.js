@@ -10,7 +10,7 @@ import { formatDateTime, formatTime, pageLanguage } from '../utils/lang.js';
 
 const TEXTS = {
   search: { ru: 'Поиск', en: 'Search' },
-  git: { ru: 'Git: история версий', en: 'Git: version history' },
+  git: { ru: 'История версий', en: 'Version history' },
   ai: { ru: 'AI-помощник', en: 'AI assistant' },
   close: { ru: 'Закрыть панель', en: 'Close the panel' },
   find: { ru: 'Найти', en: 'Find' },

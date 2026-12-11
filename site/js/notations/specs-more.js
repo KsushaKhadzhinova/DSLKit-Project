@@ -237,7 +237,7 @@ export const epc = defineGraph({
     });
     model.nodes.forEach((node) => {
       const count = degree.get(node.id);
-      if (count.in === 0 && count.out > 0 && node.kind !== 'event') out.push(problem(node.line, 'warning', 'epc-start', { id: node.id }));
+      if (count.in === 0 && count.out > 0 && node.kind !== 'event') out.push(problem(node.line, 'error', 'epc-start', { id: node.id }));
       if (count.out === 0 && count.in > 0 && node.kind !== 'event') out.push(problem(node.line, 'warning', 'epc-end', { id: node.id }));
     });
     return [...out, ...isolated(model, [])];

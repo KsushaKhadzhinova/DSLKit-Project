@@ -131,6 +131,9 @@ export const parseDiagram = (source) => {
   if (header === null) {
     const model = parseIdef0(source);
     model.problems.push(...strictProblems('idef0', model), ...conformanceProblems('idef0', model));
+    // A text that IDEF0 cannot read is most likely another notation without its header: one clear message instead of a page of IDEF0 errors.
+    const unread = model.problems.some((item) => item.code === 'syntax-short' || item.code === 'did-you-mean');
+    if (unread) return { ...model, problems: [problem(lines[0].n, 'error', 'no-header')] };
     if (lines.length > 0) model.problems.unshift(problem(lines[0].n, 'warning', 'no-header'));
     return sortProblems(model);
   }
