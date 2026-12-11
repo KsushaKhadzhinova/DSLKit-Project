@@ -22,7 +22,7 @@ await shot('03-local-storage');
 await app.bringToFront();
 await app.evaluate(() => localStorage.clear());
 await app.setRequestInterception(true);
-app.on('request', (r) => (r.url().includes('kroki.io') ? r.abort('internetdisconnected') : r.continue()));
+app.on('request', (r) => (new URL(r.url()).hostname === 'kroki.io' ? r.abort('internetdisconnected') : r.continue()));
 await app.reload({ waitUntil: 'load' });
 await sleep(1000);
 await app.click('.canvas__render');

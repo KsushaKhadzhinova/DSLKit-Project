@@ -21,7 +21,7 @@ function App() {
   const [message, setMessage] = useState('');
   const [openedProject, setOpenedProject] = useState(null);
 
-  const handleSignup = () => setMessage('Вы записаны в бету. Мы напишем, когда откроем доступ.');
+  const handleSignup = () => setMessage('Это учебный макет: запись не отправляется и письмо не придет.');
   const handleOpen = (project) => {
     setOpenedProject(project);
     setMessage(`Открыт проект «${project.name}» (${project.notation}).`);
