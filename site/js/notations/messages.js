@@ -355,6 +355,18 @@ export const MESSAGES = {
     en: '"{id}" starts before "{from}" ends ({day}): remove start or move the task',
   },
   'epc-end': { ru: 'Цепочка заканчивается на «{id}», а должна заканчиваться событием', en: 'The chain ends with "{id}", it must end with an event' },
+  'flow-gateway-mismatch': {
+    ru: 'Разветвитель «{id}» ({split}) закрывается слиянием «{join}» другого вида ({joinKind}): процесс зависнет или размножит маркеры',
+    en: 'Split "{id}" ({split}) is closed by a join "{join}" of another kind ({joinKind}): the process will hang or multiply tokens',
+  },
+  'class-composition-cycle': {
+    ru: 'Композиция или агрегация образует цикл: {path}. Целое не может прямо или косвенно содержать само себя',
+    en: 'Composition or aggregation forms a cycle: {path}. A whole cannot contain itself, directly or indirectly',
+  },
+  'idef0-arrow-label': {
+    ru: 'Стрелка {from} -> {to}: имя выхода ({out}) не совпадает с именем входа ({input}). У одной стрелки одно имя',
+    en: 'Arrow {from} -> {to}: the output name ({out}) differs from the input name ({input}). One arrow has one name',
+  },
   'flow-same-guard': {
     ru: 'У развилки {id} две ветви с одинаковым условием «{label}»',
     en: 'Branching node {id} has two branches with the same guard "{label}"',
