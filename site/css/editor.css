@@ -2434,6 +2434,12 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   justify-items: end;
   pointer-events: none;
 }
+/* The toasts stand above the status bar of the editor. */
+@media (min-width: 1024px) and (min-height: 501px) {
+  body.app-page.app-page--editor .toasts {
+    inset-block-end: calc(var(--status-height) + var(--space-3));
+  }
+}
 .toast {
   display: flex;
   align-items: center;

@@ -102,6 +102,11 @@
 }
 
 @media (min-width: 1024px) and (min-height: 501px) {
+  /* On a wide screen the zoom buttons stay in sight, they are not only in the menu. */
+  .editor-main .canvas__zoom {
+    display: flex;
+  }
+
   .editor-sidebar__projects {
     display: none;
   }
