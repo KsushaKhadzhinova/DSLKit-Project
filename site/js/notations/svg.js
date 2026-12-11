@@ -193,12 +193,14 @@ const pairKey = (edge) => [edge.from, edge.to].sort().join('\u0000');
 
 export const edgeMarkup = (placed, edges, style, labelOf) => {
   const used = new Map();
+  const total = new Map();
+  edges.forEach((edge) => total.set(pairKey(edge), (total.get(pairKey(edge)) ?? 0) + 1));
   return edges
     .map((edge, index) => {
       const source = placed.get(edge.from);
       const target = placed.get(edge.to);
       const key = pairKey(edge);
-      const siblings = edges.filter((other) => pairKey(other) === key).length;
+      const siblings = total.get(key);
       const order = used.get(key) ?? 0;
       used.set(key, order + 1);
       const look = style(edge, source, target);

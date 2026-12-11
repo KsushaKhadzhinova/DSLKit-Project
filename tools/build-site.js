@@ -66,6 +66,8 @@ export const buildSite = async ({ from = 'site', to = 'dist' } = {}) => {
     bundle: true,
     format: 'esm',
     target: 'es2022',
+    // Without it every Cyrillic letter is written as a six byte escape.
+    charset: 'utf8',
     minify: true,
     legalComments: 'none',
     logLevel: 'silent',
