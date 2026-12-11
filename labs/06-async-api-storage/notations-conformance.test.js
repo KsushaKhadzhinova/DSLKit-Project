@@ -114,3 +114,42 @@ test('Russian names stay in Mermaid and PlantUML, and come back on import', () =
     assert.match(result.dsl, /Начало|Клиент|Новый/);
   }
 });
+
+test('a split must be closed by a join of the matching kind (BPMN and UML activity)', () => {
+  const bpmn = (split, join) =>
+    `diagram bpmn\nstart s\n${split} g1\ntask a\ntask b\n${join} g2\nend e\nflow s -> g1\nflow g1 -> a "x"\nflow g1 -> b "y"\nflow a -> g2\nflow b -> g2\nflow g2 -> e`;
+  has(bpmn('exclusive', 'parallel'), 'flow-gateway-mismatch');
+  has(bpmn('inclusive', 'parallel'), 'flow-gateway-mismatch');
+  has(bpmn('parallel', 'exclusive').replace(/ "[xy]"/g, ''), 'flow-gateway-mismatch');
+  lacks(bpmn('exclusive', 'exclusive'), 'flow-gateway-mismatch');
+  lacks(bpmn('exclusive', 'inclusive'), 'flow-gateway-mismatch');
+  const activity = (split, join) =>
+    `diagram uml activity\nstart s\n${split} g1\naction a\naction b\n${join} g2\nend e\nflow s -> g1\nflow g1 -> a "x"\nflow g1 -> b "y"\nflow a -> g2\nflow b -> g2\nflow g2 -> e`;
+  has(activity('fork', 'merge').replace(/ "[xy]"/g, ''), 'flow-gateway-mismatch');
+  has(activity('decision', 'join'), 'flow-gateway-mismatch');
+  lacks(activity('decision', 'merge'), 'flow-gateway-mismatch');
+  lacks(activity('fork', 'join').replace(/ "[xy]"/g, ''), 'flow-gateway-mismatch');
+  // Branches that never meet have no join to check; a loop back is not a join of the split.
+  lacks('diagram bpmn\nstart s\nexclusive g\nend a\nend b\nflow s -> g\nflow g -> a "x"\nflow g -> b "y"', 'flow-gateway-mismatch');
+});
+
+test('composition and aggregation cannot form a cycle', () => {
+  const classes = 'diagram uml class\nclass A\nclass B\nclass C\n';
+  has(`${classes}A "1" *-- "1" B\nB "1" *-- "1" A`, 'class-composition-cycle');
+  has(`${classes}A "1" *-- "1" B\nB o-- C\nC o-- A`, 'class-composition-cycle');
+  lacks(`${classes}A "1" *-- "1" B\nB "1" *-- "1" C`, 'class-composition-cycle');
+});
+
+test('GOST: two exits of a decision cannot carry the same label', () => {
+  const chart = (second) => `diagram gost\nstart s\ndecision d "x?"\nprocess a\nend e\nflow s -> d\nflow d -> a "Yes"\nflow d -> e "${second}"\nflow a -> e`;
+  has(chart('yes'), 'flow-same-guard');
+  lacks(chart('No'), 'flow-same-guard');
+});
+
+test('IDEF0: the names of the output and of the input an arrow joins must agree', () => {
+  const model = (input) =>
+    `diagram idef0\nbox A1 "Do a" {\n input: Raw\n control: Rule\n output: Alpha\n}\nbox A2 "Do b" {\n input: ${input}\n control: R\n output: X\n}\narrow A1.output -> A2.input`;
+  has(model('Beta'), 'idef0-arrow-label');
+  lacks(model('alpha'), 'idef0-arrow-label');
+  lacks(model('Beta').replace('input: Beta', ''), 'idef0-arrow-label');
+});

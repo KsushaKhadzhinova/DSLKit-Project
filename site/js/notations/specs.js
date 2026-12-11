@@ -94,6 +94,7 @@ export const dfd = defineGraph({
 
 // ---------- BPMN ----------
 const BPMN_FLOW = {
+  multiStart: true,
   start: ['start'],
   end: ['end'],
   requireEnd: true,
@@ -113,9 +114,9 @@ export const bpmn = defineGraph({
       text: plain,
       dot: 'shape=doublecircle',
       mermaid: ['(((', ')))'],
-      plantuml: 'circle',
+      plantuml: 'interface',
     },
-    end: { shape: 'event-end', size: fixed(36, 36, 'ellipse', 14), text: plain, dot: 'shape=circle, penwidth=3', mermaid: ['(((', ')))'], plantuml: 'circle' },
+    end: { shape: 'event-end', size: fixed(36, 36, 'ellipse', 14), text: plain, dot: 'shape=circle, penwidth=3', mermaid: ['([', '])'], plantuml: 'usecase' },
     task: { shape: 'rounded', size: sizer(110, 50, 'box', 16), text: plain, dot: 'shape=box, style=rounded', mermaid: ['(', ')'], plantuml: 'rectangle' },
     exclusive: { shape: 'diamond-x', size: fixed(44, 44, 'diamond', 14), text: plain, dot: 'shape=diamond', mermaid: ['{', '}'], plantuml: 'diamond' },
     inclusive: {
@@ -123,16 +124,16 @@ export const bpmn = defineGraph({
       size: fixed(44, 44, 'diamond', 14),
       text: plain,
       dot: 'shape=diamond, style=dashed',
-      mermaid: ['{', '}'],
-      plantuml: 'diamond',
+      mermaid: ['{{', '}}'],
+      plantuml: 'hexagon',
     },
     parallel: {
       shape: 'diamond-plus',
       size: fixed(44, 44, 'diamond', 14),
       text: plain,
       dot: 'shape=diamond, peripheries=2',
-      mermaid: ['{', '}'],
-      plantuml: 'diamond',
+      mermaid: ['[/', '\\]'],
+      plantuml: 'node',
     },
   },
   edgeKinds: { flow: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' } },
@@ -243,6 +244,7 @@ export const usecase = defineGraph({
 
 // ---------- UML activity ----------
 const ACTIVITY_FLOW = {
+  multiStart: true,
   start: ['start'],
   end: ['end'],
   requireEnd: true,
@@ -301,7 +303,9 @@ const stateEdges = (model, names, lines) =>
     lines.push(`${from} --> ${to}${edge.label ? ` : ${stateText(edge.label)}` : ''}`);
   });
 const stateDeclarations = (model, names) =>
-  model.nodes.filter((node) => node.kind === 'state').map((node) => `state "${stateText(node.label)}" as ${names.get(node.id)}`);
+  model.nodes
+    .filter((node) => node.kind === 'state' || node.kind === 'choice')
+    .map((node) => (node.kind === 'choice' ? `state ${names.get(node.id)} <<choice>>` : `state "${stateText(node.label)}" as ${names.get(node.id)}`));
 export const state = defineGraph({
   notation: 'uml-state',
   nodes: { initial: 'initial', final: 'final', state: 'state', choice: 'choice' },
@@ -482,7 +486,7 @@ export const gostFlow = defineGraph({
   },
   edgeKinds: {
     // GOST 19.701 allows leaving out the arrowhead where the line goes the standard way, but a reader of a drawing cannot tell the way of a line without it, so every flow has one.
-    flow: { look: () => ({ end: 'arrow' }), dot: 'arrowhead=none', mermaid: '---', plantuml: '--' },
+    flow: { look: () => ({ end: 'arrow' }), dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' },
     note: { look: still({ dash: true }), dot: 'style=dashed, arrowhead=none', mermaid: '-.-', plantuml: '..' },
   },
   validate: (model) => {

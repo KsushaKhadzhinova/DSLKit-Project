@@ -32,10 +32,42 @@ const cycleOf = (edges, code, params = {}) => {
   return [problem(cycle[0].line, 'error', code, { ...params, path })];
 };
 
+// A split must be closed by a join of the matching kind: for each split the nearest node that every branch
+// reaches and that has several inputs is its join. `bad` lists the join kinds that break the split.
+const pairing = (model, bad) => {
+  const kinds = kindsOf(model);
+  const reach = (start) => {
+    const order = [];
+    const seen = new Set();
+    const queue = [start];
+    while (queue.length > 0) {
+      const id = queue.shift();
+      from(model, id).forEach((edge) => {
+        if (!seen.has(edge.to)) {
+          seen.add(edge.to);
+          order.push(edge.to);
+          queue.push(edge.to);
+        }
+      });
+    }
+    return order;
+  };
+  return model.nodes
+    .filter((node) => Object.hasOwn(bad, kinds.get(node.id)) && from(model, node.id).length >= 2)
+    .flatMap((node) => {
+      const branches = from(model, node.id).map((edge) => new Set([edge.to, ...reach(edge.to)]));
+      const join = reach(node.id).find((id) => branches.every((set) => set.has(id)) && into(model, id).length >= 2);
+      return join !== undefined && bad[kinds.get(node.id)].includes(kinds.get(join))
+        ? [problem(node.line, 'warning', 'flow-gateway-mismatch', { id: node.id, join, split: kinds.get(node.id), joinKind: kinds.get(join) })]
+        : [];
+    });
+};
+
 const bpmn = (model) => {
   const kinds = kindsOf(model);
   return [
     ...sameGuards(model, ['exclusive', 'inclusive']),
+    ...pairing(model, { exclusive: ['parallel'], inclusive: ['parallel'], parallel: ['exclusive'] }),
     ...model.edges
       .filter((edge) => kinds.get(edge.from) === 'parallel' && edge.label !== '')
       .map((edge) => problem(edge.line, 'warning', 'bpmn-parallel-condition', { id: edge.from })),
@@ -123,7 +155,9 @@ const communication = (model) => {
   });
 };
 
-const gost = (model) => {
+const gost = (model) => [...sameGuards(model, ['decision']), ...gostLoops(model)];
+
+const gostLoops = (model) => {
   const count = (kind) => model.nodes.filter((node) => node.kind === kind);
   const starts = count('loopstart');
   const ends = count('loopend');
@@ -164,7 +198,11 @@ const profile = (model) =>
 
 const umlClass = (model) => {
   const kindOf = new Map(model.classes.map((cls) => [cls.id, cls.stereotype]));
-  const out = [];
+  // A whole cannot (indirectly) contain itself.
+  const out = cycleOf(
+    model.relations.filter((relation) => relation.kind === 'composition' || relation.kind === 'aggregation'),
+    'class-composition-cycle',
+  );
   model.relations.forEach((relation) => {
     [relation.fromMult, relation.toMult].forEach((value) => {
       const range = /^(\d+)\.\.(\d+)$/.exec(value);
@@ -179,7 +217,30 @@ const umlClass = (model) => {
   return out;
 };
 
-const idef0 = (model) => {
+// An arrow carries the name of the port it leaves and the port it enters: the two names must agree.
+const idef0Labels = (model) =>
+  model.arrows.flatMap((arrow, index) => {
+    const source = model.boxes.find((box) => box.id === arrow.from);
+    const target = model.boxes.find((box) => box.id === arrow.to);
+    const names = (box, port) => (box?.ports[port] ?? []).map((name) => name.trim().toLowerCase());
+    const out = names(source, 'output');
+    const inn = names(target, arrow.toPort === '' ? 'input' : arrow.toPort);
+    const common = out.some((name) => inn.includes(name));
+    return out.length > 0 && inn.length > 0 && !common
+      ? [
+          problem(model.arrowLines[index], 'warning', 'idef0-arrow-label', {
+            from: arrow.from,
+            to: arrow.to,
+            out: source.ports.output.join(', '),
+            input: target.ports[arrow.toPort === '' ? 'input' : arrow.toPort].join(', '),
+          }),
+        ]
+      : [];
+  });
+
+const idef0 = (model) => [...idef0Names(model), ...idef0Labels(model)];
+
+const idef0Names = (model) => {
   const seen = new Map();
   return model.boxes.flatMap((box, index) => {
     const name = box.name.trim().toLowerCase();
@@ -192,8 +253,8 @@ const idef0 = (model) => {
 
 const RULES = {
   bpmn,
-  'uml-activity': (model) => sameGuards(model, ['decision']),
-  'uml-overview': (model) => sameGuards(model, ['decision']),
+  'uml-activity': (model) => [...sameGuards(model, ['decision']), ...pairing(model, { fork: ['merge'], decision: ['join'] })],
+  'uml-overview': (model) => [...sameGuards(model, ['decision']), ...pairing(model, { fork: ['merge'], decision: ['join'] })],
   'uml-state': state,
   'uml-usecase': usecase,
   'uml-communication': communication,
