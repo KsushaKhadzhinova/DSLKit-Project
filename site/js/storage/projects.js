@@ -99,11 +99,23 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
   // The trash keeps a deleted project until it is restored or deleted for good.
   const trash = (id) => change(id, (project) => (project.trashedAt = now()));
   const restore = (id) => change(id, (project) => delete project.trashedAt);
+  // How many of the diagrams created on a day are deleted for good by now: the daily limit still counts them.
+  const removedKey = owner ? `removed-today.${owner}` : 'removed-today';
+  const removedOn = (day) => {
+    const saved = storage.get(removedKey, null);
+    return saved?.day === day && Number.isFinite(saved.count) ? saved.count : 0;
+  };
+  const dayOf = (at) => new Date(at).toDateString();
+  const counted = (item, day) => !item.seed && dayOf(item.created ?? item.updated) === day;
   const remove = (id) => {
     const projects = read();
     const rest = projects.filter((item) => item.id !== id);
     if (rest.length === projects.length) return false;
-    return write(rest);
+    if (!write(rest)) return false;
+    const today = dayOf(now());
+    const gone = projects.filter((item) => item.id === id && counted(item, today)).length;
+    if (gone > 0) storage.set(removedKey, { day: today, count: removedOn(today) + gone });
+    return true;
   };
   // Deletes what stayed in the trash for 30 days; returns how many projects went.
   const purgeExpired = () => {
@@ -138,8 +150,7 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     return true;
   };
   // How many diagrams were created on the day of `at`; the beta allows five a day, a deleted one still counts. Seeds are not counted.
-  const createdOn = (at = now()) =>
-    read().filter((item) => !item.seed && new Date(item.created ?? item.updated).toDateString() === new Date(at).toDateString()).length;
+  const createdOn = (at = now()) => read().filter((item) => counted(item, dayOf(at))).length + removedOn(dayOf(at));
   const raw = (id) => read().find((item) => item.id === id) ?? null;
   const adopt = (item) => {
     const projects = read();
