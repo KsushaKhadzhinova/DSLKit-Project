@@ -35,6 +35,7 @@ const HIGH_LIMITS = {
   registerRateMax: 100000,
   refreshRateMax: 100000,
   generalRateMax: 100000,
+  projectsPerDay: 100000,
   passwordResetRequestRateMax: 100000,
   passwordResetConfirmRateMax: 100000,
 };

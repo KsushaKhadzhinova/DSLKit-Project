@@ -2,7 +2,7 @@
 const express = require('express');
 const { Op, UniqueConstraintError } = require('sequelize');
 const { validateBody, parseListQuery, isUuid } = require('./schema');
-const { badRequest, conflict, forbidden, notFound } = require('./errors');
+const { badRequest, conflict, forbidden, notFound, tooMany, tooLarge } = require('./errors');
 const { projectAccess } = require('./permissions');
 const { containsText, normalize } = require('./search');
 const limits = require('../limits.json');
@@ -23,7 +23,7 @@ const serialize = (p, access, { source = true } = {}) => ({
   updatedAt: p.updatedAt,
 });
 
-function projectRoutes({ db, authenticate, projectsPerUser = limits.projectsPerUser }) {
+function projectRoutes({ db, authenticate, projectsPerUser = limits.projectsPerUser, projectsPerDay = limits.projectsPerDay, storageBytesPerUser = limits.storageBytesPerUser }) {
   const router = express.Router();
   const { sequelize, Project, ProjectMember, ProjectVersion, User } = db;
   async function snapshot(project, transaction) {
@@ -39,6 +39,19 @@ function projectRoutes({ db, authenticate, projectsPerUser = limits.projectsPerU
       transaction,
     });
     if (old.length) await ProjectVersion.destroy({ where: { id: { [Op.in]: old.map((v) => v.id) } }, transaction });
+  }
+  // Characters of source text held for an owner: projects (also trashed) plus their kept versions.
+  async function usedBytes(ownerId, transaction) {
+    const [rows] = await sequelize.query(
+      `SELECT (SELECT COALESCE(SUM(LENGTH(source)), 0) FROM projects WHERE "ownerId" = :ownerId)
+            + (SELECT COALESCE(SUM(LENGTH(v.source)), 0) FROM project_versions v JOIN projects p ON p.id = v."projectId" WHERE p."ownerId" = :ownerId) AS used`,
+      { replacements: { ownerId }, transaction },
+    );
+    return Number(rows[0].used);
+  }
+  async function needRoom(ownerId, extra, transaction) {
+    if (extra > 0 && (await usedBytes(ownerId, transaction)) + extra > storageBytesPerUser)
+      throw tooLarge('storage_quota', 'The storage quota of the account is used up, delete some diagrams first');
   }
   const ownerInclude = { model: User, as: 'owner', attributes: ['id', 'displayName'] };
   router.use('/projects', authenticate);
@@ -61,9 +74,12 @@ function projectRoutes({ db, authenticate, projectsPerUser = limits.projectsPerU
   router.get('/projects', async (req, res) => {
     const { page, pageSize, q, sort, order, offset } = parseListQuery(req.query, {
       sorts: ['updatedAt', 'createdAt', 'title'],
-      extra: ['mine', 'visibility', 'trashed', 'full'],
+      extra: ['mine', 'visibility', 'trashed', 'full', 'updatedSince'],
     });
-    const { mine, visibility, trashed, full } = req.query;
+    const { mine, visibility, trashed, full, updatedSince } = req.query;
+    const since = updatedSince === undefined ? null : new Date(updatedSince);
+    if (updatedSince !== undefined && (typeof updatedSince !== 'string' || Number.isNaN(since.getTime())))
+      throw badRequest('validation_failed', 'Invalid query', [{ field: 'updatedSince', message: 'ISO date' }]);
     if (full !== undefined && full !== 'true') throw badRequest('validation_failed', 'Invalid query', [{ field: 'full', message: 'true' }]);
     if (trashed !== undefined && !['true', 'false'].includes(trashed))
       throw badRequest('validation_failed', 'Invalid query', [{ field: 'trashed', message: 'true or false' }]);
@@ -80,6 +96,7 @@ function projectRoutes({ db, authenticate, projectsPerUser = limits.projectsPerU
     // The trash is private, also of shared projects.
     if (mine === 'true' || (trashed === 'true' && req.user.role !== 'admin')) and.push({ ownerId: req.user.id });
     if (visibility) and.push({ visibility });
+    if (since) and.push({ updatedAt: { [Op.gt]: since } });
     if (q) and.push(containsText(sequelize, '"Project"."searchText"', q));
 
     const { rows, count } = await Project.findAndCountAll({
@@ -117,6 +134,10 @@ function projectRoutes({ db, authenticate, projectsPerUser = limits.projectsPerU
     if (input.clientId !== undefined && (await existing())) return undefined;
     if ((await Project.count({ where: { ownerId: req.user.id } })) >= projectsPerUser)
       throw conflict('project_limit', 'The limit of projects is reached, delete some first');
+    // Free plan: new diagrams per rolling day, counted on the server so clearing browser storage does not reset it.
+    if (req.user.role !== 'admin' && (await Project.count({ where: { ownerId: req.user.id, createdAt: { [Op.gt]: new Date(Date.now() - 86400_000) } } })) >= projectsPerDay)
+      throw tooMany('daily_limit', 'The limit of new diagrams per day is reached', 3600);
+    await needRoom(req.user.id, (input.source?.length ?? 0) * 2);
     let project;
     try {
       project = await db.transaction(async (transaction) => {
@@ -149,6 +170,7 @@ function projectRoutes({ db, authenticate, projectsPerUser = limits.projectsPerU
       const current = serialize(project, access.level);
       return res.status(409).json({ error: { code: 'rev_conflict', message: 'The project was changed by someone else', current } });
     }
+    if (fields.source !== undefined) await needRoom(project.ownerId, fields.source.length + Math.max(0, fields.source.length - project.source.length));
     const next = { ...fields, rev: project.rev + 1 };
     next.searchText = normalize(`${next.title ?? project.title} ${next.description ?? project.description}`);
     const saved = await db.transaction(async (transaction) => {

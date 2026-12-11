@@ -73,7 +73,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 ## Security
 
 - Passwords: bcrypt (cost from `BCRYPT_ROUNDS`, at least 10 in production), 8 characters minimum, a letter and a digit, at most 72 bytes.
-- Tokens: access JWT (HS256, `iss`, `aud`, 10 minutes); the refresh token is opaque and stored only as SHA-256; rotation, replaying an old token revokes every session of the user; at most 10 sessions.
+- Tokens: access JWT (HS256, `iss`, `aud`, 10 minutes); the refresh token is opaque and stored only as SHA-256; rotation; a retry of an old token within `refreshGraceSeconds` (30 s, a lost response) gets a fresh token, a later replay revokes every session of the user (theft); at most 10 sessions.
 - Sign-in: 5 wrong passwords lock the account for 15 minutes. The counter is atomic (parallel requests cannot dodge the lock). A locked account answers like a wrong password (401), so the lock does not reveal that the account exists; an admin can unlock. Remaining risk: someone else's email can be locked by guessing, softened by per-IP limits. Per-IP limits: general traffic, login, registration, refresh.
 - Input is validated strictly at the boundary (schema in `src/schema.js`): types, lengths, unknown fields rejected (no mass assignment of role or owner), search escapes `%` and `_`, SQL only through Sequelize parameters.
 - Permissions are enforced on the server on every request from the role in the database (a role change applies at once). A foreign private project, a missing one and a malformed id all give the same 404.
@@ -83,3 +83,9 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 - HTTPS: the server does not terminate TLS itself, keep it behind a TLS reverse proxy; in production it sends `Strict-Transport-Security`.
 - Retention: the request log is kept `logRetentionDays` (30) days, expired refresh tokens are deleted hourly.
 - `title` and `description` are stored verbatim, including `<` and `>`: the client must render them with `textContent`, never `innerHTML`.
+
+## Quotas (SA-19, SA-22, SA-46)
+
+- At most `projectsPerDay` (5) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
+- The text of projects and their versions is at most `storageBytesPerUser` (50,000,000 characters) per account: 413 `storage_quota`.
+- `GET /projects` accepts `updatedSince` (ISO date) for incremental sync; answers over 1 KB are gzip-compressed when the client asks.
