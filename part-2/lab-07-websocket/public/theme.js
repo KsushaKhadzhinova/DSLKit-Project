@@ -1,7 +1,7 @@
 // Same behaviour as the Part 1 site: the saved choice wins, otherwise the system theme decides.
 (function () {
   const root = document.documentElement;
-  let saved = null;
+  let saved;
   try {
     saved = localStorage.getItem('theme');
   } catch (e) {
