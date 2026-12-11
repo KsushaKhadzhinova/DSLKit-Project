@@ -112,6 +112,19 @@ const page = async (request) => {
   });
 };
 
+// Scripts and styles: the network first, like the pages, so a new page never runs with the scripts and styles of the previous version.
+const code = async (request) => {
+  let answer = null;
+  try {
+    answer = await withinTime(request);
+  } catch {
+    answer = null;
+  }
+  if (answer?.ok) return keep(request, answer);
+  const saved = await caches.match(request);
+  return saved ?? answer ?? fetch(request);
+};
+
 // Other files: the saved copy at once and a fresh copy in the background.
 const file = async (request) => {
   const saved = await caches.match(request);
@@ -133,7 +146,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data !== 'skip-waiting' || (event.origin !== undefined && event.origin !== '' && event.origin !== self.location.origin)) return;
   event.waitUntil(
-    self.clients.matchAll({ type: 'window' }).then((windows) => {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
       if (windows.some((client) => client.id === event.source?.id)) self.skipWaiting();
     }),
   );
@@ -147,5 +160,6 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
-  event.respondWith(request.mode === 'navigate' ? page(request) : file(request));
+  const asset = /\.(js|css)$/.test(url.pathname) ? code : file;
+  event.respondWith(request.mode === 'navigate' ? page(request) : asset(request));
 });
