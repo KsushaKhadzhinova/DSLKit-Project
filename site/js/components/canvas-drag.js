@@ -36,11 +36,14 @@ export const initCanvasDrag = ({ root = document } = {}) => {
   const centre = (node) => ({ x: Number(node.dataset.cx), y: Number(node.dataset.cy) });
 
   // Every block can be reached with the keyboard after each drawing.
-  const prepare = () =>
-    remote.querySelectorAll(NODE_ANY).forEach((node) => {
+  const prepare = () => {
+    const nodes = [...remote.querySelectorAll(NODE_ANY)];
+    // All boxes are measured before anything is inserted: a measurement after an insertion makes the browser lay the drawing out again.
+    const boxes = nodes.map((node) => node.getBBox?.());
+    nodes.forEach((node, index) => {
       node.setAttribute('tabindex', '0');
       node.setAttribute('role', 'button');
-      const box = node.getBBox?.();
+      const box = boxes[index];
       if (box && box.width > 0 && !node.querySelector(':scope > .notation__hit')) {
         const hit = root.createElementNS('http://www.w3.org/2000/svg', 'rect');
         hit.setAttribute('class', 'notation__hit');
@@ -55,6 +58,7 @@ export const initCanvasDrag = ({ root = document } = {}) => {
       // No aria-label on purpose: the name comes from the title and the text of the block, so the visible text is part of it (WCAG 2.5.3).
       if (node.dataset.id === refocus) node.focus();
     });
+  };
   new root.defaultView.MutationObserver(() => {
     prepare();
     refocus = null;
