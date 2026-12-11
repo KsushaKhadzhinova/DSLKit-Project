@@ -44,7 +44,7 @@ import { initToasts } from './components/toast.js';
 import { initWelcome } from './components/welcome.js';
 import { initServerAdmin } from './components/server-admin.js';
 import { initWaitlistForm } from './components/waitlist-form.js';
-import { getStorage } from './utils/storage.js';
+import { boot as start } from './boot.js';
 
 export const COMPONENTS = [
   initAnalytics,
@@ -94,21 +94,7 @@ export const COMPONENTS = [
   initPopups,
 ];
 
-// Starts every component that finds its markup on the page; a failing component is reported and does not stop the others.
-export const boot = (root, { components = COMPONENTS, logger = console } = {}) => {
-  const storage = getStorage(root.defaultView);
-  const started = [];
-  components.forEach((init) => {
-    try {
-      if (init({ root, storage })) started.push(init.name);
-    } catch (error) {
-      logger.error(`DSLKit: component ${init.name} failed`, error);
-    }
-  });
-  // The placeholders of the markup stay hidden until the components have written the real content.
-  root.documentElement.classList.add('is-ready');
-  return started;
-};
+export const boot = (root, { components = COMPONENTS, logger } = {}) => start(root, { components, logger });
 
 /* node:coverage disable */
 if (typeof document !== 'undefined') {
