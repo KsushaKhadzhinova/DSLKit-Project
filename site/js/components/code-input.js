@@ -46,6 +46,8 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     fit();
   };
   new view.MutationObserver(pull).observe(codeLines, { childList: true, subtree: true, characterData: true });
+  // A hidden pane measures as empty, so the field is sized again when the lines get a size (a phone switches between Canvas and Code).
+  if (view.ResizeObserver) new view.ResizeObserver(fit).observe(codeLines);
   pull();
 
   // The user typed: the lines are drawn again and, after a short pause, the drawing and the problems are updated.

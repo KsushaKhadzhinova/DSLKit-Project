@@ -156,3 +156,20 @@ test('Escape frees the Tab key for one press, so the field is not a keyboard tra
   assert.equal(press('Tab'), false);
   assert.equal(press('Tab'), true);
 });
+
+test('the field is sized again when the hidden pane gets a size', () => {
+  const window = new JSDOM(pages.ru, { url: 'http://localhost/' }).window;
+  let resized = null;
+  window.ResizeObserver = class {
+    constructor(callback) {
+      resized = callback;
+    }
+    observe() {}
+  };
+  initCodeInput({ root: window.document });
+  const input = window.document.querySelector('.code__input');
+  assert.equal(input.style.height, '8px');
+  Object.defineProperty(window.document.querySelector('.code__lines'), 'scrollHeight', { value: 400 });
+  resized();
+  assert.equal(input.style.height, '408px');
+});
