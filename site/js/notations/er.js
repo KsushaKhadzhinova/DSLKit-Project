@@ -116,10 +116,25 @@ const toDot = (model) => {
   return [...lines, '}'].join('\n');
 };
 
+// Different names (a.b and a-b) must not become one entity.
+const mermaidNames = (model) => {
+  const used = new Set();
+  const out = new Map();
+  [...model.entities, ...model.categories].forEach(({ id }) => {
+    const base = safeName(id);
+    let name = base;
+    for (let n = 2; used.has(name); n += 1) name = `${base}_${n}`;
+    used.add(name);
+    out.set(id, name);
+  });
+  return (id) => out.get(id);
+};
+
 const toMermaid = (model) => {
+  const name = mermaidNames(model);
   const lines = ['erDiagram'];
   model.entities.forEach((entity) => {
-    lines.push(`  ${safeName(entity.id)} {`);
+    lines.push(`  ${name(entity.id)} {`);
     entity.attrs.forEach((attr) => {
       const keys = [attr.pk && 'PK', attr.fk && 'FK', (attr.unique || attr.ak.length > 0) && 'UK'].filter(Boolean).join(', ');
       lines.push(`    ${safeName(attr.type)} ${safeName(attr.name)}${keys ? ` ${keys}` : ''}`);
@@ -129,7 +144,7 @@ const toMermaid = (model) => {
   model.relations.forEach((relation) => {
     const link = relation.dashed ? '..' : '--';
     lines.push(
-      `  ${safeName(relation.from)} ${ENDS[relation.fromEnd].left}${link}${ENDS[relation.toEnd].right} ${safeName(relation.to)} : "${(relation.label || 'has').replace(/"/g, "'")}"`,
+      `  ${name(relation.from)} ${ENDS[relation.fromEnd].left}${link}${ENDS[relation.toEnd].right} ${name(relation.to)} : "${(relation.label || 'has').replace(/"/g, "'")}"`,
     );
   });
   return lines.join('\n');

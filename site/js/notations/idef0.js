@@ -5,8 +5,27 @@ const INPUT_PORTS = ['input', 'control', 'mechanism'];
 const BOX_ID = /^A-?\d+$/;
 const CONTEXT = 'A-0';
 
-const validate = (model) => {
-  const out = model.skipped.map((line) => problem(line, 'error', 'syntax-short'));
+const WORDS = ['diagram', 'box', 'arrow', 'input', 'control', 'output', 'mechanism'];
+
+// One letter missing, added, changed or two neighbours swapped.
+const oneEditApart = (a, b) => {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const [x, y] = [a.slice(i), b.slice(i)];
+  return x.slice(1) === y || x === y.slice(1) || x.slice(1) === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+};
+
+const unreadLine = (line, text) => {
+  const first = text
+    .trim()
+    .split(/[\s:]+/)[0]
+    .toLowerCase();
+  const word = WORDS.includes(first) ? undefined : WORDS.find((name) => oneEditApart(first, name));
+  return word ? problem(line, 'error', 'did-you-mean', { word }) : problem(line, 'error', 'syntax-short');
+};
+
+const validate = (model, lines) => {
+  const out = model.skipped.map((line) => unreadLine(line, lines[line - 1]));
   const seen = new Map();
   model.boxes.forEach((box, index) => {
     const line = model.boxLines[index];
@@ -37,9 +56,11 @@ const validate = (model) => {
 };
 
 export const parseIdef0 = (source) => {
-  const model = parseDsl(source);
+  // Comment lines are blanked, not removed, so the line numbers stay.
+  const text = String(source).replace(/^[ \t]*\/\/.*$/gm, '');
+  const model = parseDsl(text);
   model.notation = 'idef0';
-  model.problems = validate(model);
+  model.problems = validate(model, text.split('\n'));
   model.empty = model.boxes.length === 0;
   return model;
 };

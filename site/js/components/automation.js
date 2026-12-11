@@ -469,7 +469,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
         else if (!ai.available) return say(offlineMessage(imported), 'error');
       } else if (mode === 'idea' && (!ai.available || offlineBox.checked)) {
         if (wanted !== 'auto' && !BUILDABLE.includes(wanted)) return fail('offlineOnly');
-        const ruled = buildFromDescription(text, { notation: wanted, lang, rules: rulesOf('notation') });
+        const ruled = buildFromDescription(text, { notation: wanted, rules: rulesOf('notation') });
         if (!ruled.ok) return say(offlineMessage(ruled), 'error');
         built = ruled;
       }
