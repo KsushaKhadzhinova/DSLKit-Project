@@ -127,3 +127,32 @@ test('the round trip table lists only exported notations; the importer refuses a
     });
   }
 });
+
+test('GOST flows keep their arrowheads in Mermaid and PlantUML (D44)', () => {
+  const source = 'diagram gost\nstart s\nprocess a\nend e\nflow s -> a\nflow a -> e';
+  assert.match(exportText(source, 'mermaid').text, /n0 --> n1/);
+  assert.match(exportText(source, 'plantuml').text, /n1 --> n2/);
+});
+
+test('BPMN keeps the type of a gateway and of an event in the text (D06)', () => {
+  const source = (gateway) =>
+    `diagram bpmn\nstart s\n${gateway} g\ntask a\nintermediate m\nend e\nflow s -> g\nflow g -> a "x"\nflow g -> m "y"\nflow a -> e\nflow m -> e`;
+  const shapes = ['exclusive', 'inclusive', 'parallel'].map((gateway) => exportText(source(gateway), 'mermaid').text.split('\n')[2]);
+  assert.equal(new Set(shapes).size, 3);
+  const puml = ['exclusive', 'inclusive', 'parallel'].map((gateway) =>
+    exportText(source(gateway), 'plantuml')
+      .text.split('\n')
+      .find((line) => line.includes(' as n1')),
+  );
+  assert.equal(new Set(puml).size, 3);
+  const text = exportText(source('exclusive'), 'plantuml').text;
+  assert.match(text, /circle "s"/);
+  assert.match(text, /interface "m"/);
+  assert.match(text, /usecase "e"/);
+  assert.match(exportText(source('exclusive'), 'mermaid').text, /n4\(\["e"\]\)/);
+});
+
+test('a choice pseudostate is declared, not left as an unnamed state (D38)', () => {
+  const source = 'diagram uml state\ninitial i\nstate a\nchoice c\nstate f\ntransition i -> a\ntransition a -> c "go"\ntransition c -> f "[x]"';
+  for (const format of FORMATS) assert.match(exportText(source, format).text, /state n2 <<choice>>/);
+});
