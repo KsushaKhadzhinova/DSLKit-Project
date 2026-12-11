@@ -3,6 +3,12 @@ import { readCode, showCode } from './code-lines.js';
 import { pageLanguage } from '../utils/lang.js';
 
 export const RUN_DELAY_MS = 350;
+export const MAX_RUN_DELAY_MS = 2500;
+const DELAY_PER_LINE_MS = 0.6;
+// Drawing a large diagram blocks the page for a second or more, so the pause that starts it grows with the code: a short stop between
+// two words must not start it. Run and Ctrl+Enter still draw at once.
+export const runDelay = (text) => Math.min(MAX_RUN_DELAY_MS, Math.max(RUN_DELAY_MS, Math.round(text.split('\n').length * DELAY_PER_LINE_MS)));
+
 const INDENT = '  ';
 
 const CURSOR_TEXT = {
@@ -58,7 +64,7 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
   const change = () => {
     showCode(root, codeLines, input.value);
     if (timer !== null) clearTimer(timer);
-    timer = setTimer(run, RUN_DELAY_MS);
+    timer = setTimer(run, runDelay(input.value));
     showCursor();
   };
   input.addEventListener('input', change);
