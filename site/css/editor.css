@@ -2162,6 +2162,8 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 }
 .docs__article {
   min-width: 0;
+  /* The texts load after the page: the room is kept, so what stands below does not jump. */
+  min-block-size: 100vh;
   max-inline-size: 48rem;
   line-height: var(--line-body);
   overflow-wrap: anywhere;
@@ -2431,6 +2433,12 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   gap: 0.5rem;
   justify-items: end;
   pointer-events: none;
+}
+/* The toasts stand above the status bar of the editor. */
+@media (min-width: 1024px) and (min-height: 501px) {
+  body.app-page.app-page--editor .toasts {
+    inset-block-end: calc(var(--status-height) + var(--space-3));
+  }
 }
 .toast {
   display: flex;

@@ -630,6 +630,12 @@ export const initDiagramRunner = ({
     page.querySelectorAll('[data-notation-label]').forEach((node) => (node.textContent = ui('notation', { name: short }, lang)));
     showPath(model, short);
     if (model.empty) {
+      // The drawing of the code that is gone must not stay on the canvas.
+      controller?.abort();
+      remote.replaceChildren();
+      remote.hidden = false;
+      local?.setAttribute('hidden', '');
+      setBusy(false);
       setStatus(MESSAGES.empty);
       return false;
     }

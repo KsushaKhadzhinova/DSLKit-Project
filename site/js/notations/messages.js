@@ -3,6 +3,7 @@ import { normalizeLanguage } from '../utils/lang.js';
 // Problem texts in Russian (the source language of the site) and English. {name} is replaced from the problem parameters.
 export const MESSAGES = {
   syntax: { ru: 'Строка не распознана: «{text}»', en: 'Unrecognized line: "{text}"' },
+  'did-you-mean': { ru: 'Строка не распознана. Возможно, «{word}»?', en: 'Unrecognized line. Did you mean "{word}"?' },
   'syntax-short': { ru: 'Строка не распознана', en: 'Unrecognized line' },
   'no-header': { ru: 'Нет заголовка «diagram <нотация>», принята нотация IDEF0', en: 'No "diagram <notation>" header, IDEF0 is assumed' },
   'header-unknown': { ru: 'Неизвестная нотация «{name}». Доступны: {list}', en: 'Unknown notation "{name}". Available: {list}' },

@@ -124,6 +124,7 @@ Modular JavaScript is written for the DSLKit project: an entry point, storage an
 
 ```js
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { watchPageErrors } from './utils/page-errors.js';
 import { initAnalytics } from './analytics.js';
 import { initAccordion } from './components/accordion.js';
 import { initBackLink } from './components/back-link.js';
@@ -225,6 +226,7 @@ export const boot = (root, { components = COMPONENTS, logger } = {}) => start(ro
 
 /* node:coverage disable */
 if (typeof document !== 'undefined') {
+  watchPageErrors(document);
   boot(document);
   registerServiceWorker({ navigator: document.defaultView.navigator, root: document });
 }
@@ -587,7 +589,19 @@ export const initWaitlistForm = ({
   });
 
   form.noValidate = true;
-  if (form.hasAttribute('data-submit-to-server')) form.querySelector('button[type="submit"]').disabled = false;
+  if (form.hasAttribute('data-submit-to-server')) {
+    form.querySelector('button[type="submit"]').disabled = false;
+    // Said before the visitor types anything: without a server the request cannot be delivered.
+    const note = root.querySelector('[data-server-offline]');
+    const view = root.defaultView;
+    if (note) {
+      createServerApi({ storage, fetchImpl: view.fetch?.bind(view), base: resolveBase(view) })
+        .available()
+        .then((ok) => {
+          note.hidden = ok;
+        });
+    }
+  }
 
   // While typing only fields already marked invalid are rechecked, so the first error appears on leaving the field.
   const revalidate = (event) => {
