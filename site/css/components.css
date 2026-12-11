@@ -550,3 +550,39 @@ textarea.form__input,
 .form__field:has(:required) > .form__label::after {
   content: '*' / '';
 }
+
+/* Five plans in one row where they fit, otherwise rows that fill the width. The yearly price of Pro is the second, smaller line. */
+@media (min-width: 768px) {
+  .plans.plans--four {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+}
+
+.plan__price + .plan__price .plan__amount {
+  font-size: var(--step-0);
+}
+
+/* A file input with a button in the language of the page; the input stays reachable by keyboard. */
+.file-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.file-pick .file-pick__input {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+}
+
+.file-pick__input:focus-visible + .file-pick__button {
+  box-shadow: var(--focus-ring);
+}
+
+.file-pick__name {
+  overflow-wrap: anywhere;
+}

@@ -40,7 +40,7 @@ import { passwordIssues } from '../auth/password-policy.js';
 
 const TEXTS = {
   signedOut: { ru: 'Вы вышли из аккаунта.', en: 'You are signed out.' },
-  created: { ru: 'Аккаунт создан, добро пожаловать!', en: 'The account is created, welcome!' },
+  created: { ru: 'Аккаунт создан.', en: 'The account is created.' },
   signedIn: { ru: 'Вы вошли в аккаунт.', en: 'You are signed in.' },
   moved: { ru: 'Проекты и шаблоны, сохранённые как гость, перенесены: {n}.', en: 'Projects and templates saved as a guest are moved: {n}.' },
 };

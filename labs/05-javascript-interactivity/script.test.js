@@ -32,6 +32,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initDashboard',
     'initQuota',
     'initAppSearch',
+    'initTour',
     'initPopups',
   ]);
   assert.deepEqual(boot(load('app/settings.html')), [
@@ -44,6 +45,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initAppSearch',
     'initSettings',
     'initFonts',
+    'initFilePick',
     'initSecurity',
     'initAccountTransfer',
   ]);
@@ -74,14 +76,27 @@ test('the dashboard, the settings and the editor start their own components', ()
 });
 
 test('the welcome page lists templates and shows the quota', () => {
-  assert.deepEqual(boot(load('app/welcome.html')), ['initTheme', 'initLangSwitch', 'initToasts', 'initAuthMenu', 'initQuota', 'initWelcome', 'initAppSearch']);
+  assert.deepEqual(boot(load('app/welcome.html')), [
+    'initTheme',
+    'initLangSwitch',
+    'initToasts',
+    'initAuthMenu',
+    'initQuota',
+    'initWelcome',
+    'initAppSearch',
+    'initTour',
+  ]);
 });
 
 test('the sign-in and registration pages start the form', () => {
   for (const page of ['app/register.html', 'en/app/register.html'])
     assert.deepEqual(boot(load(page)), ['initTheme', 'initLangSwitch', 'initToasts', 'initAuthForm', 'initNativeValidation'], page);
   for (const page of ['app/login.html', 'en/app/login.html'])
-    assert.deepEqual(boot(load(page)), ['initTheme', 'initLangSwitch', 'initToasts', 'initAuthForm', 'initNativeValidation', 'initAccountTransfer'], page);
+    assert.deepEqual(
+      boot(load(page)),
+      ['initTheme', 'initLangSwitch', 'initToasts', 'initAuthForm', 'initNativeValidation', 'initFilePick', 'initAccountTransfer'],
+      page,
+    );
 });
 
 test('a page without interactive markup starts only the theme', () => {
@@ -109,6 +124,7 @@ test('the expert and decision pages start their own components', () => {
     'initQuota',
     'initExpert',
     'initAppSearch',
+    'initTour',
   ]);
   assert.deepEqual(boot(load('en/app/decision.html')), [
     'initTheme',
@@ -118,5 +134,6 @@ test('the expert and decision pages start their own components', () => {
     'initQuota',
     'initDecision',
     'initAppSearch',
+    'initTour',
   ]);
 });

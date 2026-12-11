@@ -145,6 +145,8 @@ export const initDiagramRunner = ({
     const model = parseDiagram(source());
     const short = model.notation ? notationShort(model) : '?';
     showProblems({ root, page, problems: model.problems, lang, file: page.querySelector('.editor-tabs__tab--active span')?.textContent.trim() ?? 'order.dsl' });
+    // The A-0 path belongs to IDEF0 only.
+    page.querySelectorAll('.canvas__breadcrumb').forEach((node) => (node.hidden = short !== 'IDEF0'));
     page.querySelectorAll('.editor-status__type').forEach((node) => (node.textContent = short));
     page.querySelectorAll('[data-notation-label]').forEach((node) => (node.textContent = ui('notation', { name: short }, lang)));
     showPath(model, short);

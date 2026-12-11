@@ -34,7 +34,7 @@ def context(browser, engine, device=None, size=None):
         options.pop("is_mobile", None)
     options["locale"] = "ru-RU"
     ctx = browser.new_context(**options)
-    ctx.add_init_script("try{localStorage.setItem('dslkit.tour-done','true')}catch(e){}")
+    ctx.add_init_script("try{localStorage.setItem('dslkit.tour-done','true'); `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`))}catch(e){}")
     return ctx
 
 

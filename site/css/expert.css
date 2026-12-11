@@ -560,3 +560,50 @@
   gap: var(--space-2);
   min-width: 0;
 }
+
+/* The answers of a question are a list of cards, not a scatter of links. */
+.expert__question .button--ghost {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: var(--target-size);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  text-align: start;
+}
+
+.decision__name {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.decision__name input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.decision__name .button {
+  flex: none;
+}
+
+.decision__head,
+.decision__row-head {
+  min-inline-size: 12rem;
+}
+
+.which {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  font-size: var(--text-small);
+}
+
+.which__title {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+
+.which__list {
+  display: grid;
+  gap: var(--space-2);
+}

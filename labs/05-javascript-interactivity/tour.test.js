@@ -18,8 +18,8 @@ const card = (document) => document.querySelector('.tour');
 const buttons = (document) => [...card(document).querySelectorAll('button')].map((button) => button.textContent);
 const press = (document, label) => [...card(document).querySelectorAll('button')].find((button) => button.textContent === label).click();
 
-test('the tour has five steps', () => {
-  assert.equal(TOUR_STEPS, 5);
+test('the editor tour has twelve steps', () => {
+  assert.equal(TOUR_STEPS, 12);
 });
 
 test('a page without the editor or without the parts of the tour has no tour', () => {
@@ -34,26 +34,27 @@ test('a new visitor sees the first step and the part it talks about is outlined'
   assert.equal(api.isOpen(), true);
   assert.equal(card(document).getAttribute('role'), 'dialog');
   assert.equal(card(document).querySelector('.tour__title').textContent, 'Код диаграммы');
-  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 5');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 12');
   assert.deepEqual(buttons(document), ['Пропустить', 'Далее']);
   assert.equal(document.querySelectorAll('.tour__target').length, 1);
   assert.ok(document.querySelector('.code').classList.contains('tour__target'));
   assert.equal(document.activeElement.textContent, 'Далее');
 });
 
-test('Next and Back walk through all five steps, the last one says Done and remembers it', () => {
+test('Next and Back walk through all the steps, the last one says Done and remembers it', () => {
   const { document, storage, api } = setup();
   const titles = [];
-  for (let step = 0; step < 4; step += 1) {
+  for (let step = 0; step < 11; step += 1) {
     titles.push(card(document).querySelector('.tour__title').textContent);
     press(document, 'Далее');
   }
   titles.push(card(document).querySelector('.tour__title').textContent);
-  assert.deepEqual(titles, ['Код диаграммы', 'Запуск', 'Холст', 'Шаблоны', 'Экспорт и настройки']);
+  assert.deepEqual(titles.slice(0, 4), ['Код диаграммы', 'Шаблоны', 'Запуск', 'Холст']);
+  assert.equal(titles.at(-1), 'Мои проекты');
   assert.deepEqual(buttons(document), ['Назад', 'Пропустить', 'Готово']);
-  assert.equal(api.step(), 4);
+  assert.equal(api.step(), 11);
   press(document, 'Назад');
-  assert.equal(api.step(), 3);
+  assert.equal(api.step(), 10);
   assert.equal(document.querySelectorAll('.tour__target').length, 1);
   press(document, 'Далее');
   press(document, 'Готово');
@@ -85,7 +86,7 @@ test('a visitor who has seen the tour is not interrupted, the menu opens it agai
   assert.equal(api.isOpen(), false);
   document.querySelector('[data-tour-start]').click();
   assert.equal(api.isOpen(), true);
-  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 5');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 12');
   press(document, 'Далее');
   document.querySelector('[data-tour-start]').click();
   assert.equal(document.querySelectorAll('.tour').length, 1, 'there is never more than one card');
@@ -101,8 +102,8 @@ test('the API can go on and close the tour', () => {
   api.next();
   assert.equal(api.isOpen(), false, 'there is nothing to go on with');
   api.start();
-  for (let step = 0; step < 4; step += 1) api.next();
-  assert.equal(api.step(), 4);
+  for (let step = 0; step < 11; step += 1) api.next();
+  assert.equal(api.step(), 11);
   api.next();
   assert.equal(api.isOpen(), false, 'after the last step the tour ends');
   assert.equal(document.querySelector('.tour'), null);
@@ -111,7 +112,7 @@ test('the API can go on and close the tour', () => {
 test('the English page has the tour in English', () => {
   const { document } = setup({ page: htmlEn });
   assert.equal(card(document).querySelector('.tour__title').textContent, 'Diagram code');
-  assert.equal(card(document).querySelector('.tour__count').textContent, 'Step 1 of 5');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Step 1 of 12');
   assert.deepEqual(buttons(document), ['Skip', 'Next']);
   press(document, 'Next');
   assert.deepEqual(buttons(document), ['Back', 'Skip', 'Next']);
@@ -199,4 +200,82 @@ test('low screens: the stylesheet fits the card to the viewport and gives touch 
   assert.match(block, /max-height:\s*calc\(100dvh/);
   assert.match(block, /\.tour__body\s*{[^}]*overflow-y:\s*auto/);
   assert.match(block, /min-height:\s*44px/);
+});
+
+test('a hidden part is not outlined: the view that holds it is opened, and the choice of the visitor comes back', () => {
+  const window = new JSDOM(html, { url: 'http://localhost/' }).window;
+  const document = window.document;
+  const views = [...document.querySelectorAll('[data-view]')];
+  const choose = (name) => views.forEach((node) => node.setAttribute('aria-pressed', String(node.dataset.view === name)));
+  views.forEach((node) => node.addEventListener('click', () => choose(node.dataset.view)));
+  choose('canvas');
+  const code = () => document.querySelector('[data-view="code"][aria-pressed="true"]') !== null;
+  const visible = (node) => !node.matches('.code') || code();
+  const api = initTour({ root: document, storage: memory(), visible });
+  assert.equal(api.isOpen(), true, 'the press on the switch is not taken for a press outside');
+  assert.ok(document.querySelector('.code').classList.contains('tour__target'));
+  api.close();
+  assert.equal(code(), false);
+  assert.equal(document.querySelector('[data-view="canvas"]').getAttribute('aria-pressed'), 'true');
+  const none = initTour({ root: document, storage: memory(), visible: () => false });
+  assert.equal(none.isOpen(), true);
+  assert.equal(document.querySelector('.tour__target'), null, 'with nothing on the screen nothing is outlined');
+  for (let step = 1; step < TOUR_STEPS; step += 1) none.next();
+  assert.equal(document.querySelector('.tour__target'), null);
+});
+
+test('the browser check leaves out what is hidden, empty or pushed off the screen', () => {
+  const window = new JSDOM(html, { url: 'http://localhost/' }).window;
+  const document = window.document;
+  let box = { width: 10, right: 10, left: 0, top: 0, bottom: 10 };
+  window.HTMLElement.prototype.checkVisibility = () => true;
+  window.HTMLElement.prototype.getBoundingClientRect = () => box;
+  const api = initTour({ root: document, storage: memory() });
+  assert.ok(document.querySelector('.tour__target'));
+  for (const off of [{ width: 0 }, { right: -1 }, { left: 5000 }]) {
+    box = { width: 10, right: 10, left: 0, top: 0, bottom: 10, ...off };
+    api.start();
+    assert.equal(document.querySelector('.tour__target'), null);
+  }
+  box = { width: 10, right: 10, left: 0, top: 0, bottom: 10 };
+  document.querySelector('.code').setAttribute('hidden', '');
+  api.start();
+  assert.equal(document.querySelector('.code').classList.contains('tour__target'), false);
+});
+
+test('the dashboard, templates, docs, expert and decision pages have their own tour with its own memory', () => {
+  for (const [file, name] of [
+    ['dashboard', 'dashboard'],
+    ['welcome', 'templates'],
+    ['docs', 'docs'],
+    ['expert', 'expert'],
+    ['decision', 'decision'],
+  ]) {
+    for (const folder of ['site/app/', 'site/en/app/']) {
+      const { document, storage, api } = setup({ page: readFileSync(`${folder}${file}.html`, 'utf8') });
+      assert.equal(api.isOpen(), true, `${folder}${file}`);
+      const total = Number(card(document).querySelector('.tour__count').textContent.split(' ').at(-1));
+      assert.ok(total >= 3, `${folder}${file}`);
+      for (let step = 1; step < total; step += 1) api.next();
+      api.next();
+      assert.equal(storage.get(`${TOUR_KEY}-${name}`), true);
+      assert.equal(storage.get(TOUR_KEY, false), false);
+      document.querySelector('.tour-start').click();
+      assert.equal(api.isOpen(), true);
+    }
+  }
+});
+
+test('the tour opens on the next frame, when the page is drawn, and only once', () => {
+  for (const early of [false, true]) {
+    const window = new JSDOM(html, { url: 'http://localhost/' }).window;
+    const frames = [];
+    window.requestAnimationFrame = (callback) => frames.push(callback);
+    const api = initTour({ root: window.document, storage: memory() });
+    assert.equal(api.isOpen(), false);
+    if (early) api.start();
+    frames.forEach((frame) => frame());
+    assert.equal(api.isOpen(), true);
+    assert.equal(window.document.querySelectorAll('.tour').length, 1);
+  }
 });

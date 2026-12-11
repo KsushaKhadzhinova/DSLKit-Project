@@ -44,6 +44,8 @@ with sync_playwright() as p:
         localStorage.setItem('dslkit.accounts', JSON.stringify([{ id: 'e2e0000000000001', name: 'Test User', email: 'e2e@example.com', salt: '00', hash: '00', iterations: 1, role: 'user' }]));
         localStorage.setItem('dslkit.session', JSON.stringify({ userId: 'e2e0000000000001' }));
         localStorage.setItem('dslkit.seeded.e2e0000000000001', 'true'); } } catch (e) { /* storage unavailable */ } }""" + ")()")
+    # The tours of the other pages are marked as seen, so their cards do not cover what the checks press.
+    ctx.add_init_script("try { `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`)) } catch (e) {}")
     page = ctx.new_page()
     PAGE[0] = page
     page.set_default_timeout(8000)

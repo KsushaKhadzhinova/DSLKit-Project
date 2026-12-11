@@ -112,7 +112,7 @@ with sync_playwright() as p:
     b = launch(p)
     for w, h, touch in SIZES:
         ctx = b.new_context(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch and w < 800)
-        ctx.add_init_script('localStorage.setItem("dslkit.tour-done","true")')
+        ctx.add_init_script('localStorage.setItem("dslkit.tour-done","true"); `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`))')
         page = ctx.new_page()
         page.goto(base + "/app/register.html")
         page.fill("#name", "Layout Tester")
@@ -149,7 +149,7 @@ with sync_playwright() as p:
             vw, vh = round(w / zoom), round(h / zoom)
             tag = f"{lang} {w}x{h}@{scale}" + (f" zoom{round(zoom * 100)}" if zoom != 1 else "")
             ctx = b.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=scale * zoom, has_touch=touch, is_mobile=touch and vw < 800)
-            ctx.add_init_script('localStorage.setItem("dslkit.tour-done","true")')
+            ctx.add_init_script('localStorage.setItem("dslkit.tour-done","true"); `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`))')
             page = ctx.new_page()
             page.goto(base + path + "?template=c4")
             page.wait_for_timeout(500)

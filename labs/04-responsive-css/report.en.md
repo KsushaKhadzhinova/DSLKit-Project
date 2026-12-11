@@ -441,7 +441,7 @@ h2,
 h3,
 h4 {
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
   line-height: var(--line-heading);
   text-wrap: balance;
 }
@@ -1214,6 +1214,16 @@ label > span {
   }
 
   /* From 1024 px the navigation joins the header in one row; below that it is the collapsed panel behind the Menu button, so the header is one row */
+  /* the menu keeps its distance from the logo on a 1024 px screen */
+  .header__inner .nav__list {
+    gap: 0;
+  }
+
+  .header__inner .nav__link {
+    padding: 0 var(--space-1);
+    font-size: var(--text-small);
+  }
+
   .header__inner {
     grid-template-columns: auto 1fr auto;
     gap: var(--space-4);

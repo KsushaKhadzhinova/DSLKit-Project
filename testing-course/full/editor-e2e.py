@@ -215,7 +215,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(SHOTS / "editor-desktop.png"))
 
     ctx2 = b.new_context(viewport={"width": 1366, "height": 800})
-    ctx2.add_init_script('localStorage.setItem("dslkit.tour-done","true")')
+    ctx2.add_init_script('localStorage.setItem("dslkit.tour-done","true"); `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`))')
     en = ctx2.new_page()
     en.goto(base + "/en/app/editor.html")
     en.wait_for_timeout(500)
