@@ -71,11 +71,13 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     if (result.error === 'rev_conflict')
       return { ok: false, error: 'conflict', remote: localShape(result.data.current, localId, project), remoteRev: result.data.current.rev };
     if (result.error === 'not_found') {
-      storage.set(mapKey, Object.fromEntries(Object.entries(entries()).filter(([key]) => key !== localId)));
+      forget(localId);
       return push(localId);
     }
     return failure(result);
   };
+
+  const forget = (localId) => storage.set(mapKey, Object.fromEntries(Object.entries(entries()).filter(([key]) => key !== localId)));
 
   const step = async (item) => {
     const entry = entries()[item.id];
@@ -86,6 +88,11 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     }
     if (!entry) return { ok: true };
     const done = await (item.op === 'trash' ? api.trash(entry.id) : api.restore(entry.id));
+    // Deleted for good on another device: there is nothing to move to the trash, and a restored project goes up again.
+    if (done.error === 'not_found') {
+      forget(item.id);
+      return item.op === 'restore' ? push(item.id) : { ok: true };
+    }
     return done.ok ? { ok: true } : failure(done);
   };
 
@@ -146,7 +153,7 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     removed: (id) => {
       const entry = entries()[id];
       enqueue('remove', id, entry ? { serverId: entry.id } : {});
-      storage.set(mapKey, Object.fromEntries(Object.entries(entries()).filter(([key]) => key !== id)));
+      forget(id);
     },
     push,
     flush,
