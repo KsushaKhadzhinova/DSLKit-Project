@@ -11,7 +11,17 @@ import { writeTemplatePages } from './templates-pages.js';
 // The old mockups and the worker itself are not part of it.
 const OFFLINE = new Set(['.html', '.css', '.js', '.woff2', '.svg', '.png', '.webmanifest', '.txt']);
 // The modules under js/ are inside the bundle of the built site, so only the files next to script.js are kept.
-const SKIPPED = ['design/', '.well-known/', 'images/screenshots/', 'sw.js', 'robots.txt', 'llms.txt', 'llms-full.txt', /^[0-9a-f]+\.txt$/, /^js\/(?!chunks\/).+\//];
+const SKIPPED = [
+  'design/',
+  '.well-known/',
+  'images/screenshots/',
+  'sw.js',
+  'robots.txt',
+  'llms.txt',
+  'llms-full.txt',
+  /^[0-9a-f]+\.txt$/,
+  /^js\/(?!chunks\/).+\//,
+];
 const listFiles = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? listFiles(join(dir, entry.name)) : [join(dir, entry.name)]));
 
