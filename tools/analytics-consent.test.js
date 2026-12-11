@@ -15,13 +15,27 @@ function setup(options = {}, html = markup) {
 test('analytics stays off for previews, callback URLs and pages outside its scope', () => {
   for (const [options, html] of [
     [{ url: 'https://preview.example/' }, markup],
-    [{ url: url + '?project=private' }, markup],
-    [{ url: url + '#private' }, markup],
-    [{ referrer: url + 'app/editor.html?project=private' }, markup],
     [{}, '<main>Editor</main>'],
   ]) {
     const { window, root } = setup(options, html);
     assert.equal(initAnalytics({ root }), false);
+    assert.equal(window.dataLayer, undefined);
+  }
+});
+
+test('with a query, a fragment or such a referrer the choice can be made, but the tag does not load', () => {
+  for (const options of [{ url: url + '?project=private' }, { url: url + '#private' }, { referrer: url + 'app/editor.html?project=private' }]) {
+    const { window, root } = setup(options);
+    window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify('granted'));
+    root.cookie = '_ga=old; Path=/; Secure';
+    assert.equal(initAnalytics({ root }), true);
+    assert.equal(root.querySelector('[data-analytics-consent]').hidden, false);
+    root.querySelector('[data-analytics-deny]').click();
+    assert.equal(root.cookie, '');
+    assert.equal(window.localStorage.getItem('dslkit.analytics-consent'), JSON.stringify('denied'));
+    root.querySelector('[data-analytics-allow]').click();
+    assert.equal(window.localStorage.getItem('dslkit.analytics-consent'), JSON.stringify('granted'));
+    assert.equal(root.scripts.length, 0);
     assert.equal(window.dataLayer, undefined);
   }
 });

@@ -6,8 +6,10 @@ const MEASUREMENT_ID = 'G-P87EGT69VL';
 export function initAnalytics({ root, storage = getStorage(root.defaultView) }) {
   const panel = root.querySelector('[data-analytics-consent]');
   const win = root.defaultView;
-  const { origin, search, hash } = win.location;
-  if (!panel || origin !== 'https://dslkit.app' || search || hash || /[?#]/.test(root.referrer)) return false;
+  if (!panel || win.location.origin !== 'https://dslkit.app') return false;
+  // The tag never loads while the address or the referrer carries a query or a fragment: they can hold private text.
+  // The panel stays, so the choice can still be given or withdrawn there.
+  const privateUrl = () => Boolean(win.location.search || win.location.hash) || /[?#]/.test(root.referrer);
 
   const allow = panel.querySelector('[data-analytics-allow]');
   const deny = panel.querySelector('[data-analytics-deny]');
@@ -30,7 +32,7 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
   }
 
   function start() {
-    if (loaded) return;
+    if (loaded || privateUrl()) return;
     loaded = true;
     win['ga-disable-' + MEASUREMENT_ID] = false;
     const queue = (win['dataLayer'] ??= []);
@@ -66,11 +68,14 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
         gtag('consent', 'update', { analytics_storage: 'granted' });
       }
       start();
-    } else if (loaded) {
+    } else {
       win['ga-disable-' + MEASUREMENT_ID] = true;
-      gtag('consent', 'update', { analytics_storage: 'denied' });
-      livePush = win['dataLayer'].push;
-      win['dataLayer'].push = () => 0;
+      if (loaded && !livePush) {
+        gtag('consent', 'update', { analytics_storage: 'denied' });
+        livePush = win['dataLayer'].push;
+        win['dataLayer'].push = () => 0;
+      }
+      // Cookies of an earlier visit go away as well, even if the tag did not load on this one.
       clearCookies();
     }
   }
