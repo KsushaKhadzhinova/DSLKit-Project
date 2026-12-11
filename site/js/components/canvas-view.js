@@ -13,13 +13,17 @@ const WHEEL_SPEED = 0.002;
 const LINE_HEIGHT = 16;
 const HAND_SLOP = 3;
 
-const clamp = (value) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value));
+// Fitting may go below the zoom limit, otherwise a very large drawing is never seen whole.
+const FIT_MIN = 0.01;
+const clamp = (value, min = ZOOM_MIN) => Math.min(ZOOM_MAX, Math.max(min, value));
 
 export const createCanvasView = ({ root, page }) => {
   const view = root.defaultView;
   const remote = page.querySelector('.canvas__remote');
   let fitted = true;
   let scale = 1;
+  // The smallest scale of the zoom: lower than usual after a large drawing was fitted below the limit.
+  let floor = ZOOM_MIN;
   // The free height above a fitted drawing. It is kept while the code is edited, so a block that was just dropped stays under the pointer.
   let top = null;
 
@@ -43,7 +47,7 @@ export const createCanvasView = ({ root, page }) => {
     if (free.width <= 0 || free.height <= 0) return null;
     const fits = Math.min(FIT_MAX, free.width / width, free.height / height);
     const small = view.innerWidth < SMALL_WIDTH || view.innerHeight < SMALL_HEIGHT;
-    const next = clamp(small ? Math.max(fits, FIT_MIN_SMALL) : fits);
+    const next = clamp(small ? Math.max(fits, FIT_MIN_SMALL) : fits, FIT_MIN);
     return { scale: next, spare: Math.max(0, free.height - height * next) };
   };
 
@@ -59,6 +63,7 @@ export const createCanvasView = ({ root, page }) => {
         return;
       }
       scale = next.scale;
+      floor = Math.min(ZOOM_MIN, scale);
       if (top === null || top > next.spare) top = next.spare / 2;
       remote.style.setProperty('--canvas-top', `${top}px`);
       remote.dataset.fit = String(scale);
@@ -79,7 +84,7 @@ export const createCanvasView = ({ root, page }) => {
   };
   const setZoom = (value) => {
     fitted = false;
-    scale = clamp(value);
+    scale = clamp(value, floor);
     apply();
     return scale;
   };
@@ -99,11 +104,21 @@ export const createCanvasView = ({ root, page }) => {
   };
 
   // Ctrl + wheel (and a pinch on a touchpad, which the browser reports the same way) keeps the point under the pointer in place.
+  // A large drawing takes longer to lay out than the time between two wheel events, so the steps of one frame are applied together.
+  let pending = null;
+  const zoomStep = () => {
+    const { factor, x, y } = pending;
+    pending = null;
+    zoomAt(scale * factor, x, y);
+  };
   const wheel = (event) => {
     if (!(event.ctrlKey || event.metaKey) || !remote.querySelector('svg')) return;
     event.preventDefault();
     const delta = event.deltaMode === 1 ? event.deltaY * LINE_HEIGHT : event.deltaY;
-    zoomAt(scale * Math.exp(-delta * WHEEL_SPEED), event.clientX, event.clientY);
+    const waiting = pending !== null;
+    pending = { factor: (pending?.factor ?? 1) * Math.exp(-delta * WHEEL_SPEED), x: event.clientX, y: event.clientY };
+    if (!view.requestAnimationFrame) zoomStep();
+    else if (!waiting) view.requestAnimationFrame(zoomStep);
   };
 
   // The hand: a mouse or a pen drags the empty space (a block still drags the block); with Space held a block does not take the drag.

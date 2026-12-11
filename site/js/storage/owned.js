@@ -5,6 +5,7 @@ export const OWNED_KEYS = [
   'templates',
   'seeded',
   'drafts',
+  'removed-today',
   'dashboard',
   'settings',
   'theme',
