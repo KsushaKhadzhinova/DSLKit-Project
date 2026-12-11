@@ -25,10 +25,21 @@ import {
 } from '../../site/js/notations/index.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
+const weighted = (key) => TEMPLATES[key].replace('arc put -> used', 'arc put -> used weight=2');
 const model = (key, extra = '') => parseDiagram(TEMPLATES[key] + extra);
 
-test('Petri token game: enabled transitions, firing, weights and deadlock', () => {
+test('the Petri template is bounded: the buffer never holds more than its two slots', () => {
   const net = parseDiagram(TEMPLATES.petri);
+  let marking = initialMarking(net);
+  for (let step = 0; step < 20; step += 1) {
+    const [transition] = enabledTransitions(net, marking).slice(-1);
+    marking = fire(net, marking, transition);
+    assert.equal(marking.free + marking.used, 2);
+  }
+});
+
+test('Petri token game: enabled transitions, firing, weights and deadlock', () => {
+  const net = parseDiagram(weighted('petri'));
   const start = initialMarking(net);
   assert.deepEqual(start, { free: 2, used: 0 });
   assert.deepEqual(enabledTransitions(net, start), ['put']);
@@ -143,7 +154,7 @@ test('generators write native syntax for each format', () => {
   assert.match(generate(parseDiagram('diagram uml sequence\nparticipant A\nA -> A'), 'mermaid'), /: -$/);
   assert.match(generate(model('uml-timing'), 'plantuml'), /robust "Traffic light" as light\n[\s\S]*@0\nlight is "Red"\ncar is "Stopped"/);
   assert.match(generate(model('petri'), 'graphviz'), /Free slots \(2\)/);
-  assert.match(generate(model('petri'), 'graphviz'), /label="2"/);
+  assert.match(generate(parseDiagram(weighted('petri')), 'graphviz'), /label="2"/);
   assert.match(generate(model('dfd'), 'mermaid'), /n0\["Customer"\]/);
   assert.match(generate(model('bpmn'), 'mermaid'), /\{"In stock\?"\}/);
   assert.match(generate(model('bpmn'), 'plantuml'), /diamond "In stock\?" as n2/);

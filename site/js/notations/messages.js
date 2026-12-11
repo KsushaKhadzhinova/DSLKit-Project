@@ -313,6 +313,10 @@ export const MESSAGES = {
     ru: 'Связь {from} → {to} без подписи: напишите, что передаётся или зачем',
     en: 'The relation {from} → {to} has no label: say what is sent or why',
   },
+  'c4-level-mix': {
+    ru: 'Контейнер «{id}» и система на одной диаграмме смешивают уровни C4: откройте систему в контейнеры (диаграмма контейнеров) или уберите контейнеры (диаграмма контекста)',
+    en: 'Container "{id}" next to a system mixes the C4 levels: open the system into its containers (container diagram) or drop the containers (context diagram)',
+  },
   'c4-database-source': {
     ru: 'База «{id}» сама ничего не вызывает: стрелка должна идти к ней',
     en: 'Database "{id}" calls nothing itself: the arrow should point to it',

@@ -145,7 +145,7 @@ place used "Used slots"
 transition put "Produce"
 transition take "Consume"
 arc free -> put
-arc put -> used weight=2
+arc put -> used
 arc used -> take
 arc take -> free`,
   gost: `diagram gost "Sum of numbers"
@@ -370,12 +370,11 @@ leads qa -> tester`,
 person user "Diagram author"
 system dslkit "DSLKit"
 external kroki "Kroki rendering service"
-container api "REST API"
-database db "PostgreSQL"
+external mail "Mail service"
 uses user -> dslkit "writes diagrams"
 uses dslkit -> kroki "asks to draw"
-uses dslkit -> api "calls"
-uses api -> db "reads and writes"`,
+uses dslkit -> mail "sends notices"
+uses mail -> user "delivers letters"`,
   network: `diagram network "Office network"
 cloud net "Internet"
 router r1 "Router"
