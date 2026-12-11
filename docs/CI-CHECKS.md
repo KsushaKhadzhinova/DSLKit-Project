@@ -88,6 +88,34 @@
 - **Секреты.** Имя проверки `Secrets scan of the whole history (gitleaks)`. Правила gitleaks по умолчанию плюс `.gitleaks.toml`: в списке исключений два тестовых значения, проверенных вручную (выдуманный ключ в `part-2/lab-03-auth/tests/twofactor.test.js` и общий секрет из RFC 6238 в `labs/05-javascript-interactivity/auth-modules.test.js`). Остальное считается находкой. Локально: `gitleaks git . --config .gitleaks.toml --redact`.
 - **Мутационные тесты.** `npm run mutation` (Stryker, `stryker.config.json`) правит исходники по одной мутации и запускает выбранные тесты `node --test`; выжившая мутация означает слабый тест. Отчёт HTML лежит в артефакте `mutation-report` и локально в `reports/mutation/`. Порог `break` 65 задан в `stryker.config.json`; измеренный счёт 69,2% (50 минут локально; format-code, node-position, lang почти не покрыты выбранными тестами). В `npm test` и `npm run verify` не входит, на push не запускается.
 
+## Дополнительные ворота (`checks.yml`) и проверка после деплоя
+
+`checks.yml` запускается на push, pull request, каждый понедельник и вручную. Это отдельный workflow: автослияние ждёт только `CI`, поэтому эти проверки останавливают слияние, лишь когда они добавлены в обязательные.
+
+| Имя проверки                                      | Что ломает сборку                                                                                                                                        | Локально                                                          |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `Responsive layout (viewports, zoom, rotation)`   | горизонтальная прокрутка, обрезанные или недоступные кнопки на разных экранах, масштабах и после поворота (`responsive-e2e.py`)                          | `python testing-course/full/responsive-e2e.py` при сайте на :5173 |
+| `Slow regular expressions (ReDoS ratchet)`        | в файле `site`, `server/src` или `tools` стало больше регулярных выражений с неограниченным ростом времени, чем записано в `ci/regex-lint/baseline.json` | `npm ci --prefix ci/regex-lint && node ci/regex-lint/run.mjs`     |
+| `Workflow security (zizmor)`                      | находка zizmor в `.github` (подстановка в скрипт, лишние права, незакреплённые действия)                                                                 | `pip install zizmor==1.33.1 && zizmor --offline .github`          |
+| `Dependency audit (all tools, high and critical)` | уязвимость high или critical в любой зависимости корня, `server`, `react-app`, `ci/regex-lint`, включая инструменты разработки                           | `npm audit --package-lock-only --audit-level=high` в папке        |
+| `Server load smoke test`                          | ответ не 2xx или p95 выше 5 с при 10 параллельных клиентах на временном сервере (SQLite). Задержка списка после всплеска только печатается               | `npm ci --prefix server && node ci/load-smoke.mjs`                |
+
+Записанные в `baseline.json` находки являются долгом, а не одобрением. После исправления уменьшите число: `node ci/regex-lint/run.mjs --update`.
+
+### Проверка после деплоя и откат Pages
+
+Job `Smoke test of the published site` в `pages.yml` после деплоя открывает главные страницы, их скрипты и стили, все файлы офлайн-списка из `sw.js`, манифест и страницу 404 (`node ci/smoke-site.mjs <адрес>`). Сама она ничего не откатывает. Если она красная:
+
+1. Найти последний хороший коммит: `gh run list --workflow pages.yml --status success`.
+2. Опубликовать его: `gh workflow run pages.yml --ref main -f ref=<sha>` (или Actions, Deploy site, Run workflow, поле `ref`).
+3. Исправить `main` обычным pull request (`git revert`), иначе следующий деплой вернёт ошибку.
+
+Откат возвращает только статический сайт. Сервер и база данных откатываются отдельно. У посетителей service worker подхватит старую версию при следующем открытии.
+
+### Что сделать обязательным (решает владелец)
+
+Правило защиты `main` не менялось. Рекомендуется добавить: `Workflow security (zizmor)`, `Slow regular expressions (ReDoS ratchet)`, `Server load smoke test`, `Dependency audit (all tools, high and critical)`. Последняя может покраснеть без изменений в коде, когда выходит новое предупреждение. `Responsive layout` добавить после того, как она станет зелёной. `Smoke test of the published site` обязательной не делать: на pull request она не запускается. Из уже существующих не обязательны: `Bundle size budget`, `Accessibility (axe-core, Lighthouse)`, `Types of site/js (tsc --checkJs)`, `actionlint (workflows)`.
+
 ## Что не проверяется автоматически
 
 Живые Atlas и Gemini (нужны секреты), реальные Postman, Docker Desktop и устройства. Они остаются ручными и записаны в `docs/STATUS-CHECKLIST.md`.

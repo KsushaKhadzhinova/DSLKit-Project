@@ -88,6 +88,34 @@ Everything locally at once: `npm run verify` (lint, format, tests).
 - **Secrets.** The check is named `Secrets scan of the whole history (gitleaks)`. The default gitleaks rules plus `.gitleaks.toml`: the allowlist has two test values checked by hand (a made-up key in `part-2/lab-03-auth/tests/twofactor.test.js` and the shared secret of RFC 6238 in `labs/05-javascript-interactivity/auth-modules.test.js`). Anything else is a finding. Locally: `gitleaks git . --config .gitleaks.toml --redact`.
 - **Mutation tests.** `npm run mutation` (Stryker, `stryker.config.json`) changes the sources one mutation at a time and runs the chosen `node --test` files; a surviving mutation means a weak test. The HTML report is in the artifact `mutation-report` and locally in `reports/mutation/`. The `break` threshold 65 is set in `stryker.config.json`; the measured score is 69.2% (50 minutes locally; format-code, node-position and lang are hardly covered by the chosen tests). It is not part of `npm test` or `npm run verify` and never runs on push.
 
+## Additional gates (`checks.yml`) and the check after the deploy
+
+`checks.yml` runs on push, pull requests, every Monday and by hand. It is a separate workflow: auto-merge waits for `CI` only, so these checks stop a merge only when they are added to the required ones.
+
+| Check name                                        | What breaks the build                                                                                                                          | Locally                                                               |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `Responsive layout (viewports, zoom, rotation)`   | sideways scroll, clipped or unreachable controls at several screen sizes, zoom levels and after rotation (`responsive-e2e.py`)                 | `python testing-course/full/responsive-e2e.py` with the site on :5173 |
+| `Slow regular expressions (ReDoS ratchet)`        | a file of `site`, `server/src` or `tools` has more regular expressions with unbounded running time than `ci/regex-lint/baseline.json` records  | `npm ci --prefix ci/regex-lint && node ci/regex-lint/run.mjs`         |
+| `Workflow security (zizmor)`                      | a zizmor finding in `.github` (injection into a script, excess permissions, unpinned actions)                                                  | `pip install zizmor==1.33.1 && zizmor --offline .github`              |
+| `Dependency audit (all tools, high and critical)` | a high or critical vulnerability in any dependency of the root, `server`, `react-app`, `ci/regex-lint`, development tools included             | `npm audit --package-lock-only --audit-level=high` in the folder      |
+| `Server load smoke test`                          | an answer that is not 2xx, or p95 over 5 s with 10 parallel clients on a throw-away server (SQLite). The delay after the burst is only printed | `npm ci --prefix server && node ci/load-smoke.mjs`                    |
+
+The findings recorded in `baseline.json` are debt, not an approval. After a fix lower the number: `node ci/regex-lint/run.mjs --update`.
+
+### Check after the deploy and rollback of Pages
+
+The job `Smoke test of the published site` of `pages.yml` opens, after the deploy, the main pages, their scripts and styles, every file of the offline list in `sw.js`, the manifest and the 404 page (`node ci/smoke-site.mjs <address>`). It does not roll anything back by itself. When it is red:
+
+1. Find the last good commit: `gh run list --workflow pages.yml --status success`.
+2. Publish it: `gh workflow run pages.yml --ref main -f ref=<sha>` (or Actions, Deploy site, Run workflow, field `ref`).
+3. Fix `main` with a normal pull request (`git revert`), otherwise the next deploy brings the fault back.
+
+The rollback restores the static site only. The server and the database are rolled back separately. The service worker of a visitor picks up the old version at the next visit.
+
+### What to make required (the owner decides)
+
+The ruleset of `main` was not changed. Recommended to add: `Workflow security (zizmor)`, `Slow regular expressions (ReDoS ratchet)`, `Server load smoke test`, `Dependency audit (all tools, high and critical)`. The last one can turn red without a change of the code, when a new advisory appears. Add `Responsive layout` after it is green. Do not require `Smoke test of the published site`: it does not run on pull requests. Of the existing checks these are not required: `Bundle size budget`, `Accessibility (axe-core, Lighthouse)`, `Types of site/js (tsc --checkJs)`, `actionlint (workflows)`.
+
 ## What is not checked automatically
 
 Live Atlas and Gemini (secrets are needed), real Postman, Docker Desktop and devices. They stay manual and are listed in `docs/STATUS-CHECKLIST.md`.

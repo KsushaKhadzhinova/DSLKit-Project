@@ -6,6 +6,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -14,6 +16,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -22,6 +26,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -30,6 +36,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -38,6 +46,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -46,6 +56,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -54,6 +66,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -62,6 +76,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -70,6 +86,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -78,6 +96,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -86,6 +106,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -94,6 +116,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -102,6 +126,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -110,6 +136,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']
@@ -118,6 +146,18 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
+    groups:
+      all-updates:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /ci/regex-lint
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 7
     groups:
       all-updates:
         patterns: ['*']

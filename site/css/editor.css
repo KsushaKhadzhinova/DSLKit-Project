@@ -872,14 +872,6 @@
     border: 0;
     background: transparent;
   }
-  .docs__nav {
-    position: sticky;
-    inset-block-start: calc(var(--header-height) + var(--space-3));
-    max-block-size: calc(100dvh - var(--header-height) - var(--space-5));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-block-end: var(--space-3);
-  }
   .editor-main[data-view='code'] .canvas {
     display: grid;
   }
@@ -1012,6 +1004,18 @@
   }
   .editor-toolbar__row {
     flex-wrap: nowrap;
+  }
+}
+
+/* The side navigation of the documentation stays in view only on a tall screen: on a short one it scrolls with the page, not inside it */
+@media (min-width: 768px) and (min-height: 501px) {
+  .docs__nav {
+    position: sticky;
+    inset-block-start: calc(var(--header-height) + var(--space-3));
+    max-block-size: calc(100dvh - var(--header-height) - var(--space-5));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-block-end: var(--space-3);
   }
 }
 
