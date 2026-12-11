@@ -3,7 +3,8 @@ import { problem } from './common.js';
 
 const INPUT_PORTS = ['input', 'control', 'mechanism'];
 const BOX_ID = /^A-?\d+$/;
-const CONTEXT = 'A-0';
+// The context diagram holds one block, written A-0 or A0.
+const CONTEXT = /^A-?0$/;
 
 const WORDS = ['diagram', 'box', 'arrow', 'input', 'control', 'output', 'mechanism'];
 
@@ -47,9 +48,9 @@ const validate = (model, lines) => {
     if (box.ports.output.length === 0 && !leaves) out.push(problem(line, 'error', 'idef0-no-output', { id: box.id }));
     if (box.ports.control.length === 0 && !controlled) out.push(problem(line, 'error', 'idef0-no-control', { id: box.id }));
   });
-  const decomposed = model.boxes.filter((box) => box.id !== CONTEXT);
+  const decomposed = model.boxes.filter((box) => !CONTEXT.test(box.id));
   if (model.boxes.length > decomposed.length && model.boxes.length > 1)
-    out.push(problem(model.boxLines[model.boxes.findIndex((box) => box.id === CONTEXT)], 'warning', 'idef0-context', {}));
+    out.push(problem(model.boxLines[model.boxes.findIndex((box) => CONTEXT.test(box.id))], 'warning', 'idef0-context', {}));
   if (decomposed.length > 0 && (decomposed.length < 3 || decomposed.length > 6))
     out.push(problem(model.boxLines[0], 'warning', 'idef0-count', { n: decomposed.length }));
   return out;
