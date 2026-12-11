@@ -147,7 +147,7 @@ place used "Занятые места"
 transition put "Произвести"
 transition take "Потребить"
 arc free -> put
-arc put -> used weight=2
+arc put -> used
 arc used -> take
 arc take -> free`,
   gost: `diagram gost "Сумма чисел"
@@ -372,12 +372,11 @@ leads qa -> tester`,
 person user "Автор диаграмм"
 system dslkit "DSLKit"
 external kroki "Сервис отрисовки Kroki"
-container api "REST API"
-database db "PostgreSQL"
+external mail "Почтовый сервис"
 uses user -> dslkit "пишет диаграммы"
 uses dslkit -> kroki "просит нарисовать"
-uses dslkit -> api "вызывает"
-uses api -> db "читает и пишет"`,
+uses dslkit -> mail "отправляет письма"
+uses mail -> user "доставляет письма"`,
   network: `diagram network "Сеть офиса"
 cloud net "Интернет"
 router r1 "Маршрутизатор"
