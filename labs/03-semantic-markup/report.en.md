@@ -247,7 +247,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
 
       <section class="section" id="notations" aria-labelledby="notations-title">
         <h2 class="section__title" id="notations-title">Нотации</h2>
-        <p class="section__lead">Все эти нотации уже работают в редакторе. SysML, ArchiMate и DMN в планах.</p>
+        <p class="section__lead">В редакторе 34 нотации, здесь показаны основные. SysML, ArchiMate и DMN в планах.</p>
         <ul class="cards" id="notations-list">
           <li class="cards__item" data-status="beta">
             <article class="card">
@@ -271,7 +271,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             <article class="card">
               <img class="card__icon" src="images/notations/erd.svg" alt="" width="48" height="48" />
               <h3 class="card__title">ERD</h3>
-              <p class="card__meta"><span class="badge">доступно</span></p>
+              <p class="card__meta"><span class="badge">в бете</span></p>
               <p class="card__text">Сущности и связи для проектирования баз данных.</p>
               <a class="card__link" href="app/editor.html?template=erd">Открыть в редакторе: ERD</a>
             </article>
@@ -280,7 +280,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             <article class="card">
               <img class="card__icon" src="images/notations/dfd.svg" alt="" width="48" height="48" />
               <h3 class="card__title">DFD</h3>
-              <p class="card__meta"><span class="badge">доступно</span></p>
+              <p class="card__meta"><span class="badge">в бете</span></p>
               <p class="card__text">Диаграммы потоков данных: процессы, хранилища и связи между ними.</p>
               <a class="card__link" href="app/editor.html?template=dfd">Открыть в редакторе: DFD</a>
             </article>
@@ -289,7 +289,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             <article class="card">
               <img class="card__icon" src="images/notations/idef0.svg" alt="" width="48" height="48" />
               <h3 class="card__title">IDEF0</h3>
-              <p class="card__meta"><span class="badge">доступно</span></p>
+              <p class="card__meta"><span class="badge">в бете</span></p>
               <p class="card__text">Функциональное моделирование: блоки, входы, управление, выходы и механизмы.</p>
               <a class="card__link" href="app/editor.html?template=idef0">Открыть в редакторе: IDEF0</a>
             </article>
@@ -397,7 +397,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             </ul>
           </article>
           <article class="plan">
-            <h3 class="plan__title">Team</h3>
+            <h3 class="plan__title">Team <span class="badge badge--planned">в планах</span></h3>
             <p class="plan__price"><span class="plan__amount">5 USD</span> <span class="plan__period">за место в месяц</span></p>
             <ul class="plan__list">
               <li>Для команд</li>
@@ -405,7 +405,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             </ul>
           </article>
           <article class="plan">
-            <h3 class="plan__title">Enterprise</h3>
+            <h3 class="plan__title">Enterprise <span class="badge badge--planned">в планах</span></h3>
             <p class="plan__price"><span class="plan__amount">12 USD</span> <span class="plan__period">за место в месяц</span></p>
             <ul class="plan__list">
               <li>Для компаний</li>
@@ -491,7 +491,9 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             <li class="footer__item"><a class="footer__link" href="en/" hreflang="en" lang="en">English version</a></li>
           </ul>
         </nav>
-        <address class="footer__address">Контакты: <a class="footer__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a></address>
+        <address class="footer__address">
+          Контакты: <a class="footer__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">обращения на GitHub</a>
+        </address>
         <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>

@@ -72,6 +72,10 @@
         <h1 class="section__title" id="request-title">Заявка на связь</h1>
         <p class="section__lead">Оставьте почту, если хотите обсудить внедрение DSLKit или работу команды.</p>
         <noscript><p>Для отправки включите JavaScript.</p></noscript>
+        <p class="form__error" role="status" data-server-offline hidden>
+          Сейчас заявки не принимаются: сервер недоступен. Напишите нам через
+          <a class="form__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">обращения на GitHub</a>.
+        </p>
         <form class="form" id="waitlist-form" method="post" action="/api/waitlist" data-submit-to-server>
           <div class="form__field">
             <label class="form__label" for="name">Имя</label
@@ -116,7 +120,7 @@
             >
             <p class="form__error" id="consent-error" hidden>Проверьте это поле.</p>
           </div>
-          <p class="form__error" role="alert" data-submit-error hidden>Сейчас заявка не отправилась. Проверьте подключение и повторите попытку.</p>
+          <p class="form__error" role="alert" data-submit-error hidden>Заявка не отправлена: сервер её не принял. Текст остался в форме, повторите позже.</p>
           <button class="button button--primary form__submit" type="submit" disabled>Отправить заявку</button>
         </form>
       </section>
@@ -135,7 +139,9 @@
             <li class="footer__item"><a class="footer__link" href="en/request.html" hreflang="en" lang="en">English version</a></li>
           </ul>
         </nav>
-        <address class="footer__address">Контакты: <a class="footer__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a></address>
+        <address class="footer__address">
+          Контакты: <a class="footer__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">обращения на GitHub</a>
+        </address>
         <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>

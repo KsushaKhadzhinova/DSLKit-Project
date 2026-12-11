@@ -117,7 +117,7 @@
             <a class="button plan__action" href="#checkout" data-choose="pro" data-needs-script hidden>Рассчитать с налогом: Pro</a>
           </article>
           <article class="plan" aria-labelledby="plan-team">
-            <h2 class="plan__title" id="plan-team">Team</h2>
+            <h2 class="plan__title" id="plan-team">Team <span class="badge badge--planned">в планах</span></h2>
             <p class="plan__price"><span class="plan__amount" data-price="5">5 USD</span> <span class="plan__period">за место в месяц</span></p>
             <ul class="plan__list">
               <li>Для команд</li>
@@ -126,7 +126,7 @@
             <a class="button plan__action" href="#checkout" data-choose="team" data-needs-script hidden>Рассчитать с налогом: Team</a>
           </article>
           <article class="plan" aria-labelledby="plan-enterprise">
-            <h2 class="plan__title" id="plan-enterprise">Enterprise</h2>
+            <h2 class="plan__title" id="plan-enterprise">Enterprise <span class="badge badge--planned">в планах</span></h2>
             <p class="plan__price"><span class="plan__amount" data-price="12">12 USD</span> <span class="plan__period">за место в месяц</span></p>
             <ul class="plan__list">
               <li>Для компаний</li>
@@ -160,8 +160,8 @@
             <select class="form__input" id="checkout-plan">
               <option value="pro" data-usd="36">Pro, за пользователя в год при оплате за год</option>
               <option value="pro-month" data-usd="5">Pro, за пользователя в месяц</option>
-              <option value="team" data-usd="5">Team, за место в месяц</option>
-              <option value="enterprise" data-usd="12">Enterprise, за место в месяц</option>
+              <option value="team" data-usd="5">Team (в планах), за место в месяц</option>
+              <option value="enterprise" data-usd="12">Enterprise (в планах), за место в месяц</option>
               <option value="student" data-usd="2.5">Для студентов, за пользователя в месяц</option>
             </select>
           </div>
@@ -215,7 +215,9 @@
             <li class="footer__item"><a class="footer__link" href="en/pricing.html" hreflang="en" lang="en">English version</a></li>
           </ul>
         </nav>
-        <address class="footer__address">Контакты: <a class="footer__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a></address>
+        <address class="footer__address">
+          Контакты: <a class="footer__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">обращения на GitHub</a>
+        </address>
         <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>

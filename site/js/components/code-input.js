@@ -81,7 +81,16 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     released = event.key === 'Escape';
     if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !wasReleased) {
       event.preventDefault();
-      insert(INDENT);
+      const { selectionStart: from, selectionEnd: to, value } = input;
+      if (from === to) insert(INDENT);
+      else {
+        // A selection is indented, not replaced by the indent.
+        const start = value.lastIndexOf('\n', from - 1) + 1;
+        const block = value.slice(start, to).replace(/^/gm, INDENT);
+        input.setRangeText(block, start, to);
+        input.setSelectionRange(from + INDENT.length, start + block.length);
+        change();
+      }
     } else if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
       const start = input.value.lastIndexOf('\n', input.selectionStart - 1) + 1;

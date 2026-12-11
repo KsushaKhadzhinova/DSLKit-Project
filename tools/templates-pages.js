@@ -190,7 +190,7 @@ const articleOf = (lang, guide) => {
         <p class="policy__text">${escapeHtml(text.intro(name, about))}</p>
         <section class="policy__section" aria-labelledby="template-code">
           <h2 class="policy__heading" id="template-code">${text.codeTitle}</h2>
-          <div class="security-table-scroll"><pre><code>${escapeHtml(code)}</code></pre></div>
+          <div class="security-table-scroll" tabindex="0" role="group" aria-labelledby="template-code"><pre><code>${escapeHtml(code)}</code></pre></div>
         </section>
         <section class="policy__section" aria-labelledby="template-steps">
           <h2 class="policy__heading" id="template-steps">${text.stepsTitle}</h2>
