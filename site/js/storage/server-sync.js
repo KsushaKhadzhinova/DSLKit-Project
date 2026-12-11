@@ -11,10 +11,15 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     const saved = storage.get(queueKey, []);
     return Array.isArray(saved) ? saved.filter((item) => typeof item?.op === 'string' && typeof item.id === 'string') : [];
   };
-  let sending = false;
+  const matches = (item) => (other) => other.op === item.op && other.id === item.id;
+  const without = (items, item) => {
+    const at = items.findIndex(matches(item));
+    return items.filter((_, index) => index !== at);
+  };
+  let sending = null;
   const enqueue = (op, id, extra = {}) => {
     const items = queue();
-    const pending = sending ? items.slice(1) : items;
+    const pending = sending ? without(items, sending) : items;
     if (!pending.some((item) => item.op === op && item.id === id)) storage.set(queueKey, [...items, { op, id, ...extra }]);
   };
 
@@ -35,17 +40,24 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     return item;
   };
 
-  const failure = (result) => (result.error === 'validation_failed' ? { ok: false, error: 'rejected' } : { ok: false, error: result.error });
+  // The server will never take these as they are: the user has to be told, and the queue must not wait for them.
+  const REFUSED = new Set(['validation_failed', 'payload_too_large', 'project_limit']);
+  const failure = (result) => ({ ok: false, error: REFUSED.has(result.error) ? 'rejected' : result.error });
 
   const push = async (localId, { force = false } = {}) => {
     const project = store.raw(localId);
     if (!project || project.seed || project.trashedAt !== undefined) return { ok: true };
-    const entry = entries()[localId];
+    let entry = entries()[localId];
     if (!entry) {
-      const created = await api.create({ ...body(project), clientId: localId });
+      const wanted = body(project);
+      const created = await api.create({ ...wanted, clientId: localId });
       if (!created.ok) return failure(created);
-      remember(localId, { id: created.project.id, rev: created.project.rev });
-      return { ok: true };
+      const { id, rev } = created.project;
+      const current = !created.existing || Object.entries(wanted).every(([key, value]) => created.project[key] === value);
+      // The answer of an earlier upload was lost. A copy nobody saved since (revision 1) takes the newer text; any other asks the user.
+      entry = { id, rev: current || rev === 1 ? rev : 0 };
+      remember(localId, entry);
+      if (current) return { ok: true };
     }
     let result = await api.update(entry.id, { ...body(project), ...(force ? {} : { baseRev: entry.rev }) });
     if (result.error === 'project_trashed') {
@@ -78,19 +90,22 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
   };
 
   let flushing = null;
+  // A save in conflict or refused by the server stays in the queue: the local text is not replaced and is offered again, the rest goes on.
   const run = async () => {
     const conflicts = [];
     const rejected = [];
-    for (let items = queue(); items.length > 0; items = queue()) {
-      sending = true;
-      const result = await step(items[0]).finally(() => {
-        sending = false;
+    const held = new Set();
+    const next = () => queue().find((item) => !(item.op === 'save' && held.has(item.id)));
+    for (let item = next(); item; item = next()) {
+      sending = item;
+      const result = await step(item).finally(() => {
+        sending = null;
       });
-      if (result.ok || result.error === 'conflict' || result.error === 'rejected') {
-        storage.set(queueKey, queue().slice(1));
-        if (result.error === 'conflict') conflicts.push({ id: items[0].id, remote: result.remote, remoteRev: result.remoteRev });
-        if (result.error === 'rejected') rejected.push(items[0].id);
-      } else return { ok: false, error: result.error, conflicts, rejected };
+      if (!result.ok && result.error !== 'conflict' && result.error !== 'rejected') return { ok: false, error: result.error, conflicts, rejected };
+      if (result.error === 'conflict') conflicts.push({ id: item.id, remote: result.remote, remoteRev: result.remoteRev });
+      if (result.error === 'rejected') rejected.push(item.id);
+      if (!result.ok && item.op === 'save') held.add(item.id);
+      else storage.set(queueKey, without(queue(), item));
     }
     return { ok: true, conflicts, rejected };
   };
@@ -146,6 +161,11 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
       if (done) {
         const entry = entries()[id];
         if (entry) remember(id, { ...entry, rev });
+        // The user chose the other text: the local one has nothing left to send.
+        storage.set(
+          queueKey,
+          queue().filter((item) => !(item.op === 'save' && item.id === id)),
+        );
       }
       return done;
     },
@@ -163,6 +183,7 @@ export const createMigration = ({ guest, store, sync, storage, owner }) => {
     for (const project of pending()) {
       if (!store.raw(project.id) && !store.adopt({ ...project })) return { ok: false, error: 'full', sent, left: pending().length };
       const result = await sync.push(project.id);
+      if (result.error === 'conflict') sync.changed(project.id);
       if (!result.ok && result.error !== 'conflict') return { ok: false, error: result.error, sent, left: pending().length };
       storage.set(doneKey, [...done(), project.id]);
       sent += 1;

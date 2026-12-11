@@ -350,6 +350,78 @@ export const MESSAGES = {
     en: '"{id}" starts before "{from}" ends ({day}): remove start or move the task',
   },
   'epc-end': { ru: 'Цепочка заканчивается на «{id}», а должна заканчиваться событием', en: 'The chain ends with "{id}", it must end with an event' },
+  'flow-same-guard': {
+    ru: 'У развилки {id} две ветви с одинаковым условием «{label}»',
+    en: 'Branching node {id} has two branches with the same guard "{label}"',
+  },
+  'bpmn-parallel-condition': {
+    ru: 'Параллельный шлюз {id} не проверяет условий: уберите подпись с исходящего потока',
+    en: 'Parallel gateway {id} checks no condition: remove the label of the outgoing flow',
+  },
+  'state-initial-trigger': {
+    ru: 'Переход из начального состояния {id} не может иметь событие или условие (допустимо только «/ действие»)',
+    en: 'The transition from initial state {id} cannot have a trigger or guard (only "/ action" is allowed)',
+  },
+  'state-choice-flow': {
+    ru: 'У узла выбора {id} должны быть и входящий, и исходящий переходы',
+    en: 'Choice {id} needs both an incoming and an outgoing transition',
+  },
+  'epc-single-flow': {
+    ru: 'У «{id}» несколько входящих или исходящих потоков: ветвление и слияние делают соединителем',
+    en: '"{id}" has several incoming or outgoing flows: split and join with a connector',
+  },
+  'epc-connector': {
+    ru: 'Соединитель {id} одновременно разветвляет и объединяет: поставьте два соединителя подряд',
+    en: 'Connector {id} both joins and splits: use two connectors in a row',
+  },
+  'epc-event-decision': {
+    ru: 'После события «{id}» стоит ветвление {connector} по OR/XOR: событие не принимает решений',
+    en: 'Event "{id}" is followed by an OR/XOR split {connector}: an event cannot decide',
+  },
+  'epc-alternate-connector': {
+    ru: 'Через соединитель «{from}» ведёт к «{to}»: события и функции должны чередоваться',
+    en: '"{from}" leads to "{to}" through a connector: events and functions must alternate',
+  },
+  'uc-cycle': {
+    ru: 'Связи {kind} образуют цикл: {path}',
+    en: 'The {kind} relationships form a cycle: {path}',
+  },
+  'uml-comm-same-number': {
+    ru: 'Номер сообщения {number} повторяется',
+    en: 'Message number {number} is used twice',
+  },
+  'gost-loop-pair': {
+    ru: 'Границ начала цикла {starts}, а конца {ends}: символы границы цикла ставят парами',
+    en: 'There are {starts} loop starts and {ends} loop ends: loop limit symbols come in pairs',
+  },
+  'dt-probability': {
+    ru: 'Вероятности ветвей случайного узла «{id}» дают в сумме {sum}, а должны давать 1',
+    en: 'The branch probabilities of chance node "{id}" add up to {sum}, they must add up to 1',
+  },
+  'uml-cs-port-owner': {
+    ru: 'Порт {id} принадлежит другому порту: порт ставят на классификатор или часть',
+    en: 'Port {id} belongs to another port: a port sits on a classifier or a part',
+  },
+  'class-mult-order': {
+    ru: 'Кратность «{value}»: нижняя граница больше верхней',
+    en: 'Multiplicity "{value}": the lower bound is greater than the upper one',
+  },
+  'class-composite-mult': {
+    ru: 'Кратность целого в композиции «{value}», а часть принадлежит не более чем одному целому (1 или 0..1)',
+    en: 'The composite end has multiplicity "{value}", a part belongs to at most one whole (1 or 0..1)',
+  },
+  'class-generalize-interface': {
+    ru: 'Обобщение {from} → {to} связывает интерфейс и класс: для реализации используйте ..|>',
+    en: 'Generalization {from} → {to} links an interface and a class: use ..|> for realization',
+  },
+  'idef0-no-name': {
+    ru: 'У блока {id} нет названия функции',
+    en: 'Box {id} has no function name',
+  },
+  'idef0-same-name': {
+    ru: 'Блоки {id} и {other} названы одинаково: названия функций должны различаться',
+    en: 'Boxes {id} and {other} have the same name: function names must differ',
+  },
 };
 
 // Texts of the problems panel and the status bar.

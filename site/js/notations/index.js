@@ -2,6 +2,7 @@ import { toDot, toMermaid, toPlantUml } from '../utils/dataParser.js';
 import { normalizeLanguage } from '../utils/lang.js';
 import { generators as classGenerators, parseClassModel, render as renderClass } from './class.js';
 import { parseHeader, problem, sourceLines } from './common.js';
+import { conformanceProblems } from './conformance.js';
 import { erGenerators, erd, idef1, idef1x, renderEr } from './er.js';
 import { dag, graphNotation, parseGraphTheory } from './graphs.js';
 import { parseIdef0 } from './idef0.js';
@@ -129,7 +130,7 @@ export const parseDiagram = (source) => {
   const header = lines.length > 0 ? parseHeader(lines[0].text) : null;
   if (header === null) {
     const model = parseIdef0(source);
-    model.problems.push(...strictProblems('idef0', model));
+    model.problems.push(...strictProblems('idef0', model), ...conformanceProblems('idef0', model));
     if (lines.length > 0) model.problems.unshift(problem(lines[0].n, 'warning', 'no-header'));
     return sortProblems(model);
   }
@@ -145,7 +146,7 @@ export const parseDiagram = (source) => {
   const model = NOTATIONS[key].parse(lines.slice(1), header, source);
   model.notation = key;
   model.problems.unshift(...extra);
-  model.problems.push(...strictProblems(key, model));
+  model.problems.push(...strictProblems(key, model), ...conformanceProblems(key, model));
   return sortProblems(model);
 };
 

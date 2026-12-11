@@ -14,6 +14,14 @@ const TEXTS = {
     ru: 'В этом браузере есть проекты гостя: {n}. Загрузить их в аккаунт на сервере? Копии останутся и в браузере.',
     en: 'This browser holds guest projects: {n}. Upload them to your account on the server? The copies also stay in the browser.',
   },
+  differs: {
+    ru: 'Отличаются от копии на сервере: {names}. Ваш текст сохранён в этом браузере; откройте проект в редакторе и выберите, что оставить.',
+    en: 'These differ from the copy on the server: {names}. Your text is kept in this browser; open the project in the editor and choose what stays.',
+  },
+  refused: {
+    ru: 'Сервер не принял: {names}. Проект слишком большой или исчерпан лимит проектов; он остаётся только в этом браузере.',
+    en: 'The server did not take: {names}. The project is too large or the project limit is reached; it stays only in this browser.',
+  },
   upload: { ru: 'Загрузить в аккаунт', en: 'Upload to the account' },
   keep: { ru: 'Оставить только здесь', en: 'Keep only here' },
   skip: { ru: 'Спросить позже', en: 'Ask me later' },
@@ -34,19 +42,35 @@ export const openServer = ({ root, storage, user, store, now = () => Date.now(),
     expectedUserId: user.id.slice(SERVER_PREFIX.length),
     now,
   });
-  if (!api.signedIn()) return null;
   const lang = pageLanguage(root);
   const sync = createSync({ api, store, storage, owner: user.id, now });
-  const announce = (result) => {
-    if (result?.error === 'unauthorized') notify(root, pick(TEXTS.ended, lang), 'info');
+  const told = new Set();
+  const once = (key, text, kind) => {
+    if (told.has(key)) return;
+    told.add(key);
+    notify(root, text, kind);
+  };
+  // `openId` is the project on screen: its conflict is a dialog of the editor, not a message.
+  const announce = (result, openId) => {
+    if (result?.error === 'unauthorized') once('ended', pick(TEXTS.ended, lang), 'info');
+    const report = (kind, ids) => {
+      const names = ids.map((id) => `«${store.raw(id)?.title || id}»`).join(', ');
+      if (ids.length > 0) once(`${kind}:${names}`, pick(TEXTS[kind], lang, { names }), 'error');
+    };
+    report(
+      'differs',
+      (result?.conflicts ?? []).map((item) => item.id).filter((id) => id !== openId),
+    );
+    report('refused', result?.rejected ?? []);
     return result;
   };
-  const ready = async () => {
+  // The editor passes the id of the open project to ask about it itself.
+  const ready = async (openId) => {
     if (!(await api.available())) return { ok: false, error: 'offline' };
     const pulled = await sync.pull();
     if (!pulled.ok) return announce(pulled);
     const sent = await sync.flush();
-    return announce({ ...sent, changed: pulled.changed });
+    return announce({ ...sent, changed: pulled.changed }, openId);
   };
   const offerGuestWork = async (dialogs) => {
     const guest = createProjectStore({ storage, now, owner: null });

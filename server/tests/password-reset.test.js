@@ -112,6 +112,10 @@ describe('password reset', () => {
     const user = await s.signup();
     await ask(user.email);
     const first = tokenOf(lastMail());
+    const sent = s.mails.length;
+    await ask(user.email);
+    assert.equal(s.mails.length, sent, 'no second letter inside the pause, the first link stays valid');
+    s.clock.advance(s.config.limits.passwordResetPauseMinutes * 60_000);
     await ask(user.email);
     const second = tokenOf(lastMail());
     assert.notEqual(first, second);

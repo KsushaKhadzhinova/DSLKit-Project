@@ -1,4 +1,5 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { aiFetch } from '../storage/ai-fetch.js';
 import { NOTATIONS } from '../notations/index.js';
 import { pageLanguage } from '../utils/lang.js';
 import { BUILDABLE } from '../automation/builders.js';
@@ -92,6 +93,7 @@ const TEXTS = {
     tooLarge: 'Запрос слишком велик.',
     media: 'Этот тип картинки не поддерживается.',
     badRequest: 'Запрос отклонён сервером.',
+    signIn: 'Войдите в серверный аккаунт, чтобы пользоваться ИИ на этом сервере.',
     line: 'стр. {lines}',
   },
   en: {
@@ -173,12 +175,13 @@ const TEXTS = {
     tooLarge: 'The request is too large.',
     media: 'This kind of picture is not supported.',
     badRequest: 'The server refused the request.',
+    signIn: 'Sign in to a server account to use the AI on this server.',
     line: 'line {lines}',
   },
 };
 const MODES = ['idea', 'code', 'image'];
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf'];
-const STATUS_ERRORS = { 503: 'noKey', 429: 'limit', 422: 'invalid', 413: 'tooLarge', 415: 'media' };
+const STATUS_ERRORS = { 401: 'signIn', 503: 'noKey', 429: 'limit', 422: 'invalid', 413: 'tooLarge', 415: 'media' };
 
 // The wizard "Automatic build": the source (description, code, picture), the notation, the build through the AI of the server or by rules,
 // the preview of the code, the check, the review of the expert system, the insertion into the editor and the history of requests.
@@ -189,7 +192,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   const view = root.defaultView;
   const lang = pageLanguage(root);
   const t = (key, params = {}) => TEXTS[lang][key].replace(/\{(\w+)\}/g, (_, name) => params[name]);
-  const call = fetchImpl ?? ((...args) => view.fetch(...args));
+  const call = fetchImpl ?? aiFetch(view);
   const store = expertStore(storage);
   const history = createRequestHistory({ storage });
   const el = (tag, className, text) => {

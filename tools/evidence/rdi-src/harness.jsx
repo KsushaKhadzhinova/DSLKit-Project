@@ -4,7 +4,9 @@ import { initialize } from 'react-devtools-inline/frontend';
 
 const iframe = document.getElementById('target');
 const params = new URLSearchParams(location.search);
-iframe.src = params.get('src') || 'http://localhost:5173/';
+// Only a page served from this computer may be loaded into the profiled frame.
+const port = Number(params.get('port')) || 5173;
+iframe.src = `http://localhost:${port}/`;
 const DevTools = initialize(iframe.contentWindow);
 createRoot(document.getElementById('root')).render(
   <DevTools browserTheme="light" defaultTab={params.get('tab') || 'components'} showTabBar={true} hideToggleErrorAction hideToggleSuspenseAction hideLogAction hideViewSourceAction />,

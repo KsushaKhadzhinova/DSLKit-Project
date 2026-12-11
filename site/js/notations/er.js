@@ -1,9 +1,9 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
-import { ID, LETTERS, STR, escapeXml, parseAttrs, problem, quoteDot, textWidth, unquote } from './common.js';
+import { ID, safeName, LETTERS, STR, escapeXml, parseAttrs, problem, quoteDot, textWidth, unquote } from './common.js';
 import { INK, MUTED, renderLayout, text } from './svg.js';
 
 const ENTITY = new RegExp(`^entity\\s+(${ID})(?:\\s+${STR})?((?:\\s+[\\w-]+)*?)((?:\\s+pos=\\S+)?)\\s*(\\{)?\\s*$`);
-const ATTRIBUTE = new RegExp(`^(${ID})\\s*:?\\s*([\\w()\\[\\],.]+)((?:\\s+(?:pk|fk|ak\\d*|unique|notnull))*)(?:\\s*->\\s*(${ID}))?\\s*$`, 'i');
+const ATTRIBUTE = new RegExp(`^(${ID})\\s*:?\\s*([\\w${LETTERS}()\\[\\],.]+)((?:\\s+(?:pk|fk|ak\\d*|unique|notnull))*)(?:\\s*->\\s*(${ID}))?\\s*$`, 'i');
 
 // Relationship ends: SVG marker, Mermaid/PlantUML tokens for the left and right side of `--`.
 export const ENDS = {
@@ -16,7 +16,6 @@ export const ENDS = {
 export const keysOf = (entity) => entity.attrs.filter((attr) => attr.pk);
 const mark = (attr) => `${attr.pk ? 'PK ' : ''}${attr.fk ? 'FK ' : ''}${attr.ak.map((name) => `(${name.toUpperCase()}) `).join('')}`;
 const rowText = (attr) => `${mark(attr)}${attr.name} : ${attr.type}`;
-const word = (value) => String(value).replace(/\W+/g, '_');
 
 // Reads `entity` blocks and hands every other statement to cfg.statement. Shared by ERD, IDEF1 and IDEF1X.
 export const parseEr = (lines, header, cfg) => {
@@ -120,17 +119,17 @@ const toDot = (model) => {
 const toMermaid = (model) => {
   const lines = ['erDiagram'];
   model.entities.forEach((entity) => {
-    lines.push(`  ${word(entity.id)} {`);
+    lines.push(`  ${safeName(entity.id)} {`);
     entity.attrs.forEach((attr) => {
       const keys = [attr.pk && 'PK', attr.fk && 'FK', (attr.unique || attr.ak.length > 0) && 'UK'].filter(Boolean).join(', ');
-      lines.push(`    ${word(attr.type)} ${word(attr.name)}${keys ? ` ${keys}` : ''}`);
+      lines.push(`    ${safeName(attr.type)} ${safeName(attr.name)}${keys ? ` ${keys}` : ''}`);
     });
     lines.push('  }');
   });
   model.relations.forEach((relation) => {
     const link = relation.dashed ? '..' : '--';
     lines.push(
-      `  ${word(relation.from)} ${ENDS[relation.fromEnd].left}${link}${ENDS[relation.toEnd].right} ${word(relation.to)} : "${(relation.label || 'has').replace(/"/g, "'")}"`,
+      `  ${safeName(relation.from)} ${ENDS[relation.fromEnd].left}${link}${ENDS[relation.toEnd].right} ${safeName(relation.to)} : "${(relation.label || 'has').replace(/"/g, "'")}"`,
     );
   });
   return lines.join('\n');

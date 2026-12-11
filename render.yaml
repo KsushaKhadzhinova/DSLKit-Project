@@ -111,3 +111,42 @@ services:
       - path: /*
         name: Permissions-Policy
         value: camera=(), microphone=(), geolocation=()
+
+  # NOT ACTIVE: the editor server (server/) with the site on one address, see docs/DEPLOY-SERVER.md. It stays commented out so that merging
+  # never creates a service by itself; the owner uncomments it after confirming the steps of that document.
+  # - type: web
+  #   name: dslkit-app
+  #   runtime: node
+  #   plan: free
+  #   buildCommand: npm ci --include=dev && npm run build && npm ci --omit=dev --prefix server
+  #   startCommand: npm --prefix server run migrate && npm --prefix server start
+  #   healthCheckPath: /api/health
+  #   envVars:
+  #     - key: NODE_VERSION
+  #       value: '22'
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: HOST
+  #       value: 0.0.0.0
+  #     - key: SITE_ROOT # relative to server/
+  #       value: ../dist
+  #     - key: SITE_URL
+  #       value: https://dslkit.app
+  #     - key: DB_DIALECT
+  #       value: postgres
+  #     - key: DATABASE_URL # entered in the dashboard: a database of its own, not the one of the course project (the table names clash)
+  #       sync: false
+  #     - key: JWT_SECRET
+  #       generateValue: true
+  #     - key: TRUST_PROXY
+  #       value: '1'
+  #     - key: ADMIN_EMAIL
+  #       sync: false
+  #     - key: ADMIN_PASSWORD
+  #       sync: false
+  #     - key: RESEND_API_KEY
+  #       sync: false
+  #     - key: MAIL_OWNER_TO
+  #       sync: false
+  #     - key: AI_ALLOWED_HOSTS # only when the AI is wanted; ANTHROPIC_API_KEY is paid
+  #       value: dslkit.app

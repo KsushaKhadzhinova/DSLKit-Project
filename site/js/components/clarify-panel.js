@@ -1,4 +1,5 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { aiFetch } from '../storage/ai-fetch.js';
 import { pageLanguage } from '../utils/lang.js';
 import { buildQuestions, completeFromAnswers } from '../utils/diagram-questions.js';
 import { readCode, showCode } from './code-lines.js';
@@ -65,7 +66,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
   const view = root.defaultView;
   const lang = pageLanguage(root);
   const t = (key, params = {}) => TEXTS[lang][key].replace(/\{(\w+)\}/g, (_, name) => params[name]);
-  const call = fetchImpl ?? ((...args) => view.fetch(...args));
+  const call = fetchImpl ?? aiFetch(view);
   const el = (tag, className, text) => {
     const node = root.createElement(tag);
     if (className) node.className = className;

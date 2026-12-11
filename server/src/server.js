@@ -21,13 +21,19 @@ async function main() {
         text: `Ссылка для сброса пароля DSLKit / DSLKit password reset link:\n${link}\nДействует до / Expires at: ${expiresAt.toISOString()}.`,
       }),
   };
-  const { app } = createApp({ config, db, mailer: passwordMailer || undefined });
+  const { app, identify } = createApp({ config, db, mailer: passwordMailer || undefined });
+  if (config.production && !mailer) console.warn('RESEND_API_KEY is not set: password reset and application letters are not sent');
   const purge = () => purgeOldRecords({ db, config, now: Date.now }).catch((err) => console.error(`Purge failed: ${err.message}`));
   await purge();
   const timers = [setInterval(purge, 3600_000).unref()];
   if (mailer) timers.push(setInterval(() => deliverWaitlist({ db, mailer }).catch(() => console.error('Waitlist mail failed')), 60_000).unref());
   const siteRoot = process.env.SITE_ROOT;
-  const server = siteRoot ? (await import('../../tools/server.js')).staticServer(siteRoot, undefined, app) : require('node:http').createServer(app);
+  let server;
+  if (siteRoot) {
+    const { staticServer } = await import('../../tools/server.js');
+    const { createAiHandler } = await import('../../tools/ai-api.js');
+    server = staticServer(siteRoot, undefined, app, createAiHandler({ authorize: identify }));
+  } else server = require('node:http').createServer(app);
   server.listen(config.port, config.host, () => console.log(`DSLKit server listening on ${config.host}:${server.address().port}`));
   const stop = () => {
     timers.forEach(clearInterval);
