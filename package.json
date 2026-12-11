@@ -59,7 +59,10 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "overrides": {
+    "minimatch@^10": "^11.0.8"
+  }
 }

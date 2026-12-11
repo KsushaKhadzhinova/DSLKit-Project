@@ -325,7 +325,7 @@ export const createHistory = ({ storage = createStorage(createMemoryBackend()), 
 
 ```js
 const PORTS = ['input', 'control', 'output', 'mechanism'];
-const BOX_PATTERN = /^box\s+(\S+)\s+"([^"]*)"((?:\s+pos=\S+|\s*\{)*)\s*$/;
+const BOX_PATTERN = /^box\s+(\S+)\s+"([^"]*)"((?:\s+pos=[^\s{]+|\s*\{)*)\s*$/;
 const PORT_PATTERN = /^(input|control|output|mechanism)\s*:\s*(.+)$/;
 const ARROW_PATTERN = /^arrow\s+(\S+?)(?:\.(\w+))?\s*->\s*(\S+?)(?:\.(\w+))?$/;
 // The title runs to the last quote of the line, so quotes inside it do not break the header.
@@ -548,6 +548,16 @@ export const initDiagramRunner = ({
     canvas.setAttribute('aria-busy', String(busy));
   };
 
+  // The path "A-0 › A0" is a notion of IDEF0 decomposition, so no other notation shows it.
+  const showPath = (model, short) => {
+    const boxes = model.notation === 'idef0' ? model.boxes : [];
+    const children = boxes.some((box) => box.id !== 'A-0');
+    const crumb = page.querySelector('.canvas__breadcrumb');
+    if (crumb) crumb.textContent = boxes.length === 0 ? '' : children ? 'A-0 › A0' : 'A-0';
+    const caption = canvas.querySelector('figcaption');
+    if (caption) caption.textContent = ui('notation', { name: short }, lang);
+  };
+
   const source = () => [...page.querySelectorAll('.code__line code')].map((line) => line.textContent).join('\n');
 
   // The engine is chosen on the settings page and read again on every run.
@@ -616,6 +626,7 @@ export const initDiagramRunner = ({
     showProblems({ root, page, problems: model.problems, lang, file: page.querySelector('.editor-tabs__tab--active span')?.textContent.trim() ?? 'order.dsl' });
     page.querySelectorAll('.editor-status__type').forEach((node) => (node.textContent = short));
     page.querySelectorAll('[data-notation-label]').forEach((node) => (node.textContent = ui('notation', { name: short }, lang)));
+    showPath(model, short);
     if (model.empty) {
       setStatus(MESSAGES.empty);
       return false;

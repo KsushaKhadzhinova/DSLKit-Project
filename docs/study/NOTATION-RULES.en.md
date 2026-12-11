@@ -1,0 +1,420 @@
+# DSLKit notation rules
+
+[Русская версия](NOTATION-RULES.md)
+
+The rules are written in our own words. Links lead to primary sources where they exist; some notations rely on overview material. The standards were not re-read in full: the list rests on knowledge of the notations and a source search, so check an item against the original before quoting it.
+
+Notations and subtypes: 34.
+
+## IDEF0 (`idef0`)
+
+**Rules**
+
+- A box is a function named with a verb phrase. Arrows by side: input left, control top, output right, mechanism bottom (ICOM).
+- The A-0 context diagram holds one box; a decomposition diagram holds 3 to 6 boxes.
+- Every function has at least one control and at least one output.
+- Boxes are numbered in sequence; child nodes extend the number of the parent.
+
+**What the editor checks**
+
+- A-0 and An numbers, duplicates, gaps, box count, control and output present, arrow ports, repeated arrows, feedback into the same box, empty or repeated function name.
+
+Sources: [FIPS PUB 183 (IDEF0)](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub183.pdf)
+
+## IDEF1 (`idef1`)
+
+**Rules**
+
+- Describes the information of an enterprise: entity classes, attributes, key classes and relations.
+- An entity class has attributes and at least one key that identifies an instance.
+
+**What the editor checks**
+
+- Missing key or attributes (warnings), repeated attribute, unknown references, unconnected entities, cardinalities.
+
+Sources: [IDEF1 Information Modeling Manual, DTIC ADA181952](https://apps.dtic.mil/sti/pdfs/ADA181952.pdf)
+
+## IDEF1X (`idef1x`)
+
+**Rules**
+
+- Every entity has a primary key. An identifying relationship migrates the parent key into the child primary key and makes the child dependent; a non-identifying one migrates it into non-key attributes.
+- Categorization: a generic entity and mutually exclusive subtypes with the same key; complete or incomplete.
+- A non-specific many-to-many relationship is replaced by an associative entity in a refined model.
+
+**What the editor checks**
+
+- Primary keys, foreign key migration, dependent entities, subtype equal to parent, many-to-many warning.
+
+Sources: [FIPS PUB 184 (IDEF1X)](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub184.pdf)
+
+## IDEF3 (`idef3`)
+
+**Rules**
+
+- Describes units of behaviour (UOB) joined by precedence links.
+- Junctions &, O, X either fan out or fan in, synchronous or asynchronous; a split is closed by a join of the same type.
+- A referent is attached by a relational link and takes no part in precedence.
+
+**What the editor checks**
+
+- Junction shape and pairing, referent links, reachability and a start.
+
+Sources: [IDEF3 Method Report, DTIC ADA329632](https://apps.dtic.mil/sti/pdfs/ADA329632.pdf)
+
+## IDEF4 (`idef4`)
+
+**Rules**
+
+- Object-oriented design: classes, inheritance, relations and methods. The method has no UML interfaces or realization.
+
+**What the editor checks**
+
+- Class diagram checks plus a warning for interfaces and realization.
+
+Sources: [IDEF4 Method Report v2.0](https://moodle.znu.edu.ua/pluginfile.php/754991/mod_resource/content/1/Idef4.pdf)
+
+## IDEF5 (`idef5`)
+
+**Rules**
+
+- Ontology: kinds, individuals, processes and relations. Subkind and part-of form no cycles; an individual is an instance of a kind.
+
+**What the editor checks**
+
+- Allowed ends of isa, instanceof, partof, cycles, individual without a kind.
+
+Sources: [IDEF family, overview](https://en.wikipedia.org/wiki/IDEF)
+
+## DFD (Yourdon / Gane–Sarson) (`dfd`)
+
+**Rules**
+
+- External entities, processes, data stores, data flows. At least one end of every flow is a process.
+- A process cannot only produce data (miracle) or only consume it (black hole).
+- Decomposition keeps the inputs and outputs of the process (balancing). Flows are labelled.
+
+**What the editor checks**
+
+- All of these except balancing across levels (one level per file); process and store numbers as advice.
+
+Sources: [IBM, data flow diagram](https://www.ibm.com/think/topics/data-flow-diagram)
+
+## ERD (`erd`)
+
+**Rules**
+
+- Entities, attributes, relationships with cardinality 1:1, 1:N, N:M; an entity has a key.
+
+**What the editor checks**
+
+- Primary key, repeated attributes, foreign keys, cardinality, unconnected entities.
+
+Sources: [P. Chen, The Entity-Relationship Model, 1976](https://www.comp.nus.edu.sg/~lingtw/papers/tods76.chen.pdf)
+
+## BPMN 2.0 (`bpmn`)
+
+**Rules**
+
+- A start event has no incoming sequence flow, an end event no outgoing one.
+- Exclusive and inclusive gateways choose by conditions; a parallel gateway activates every branch and has no conditions.
+- An intermediate event in the flow has an incoming and an outgoing flow.
+
+**What the editor checks**
+
+- Start and end, reachability, dead ends, gateway shape, implicit task splits, equal conditions, condition on a parallel gateway. Pools, lanes and message flows are not supported.
+
+Sources: [OMG BPMN 2.0.2](https://www.omg.org/spec/BPMN/)
+
+## Petri (`petri`)
+
+**Rules**
+
+- A bipartite directed graph of places and transitions; positive arc weights, non-negative marking. A transition is enabled when every input place holds at least the arc weight.
+
+**What the editor checks**
+
+- Bipartiteness, weights, tokens, isolated nodes. A dead marking is a property of the net, not an error.
+
+Sources: [T. Murata, Petri Nets, Proc. IEEE 77(4), 1989](https://doi.org/10.1109/5.24143)
+
+## ГОСТ 19.701-90 (`gost`)
+
+**Rules**
+
+- A terminator marks start and end; a decision has one entry and several labelled exits.
+- A connector breaks a line: both parts carry the same mark. A loop limit has two parts with one name.
+- A comment is attached with a dashed line.
+
+**What the editor checks**
+
+- Start and end, decision branches, connector pairs, comments, reachability, equal number of loop starts and ends (names are not compared).
+
+Sources: [ГОСТ 19.701-90 (ISO 5807)](https://meganorm.ru/Data1/7/7707/index.htm)
+
+## Graph (`graph`)
+
+**Rules**
+
+- Graph theory: directed and undirected, weighted. No notation standard; Dijkstra needs non-negative weights.
+
+**What the editor checks**
+
+- Arrows match the mode, numeric weights, a negative weight blocks path search; graph properties are reported.
+
+## DAG (`dag`)
+
+**Rules**
+
+- A directed graph without cycles; it has a topological order.
+
+**What the editor checks**
+
+- Cycles, durations, redundant dependencies, order, critical path.
+
+## UML: Class (`uml-class`)
+
+**Rules**
+
+- Generalization is acyclic and links classifiers of one sort; realization points at an interface.
+- The lower multiplicity bound is not above the upper one. The composite end has an upper bound of 1.
+
+**What the editor checks**
+
+- All of the above, repeated members, interface attributes.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Object (`uml-object`)
+
+**Rules**
+
+- Instances are labelled "name : Class", links are instances of associations.
+
+**What the editor checks**
+
+- Label form, isolated objects.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Component (`uml-component`)
+
+**Rules**
+
+- A component provides and requires interfaces; delegation connects a port with internal parts.
+
+**What the editor checks**
+
+- Allowed link ends.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Composite structure (`uml-composite`)
+
+**Rules**
+
+- Parts belong to a classifier; a port belongs to a classifier or part; connectors join parts and ports.
+
+**What the editor checks**
+
+- Port owner, references, connectors to a classifier.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Deployment (`uml-deployment`)
+
+**Rules**
+
+- Artifacts are deployed on nodes; communication paths join nodes.
+
+**What the editor checks**
+
+- Ends of deploy and communicate.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Package (`uml-package`)
+
+**Rules**
+
+- An element has one owning package; nesting is acyclic; import, access and merge link packages.
+
+**What the editor checks**
+
+- All of the above.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Profile (`uml-profile`)
+
+**Rules**
+
+- A stereotype extends a metaclass or generalizes another stereotype; generalization is acyclic.
+
+**What the editor checks**
+
+- Link ends, cycles, unused stereotype.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Use case (`uml-usecase`)
+
+**Rules**
+
+- An actor is associated with a use case; include and extend link use cases; a use case never includes itself, directly or indirectly; generalization is acyclic.
+
+**What the editor checks**
+
+- All of the above.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Activity (`uml-activity`)
+
+**Rules**
+
+- A decision takes one branch by guards; fork and join express concurrency. UML allows several initial nodes, the editor deliberately requires one.
+
+**What the editor checks**
+
+- Start and end, reachability, control node shape, labels and equal guards.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: State machine (`uml-state`)
+
+**Rules**
+
+- The initial pseudostate has one transition without trigger or guard (an effect is allowed); a final state has none; a choice has an incoming and guarded outgoing transitions.
+
+**What the editor checks**
+
+- All of the above and non-deterministic events. Composite states are not supported.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Sequence (`uml-sequence`)
+
+**Rules**
+
+- Messages go between lifelines in time order; a reply answers an earlier call.
+
+**What the editor checks**
+
+- Participants, replies without a call, silent participants. Combined fragments are not supported.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Communication (`uml-communication`)
+
+**Rules**
+
+- Sequence numbers (1, 1.1, 2a) order the messages; a number denotes one message.
+
+**What the editor checks**
+
+- Presence and repetition of numbers.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Timing (`uml-timing`)
+
+**Rules**
+
+- A lifeline changes between its declared states along the time axis.
+
+**What the editor checks**
+
+- Declared states, time order, number of states.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## UML: Interaction overview (`uml-overview`)
+
+**Rules**
+
+- An activity diagram whose nodes are interactions or references to them.
+
+**What the editor checks**
+
+- The same flow checks as activity.
+
+Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## Mind map (`mindmap`)
+
+**Rules**
+
+- No formal standard: one central topic, branches form a tree.
+
+**What the editor checks**
+
+- One root, one parent, reachability, cycles.
+
+## Org chart (`orgchart`)
+
+**Rules**
+
+- No formal standard: an acyclic reporting hierarchy.
+
+**What the editor checks**
+
+- Cycles, several bosses or tops (warnings).
+
+## C4 (`c4`)
+
+**Rules**
+
+- Relationships are one-directional and labelled by intent; between containers the technology is advised.
+
+**What the editor checks**
+
+- Relationship labels, a database as initiator, isolated elements. Technology is not checked.
+
+Sources: [C4 model, notation](https://c4model.com/diagrams/notation)
+
+## Network (`network`)
+
+**Rules**
+
+- No single standard; clients usually connect through network equipment.
+
+**What the editor checks**
+
+- Client-to-client links, isolated nodes.
+
+## Decision tree (`decision`)
+
+**Rules**
+
+- Decision and chance nodes, outcome leaves. Branch probabilities of a chance node add up to 1.
+
+**What the editor checks**
+
+- A tree without cycles with one parent, branch labels, probability sum when every branch is a number (0.4 or 40%).
+
+Sources: [PetroWiki, decision tree analysis](https://petrowiki.spe.org/Decision_tree_analysis)
+
+## eEPC (`epc`)
+
+**Rules**
+
+- The chain starts and ends with events; events and functions alternate, also through connectors.
+- Events and functions have one incoming and one outgoing flow; a connector either splits or joins.
+- No OR or XOR split may follow an event: an event cannot decide.
+
+**What the editor checks**
+
+- All of the above. Organisational units and documents of the extended notation are not supported.
+
+Sources: [Nüttgens, Rump: EPC syntax and semantics](https://www.bwl.uni-hamburg.de/harcis/01-zentrum/01-team/chair/markus-nuettgens/publikationen/emisa-journal.pdf)
+
+## Gantt (`gantt`)
+
+**Rules**
+
+- No formal standard: tasks on a time axis, milestones with no duration, finish-to-start dependencies without cycles.
+
+**What the editor checks**
+
+- Values and dates, end before start, groups, cycles, start before the predecessor ends.

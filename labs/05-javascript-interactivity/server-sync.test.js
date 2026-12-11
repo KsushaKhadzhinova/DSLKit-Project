@@ -137,7 +137,7 @@ test('a project that the server holds in the trash is restored before the save; 
   assert.equal(server.projects[0].source, 'v3');
 });
 
-test('a restore that fails during a save is reported, a rejected project leaves the queue', async () => {
+test('a restore that fails during a save is reported, a rejected project stays queued and is told', async () => {
   const server = createFakeServer();
   const b = await browser(server);
   const p = save(b, 'Big', 's');
@@ -155,7 +155,7 @@ test('a restore that fails during a save is reported, a rejected project leaves 
   b.sync.changed(huge.id);
   const result = await b.sync.flush();
   assert.deepEqual(result.rejected, [huge.id]);
-  assert.equal(b.sync.pending(), 0);
+  assert.equal(b.sync.pending(), 1, 'the local text stays protected from a pull');
 });
 
 test('trash, restore and delete reach the server in order; a project that never reached it is skipped', async () => {

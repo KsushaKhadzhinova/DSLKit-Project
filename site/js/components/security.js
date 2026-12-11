@@ -1,6 +1,7 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { ROLES } from '../auth/permissions.js';
 import { createAccountStore, isServerUser } from '../storage/accounts.js';
+import { createServerApi, resolveBase } from '../storage/server-api.js';
 import { formatDateTime, pageLanguage, pick } from '../utils/lang.js';
 import { waitText } from './auth.js';
 import { attachPasswordMeter, issuesText } from './password-meter.js';
@@ -30,6 +31,12 @@ const TEXTS = {
   locked: { ru: 'Слишком много неудачных попыток. Подождите {time}.', en: 'Too many failed attempts. Wait {time}.' },
   roleSaved: { ru: 'Роль изменена.', en: 'The role is changed.' },
   deleted: { ru: 'Аккаунт удалён.', en: 'The account is deleted.' },
+  serverDelete: {
+    forbidden: { ru: 'Пароль неверный, аккаунт не удалён.', en: 'The password is wrong, the account is not deleted.' },
+    last_admin: { ru: 'Последнего администратора удалить нельзя.', en: 'The last administrator cannot be deleted.' },
+    unauthorized: { ru: 'Сессия на сервере закончилась. Войдите снова.', en: 'The session on the server ended. Sign in again.' },
+    failed: { ru: 'Сервер не ответил, аккаунт не удалён. Попробуйте позже.', en: 'The server did not answer, the account is not deleted. Try again later.' },
+  },
   you: { ru: 'вы', en: 'you' },
   noEvents: { ru: 'Событий пока нет.', en: 'No events yet.' },
   errors: {
@@ -80,10 +87,27 @@ export const initSecurity = ({ root = document, storage, crypto, now = () => Dat
   const t = (key, params) => pick(TEXTS[key], lang, params);
   const store = createAccountStore({ storage, crypto, now });
   const part = (name) => section.querySelector(`[data-security-${name}]`);
+  const serverDelete = () => {
+    const form = section.querySelector('#server-delete-form');
+    const input = form.querySelector('input');
+    const line = form.querySelector('[role="status"]');
+    const view = root.defaultView;
+    const api = createServerApi({ storage, fetchImpl: view.fetch?.bind(view), base: resolveBase(view), now });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const result = await api.deleteAccount({ password: input.value });
+      input.value = '';
+      const done = result.ok && store.forgetServerAccount();
+      line.textContent = done ? t('deleted') : pick(TEXTS.serverDelete[result.error] ?? TEXTS.serverDelete.failed, lang);
+      line.dataset.kind = done ? 'success' : 'error';
+      if (done) navigate(section.dataset.home);
+    });
+  };
   if (isServerUser(store.current())) {
     part('guest').hidden = true;
     part('user').hidden = true;
     part('server').hidden = false;
+    serverDelete();
     return section;
   }
   const field = (id) => section.querySelector(`#${id}`);

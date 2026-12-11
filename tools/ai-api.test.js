@@ -9,7 +9,7 @@ const BAD = 'diagram dfd "Shop"\nflow a -> b';
 const KEY = 'test-key-not-real';
 const PNG = Buffer.concat([Buffer.from([0x89]), Buffer.from('PNG'), Buffer.alloc(12)]).toString('base64');
 
-const run = async (handler, { method = 'POST', url = '/api/ai/generate', body, ip = '1.1.1.1', headers = {}, port = 5173 } = {}) => {
+const run = async (handler, { method = 'POST', url = '/api/ai/generate', body, ip = '127.0.0.1', headers = {}, port = 5173 } = {}) => {
   const raw = body === undefined ? '' : typeof body === 'string' ? body : JSON.stringify(body);
   const req = Object.assign(Readable.from(raw === '' ? [] : [Buffer.from(raw)]), {
     method,
@@ -217,30 +217,30 @@ test('requests per address are limited in a sliding window', async () => {
   let time = Date.UTC(2026, 0, 1, 12);
   const { handler } = make([text(GOOD)], { ANTHROPIC_API_KEY: KEY }, { now: () => time });
   const send = (ip) => run(handler, { body: { mode: 'idea', text: 'x' }, ip });
-  for (let i = 0; i < 6; i += 1) assert.equal((await send('9.9.9.9')).status, 200);
-  const limited = await send('9.9.9.9');
+  for (let i = 0; i < 6; i += 1) assert.equal((await send('127.0.0.9')).status, 200);
+  const limited = await send('127.0.0.9');
   assert.equal(limited.status, 429);
   assert.equal(limited.json().error.code, 'rate-limit');
   assert.ok(Number(limited.headers['Retry-After']) > 0);
-  assert.equal((await send('8.8.8.8')).status, 200);
+  assert.equal((await send('127.0.0.8')).status, 200);
   time += 61_000;
-  assert.equal((await send('9.9.9.9')).status, 200);
+  assert.equal((await send('127.0.0.9')).status, 200);
 });
 
 test('the daily ceiling is shared by all addresses and resets the next day', async () => {
   let time = Date.UTC(2026, 0, 1, 12);
   const { handler } = make([text(GOOD)], { ANTHROPIC_API_KEY: KEY, AI_DAILY_LIMIT: '2' }, { now: () => time });
-  assert.equal((await run(handler, { body: { mode: 'idea', text: 'x' }, ip: 'a' })).status, 200);
-  assert.equal((await run(handler, { body: { mode: 'idea', text: 'x' }, ip: 'b' })).status, 200);
-  const over = await run(handler, { body: { mode: 'idea', text: 'x' }, ip: 'c' });
+  assert.equal((await run(handler, { body: { mode: 'idea', text: 'x' }, ip: '127.0.1.1' })).status, 200);
+  assert.equal((await run(handler, { body: { mode: 'idea', text: 'x' }, ip: '127.0.1.2' })).status, 200);
+  const over = await run(handler, { body: { mode: 'idea', text: 'x' }, ip: '127.0.1.3' });
   assert.equal(over.status, 429);
   assert.equal(over.json().error.code, 'daily-limit');
   time += 24 * 3600 * 1000;
-  assert.equal((await run(handler, { body: { mode: 'idea', text: 'x' }, ip: 'c' })).status, 200);
+  assert.equal((await run(handler, { body: { mode: 'idea', text: 'x' }, ip: '127.0.1.3' })).status, 200);
 });
 
-test('a request without a socket address still works and a broken response is a 500', async () => {
-  const { handler } = make([text(GOOD)]);
+test('a request without a socket address counts as public and a broken response is a 500', async () => {
+  const { handler } = make([text(GOOD)], { ANTHROPIC_API_KEY: KEY }, { authorize: async () => 'u1' });
   const req = Object.assign(Readable.from([Buffer.from(JSON.stringify({ mode: 'idea', text: 'x' }))]), {
     method: 'POST',
     url: '/api/ai/generate',
@@ -299,15 +299,15 @@ test('the proxy answers 403 for a foreign Origin or Host and for rebinding names
 });
 
 test('the proxy accepts the served origin, loopback names with the served port and the hosts of AI_ALLOWED_HOSTS', async () => {
-  const { handler } = make([text(GOOD)], { ANTHROPIC_API_KEY: KEY, AI_ALLOWED_HOSTS: ' App.Example.com , ' });
+  const { handler } = make([text(GOOD)], { ANTHROPIC_API_KEY: KEY, AI_ALLOWED_HOSTS: ' App.Example.com , ' }, { authorize: async () => 'u1' });
   const body = { mode: 'idea', text: 'x' };
   for (const host of ['127.0.0.1:5173', 'localhost:5173', '[::1]:5173', 'LOCALHOST:5173', 'app.example.com']) {
-    assert.equal((await run(handler, { ip: 'ip1', body, headers: { host, origin: `http://${host}` } })).status, 200, host);
+    assert.equal((await run(handler, { ip: '127.0.0.2', body, headers: { host, origin: `http://${host}` } })).status, 200, host);
   }
-  assert.equal((await run(handler, { ip: 'ip2', body, headers: { host: 'app.example.com', origin: 'https://app.example.com' } })).status, 200);
-  assert.equal((await run(handler, { ip: 'ip3', body, port: 8080, headers: { host: 'localhost:8080', origin: 'http://localhost:8080' } })).status, 200);
-  assert.equal((await run(handler, { ip: 'ip4', body, port: 8080, headers: { host: 'localhost:5173' } })).status, 403);
-  assert.equal((await run(handler, { ip: 'ip5', method: 'GET', url: '/api/ai/status', headers: { origin: 'http://localhost:5173' } })).status, 200);
+  assert.equal((await run(handler, { ip: '127.0.0.3', body, headers: { host: 'app.example.com', origin: 'https://app.example.com' } })).status, 200);
+  assert.equal((await run(handler, { ip: '127.0.0.4', body, port: 8080, headers: { host: 'localhost:8080', origin: 'http://localhost:8080' } })).status, 200);
+  assert.equal((await run(handler, { ip: '127.0.0.5', body, port: 8080, headers: { host: 'localhost:5173' } })).status, 403);
+  assert.equal((await run(handler, { ip: '127.0.0.6', method: 'GET', url: '/api/ai/status', headers: { origin: 'http://localhost:5173' } })).status, 200);
 });
 
 test('no answer or error carries the key or the text of the request, and the proxy never logs', async () => {
@@ -337,4 +337,29 @@ test('a request body over the limit is cut off with 413 before it is parsed', as
   const answer = await run(handler, { body: JSON.stringify({ mode: 'idea', text: 'a'.repeat(9 * 1024 * 1024) }) });
   assert.equal(answer.status, 413);
   assert.equal(calls.length, 0);
+});
+
+test('only this computer spends the key without an account; elsewhere the account is asked and limited on its own', async () => {
+  const body = { mode: 'idea', text: 'x' };
+  const env = { ANTHROPIC_API_KEY: KEY, AI_ALLOWED_HOSTS: 'app.example.com' };
+  const outsiders = [
+    { ip: '203.0.113.5', headers: { host: 'localhost:5173' } },
+    { ip: '127.0.0.1', headers: { host: 'app.example.com' } },
+    { ip: '::1', headers: { 'x-forwarded-for': '203.0.113.5' } },
+    { ip: '::ffff:127.0.0.1', headers: { forwarded: 'for=203.0.113.5' } },
+  ];
+  const closed = make([text(GOOD)], env);
+  const anonymous = make([text(GOOD)], env, { authorize: async () => null });
+  for (const outsider of outsiders) {
+    for (const url of ['/api/ai/generate', '/api/ai/clarify']) {
+      assert.equal((await run(closed.handler, { ...outsider, url, body })).json().error.code, 'auth');
+      assert.equal((await run(anonymous.handler, { ...outsider, url, body })).status, 401);
+    }
+  }
+  assert.equal(closed.calls.length + anonymous.calls.length, 0);
+  const signed = make([text(GOOD)], env, { authorize: async (req) => req.headers.authorization ?? null });
+  const send = (user) => run(signed.handler, { ip: '127.0.0.1', body, headers: { host: 'app.example.com', authorization: user } });
+  for (let i = 0; i < 6; i += 1) assert.equal((await send('first')).status, 200);
+  assert.equal((await send('first')).status, 429);
+  assert.equal((await send('second')).status, 200);
 });

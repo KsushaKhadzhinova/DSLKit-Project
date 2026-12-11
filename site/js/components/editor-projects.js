@@ -312,11 +312,14 @@ export const initEditorProjects = ({
     notify(root, text, 'error');
     return null;
   };
-  const flushServer = async () => {
-    const result = await server.sync.flush();
-    server.announce(result);
+  const askAboutServer = (result) => {
     const conflict = result.conflicts.find((item) => item.id === project?.id);
     if (conflict) resolveConflict(conflict.remote, describe(), conflict);
+  };
+  const flushServer = async () => {
+    const result = await server.sync.flush();
+    server.announce(result, project?.id);
+    askAboutServer(result);
   };
   const sendToServer = (saved) => {
     if (!server) return;
@@ -409,7 +412,11 @@ export const initEditorProjects = ({
     if (event.target.closest('[data-action="save-template"]')) saveTemplate();
   });
 
-  server?.ready().then((result) => result.ok && renderTree());
+  server?.ready(project?.id).then((result) => {
+    if (!result.ok) return;
+    renderTree();
+    askAboutServer(result);
+  });
 
   const pending = offerDraft();
   return { save, current: () => project, store, drafts, pending };

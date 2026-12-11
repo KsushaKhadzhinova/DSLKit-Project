@@ -1,6 +1,7 @@
-// Static mock data: pricing plans.
+// Static mock data: pricing plans. Names, prices and limits follow site/pricing.html.
 export const mockPlans = [
-  { id: 1, name: 'Старт', price: 0, diagramsPerDay: 5, features: ['Три нотации', 'Экспорт в SVG', 'Публичные ссылки'] },
-  { id: 2, name: 'Команда', price: 12, diagramsPerDay: 100, features: ['Все нотации', 'Совместная работа', 'История версий'] },
-  { id: 3, name: 'Бизнес', price: 36, diagramsPerDay: 1000, features: ['Единый вход', 'Журнал действий', 'Приоритетная поддержка'] },
+  { id: 1, name: 'Free', price: 0, diagramsPerDay: 5, features: ['Все доступные нотации', 'Экспорт в SVG и PNG'] },
+  { id: 2, name: 'Pro', price: 5, features: ['Без дневного лимита', 'История версий'] },
+  { id: 3, name: 'Team', price: 5, features: ['Для команд', 'Оплата по числу мест'] },
+  { id: 4, name: 'Enterprise', price: 12, features: ['Для компаний', 'Лицензия на компанию', 'Оплата по числу мест'] },
 ];

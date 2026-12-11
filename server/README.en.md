@@ -59,6 +59,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 | `POST /auth/password-reset/request`        | anyone         | mail a link; the 202 answer is always the same, rate limited         |
 | `POST /auth/password-reset/confirm`        | anyone         | new password with a one-time link (30 minutes); all sessions end     |
 | `GET /me`                                  | signed in      | own profile                                                          |
+| `DELETE /me`                               | signed in      | delete the account and its data; body `{"password"}`                 |
 | `GET /projects`                            | signed in      | list: `page`, `pageSize`, `q`, `sort`, `order`, `mine`, `visibility` |
 | `POST /projects`                           | signed in      | create                                                               |
 | `GET/PATCH/DELETE /projects/:id`           | per the matrix | read, update, delete                                                 |

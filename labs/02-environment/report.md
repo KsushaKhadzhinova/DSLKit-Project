@@ -259,7 +259,7 @@ export const SECURITY_HEADERS = {
 
 const SERVER_API = new Set(['health', 'auth', 'me', 'projects', 'users', 'logs', 'waitlist']);
 
-export const staticServer = (rootDir, fs = nodeFs, accountApi = null) => {
+export const staticServer = (rootDir, fs = nodeFs, accountApi = null, ai = handleAi) => {
   const root = resolve(rootDir);
   const send = (req, res, status, file, headers = {}) => {
     const page = join(root, 'errors', `${status}.html`);
@@ -284,7 +284,7 @@ export const staticServer = (rootDir, fs = nodeFs, accountApi = null) => {
       Object.entries(SECURITY_HEADERS).forEach(([name, value]) => res.setHeader(name, value));
       // A path that only looks like the API (for example /api/../index.html) is not answered by it and goes on to the files.
       // handleApi answers every error itself and never rejects.
-      handleAi(req, res)
+      ai(req, res)
         .then((handled) => handled || handleApi(req, res))
         .then((handled) => handled || serve(req, res));
       return;

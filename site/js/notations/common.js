@@ -14,6 +14,9 @@ export const escapeXml = (text) =>
 export const COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 export const colorOf = (node) => (COLOR.test(String(node.attrs?.color)) ? node.attrs.color : null);
 
+// A name for the text of Mermaid and PlantUML: letters and digits of any alphabet stay, everything else becomes `_`.
+export const safeName = (value) => String(value).replace(/[^\p{L}\p{M}\p{N}_]+/gu, '_');
+
 export const unquote = (text) => String(text).replace(/\\(.)/g, (_, char) => (char === 'n' ? '\n' : char));
 
 export const quoteDot = (text) => `"${String(text).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, '\\n')}"`;

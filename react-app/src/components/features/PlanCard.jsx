@@ -10,7 +10,7 @@ function PlanCard({ plan, onChoose }) {
         <strong>{formatPrice(plan.price)}</strong>
         {plan.price > 0 && ' в месяц'}
       </p>
-      <p>До {plan.diagramsPerDay} диаграмм в день</p>
+      {plan.diagramsPerDay && <p>До {plan.diagramsPerDay} диаграмм в день</p>}
       <ul>
         {plan.features.map((feature) => (
           <li key={feature}>{feature}</li>
