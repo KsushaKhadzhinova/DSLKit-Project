@@ -86,7 +86,7 @@
     <main class="main" id="main">
       <article class="policy" aria-labelledby="policy-title">
         <h1 class="policy__title" id="policy-title">Политика конфиденциальности</h1>
-        <p class="policy__updated">Обновлено <time datetime="2026-12-10">10 декабря 2026</time></p>
+        <p class="policy__updated">Обновлено <time datetime="2026-12-11">11 декабря 2026</time></p>
         <p class="policy__text">
           DSLKit – студенческий проект в стадии бета-разработки. Эта страница объясняет, какие данные мы получаем через сайт, зачем они нужны и как с ними
           обращаемся.
@@ -129,7 +129,16 @@
         <section class="policy__section" aria-labelledby="policy-third-parties">
           <h2 class="policy__heading" id="policy-third-parties">Передача третьим лицам</h2>
           <p class="policy__text">
-            Сервисы, которые могут обрабатывать данные для работы DSLKit: Kroki, выбранный провайдер ИИ и почтовый провайдер для доставки писем по заявке.
+            Хостинг: сайт и сервер работают на Render, трафик проходит через сеть Cloudflare. Отрисовка движком Kroki: kroki.io. Помощник ИИ, если он включён:
+            Anthropic, Google (Gemini), Groq, OpenRouter или Mistral, в зависимости от настройки сервера. Письма по заявке, если отправка включена: Resend.
+          </p>
+        </section>
+
+        <section class="policy__section" aria-labelledby="policy-ownership">
+          <h2 class="policy__heading" id="policy-ownership">Права на ваши диаграммы</h2>
+          <p class="policy__text">
+            Ваши диаграммы и их тексты остаются вашими. DSLKit не претендует на права на них и использует их только чтобы хранить, рисовать и проверять по вашей
+            просьбе. Провайдер ИИ обрабатывает отправленный ему текст по своим условиям.
           </p>
         </section>
 
@@ -142,8 +151,8 @@
           </p>
           <p class="policy__text">
             Сроки хранения на сервере: журнал запросов (с IP-адресом) 30 дней, проекты в корзине 30 дней, заявки на доступ 12 месяцев. Удалить заявку раньше
-            можно по письму на
-            <a class="policy__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a>.
+            можно, попросив об этом (страница открытая, не пишите там личные данные) через
+            <a class="policy__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">обращения на GitHub</a>.
           </p>
         </section>
       </article>
@@ -162,7 +171,9 @@
             <li class="footer__item"><a class="footer__link" href="en/privacy.html" hreflang="en" lang="en">English version</a></li>
           </ul>
         </nav>
-        <address class="footer__address">Контакты: <a class="footer__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a></address>
+        <address class="footer__address">
+          Контакты: <a class="footer__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">обращения на GitHub</a>
+        </address>
         <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>

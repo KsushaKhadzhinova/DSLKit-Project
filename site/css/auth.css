@@ -206,6 +206,15 @@
   overflow-wrap: anywhere;
 }
 
+/* On a narrow screen a wide table scrolls sideways instead of breaking words. */
+.security-table-scroll .security-table {
+  min-width: 40rem;
+  overflow-wrap: normal;
+}
+.security-table-scroll .security-table :is(th, td) {
+  overflow-wrap: normal;
+}
+
 /* "Forgot the password?" stands under the form with the width and the inner edge of the form. */
 section[aria-labelledby='forgot-title'] {
   display: grid;

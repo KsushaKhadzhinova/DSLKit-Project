@@ -1,4 +1,5 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { watchPageErrors } from './utils/page-errors.js';
 import { initAnalytics } from './analytics.js';
 import { initAccordion } from './components/accordion.js';
 import { initBackLink } from './components/back-link.js';
@@ -112,6 +113,7 @@ export const boot = (root, { components = COMPONENTS, logger = console } = {}) =
 
 /* node:coverage disable */
 if (typeof document !== 'undefined') {
+  watchPageErrors(document);
   boot(document);
   registerServiceWorker({ navigator: document.defaultView.navigator, root: document });
 }

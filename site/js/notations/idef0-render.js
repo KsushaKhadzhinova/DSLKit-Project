@@ -176,7 +176,9 @@ export const renderIdef0 = (model) => {
     STUB,
     ...model.boxes.flatMap((box) => ['input', 'output'].flatMap((side) => stubsOn(slots.get(box.id)[side]).map((slot) => stubLength(slot.label)))),
   );
-  const gap = Math.max(130, reach + 54);
+  // The label of an arrow between two boxes stands in the gap, so the gap holds the widest one.
+  const named = Math.max(0, ...arrows.flatMap((arrow) => model.boxes.find((box) => box.id === arrow.from).ports.output.map(stubLength)));
+  const gap = Math.max(130, reach + 54, named + JOG + 24);
   const step = Math.round(h * 0.9);
   const left = MARGIN + reach + 10;
   const top = TITLE_BAND + STUB + 10;

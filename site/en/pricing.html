@@ -120,7 +120,7 @@
             <a class="button plan__action" href="#checkout" data-choose="pro" data-needs-script hidden>See price with tax: Pro</a>
           </article>
           <article class="plan" aria-labelledby="plan-team">
-            <h2 class="plan__title" id="plan-team">Team</h2>
+            <h2 class="plan__title" id="plan-team">Team <span class="badge badge--planned">planned</span></h2>
             <p class="plan__price"><span class="plan__amount" data-price="5">USD 5</span> <span class="plan__period">per seat per month</span></p>
             <ul class="plan__list">
               <li>For teams</li>
@@ -129,7 +129,7 @@
             <a class="button plan__action" href="#checkout" data-choose="team" data-needs-script hidden>See price with tax: Team</a>
           </article>
           <article class="plan" aria-labelledby="plan-enterprise">
-            <h2 class="plan__title" id="plan-enterprise">Enterprise</h2>
+            <h2 class="plan__title" id="plan-enterprise">Enterprise <span class="badge badge--planned">planned</span></h2>
             <p class="plan__price"><span class="plan__amount" data-price="12">USD 12</span> <span class="plan__period">per seat per month</span></p>
             <ul class="plan__list">
               <li>For companies</li>
@@ -163,8 +163,8 @@
             <select class="form__input" id="checkout-plan">
               <option value="pro" data-usd="36">Pro, per user per year, billed yearly</option>
               <option value="pro-month" data-usd="5">Pro, per user per month</option>
-              <option value="team" data-usd="5">Team, per seat per month</option>
-              <option value="enterprise" data-usd="12">Enterprise, per seat per month</option>
+              <option value="team" data-usd="5">Team (planned), per seat per month</option>
+              <option value="enterprise" data-usd="12">Enterprise (planned), per seat per month</option>
               <option value="student" data-usd="2.5">Students, per user per month</option>
             </select>
           </div>
@@ -218,7 +218,9 @@
             <li class="footer__item"><a class="footer__link" href="../pricing.html" hreflang="ru" lang="ru">Русская версия</a></li>
           </ul>
         </nav>
-        <address class="footer__address">Contacts: <a class="footer__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a></address>
+        <address class="footer__address">
+          Contacts: <a class="footer__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">issues on GitHub</a>
+        </address>
         <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>

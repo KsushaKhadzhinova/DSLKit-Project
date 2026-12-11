@@ -72,6 +72,10 @@
         <h1 class="section__title" id="request-title">Contact request</h1>
         <p class="section__lead">Leave your email to discuss adopting DSLKit or using it with your team.</p>
         <noscript><p>Enable JavaScript to send this request.</p></noscript>
+        <p class="form__error" role="status" data-server-offline hidden>
+          Requests are not accepted right now: the server is not available. Write to us in
+          <a class="form__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">issues on GitHub</a>.
+        </p>
         <form class="form" id="waitlist-form" method="post" action="/api/waitlist" data-submit-to-server>
           <div class="form__field">
             <label class="form__label" for="name">Name</label
@@ -116,7 +120,9 @@
             >
             <p class="form__error" id="consent-error" hidden>Check this field.</p>
           </div>
-          <p class="form__error" role="alert" data-submit-error hidden>Your request could not be sent. Check your connection and try again.</p>
+          <p class="form__error" role="alert" data-submit-error hidden>
+            The request was not sent: the server did not accept it. Your text is kept in the form, try again later.
+          </p>
           <button class="button button--primary form__submit" type="submit" disabled>Send request</button>
         </form>
       </section>
@@ -135,7 +141,9 @@
             <li class="footer__item"><a class="footer__link" href="../request.html" hreflang="ru" lang="ru">Русская версия</a></li>
           </ul>
         </nav>
-        <address class="footer__address">Contacts: <a class="footer__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a></address>
+        <address class="footer__address">
+          Contacts: <a class="footer__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">issues on GitHub</a>
+        </address>
         <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>

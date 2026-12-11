@@ -59,3 +59,14 @@ test('the Russian page sends the honeypot as it is, and a page without it sends 
     window.close();
   }
 });
+
+test('without a server the page says so before the visitor types, and with one it stays quiet', async () => {
+  for (const status of ['unavailable', 'ok']) {
+    const { window } = new JSDOM(readFileSync('site/request.html', 'utf8'), { url: 'https://dslkit.example.test/request.html' });
+    window.fetch = async () => new Response(JSON.stringify({ status }), { status: 200 });
+    initWaitlistForm({ root: window.document, storage: createStorage(createMemoryBackend()), navigate: () => {} });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(window.document.querySelector('[data-server-offline]').hidden, status === 'ok');
+    window.close();
+  }
+});

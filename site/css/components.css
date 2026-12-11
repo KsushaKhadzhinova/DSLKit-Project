@@ -142,8 +142,9 @@
 }
 
 .card__link::after {
-  content: ' →';
+  content: '→';
   display: inline-block;
+  margin-inline-start: 0.35em;
   transition: transform 160ms ease;
 }
 

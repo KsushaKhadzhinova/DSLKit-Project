@@ -97,7 +97,19 @@ export const initWaitlistForm = ({
   });
 
   form.noValidate = true;
-  if (form.hasAttribute('data-submit-to-server')) form.querySelector('button[type="submit"]').disabled = false;
+  if (form.hasAttribute('data-submit-to-server')) {
+    form.querySelector('button[type="submit"]').disabled = false;
+    // Said before the visitor types anything: without a server the request cannot be delivered.
+    const note = root.querySelector('[data-server-offline]');
+    const view = root.defaultView;
+    if (note) {
+      createServerApi({ storage, fetchImpl: view.fetch?.bind(view), base: resolveBase(view) })
+        .available()
+        .then((ok) => {
+          note.hidden = ok;
+        });
+    }
+  }
 
   // While typing only fields already marked invalid are rechecked, so the first error appears on leaving the field.
   const revalidate = (event) => {
