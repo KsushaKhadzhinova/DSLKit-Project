@@ -23,7 +23,7 @@ const serialize = (p, access, { source = true } = {}) => ({
   updatedAt: p.updatedAt,
 });
 
-function projectRoutes({ db, authenticate }) {
+function projectRoutes({ db, authenticate, projectsPerUser = limits.projectsPerUser }) {
   const router = express.Router();
   const { sequelize, Project, ProjectMember, ProjectVersion, User } = db;
   async function snapshot(project, transaction) {
@@ -50,7 +50,8 @@ function projectRoutes({ db, authenticate }) {
     if (!project) throw notFound();
     const member = await ProjectMember.findOne({ where: { projectId: project.id, userId: req.user.id } });
     const access = projectAccess(req.user, project, member);
-    if (!access.read) throw notFound();
+    // The trash is private: who may only read or edit a project does not see it there.
+    if (!access.read || (project.deletedAt && !access.delete)) throw notFound();
     return { project, access };
   }
   const need = (access, right) => {
@@ -76,7 +77,8 @@ function projectRoutes({ db, authenticate }) {
       const memberIds = (await ProjectMember.findAll({ where: { userId: req.user.id }, attributes: ['projectId'] })).map((m) => m.projectId);
       and.push({ [Op.or]: [{ ownerId: req.user.id }, { visibility: 'shared' }, { id: { [Op.in]: memberIds } }] });
     }
-    if (mine === 'true') and.push({ ownerId: req.user.id });
+    // The trash is private, also of shared projects.
+    if (mine === 'true' || (trashed === 'true' && req.user.role !== 'admin')) and.push({ ownerId: req.user.id });
     if (visibility) and.push({ visibility });
     if (q) and.push(containsText(sequelize, '"Project"."searchText"', q));
 
@@ -113,6 +115,8 @@ function projectRoutes({ db, authenticate }) {
       return found ? res.json({ project: serialize(found, 'owner'), existing: true }) : null;
     };
     if (input.clientId !== undefined && (await existing())) return undefined;
+    if ((await Project.count({ where: { ownerId: req.user.id } })) >= projectsPerUser)
+      throw conflict('project_limit', 'The limit of projects is reached, delete some first');
     let project;
     try {
       project = await db.transaction(async (transaction) => {

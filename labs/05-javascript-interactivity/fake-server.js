@@ -66,6 +66,12 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
     const owner = access.get(token);
     if (!owner) return fail(401, 'unauthorized');
     const mine = projects.filter((p) => p.owner === owner);
+    if (path === '/me' && method === 'DELETE') {
+      const user = users.find((u) => u.id === owner);
+      if (user.password !== body.password) return fail(403, 'forbidden');
+      users.splice(users.indexOf(user), 1);
+      return json(204, null);
+    }
     const route = path.split('/');
     const found = mine.find((p) => p.id === route[2]);
     if (path === '/projects' && method === 'GET') {

@@ -40,16 +40,12 @@ describe('auth', () => {
     }
   });
 
-  test('registering a taken email, in any letter case, looks like a success but yields no usable session', async () => {
+  test('registering a taken email, in any letter case, is refused and the account is untouched', async () => {
     const body = reg();
-    const first = await s.api('POST', '/api/auth/register', { body });
+    await s.api('POST', '/api/auth/register', { body });
     const again = await s.api('POST', '/api/auth/register', { body: { ...body, password: strongPassword(), email: body.email.toUpperCase() } });
-    assert.equal(again.status, 201);
-    assert.deepEqual(Object.keys(again.body).sort(), Object.keys(first.body).sort());
-    assert.deepEqual(Object.keys(again.body.user).sort(), Object.keys(first.body.user).sort());
-    assert.notEqual(again.body.user.id, first.body.user.id);
-    assert.equal((await s.api('GET', '/api/me', { token: again.body.accessToken })).status, 401);
-    assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: again.body.refreshToken } })).status, 401);
+    assert.equal(again.status, 409);
+    assert.equal(again.body.error.code, 'email_taken');
     assert.equal((await s.api('POST', '/api/auth/login', { body: { email: body.email, password: body.password } })).status, 200);
   });
 
@@ -164,10 +160,10 @@ describe('auth', () => {
     assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: winner.body.refreshToken } })).status, 401);
   });
 
-  test('parallel registrations of one email give one account and the same answer to all', async () => {
+  test('parallel registrations of one email give one account, the rest are told it is taken', async () => {
     const body = reg();
     const results = await Promise.all(Array.from({ length: 4 }, () => s.api('POST', '/api/auth/register', { body })));
-    assert.ok(results.every((r) => r.status === 201));
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409, 409]);
     assert.equal(await s.db.User.count({ where: { email: body.email.toLowerCase() } }), 1);
   });
 

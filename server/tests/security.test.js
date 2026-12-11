@@ -57,7 +57,7 @@ describe('http security', () => {
   });
 
   test('an oversized body is 413 in the uniform format', async () => {
-    const res = await s.api('POST', '/api/auth/login', { body: { email: 'x'.repeat(400 * 1024), password: 'y' } });
+    const res = await s.api('POST', '/api/auth/login', { body: { email: 'x'.repeat(1400 * 1024), password: 'y' } });
     assert.equal(res.status, 413);
     assert.equal(res.body.error.code, 'payload_too_large');
   });

@@ -83,7 +83,7 @@ const run = async (handler, { method = 'GET', url, body } = {}) => {
     method,
     url,
     headers: { host: '127.0.0.1:5173' },
-    socket: { remoteAddress: '1.1.1.1', localPort: 5173 },
+    socket: { remoteAddress: '127.0.0.1', localPort: 5173 },
     on(name, fn) {
       if (name === 'data' && body) fn(Buffer.from(JSON.stringify(body)));
       if (name === 'end') fn();

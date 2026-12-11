@@ -45,21 +45,53 @@ function requireJson(req, _res, next) {
   return next();
 }
 
+const LOG_QUEUE_MAX = 1000;
+
+// One write at a time, the rows that arrive meanwhile go together in the next one. A burst can neither pile up writes that
+// other queries wait behind nor grow the memory: what does not fit the queue is dropped and counted.
+function logWriter({ db, logger }) {
+  let queue = [];
+  let dropped = 0;
+  let writing = false;
+  const drain = async () => {
+    writing = true;
+    while (queue.length) {
+      const rows = queue;
+      queue = [];
+      try {
+        await db.RequestLog.bulkCreate(rows);
+      } catch (err) {
+        logger.error(`request log failed: ${err.message}`);
+      }
+      if (dropped) logger.error(`request log full, ${dropped} entries dropped`);
+      dropped = 0;
+    }
+    writing = false;
+  };
+  return (row) => {
+    if (queue.length >= LOG_QUEUE_MAX) dropped += 1;
+    else queue.push(row);
+    if (!writing) drain();
+  };
+}
+
 function requestLog({ db, now, logger }) {
+  const write = logWriter({ db, logger });
   return (req, res, next) => {
     const started = now();
     const url = req.originalUrl.split('?')[0].slice(0, 200);
     res.on('finish', () => {
       // Probes of unknown paths would only fill the table; known routes (also their 404s) are logged.
-      if (res.statusCode === 404 && !req.route) return;
-      db.RequestLog.create({
+      // Health checks come every few seconds from the host and say nothing.
+      if ((res.statusCode === 404 && !req.route) || url === '/api/health') return;
+      write({
         method: req.method,
         path: url,
         status: res.statusCode,
         userId: req.user?.id ?? null,
         ip: req.ip ?? null,
         durationMs: Math.max(0, now() - started),
-      }).catch((err) => logger.error(`request log failed: ${err.message}`));
+      });
     });
     next();
   };
@@ -113,4 +145,4 @@ function errorHandler(logger) {
 
 const notFoundHandler = (_req, _res, next) => next(notFound());
 
-module.exports = { securityHeaders, cors, requireJson, requestLog, authenticate, requireAction, errorHandler, notFoundHandler };
+module.exports = { LOG_QUEUE_MAX, securityHeaders, cors, requireJson, requestLog, authenticate, requireAction, errorHandler, notFoundHandler };

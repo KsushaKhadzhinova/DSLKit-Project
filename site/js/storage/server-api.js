@@ -58,6 +58,8 @@ export const createServerApi = ({
       });
       const text = await response.text();
       clearTimeout(timer);
+      // A proxy in front of the server may answer 413 with a page of its own.
+      if (response.status === 413) return { ok: false, status: 413, error: 'payload_too_large', data: null };
       let data = null;
       try {
         data = text === '' ? null : JSON.parse(text);
@@ -183,6 +185,17 @@ export const createServerApi = ({
       if (current) await call('/auth/logout', { method: 'POST', body: { refreshToken: current.refreshToken }, keepalive: true });
     },
     forget,
+    // For requests this client does not make itself (the AI proxy): a fresh access token, or null.
+    accessToken: async () => {
+      if (!saved()) return null;
+      if (access === null || now() >= accessUntil) await refresh();
+      return access;
+    },
+    deleteAccount: async ({ password }) => {
+      const result = await authed('/me', { method: 'DELETE', body: { password } });
+      if (result.ok) forget();
+      return result;
+    },
     list: ({ trashed = false } = {}) => listAll({ mine: 'true', full: 'true', trashed: String(trashed) }),
     create: (body) => one(authed('/projects', { method: 'POST', body })),
     update: (id, body) => one(authed(project(id), { method: 'PATCH', body })),

@@ -7,7 +7,8 @@ async function purgeOldRecords({ db, config, now }) {
   const logs = await db.RequestLog.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.logRetentionDays * 86400_000) } } });
   const tokens = await db.RefreshToken.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   const trashed = await db.Project.destroy({ where: { deletedAt: { [Op.lt]: new Date(t - config.limits.trashDays * 86400_000) } } });
-  return { logs, tokens, trashed };
+  const waitlist = await db.WaitlistRequest.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.waitlistRetentionDays * 86400_000) } } });
+  return { logs, tokens, trashed, waitlist };
 }
 
 module.exports = { purgeOldRecords };
