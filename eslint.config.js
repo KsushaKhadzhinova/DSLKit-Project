@@ -10,6 +10,7 @@ export default [
       'server/**',
       'course-project/**',
       'react-app/**',
+      'ci/regex-lint/**',
       'site/dist/**',
       'dist/**',
       '**/generated/**',

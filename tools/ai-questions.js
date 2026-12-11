@@ -14,7 +14,7 @@ export const parseExtra = (raw) => {
   const text = /```[\w-]*\r?\n([\s\S]*?)```/.exec(raw)?.[1] ?? raw;
   const from = text.indexOf('[');
   const to = text.lastIndexOf(']');
-  let list = [];
+  let list;
   try {
     list = JSON.parse(text.slice(from, to + 1));
   } catch {

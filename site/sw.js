@@ -93,7 +93,7 @@ const withinTime = (request) =>
 // Pages: the network first, so a visit always shows the current page; the saved copy answers when the network fails, is slow or returns a server error.
 // With no saved copy the offline page in the language of the requested page is shown.
 const page = async (request) => {
-  let answer = null;
+  let answer;
   try {
     answer = await withinTime(request);
   } catch {
@@ -114,7 +114,7 @@ const page = async (request) => {
 
 // Scripts and styles: the network first, like the pages, so a new page never runs with the scripts and styles of the previous version.
 const code = async (request) => {
-  let answer = null;
+  let answer;
   try {
     answer = await withinTime(request);
   } catch {

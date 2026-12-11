@@ -63,7 +63,7 @@ export const initAccountTransfer = ({
   importInput?.addEventListener('change', async () => {
     const [file] = importInput.files;
     if (!file) return;
-    let record = null;
+    let record;
     try {
       if (file.size > MAX_BYTES) throw new Error('too big');
       record = JSON.parse(await file.text());
