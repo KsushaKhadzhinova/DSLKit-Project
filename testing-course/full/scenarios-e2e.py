@@ -65,6 +65,8 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={"width": width, "height": height}, accept_downloads=True, locale=lang)
         if signed_in:
             ctx.add_init_script("(" + SIGN_IN + ")()")
+        # The tours of the other pages are marked as seen, so their cards do not cover what the scenarios press.
+        ctx.add_init_script("try { `dashboard templates docs expert decision`.split(` `).forEach((n) => localStorage.setItem(`dslkit.tour-done-` + n, `true`)) } catch (e) {}")
         allow_clipboard(ctx, base)
         pg = ctx.new_page()
         pg.set_default_timeout(8000)

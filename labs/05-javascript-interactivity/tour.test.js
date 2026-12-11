@@ -266,15 +266,16 @@ test('the dashboard, templates, docs, expert and decision pages have their own t
   }
 });
 
-test('the first step is shown again on the next frame, unless the tour was closed before it', () => {
-  for (const closed of [false, true]) {
+test('the tour opens on the next frame, when the page is drawn, and only once', () => {
+  for (const early of [false, true]) {
     const window = new JSDOM(html, { url: 'http://localhost/' }).window;
     const frames = [];
     window.requestAnimationFrame = (callback) => frames.push(callback);
     const api = initTour({ root: window.document, storage: memory() });
-    if (closed) api.close();
+    assert.equal(api.isOpen(), false);
+    if (early) api.start();
     frames.forEach((frame) => frame());
-    assert.equal(api.isOpen(), !closed);
-    assert.equal(window.document.querySelectorAll('.tour__target').length, closed ? 0 : 1);
+    assert.equal(api.isOpen(), true);
+    assert.equal(window.document.querySelectorAll('.tour').length, 1);
   }
 });

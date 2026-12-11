@@ -157,11 +157,10 @@ export const initTour = ({ root = document, storage, visible = isShown } = {}) =
     page.append(again);
   }
   root.querySelectorAll('[data-tour-start]').forEach((button) => button.addEventListener('click', start));
-  if (storage.get(key, false) !== true) {
-    start();
-    // The other components are still drawing while the tour starts: the first step is shown again once the page is on the screen.
-    root.defaultView.requestAnimationFrame?.(() => card && show(index));
-  }
+  // The other components are still drawing now, and a part that is not drawn yet looks hidden: the tour would switch the view for nothing.
+  // So it opens on the next frame, when the page is on the screen.
+  const frame = root.defaultView.requestAnimationFrame?.bind(root.defaultView) ?? ((run) => run());
+  if (storage.get(key, false) !== true) frame(() => card || start());
   return {
     start,
     close: () => close(true),
