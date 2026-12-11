@@ -1,6 +1,7 @@
 import * as nodeFs from 'node:fs';
 import { createServer } from 'node:http';
 import { handleAi } from './ai-api.js';
+import { createApiGuard } from './api-guard.js';
 import { buildCsp } from './csp.js';
 import { handleApi } from './render-api.js';
 import { extname, join, resolve, sep } from 'node:path';
@@ -35,8 +36,10 @@ export const SECURITY_HEADERS = {
 
 const SERVER_API = new Set(['health', 'auth', 'me', 'projects', 'users', 'logs', 'waitlist']);
 
-export const staticServer = (rootDir, fs = nodeFs, accountApi = null, ai = handleAi) => {
+export const staticServer = (rootDir, fs = nodeFs, accountApi = null, ai = handleAi, guardOptions = {}) => {
   const root = resolve(rootDir);
+  // A public deployment is the one with the account server: there the other API routes are guarded as well.
+  const guard = accountApi ? createApiGuard({ trust: accountApi.get?.('trust proxy fn'), authorize: ai.authorize, ...guardOptions }) : async () => true;
   const send = (req, res, status, file, headers = {}) => {
     const page = join(root, 'errors', `${status}.html`);
     const target = file ?? (fs.existsSync(page) ? page : null);
@@ -60,9 +63,13 @@ export const staticServer = (rootDir, fs = nodeFs, accountApi = null, ai = handl
       Object.entries(SECURITY_HEADERS).forEach(([name, value]) => res.setHeader(name, value));
       // A path that only looks like the API (for example /api/../index.html) is not answered by it and goes on to the files.
       // handleApi answers every error itself and never rejects.
-      ai(req, res)
-        .then((handled) => handled || handleApi(req, res))
-        .then((handled) => handled || serve(req, res));
+      guard(req, res).then(
+        (allowed) =>
+          allowed &&
+          ai(req, res)
+            .then((handled) => handled || handleApi(req, res))
+            .then((handled) => handled || serve(req, res)),
+      );
       return;
     }
     serve(req, res);

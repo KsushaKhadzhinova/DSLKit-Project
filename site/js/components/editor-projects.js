@@ -7,6 +7,7 @@ import { can } from '../auth/permissions.js';
 import { createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { createDraftStore } from '../storage/drafts.js';
 import { createDialogs } from './dialog.js';
+import { codeFromHash } from './editor-actions.js';
 import { openServer } from './server-session.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
@@ -55,6 +56,12 @@ const SAFETY = {
   },
   restore: { ru: 'Восстановить черновик', en: 'Restore the draft' },
   discard: { ru: 'Удалить черновик', en: 'Discard the draft' },
+  shared: {
+    ru: 'Открыть диаграмму из ссылки? Несохранённый черновик от {time} будет удалён.',
+    en: 'Open the diagram of the link? The unsaved draft from {time} will be deleted.',
+  },
+  openShared: { ru: 'Открыть из ссылки', en: 'Open the link' },
+  keepDraft: { ru: 'Оставить черновик', en: 'Keep my draft' },
   conflict: {
     ru: 'Проект изменён в другой вкладке или окне. Что сделать с вашим текстом?',
     en: 'The project was changed in another tab or window. What should happen to your text?',
@@ -418,6 +425,42 @@ export const initEditorProjects = ({
     askAboutServer(result);
   });
 
-  const pending = offerDraft();
+  // A share link must not replace work by itself. The address loses the code at once, so initEditorActions, which runs next, does not apply it.
+  const guardShared = () => {
+    const { hash, pathname, search } = view.location;
+    const shared = codeFromHash(hash);
+    if (shared === null) return undefined;
+    // On a saved project or a template the autosave would write the link over it: the link opens as a new diagram instead.
+    const owned = project !== null || template !== null;
+    const draft = owned ? null : drafts.get(slotOf());
+    if (!owned && !draft) return undefined;
+    // The draft is the code of the link already: there is nothing to ask about.
+    if (draft?.source === shared) return null;
+    view.history.replaceState(null, '', `${pathname}${search}`);
+    if (owned) {
+      go(`${pathname}${hash}`);
+      return null;
+    }
+    const open = (source) => {
+      showCode(root, codeLines, source);
+      run();
+    };
+    return dialogs
+      .choose(SAFETY.shared[lang].replace('{time}', formatClock(draft.at, lang)), [
+        { label: SAFETY.keepDraft[lang], value: 'keep' },
+        { label: SAFETY.openShared[lang], value: 'open' },
+      ])
+      .then((answer) => {
+        if (answer === 'open') {
+          drafts.clear(slotOf());
+          open(shared);
+        } else if (answer === 'keep') open(draft.source);
+        // A closed dialog changes nothing: the draft stays and is offered at the next visit.
+        return answer;
+      });
+  };
+
+  const guarded = guardShared();
+  const pending = guarded === undefined ? offerDraft() : guarded;
   return { save, current: () => project, store, drafts, pending };
 };
