@@ -238,6 +238,7 @@ export const communication = defineGraph({
 
 // ---------- interaction overview ----------
 const OVERVIEW_FLOW = {
+  multiStart: true,
   start: ['start'],
   end: ['end'],
   requireEnd: true,

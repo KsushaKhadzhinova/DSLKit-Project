@@ -77,9 +77,9 @@ test('pressing an item adds the element to the code and runs the drawing', () =>
 });
 
 test('a second start of a flow is refused with the reason', () => {
-  const t = setup({ template: 'bpmn' });
+  const t = setup({ template: 'uml-state' });
   const before = t.code();
-  const start = [...t.document.querySelectorAll('.palette__item')].find((node) => node.dataset.keyword === 'start');
+  const start = [...t.document.querySelectorAll('.palette__item')].find((node) => node.dataset.keyword === 'initial');
   t.fire(start, 'click');
   assert.equal(t.code(), before);
   assert.match(t.$('.palette__message').textContent, /^Не добавлено: .*начальный/);
