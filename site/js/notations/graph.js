@@ -131,7 +131,17 @@ export const checkFlow = (model, cfg) => {
   const starts = nodes.filter((node) => cfg.start.includes(node.kind));
   const ends = nodes.filter((node) => cfg.end.includes(node.kind));
   if (starts.length === 0) out.push(problem(1, 'error', 'flow-no-start', { kind: cfg.start[0] }));
-  starts.slice(1).forEach((node) => out.push(problem(node.line, 'error', 'flow-multi-start', { kind: cfg.start[0], id: node.id })));
+  // BPMN and UML activity allow several parallel entry points; the other notations keep exactly one start.
+  starts
+    .slice(1)
+    .forEach((node) =>
+      out.push(
+        problem(node.line, cfg.multiStart ? 'warning' : 'error', cfg.multiStart ? 'flow-multi-start-parallel' : 'flow-multi-start', {
+          kind: cfg.start[0],
+          id: node.id,
+        }),
+      ),
+    );
   if (cfg.requireEnd && ends.length === 0) out.push(problem(1, 'error', 'flow-no-end', { kind: cfg.end[0] }));
   starts.forEach((node) => incoming.get(node.id).forEach((edge) => out.push(problem(edge.line, 'error', 'flow-start-incoming', { id: node.id }))));
   ends.forEach((node) => outgoing.get(node.id).forEach((edge) => out.push(problem(edge.line, 'error', 'flow-end-outgoing', { id: node.id }))));

@@ -121,7 +121,13 @@ test('BPMN: one start, an end, no flows into start or out of end, no dead ends o
   const ok = 'diagram bpmn\nstart s\ntask t\nend e\nflow s -> t\nflow t -> e';
   assert.deepEqual(parseDiagram(ok).problems, []);
   has('diagram bpmn\ntask t\nend e\nflow t -> e', 'flow-no-start');
-  has(`${ok}\nstart s2\nflow s2 -> t`, 'flow-multi-start');
+  has(`${ok}\nstart s2\nflow s2 -> t`, 'flow-multi-start-parallel');
+  lacks(`${ok}\nstart s2\nflow s2 -> t`, 'flow-multi-start');
+  const two = parseDiagram(`diagram uml activity\nstart a\nstart b\naction t\nend e\nflow a -> t\nflow b -> t\nflow t -> e`).problems;
+  assert.deepEqual(
+    two.map((item) => [item.code, item.severity]),
+    [['flow-multi-start-parallel', 'warning']],
+  );
   has('diagram bpmn\nstart s\ntask t\nflow s -> t', 'flow-no-end', 'flow-dead-end');
   has(`${ok}\nflow t -> s`, 'flow-start-incoming');
   has(`${ok}\nflow e -> t`, 'flow-end-outgoing');
