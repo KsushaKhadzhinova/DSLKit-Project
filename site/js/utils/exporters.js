@@ -42,6 +42,12 @@ export const serializeSvg = (svg, window) => {
   return `<?xml version="1.0" encoding="UTF-8"?>\n${new window.XMLSerializer().serializeToString(copy)}`;
 };
 
+// A browser gives no image for a canvas that is too long or too large, so a big drawing is saved at a smaller scale.
+export const MAX_CANVAS_SIDE = 16384;
+export const MAX_CANVAS_AREA = 64_000_000;
+export const fittingScale = (width, height, wanted) =>
+  Math.min(wanted, MAX_CANVAS_SIDE / width, MAX_CANVAS_SIDE / height, Math.sqrt(MAX_CANVAS_AREA / (width * height)));
+
 // PNG or JPEG: the SVG is loaded as an image and drawn on a canvas with a white background (JPEG has no transparency).
 export const rasterize = async ({ svg, window, type = 'image/png', scale = 2, background = '#ffffff' }) => {
   const { width, height } = sizeOf(svg);
@@ -53,8 +59,9 @@ export const rasterize = async ({ svg, window, type = 'image/png', scale = 2, ba
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serializeSvg(svg, window))}`;
   await loaded;
   const canvas = window.document.createElement('canvas');
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
+  const used = fittingScale(width, height, scale);
+  canvas.width = Math.floor(width * used);
+  canvas.height = Math.floor(height * used);
   const context = canvas.getContext('2d');
   context.fillStyle = background;
   context.fillRect(0, 0, canvas.width, canvas.height);

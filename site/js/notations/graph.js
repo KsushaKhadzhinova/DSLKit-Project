@@ -18,14 +18,17 @@ export const defineGraph = (spec) => {
   const parse = (lines, header) => {
     const model = { notation: spec.notation, kind: header.kind, title: header.title, nodes: [], edges: [], problems: [] };
     const pending = [];
+    const byId = new Map();
     lines.forEach(({ n, text }) => {
       let match;
       if ((match = nodeRe.exec(text))) {
-        const known = model.nodes.find((node) => node.id === match[2]);
+        const known = byId.get(match[2]);
         if (known) model.problems.push(problem(n, 'error', 'duplicate', { id: match[2], first: known.line }));
         else {
           const label = unquote(match[3] ?? match[2]);
-          model.nodes.push(init({ id: match[2], kind: spec.nodes[match[1]], label, attrs: parseAttrs(match[4]), line: n }));
+          const node = init({ id: match[2], kind: spec.nodes[match[1]], label, attrs: parseAttrs(match[4]), line: n });
+          byId.set(match[2], node);
+          model.nodes.push(node);
         }
       } else if ((match = edgeRe.exec(text))) {
         pending.push({ from: match[2], to: match[3], label: unquote(match[4] ?? ''), kind: spec.edges[match[1]], attrs: parseAttrs(match[5]), line: n });
@@ -34,7 +37,7 @@ export const defineGraph = (spec) => {
       }
     });
     pending.forEach((edge) => {
-      const missing = [edge.from, edge.to].filter((id) => !model.nodes.some((node) => node.id === id));
+      const missing = [edge.from, edge.to].filter((id) => !byId.has(id));
       missing.forEach((id) => model.problems.push(problem(edge.line, 'error', 'unknown-ref', { id })));
       if (missing.length === 0) model.edges.push(edge);
     });

@@ -57,6 +57,8 @@ const TEXTS = {
 };
 
 const STORAGE_KEY = 'git-commits';
+// The versions of all projects are one list in the storage; each has the slot of its project, and all together are bounded.
+const ALL_COMMITS = 500;
 const VIEWS = ['search', 'git', 'ai'];
 const DRAWER_VIEWS = ['search', 'git'];
 
@@ -110,8 +112,37 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
       item !== null && typeof item === 'object' && ['id', 'message', 'text'].every((field) => typeof item[field] === 'string') && Number.isFinite(item.at);
     return Array.isArray(saved) ? saved.filter(sound) : [];
   };
-  let commits = loadCommits();
-  const saveCommits = () => storage.set(scopedKey(storage, STORAGE_KEY), commits);
+  let all = loadCommits();
+  // The address says what is open: a saved project, a template, or a diagram that is not saved yet.
+  const slotNow = () => {
+    const params = new root.defaultView.URLSearchParams(root.defaultView.location.search);
+    return params.has('p') ? `p:${params.get('p')}` : params.has('tpl') ? `tpl:${params.get('tpl')}` : 'new';
+  };
+  // Versions kept before they had a slot belong to no known project: only a new diagram shows them.
+  const slotOf = (item) => item.slot ?? 'new';
+  const fresh = new Set();
+  const commits = () => {
+    const slot = slotNow();
+    // The new diagram of this page became a project: the versions made here go with it.
+    if (slot !== 'new' && fresh.size > 0) {
+      all = all.map((item) => (fresh.has(item.id) ? { ...item, slot } : item));
+      fresh.clear();
+      storage.set(scopedKey(storage, STORAGE_KEY), all);
+    }
+    return all.filter((item) => slotOf(item) === slot);
+  };
+  // Keeps the versions of the open project; false when the browser refused the write.
+  const keep = (mine) => {
+    const slot = slotNow();
+    const before = new Set(commits().map((item) => item.id));
+    const added = mine.filter((item) => !before.has(item.id)).map((item) => item.id);
+    const others = all.filter((item) => slotOf(item) !== slot);
+    const next = [...mine.map((item) => ({ ...item, slot })), ...others].slice(0, ALL_COMMITS);
+    if (!storage.set(scopedKey(storage, STORAGE_KEY), next)) return false;
+    all = next;
+    if (slot === 'new') added.forEach((id) => fresh.add(id));
+    return true;
+  };
 
   // ----- search and replace
   const searchView = el('section', 'editor-tools__view');
@@ -166,7 +197,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   const diffView = createDiffView({
     root,
     lang,
-    versions: () => commits,
+    versions: commits,
     current: code,
     revert: (entry) => {
       write(entry.text);
@@ -183,16 +214,17 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     return diffView.open(id, reachable);
   };
   const showSummary = () => {
-    if (commits.length === 0) summary.textContent = t('untracked');
+    const mine = commits();
+    if (mine.length === 0) summary.textContent = t('untracked');
     else {
-      const { add, del } = countChanges(diffLines(commits[0].text, code()));
+      const { add, del } = countChanges(diffLines(mine[0].text, code()));
       summary.textContent = add + del === 0 ? t('clean') : t('changes', { add, del });
     }
     const branch = page.querySelector('.editor-status__branch');
-    if (branch) branch.lastChild.textContent = commits.length > 0 && summary.textContent !== t('clean') ? ' main*' : ' main';
+    if (branch) branch.lastChild.textContent = mine.length > 0 && summary.textContent !== t('clean') ? ' main*' : ' main';
   };
   const renderLog = () => {
-    const rows = commits.map((commit) => {
+    const rows = commits().map((commit) => {
       const item = el('li', 'editor-tools__commit');
       item.dataset.id = commit.id;
       const title = el('span', 'editor-tools__commit-title', `${commit.id} ${commit.message}`);
@@ -208,30 +240,24 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     showSummary();
   };
   const commit = () => {
-    const result = addCommit(commits, code(), messageBox.value, now());
+    const result = addCommit(commits(), code(), messageBox.value, now());
     if (!result.added) return tell(t('unchanged'));
-    const before = commits;
-    commits = result.commits;
-    if (!saveCommits()) {
-      commits = before;
-      return tell(t('full'));
-    }
+    if (!keep(result.commits)) return tell(t('full'));
     messageBox.value = '';
     renderLog();
-    return tell(t('committed', { id: commits[0].id }));
+    return tell(t('committed', { id: result.commits[0].id }));
   };
   commitButton.addEventListener('click', commit);
   // Every explicit save (the Save button, Ctrl+S) also leaves a version, so the history of a work is not empty.
   page.addEventListener('dslkit:save', () => {
-    const result = addCommit(commits, code(), t('autoCommit'), now());
+    const result = addCommit(commits(), code(), t('autoCommit'), now());
     if (!result.added) return;
-    commits = result.commits;
-    saveCommits();
+    keep(result.commits);
     renderLog();
   });
   log.addEventListener('click', (event) => {
     const target = event.target.closest('[data-act]');
-    const entry = target && commits.find((item) => item.id === target.closest('li').dataset.id);
+    const entry = target && commits().find((item) => item.id === target.closest('li').dataset.id);
     if (!entry) return;
     if (target.dataset.act === 'diff') {
       compare(entry.id);
@@ -242,12 +268,13 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     tell(t('restored', { id: entry.id }));
   });
   summary.addEventListener('click', () => {
-    if (commits.length > 0) compare(commits[0].id);
+    const [last] = commits();
+    if (last) compare(last.id);
   });
   page.addEventListener('dslkit:run', () => diffView.refresh());
   patchButton.addEventListener('click', async () => {
     try {
-      await clipboard.writeText(diffText(diffLines(commits[0]?.text ?? '', code())));
+      await clipboard.writeText(diffText(diffLines(commits()[0]?.text ?? '', code())));
       tell(t('patchCopied'));
     } catch {
       tell(t('patchFailed'));
@@ -363,7 +390,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   const showOutput = () => outputList.replaceChildren(...(lines.length > 0 ? lines : [el('li', 'editor-tools__empty', t('noOutput'))]));
   const showVersions = () => {
     versionsList.replaceChildren(
-      ...(commits.length > 0 ? commits : [{ id: '', message: t('empty') }]).map((entry) =>
+      ...(commits().length > 0 ? commits() : [{ id: '', message: t('empty') }]).map((entry) =>
         el('li', 'editor-tools__empty', `${entry.id} ${entry.message}`.trim()),
       ),
     );
@@ -414,5 +441,5 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   );
 
   renderLog();
-  return { open, selectTab, commit, ask, commits: () => commits, current: () => current };
+  return { open, selectTab, commit, ask, commits, current: () => current };
 };

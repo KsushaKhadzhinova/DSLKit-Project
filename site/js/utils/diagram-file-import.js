@@ -48,16 +48,82 @@ const decode = (text) =>
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
   });
 const local = (name) => name.slice(name.lastIndexOf(':') + 1);
-const XML_TOKEN =
-  /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<!(?:[^>[]|\[[\s\S]*?\])*>|<(\/?)([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
 const ATTR = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+const TAG_OPEN = /<(\/?)([^\s/<>]+)/y;
+const TAG_ATTR = /\s+[^\s=/<>]+\s*=\s*(?:"[^"]*"|'[^']*')/y;
+const TAG_END = /\s*(\/?)>/y;
+const matchAt = (pattern, source, at) => {
+  pattern.lastIndex = at;
+  return pattern.exec(source);
+};
+
+// Cuts the source into comments, CDATA, declarations, tags and text in one pass. A single regular expression did the same in quadratic time on
+// a broken file: every unclosed "<" was searched to the end again. Here the place of each closing mark is remembered, so it is searched once.
+function* xmlTokens(source) {
+  const marks = new Map();
+  const find = (mark, from) => {
+    let at = marks.get(mark);
+    if (at === undefined || (at >= 0 && at < from)) marks.set(mark, (at = source.indexOf(mark, from)));
+    return at;
+  };
+  // The end of <!DOCTYPE ...>, which may hold an internal subset in square brackets.
+  const declarationEnd = (from) => {
+    let at = from;
+    for (;;) {
+      const close = find('>', at);
+      const open = find('[', at);
+      if (close < 0) return -1;
+      if (open < 0 || close < open) return close + 1;
+      const shut = find(']', open + 1);
+      if (shut < 0) return -1;
+      at = shut + 1;
+    }
+  };
+  const enclosed = (start, open, close) => {
+    if (!source.startsWith(open, start)) return null;
+    const end = find(close, start + open.length);
+    return end < 0 ? null : { body: source.slice(start + open.length, end), end: end + close.length };
+  };
+  const markup = (start) => {
+    const comment = enclosed(start, '<!--', '-->');
+    if (comment) return { end: comment.end };
+    const cdata = enclosed(start, '<![CDATA[', ']]>');
+    if (cdata) return { cdata: cdata.body, end: cdata.end };
+    const instruction = enclosed(start, '<?', '?>');
+    if (instruction) return { end: instruction.end };
+    if (source[start + 1] === '!') {
+      const end = declarationEnd(start + 2);
+      if (end >= 0) return { end };
+    }
+    const head = matchAt(TAG_OPEN, source, start);
+    if (!head) return null;
+    const from = start + head[0].length;
+    let at = from;
+    while (matchAt(TAG_ATTR, source, at)) at = TAG_ATTR.lastIndex;
+    const tail = matchAt(TAG_END, source, at);
+    return tail ? { closing: head[1], tag: head[2], attrText: source.slice(from, at), selfClosing: tail[1], end: TAG_END.lastIndex } : null;
+  };
+  let pos = 0;
+  while (pos < source.length) {
+    if (source[pos] === '<') {
+      const token = markup(pos);
+      // A "<" that starts nothing is skipped.
+      if (token) yield token;
+      pos = token ? token.end : pos + 1;
+    } else {
+      const next = find('<', pos);
+      const end = next < 0 ? source.length : next;
+      yield { text: source.slice(pos, end) };
+      pos = end;
+    }
+  }
+}
 
 // A tree { name, attrs, children, text }. Names lose their prefix (bpmn:task is task); a broken tag is skipped, never guessed.
 export const parseXml = (source) => {
   const root = { name: '#root', attrs: {}, children: [], text: '' };
   const stack = [root];
-  for (const match of String(source).matchAll(XML_TOKEN)) {
-    const [, cdata, closing, tag, attrText, selfClosing, text] = match;
+  for (const { cdata, closing, tag, attrText, selfClosing, text } of xmlTokens(String(source))) {
     const top = stack[stack.length - 1];
     if (cdata !== undefined) top.text += cdata;
     else if (text !== undefined) top.text += decode(text);

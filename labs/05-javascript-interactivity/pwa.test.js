@@ -196,14 +196,27 @@ test('without a network a page comes from the kept copy, else the offline page o
 
 test('a file comes from the kept copy at once and is renewed in the background', async () => {
   const worker = load();
-  const first = await worker.dispatch('fetch', { request: request('css/style.css') }).answer;
-  assert.equal(await textOf(first), `fresh ${ORIGIN}/css/style.css`);
+  const first = await worker.dispatch('fetch', { request: request('icons/icon.svg') }).answer;
+  assert.equal(await textOf(first), `fresh ${ORIGIN}/icons/icon.svg`);
+  worker.sandbox.fetch = async () => new Response('newer', { status: 200 });
+  const second = await worker.dispatch('fetch', { request: request('icons/icon.svg') }).answer;
+  assert.equal(await textOf(second), `fresh ${ORIGIN}/icons/icon.svg`, 'the old copy answers first');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const kept = await worker.caches.match(request('icons/icon.svg'));
+  assert.equal(await textOf(kept), 'newer', 'the next visit gets the new copy');
+});
+
+test('scripts and styles come from the network first, so they match the page after a new version', async () => {
+  const worker = load();
+  await worker.dispatch('fetch', { request: request('css/style.css') }).answer;
   worker.sandbox.fetch = async () => new Response('newer', { status: 200 });
   const second = await worker.dispatch('fetch', { request: request('css/style.css') }).answer;
-  assert.equal(await textOf(second), `fresh ${ORIGIN}/css/style.css`, 'the old copy answers first');
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const kept = await worker.caches.match(request('css/style.css'));
-  assert.equal(await textOf(kept), 'newer', 'the next visit gets the new copy');
+  assert.equal(await textOf(second), 'newer');
+  worker.sandbox.fetch = async () => new Response('broken', { status: 500 });
+  const kept = await worker.dispatch('fetch', { request: request('css/style.css') }).answer;
+  assert.equal(await textOf(kept), 'newer', 'a server error is answered with the kept copy');
+  const unknown = await worker.dispatch('fetch', { request: request('js/missing.js') }).answer;
+  assert.equal(unknown.status, 500);
 });
 
 test('a kept file still works when the network is gone, a file that was never kept is an error', async () => {
