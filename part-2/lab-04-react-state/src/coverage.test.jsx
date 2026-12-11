@@ -23,6 +23,8 @@ describe('entry point', () => {
       await import('./main.jsx');
     });
     expect(root.querySelector('h1')).toHaveTextContent('Мои диаграммы');
+    // main.jsx keeps its root to itself, so it cannot be unmounted: its pending timer and redraw finish here, not after the window is gone.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     root.remove();
   });
 });

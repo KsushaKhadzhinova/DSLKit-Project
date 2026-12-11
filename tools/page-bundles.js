@@ -42,7 +42,9 @@ export const NEEDS = {
   initEditorProperties: editor,
   initExport: editor,
   initImport: editor,
-  initTour: editor,
+  // The editor and the pages that have a tour of their own.
+  initTour: /app-page--editor|<main[^>]*class="(?:[^"]* )?(?:dashboard|welcome|docs|expert|decision)[ "]/,
+  initFilePick: /type="file"/,
   initCanvasDrag: editor,
   initOrientation: /editor-main/,
   initEditorLayout: editor,
