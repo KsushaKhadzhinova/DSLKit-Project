@@ -872,6 +872,10 @@
     border: 0;
     background: transparent;
   }
+}
+
+/* The side navigation of the documentation stays in view only on a tall screen: on a short one it scrolls with the page, not inside it */
+@media (min-width: 768px) and (min-height: 501px) {
   .docs__nav {
     position: sticky;
     inset-block-start: calc(var(--header-height) + var(--space-3));
@@ -880,6 +884,9 @@
     overscroll-behavior: contain;
     padding-block-end: var(--space-3);
   }
+}
+
+@media (min-width: 768px) {
   .editor-main[data-view='code'] .canvas {
     display: grid;
   }

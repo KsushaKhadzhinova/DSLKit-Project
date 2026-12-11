@@ -234,6 +234,13 @@
   max-height: none;
 }
 
+/* On a short screen the list of elements is lower than the menu around it, so all of it can be brought into view */
+@media (max-height: 500px) {
+  .editor-menu__panel .board-tools__pop {
+    max-height: calc(100dvh - 5rem);
+  }
+}
+
 .editor-menu__panel .palette__connect {
   display: flex;
   gap: var(--space-2);
