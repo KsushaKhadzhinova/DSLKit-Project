@@ -175,14 +175,14 @@ with sync_playwright() as p:
     check("PL-08", "Строгая проверка: связь, запрещённая нотацией (сущность к сущности), отклонена с причиной", connect_refused)
 
     def second_start():
-        load("bpmn")
+        load("uml-state")
         before = code()
-        pal(has_text="Начало").click()
+        pal(has_text="initial").click()
         page.wait_for_timeout(400)
         eq(code(), before)
         yes("Не добавлено" in page.inner_text(".palette__message"), page.inner_text(".palette__message"))
 
-    check("PL-09", "Строгая проверка: второе начало процесса BPMN не добавляется", second_start)
+    check("PL-09", "Строгая проверка: второе начальное состояние автомата не добавляется", second_start)
 
     def all_notations():
         bad = []
