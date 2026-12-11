@@ -4,12 +4,12 @@ const bcrypt = require('bcrypt');
 const crypto = require('node:crypto');
 const { UniqueConstraintError, Op } = require('sequelize');
 const { validateBody } = require('./schema');
-const { unauthorized, badRequest, conflict, forbidden, tooMany } = require('./errors');
+const { HttpError, unauthorized, badRequest, conflict, forbidden, tooMany } = require('./errors');
 const { sha256 } = require('./tokens');
 
 const ownUser = (u) => ({ id: u.id, email: u.email, displayName: u.displayName, role: u.role });
 
-function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logger }) {
+function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logger, mailConfigured = true }) {
   const { limits } = config;
   const router = express.Router();
   // Compared against when the email is unknown, so timing does not reveal which emails exist.
@@ -93,6 +93,8 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
     limit({ name: 'reset-request', max: limits.passwordResetRequestRateMax, windowMinutes: limits.passwordResetRequestRateWindowMinutes }),
     async (req, res) => {
       const input = validateBody(req.body, 'resetRequest');
+      // Answered the same for every address, so it reveals nothing; without mail the letter would never come.
+      if (config.production && !mailConfigured) throw new HttpError(503, 'mail_unavailable', 'Password reset by e-mail is not available on this server');
       const user = await db.User.findOne({ where: { email: input.email } });
       // One letter per account in the pause, whatever address asks: a victim cannot be flooded and their link stays valid.
       const fresh = new Date(now() + (limits.passwordResetTokenMinutes - limits.passwordResetPauseMinutes) * 60_000);

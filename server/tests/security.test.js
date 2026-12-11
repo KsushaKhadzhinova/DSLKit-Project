@@ -83,7 +83,7 @@ describe('http security', () => {
   test('health needs no authentication and reveals nothing else', async () => {
     const res = await s.api('GET', '/api/health');
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { status: 'ok' });
+    assert.deepEqual(res.body, { status: 'ok', mail: true });
   });
 });
 
