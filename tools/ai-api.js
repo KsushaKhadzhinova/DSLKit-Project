@@ -227,7 +227,7 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
     return { input: { ...input, image: body.image, mediaType: body.mediaType } };
   };
 
-  return async (req, res) => {
+  const handler = async (req, res) => {
     try {
       const { pathname } = new URL(req.url, 'http://localhost');
       if (pathname !== '/api/ai' && !pathname.startsWith('/api/ai/')) return false;
@@ -297,6 +297,8 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       return fail(res, 500, 'internal', 'The request could not be processed');
     }
   };
+  // The server uses the same check of the account for its other guarded routes.
+  return Object.assign(handler, { authorize });
 };
 
 export const handleAi = createAiHandler();
