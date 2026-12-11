@@ -59,6 +59,7 @@ $env:TEST_PG_URL = "postgres://postgres:<пароль>@127.0.0.1:55432/postgres"
 | `POST /auth/password-reset/request`        | все                     | письмо со ссылкой; ответ 202 всегда одинаков, лимит запросов           |
 | `POST /auth/password-reset/confirm`        | все                     | новый пароль по одноразовой ссылке (30 минут); все сессии завершаются  |
 | `GET /me`                                  | вошедший                | свой профиль                                                           |
+| `DELETE /me`                               | вошедший                | удалить аккаунт и его данные; тело `{"password"}`                      |
 | `GET /projects`                            | вошедший                | список: `page`, `pageSize`, `q`, `sort`, `order`, `mine`, `visibility` |
 | `POST /projects`                           | вошедший                | создать                                                                |
 | `GET/PATCH/DELETE /projects/:id`           | по матрице              | читать, править, удалить                                               |

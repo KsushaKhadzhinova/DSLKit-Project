@@ -299,6 +299,18 @@
           </p>
           <div data-security-server hidden>
             <p>Вход выполнен в серверную учётную запись. Проекты синхронизируются с сервером. Для выхода используйте меню аккаунта.</p>
+            <form class="form" id="server-delete-form" novalidate>
+              <h3 class="security__title">Удаление аккаунта</h3>
+              <p class="form__hint">
+                Аккаунт, его проекты с историей и сессии удаляются на сервере и в этом браузере без возможности восстановления. Нужен пароль.
+              </p>
+              <div class="form__field">
+                <label class="form__label" for="server-delete-password">Пароль</label>
+                <input class="form__input" id="server-delete-password" type="password" autocomplete="current-password" maxlength="128" />
+              </div>
+              <button class="button" type="submit">Удалить аккаунт</button>
+              <p class="security__status" role="status"></p>
+            </form>
             <details data-server-admin hidden>
               <summary>Заявки и активность сервера</summary>
               <section data-admin-list="waitlist">

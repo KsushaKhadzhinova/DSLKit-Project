@@ -69,6 +69,16 @@ export const initDiagramRunner = ({
     canvas.setAttribute('aria-busy', String(busy));
   };
 
+  // The path "A-0 › A0" is a notion of IDEF0 decomposition, so no other notation shows it.
+  const showPath = (model, short) => {
+    const boxes = model.notation === 'idef0' ? model.boxes : [];
+    const children = boxes.some((box) => box.id !== 'A-0');
+    const crumb = page.querySelector('.canvas__breadcrumb');
+    if (crumb) crumb.textContent = boxes.length === 0 ? '' : children ? 'A-0 › A0' : 'A-0';
+    const caption = canvas.querySelector('figcaption');
+    if (caption) caption.textContent = ui('notation', { name: short }, lang);
+  };
+
   const source = () => [...page.querySelectorAll('.code__line code')].map((line) => line.textContent).join('\n');
 
   // The engine is chosen on the settings page and read again on every run.
@@ -139,6 +149,7 @@ export const initDiagramRunner = ({
     page.querySelectorAll('.canvas__breadcrumb').forEach((node) => (node.hidden = short !== 'IDEF0'));
     page.querySelectorAll('.editor-status__type').forEach((node) => (node.textContent = short));
     page.querySelectorAll('[data-notation-label]').forEach((node) => (node.textContent = ui('notation', { name: short }, lang)));
+    showPath(model, short);
     if (model.empty) {
       setStatus(MESSAGES.empty);
       return false;

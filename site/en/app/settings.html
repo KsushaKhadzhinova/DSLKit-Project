@@ -298,6 +298,18 @@
           </p>
           <div data-security-server hidden>
             <p>You are signed in to a server account. Projects sync to the server. Use the account menu to sign out.</p>
+            <form class="form" id="server-delete-form" novalidate>
+              <h3 class="security__title">Delete the account</h3>
+              <p class="form__hint">
+                The account, its projects with their history and the sessions are deleted on the server and in this browser for good. The password is needed.
+              </p>
+              <div class="form__field">
+                <label class="form__label" for="server-delete-password">Password</label>
+                <input class="form__input" id="server-delete-password" type="password" autocomplete="current-password" maxlength="128" />
+              </div>
+              <button class="button" type="submit">Delete the account</button>
+              <p class="security__status" role="status"></p>
+            </form>
             <details data-server-admin hidden>
               <summary>Contact requests</summary>
               <section data-admin-list="waitlist">

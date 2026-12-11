@@ -154,7 +154,7 @@ test('server users see server settings while browser-only security controls stay
   window.close();
 });
 
-test('openServer: nothing for a guest, a browser account or a user whose server session is gone', async () => {
+test('openServer: nothing for a guest or a browser account, a server account even without a session', async () => {
   const server = createFakeServer();
   const { document } = page('app/dashboard.html', server);
   const root = document;
@@ -162,7 +162,7 @@ test('openServer: nothing for a guest, a browser account or a user whose server 
   const store = createProjectStore({ storage, owner: 'x' });
   assert.equal(openServer({ root, storage, user: null, store }), null);
   assert.equal(openServer({ root, storage, user: { id: 'u123' }, store }), null);
-  assert.equal(openServer({ root, storage, user: { id: `${SERVER_PREFIX}1` }, store }), null);
+  assert.notEqual(openServer({ root, storage, user: { id: `${SERVER_PREFIX}1` }, store }), null);
   const { storage: signed, user } = await serverUser(server);
   assert.notEqual(
     openServer({ root, storage: signed, user, store: createProjectStore({ storage: signed, owner: user.id }), fetchImpl: server.fetchImpl }),
@@ -380,4 +380,25 @@ test('editor: a project made on another device appears in the explorer, an offli
   const guest = await editorFor(server, { storage: memory() }, '?template=idef0');
   await guest.save();
   assert.equal(server.projects.length, 2, 'a guest never talks to the server');
+});
+
+test('editor: a conflict found on load is asked about the open project; with the server down the load is quiet', async () => {
+  const server = createFakeServer();
+  const signed = await serverUser(server);
+  const e = await editorFor(server, signed, '?template=idef0');
+  await e.save();
+  const id = e.api.current().id;
+  server.state.down = true;
+  const offline = await editorFor(server, signed, `?p=${id}`);
+  offline.type('offline edit');
+  await offline.save();
+  server.state.down = false;
+  Object.assign(server.projects[0], { source: 'from another device', rev: 2 });
+  const answers = ['mine'];
+  await editorFor(server, signed, `?p=${id}`, answers);
+  await settle();
+  assert.deepEqual(answers, []);
+  assert.equal(server.projects[0].source, 'offline edit');
+  server.state.down = true;
+  await editorFor(server, signed, `?p=${id}`);
 });
