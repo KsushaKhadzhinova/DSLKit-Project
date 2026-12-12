@@ -56,3 +56,10 @@ test('the config writer saves the salted record of the new code', async () => {
   writeRolesConfig(file, 'my-secret-code');
   assert.equal(readFileSync(file, 'utf8').match(/p1[$]/g).length, 2);
 });
+
+test('a server account cannot take a local role by a code', async () => {
+  const store = createAccountStore({ storage: createStorage(createMemoryBackend()), crypto: webcrypto });
+  store.adoptServerUser({ user: { id: 'u1', displayName: 'Srv', email: 'srv@example.com', role: 'editor' } });
+  assert.deepEqual(await store.becomeDeveloper('any code'), { ok: false, error: 'server-account' });
+  assert.equal(store.current().role, 'user');
+});

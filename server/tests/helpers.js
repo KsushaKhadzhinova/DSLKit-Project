@@ -105,7 +105,7 @@ async function startServer({ env = {}, limits = {}, mailer } = {}) {
     await db.sequelize.close().catch(() => {});
     if (pg) await pg.drop();
   };
-  return { api, base, clock, config, db, mails, signup, close };
+  return { api, app, base, clock, config, db, mails, signup, close };
 }
 
 const validProject = (over = {}) => ({ title: 'Flow', description: 'demo', notation: 'flowchart', source: 'a -> b', visibility: 'private', ...over });
