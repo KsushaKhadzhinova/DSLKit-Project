@@ -9,7 +9,7 @@ const { sha256 } = require('./tokens');
 
 const ownUser = (u) => ({ id: u.id, email: u.email, displayName: u.displayName, role: u.role });
 
-function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logger, mailConfigured = true }) {
+function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logger, mailConfigured = true, flushLog = async () => {} }) {
   const { limits } = config;
   const router = express.Router();
   // Compared against when the email is unknown, so timing does not reveal which emails exist.
@@ -149,9 +149,13 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
       const input = validateBody(req.body, 'deleteAccount');
       // 403, not 401: the session is fine, so the client must not try to renew it.
       if (!(await bcrypt.compare(input.password, req.user.passwordHash))) throw forbidden('Wrong password');
-      if (req.user.role === 'admin' && (await db.User.count({ where: { role: 'admin' } })) === 1)
-        throw conflict('last_admin', 'The last administrator cannot be deleted');
+      await flushLog();
       await db.transaction(async (transaction) => {
+        // Locking the administrators makes two of them deleting themselves at once take turns: the second sees one admin left.
+        if (req.user.role === 'admin') {
+          const admins = await db.User.findAll({ where: { role: 'admin' }, attributes: ['id'], transaction, lock: transaction.LOCK.UPDATE });
+          if (admins.length === 1) throw conflict('last_admin', 'The last administrator cannot be deleted');
+        }
         await db.RequestLog.destroy({ where: { userId: req.user.id }, transaction });
         await db.WaitlistRequest.destroy({ where: { email: req.user.email }, transaction });
         // Projects, their versions and members, sessions and reset links go with the account.

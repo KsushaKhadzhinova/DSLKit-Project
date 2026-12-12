@@ -23,14 +23,15 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   app.use(securityHeaders(config.production));
   app.use(cors(config.corsOrigins));
   app.use(gzipJson);
-  app.use(requestLog({ db, now, logger }));
+  const log = requestLog({ db, now, logger });
+  app.use(log);
   app.use(limit({ name: 'general', max: limits.generalRateMax, windowMinutes: limits.generalRateWindowMinutes }));
   app.use(requireJson);
   app.use(express.json({ limit: limits.bodyBytes, strict: true }));
 
   const mailConfigured = mailer.configured !== false;
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', mail: mailConfigured }));
-  app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth, mailer, logger, mailConfigured }));
+  app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth, mailer, logger, mailConfigured, flushLog: log.flush }));
   app.use(
     '/api',
     projectRoutes({

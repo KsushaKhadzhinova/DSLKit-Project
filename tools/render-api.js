@@ -1,9 +1,12 @@
+import { Worker } from 'node:worker_threads';
 import { NOTATIONS, NOTATION_KEYS, formatProblem, generate, parseDiagram, pickFormat, renderNotation } from '../site/js/notations/index.js';
 
 // The own rendering API of DSLKit: the same parsers and renderers as the editor, served over HTTP, so no outside service is needed.
 export const MAX_SOURCE = 100_000;
 // A source with more lines than this is refused: parsing and drawing run in the one thread of the server, a huge diagram would stop every other request.
-export const MAX_LINES = 2000;
+export const MAX_LINES = 1000;
+// A job that takes longer is cut off by ending its worker thread; the next job gets a fresh one.
+export const COMPUTE_TIMEOUT_MS = 5000;
 
 // Other diagram languages are drawn by an external Kroki-compatible service, reached through this server so the page keeps one origin.
 export const EXTERNAL_TYPES = [
@@ -123,18 +126,67 @@ const readInput = async (req) => {
   }
 };
 
-const POST_ROUTES = {
-  '/api/validate': ({ source, lang }) => {
-    const { model, problems, valid } = analyze(source, lang);
-    return { notation: model.notation ?? null, valid, problems };
-  },
-  '/api/parse': ({ source, lang }) => {
-    const { model, problems, valid } = analyze(source, lang);
-    return { notation: model.notation ?? null, valid, problems, model };
-  },
-  '/api/generate': ({ source, lang, format }) => generateSource(source, format, lang),
+let worker = null;
+let seq = 0;
+const pending = new Map();
+// An idle worker ends after a second, so it holds no memory between bursts and never keeps the process alive.
+let idleTimer = null;
+const idle = (w) => {
+  clearTimeout(idleTimer);
+  if (pending.size === 0) {
+    idleTimer = setTimeout(() => {
+      if (worker === w && pending.size === 0) {
+        worker = null;
+        w.terminate();
+      }
+    }, 1000);
+  }
 };
+const startWorker = () => {
+  const w = new Worker(new URL('./render-worker.js', import.meta.url));
+  w.unref();
+  w.on('message', ({ id, result, error }) => {
+    const job = pending.get(id);
+    if (!job) return;
+    pending.delete(id);
+    clearTimeout(job.timer);
+    idle(w);
+    if (error === undefined) job.resolve(result);
+    else job.reject(Object.assign(new Error(error), { status: 500 }));
+  });
+  const lost = (reason) => {
+    if (worker === w) worker = null;
+    for (const [id, job] of pending)
+      if (job.worker === w) {
+        pending.delete(id);
+        clearTimeout(job.timer);
+        job.reject(Object.assign(new Error(reason), { status: reason === 'timeout' ? 422 : 500 }));
+      }
+  };
+  w.on('error', () => lost('crash'));
+  w.on('exit', () => lost('crash'));
+  return w;
+};
+const compute = (op, params) =>
+  new Promise((resolve, reject) => {
+    worker ??= startWorker();
+    const w = worker;
+    clearTimeout(idleTimer);
+    const id = (seq += 1);
+    const timer = setTimeout(() => {
+      w.terminate();
+      const job = pending.get(id);
+      if (job) {
+        pending.delete(id);
+        job.reject(Object.assign(new Error('timeout'), { status: 422 }));
+      }
+      if (worker === w) worker = null;
+    }, COMPUTE_TIMEOUT_MS);
+    pending.set(id, { resolve, reject, timer, worker: w });
+    w.postMessage({ id, op, ...params });
+  });
 
+const POST_OPS = { '/api/validate': 'validate', '/api/parse': 'parse', '/api/generate': 'generate' };
 const external = async (res, { fetchImpl, krokiUrl, type, source }) => {
   let answer;
   try {
@@ -192,7 +244,7 @@ export const handleApi = async (req, res, { fetchImpl = globalThis.fetch, krokiU
       if (input.source.length > MAX_SOURCE) return fail(res, 413, 'too-large', `The source is longer than ${MAX_SOURCE} characters`);
       return await external(res, { fetchImpl, krokiUrl, type, source: input.source });
     }
-    if (pathname !== '/api/render' && !(pathname in POST_ROUTES)) return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
+    if (pathname !== '/api/render' && !(pathname in POST_OPS)) return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
     if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', { Allow: 'POST' });
     const input = await readInput(req);
     if (typeof input.source !== 'string' || input.source.trim() === '') return fail(res, 400, 'source', 'The "source" text is required');
@@ -204,7 +256,7 @@ export const handleApi = async (req, res, { fetchImpl = globalThis.fetch, krokiU
       return fail(res, 400, 'format', `The format must be one of: ${FORMATS.join(', ')}`);
     const lang = langOf(input.lang);
     if (pathname === '/api/render') {
-      const result = renderSource(input.source, lang);
+      const result = await compute('render', { source: input.source, lang });
       if (result.svg === null) return json(res, 422, { error: { code: 'unknown-notation', message: result.problems[0].message }, problems: result.problems });
       if (String(req.headers.accept ?? '').includes('image/svg+xml')) {
         res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -212,10 +264,11 @@ export const handleApi = async (req, res, { fetchImpl = globalThis.fetch, krokiU
       } else json(res, 200, result);
       return true;
     }
-    json(res, 200, POST_ROUTES[pathname]({ source: input.source, lang, format: input.format }));
+    json(res, 200, await compute(POST_OPS[pathname], { source: input.source, lang, format: input.format }));
     return true;
   } catch (error) {
     if (error.status === 413) return fail(res, 413, 'too-large', `The request is longer than ${MAX_SOURCE} characters`);
+    if (error.status === 422) return fail(res, 422, 'too-complex', 'The diagram took too long to process');
     if (error.status === 400) return fail(res, 400, 'json', 'The body is not valid JSON');
     return fail(res, 500, 'internal', 'The source could not be processed');
   }
