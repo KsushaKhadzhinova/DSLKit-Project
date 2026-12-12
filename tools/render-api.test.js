@@ -5,7 +5,7 @@ import { Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { MAX_SOURCE, analyze, generateSource, handleApi, listNotations, renderSource } from './render-api.js';
+import { MAX_SOURCE, analyze, compute, generateSource, handleApi, killWorker, listNotations, renderSource, setComputeTimeout } from './render-api.js';
 import { staticServer } from './server.js';
 
 let server;
@@ -264,4 +264,47 @@ test('API answers carry the security headers, a path that only looks like the AP
     assert.equal(result.json().notation, null);
     assert.equal((await post('/api/render', { source: `diagram ${name}` })).status, 422);
   }
+});
+
+test('a job that runs too long is cut off with 422 and the next job gets a new worker', async () => {
+  await killWorker();
+  await killWorker();
+  setComputeTimeout(1);
+  await assert.rejects(compute('render', { source: 'diagram dfd', lang: 'en' }), { status: 422 });
+  setComputeTimeout(5000);
+  assert.equal((await compute('validate', { source: 'diagram dfd', lang: 'en' })).valid, true);
+});
+
+test('a worker that dies under a job turns it into 500, and the next job still works', async () => {
+  await killWorker();
+  const job = compute('render', { source: 'diagram dfd', lang: 'en' });
+  killWorker();
+  await assert.rejects(job, { status: 500 });
+  assert.equal((await compute('validate', { source: 'diagram dfd', lang: 'en' })).valid, true);
+});
+
+test('an API call answers 422 too-complex when the job times out', async () => {
+  await killWorker();
+  setComputeTimeout(1);
+  try {
+    const answer = await post('/api/validate', { source: 'diagram dfd' });
+    assert.equal(answer.status, 422);
+    assert.equal(answer.json().error.code, 'too-complex');
+  } finally {
+    setComputeTimeout(5000);
+  }
+});
+
+test('an idle worker ends by itself and a new one starts for the next job', async () => {
+  await compute('validate', { source: 'diagram dfd', lang: 'en' });
+  await new Promise((ok) => setTimeout(ok, 1200));
+  assert.equal((await compute('validate', { source: 'diagram dfd', lang: 'en' })).valid, true);
+});
+
+test('parallel jobs share the worker and all get their own answer', async () => {
+  const answers = await Promise.all([1, 2, 3].map((n) => compute('validate', { source: `diagram dfd "T${n}"`, lang: 'en' })));
+  assert.equal(
+    answers.every((a) => a.valid),
+    true,
+  );
 });

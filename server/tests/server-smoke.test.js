@@ -73,7 +73,7 @@ test('the process serves the built website and account API on one origin', async
     const page = await fetch(base);
     assert.equal(await page.text(), '<h1>DSLKit</h1>');
     assert.ok(page.headers.get('content-security-policy'));
-    assert.deepEqual(await (await fetch(`${base}/api/health`)).json(), { status: 'ok' });
+    assert.deepEqual(await (await fetch(`${base}/api/health`)).json(), { status: 'ok', mail: false });
     assert.equal((await fetch(`${base}/api/notations`)).status, 200);
   } finally {
     p.child.kill('SIGTERM');

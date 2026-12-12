@@ -37,5 +37,8 @@
   "logPageMax": 200,
   "logRetentionDays": 30,
   "trashDays": 30,
-  "versionsKept": 30
+  "versionsKept": 30,
+  "refreshGraceSeconds": 30,
+  "projectsPerDay": 5,
+  "storageBytesPerUser": 50000000
 }

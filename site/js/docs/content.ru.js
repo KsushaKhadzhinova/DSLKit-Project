@@ -788,7 +788,7 @@ place used "Used slots"
 transition put "Produce"
 transition take "Consume"
 arc free -> put
-arc put -> used weight=2
+arc put -> used
 arc used -> take
 arc take -> free
 \`\`\`

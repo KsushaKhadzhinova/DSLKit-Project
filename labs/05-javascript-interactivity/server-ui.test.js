@@ -9,7 +9,7 @@ import { initEditorProjects } from '../../site/js/components/editor-projects.js'
 import { initSecurity } from '../../site/js/components/security.js';
 import { openServer } from '../../site/js/components/server-session.js';
 import { SERVER_PREFIX, createAccountStore, currentUser } from '../../site/js/storage/accounts.js';
-import { createProjectStore } from '../../site/js/storage/projects.js';
+import { createProjectStore, createTemplateStore } from '../../site/js/storage/projects.js';
 import { createServerApi } from '../../site/js/storage/server-api.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 import { createFakeServer } from './fake-server.js';
@@ -230,6 +230,22 @@ test('offerGuestWork: upload, keep, skip, a partial upload, and nothing to offer
   assert.equal(await connected.offerGuestWork(dialogs), null, 'keep is remembered');
 });
 
+test('guest templates are copied into a server account with the guest projects (UI-08)', async () => {
+  const server = createFakeServer();
+  const { storage, user } = await serverUser(server);
+  const window = page('app/dashboard.html', server);
+  const store = createProjectStore({ storage, owner: user.id, now: clock() });
+  const connected = openServer({ root: window.document, storage, user, store });
+  const dialogs = { choose: async () => 'upload' };
+  createTemplateStore({ storage }).save({ title: 'Mine', notation: 'idef0', source: 's' });
+  assert.equal(await connected.offerGuestWork(dialogs), 'upload');
+  const own = createTemplateStore({ storage, owner: user.id }).list();
+  assert.equal(own.length, 1);
+  assert.equal(own[0].title, 'Mine');
+  assert.equal(createTemplateStore({ storage }).list().length, 1, 'the guest copy stays');
+  assert.equal(await connected.offerGuestWork(dialogs), null, 'nothing left to offer');
+});
+
 const dashboardFor = async (server, { storage, user }, over = {}) => {
   const window = page('app/dashboard.html', server, 'http://localhost/app/dashboard.html');
   const answers = over.answers ?? [];
@@ -401,4 +417,19 @@ test('editor: a conflict found on load is asked about the open project; with the
   assert.equal(server.projects[0].source, 'offline edit');
   server.state.down = true;
   await editorFor(server, signed, `?p=${id}`);
+});
+
+test('copying guest templates tolerates damaged values, a full account and a refused write', async () => {
+  const { copyGuestTemplates, guestTemplatesWaiting } = await import('../../site/js/storage/projects.js');
+  const store = (data, refuse = false) => ({
+    get: (key, fallback) => data[key] ?? fallback,
+    set: (key, value) => (refuse ? false : ((data[key] = value), true)),
+  });
+  assert.equal(copyGuestTemplates({ storage: store({}), owner: 'u' }), 0);
+  assert.deepEqual(guestTemplatesWaiting({ storage: store({ templates: 'broken', 'templates.u': 'broken' }), owner: 'u' }), []);
+  const one = { templates: [{ id: 'a' }, null] };
+  assert.equal(copyGuestTemplates({ storage: store({ ...one }, true), owner: 'u' }), 0);
+  assert.equal(copyGuestTemplates({ storage: store({ ...one, 'templates.u': 'broken' }), owner: 'u' }), 1);
+  const crowded = { templates: [{ id: 'new' }], 'templates.u': Array.from({ length: 1000 }, (_, id) => ({ id: `x${id}` })) };
+  assert.equal(copyGuestTemplates({ storage: store(crowded), owner: 'u' }), 0);
 });
