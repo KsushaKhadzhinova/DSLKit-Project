@@ -26,7 +26,7 @@ export const initAppSearch = ({ root = document, navigate } = {}) => {
     }
   });
   root.addEventListener('keydown', (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyK' || event.key.toLowerCase() === 'k')) {
       event.preventDefault();
       input.focus();
       input.select();

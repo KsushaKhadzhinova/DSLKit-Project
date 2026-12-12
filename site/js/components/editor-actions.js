@@ -206,7 +206,7 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     if (button && Object.hasOwn(ACTIONS, button.dataset.action)) ACTIONS[button.dataset.action]();
   });
   page.addEventListener('keydown', (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+    if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyS' || event.key.toLowerCase() === 's')) {
       event.preventDefault();
       ACTIONS.save();
     }

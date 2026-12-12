@@ -50,6 +50,8 @@ test('Ctrl+K and Cmd+K put the cursor into the box, other keys do not', () => {
   assert.equal(t.window.document.activeElement, t.input);
   t.input.blur();
   assert.equal(t.key(t.window.document.body, { key: 'K', metaKey: true }).defaultPrevented, true);
+  t.input.blur();
+  assert.equal(t.key(t.window.document.body, { key: 'л', code: 'KeyK', ctrlKey: true }).defaultPrevented, true);
   assert.equal(t.key(t.window.document.body, { key: 'k' }).defaultPrevented, false);
   assert.equal(t.key(t.window.document.body, { key: 'x', ctrlKey: true }).defaultPrevented, false);
 });
