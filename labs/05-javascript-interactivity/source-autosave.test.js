@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { initEditor } from '../../site/js/components/editor.js';
 import { AUTOSAVE_DELAY_MS, initSourceAutosave } from '../../site/js/components/source-autosave.js';
+import { createAccountStore } from '../../site/js/storage/accounts.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
 const html = readFileSync('site/app/editor.html', 'utf8');
@@ -159,4 +160,15 @@ test('a full browser storage is reported instead of "Saved", in both languages',
     timers.fire();
     assert.match(document.querySelector('.editor-status__saved').textContent, text);
   }
+});
+
+test('the draft is kept per account: another account does not see the code of the first one', async () => {
+  const storage = memory();
+  const store = createAccountStore({ storage, userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537' });
+  const made = await store.register({ name: 'Ann', email: 'ann@example.com', password: 'correct horse' });
+  assert.equal(made.ok, true);
+  storage.set(`editor-source.${made.user.id}`, 'diagram graph "Mine"\nnode A "One"');
+  assert.equal(code(setup({ storage }).document), 'diagram graph "Mine"\nnode A "One"');
+  store.logout();
+  assert.notEqual(code(setup({ storage }).document), 'diagram graph "Mine"\nnode A "One"');
 });

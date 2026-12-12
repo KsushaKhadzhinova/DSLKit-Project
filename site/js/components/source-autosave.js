@@ -1,5 +1,6 @@
 import { readCode, showCode } from './code-lines.js';
 import { notify } from './toast.js';
+import { scopedKey } from '../storage/scope.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
 export const AUTOSAVE_DELAY_MS = 1000;
@@ -29,7 +30,7 @@ export const initSourceAutosave = ({
   const note = page.querySelector('.editor-status__saved');
   const lang = pageLanguage(root);
 
-  const saved = storage.get(SOURCE_KEY, null);
+  const saved = storage.get(scopedKey(storage, SOURCE_KEY), null);
   if (typeof saved === 'string' && saved.trim() !== '' && saved !== readCode(codeLines)) {
     showCode(root, codeLines, saved);
     onSaved();
@@ -45,7 +46,7 @@ export const initSourceAutosave = ({
       return false;
     }
     // A full browser storage refuses the write: the page says so instead of claiming the code is saved.
-    if (!storage.set(SOURCE_KEY, readCode(codeLines))) {
+    if (!storage.set(scopedKey(storage, SOURCE_KEY), readCode(codeLines))) {
       const full = pick(TEXTS.full, lang);
       if (note) note.textContent = full;
       notify(root, full, 'error');
