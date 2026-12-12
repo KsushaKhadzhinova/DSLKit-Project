@@ -44,7 +44,10 @@ function defineModels(sequelize) {
     },
     {
       tableName: 'projects',
-      indexes: [{ unique: true, fields: ['ownerId', 'clientId'], name: 'projects_owner_client' }],
+      indexes: [
+        { unique: true, fields: ['ownerId', 'clientId'], name: 'projects_owner_client' },
+        { fields: ['ownerId', 'createdAt'], name: 'projects_owner_created' },
+      ],
       hooks: {
         beforeSave: (p) => {
           p.searchText = normalize(`${p.title} ${p.description}`);
@@ -63,7 +66,11 @@ function defineModels(sequelize) {
       notation: { type: DataTypes.STRING(40), allowNull: false },
       source: { type: DataTypes.TEXT, allowNull: false },
     },
-    { tableName: 'project_versions', updatedAt: false },
+    {
+      tableName: 'project_versions',
+      updatedAt: false,
+      indexes: [{ unique: true, fields: ['projectId', 'rev'], name: 'project_versions_project_rev' }],
+    },
   );
 
   const ProjectMember = sequelize.define(
@@ -85,6 +92,7 @@ function defineModels(sequelize) {
       tokenHash: { type: DataTypes.STRING(64), allowNull: false, unique: true },
       expiresAt: { type: DataTypes.DATE, allowNull: false },
       revokedAt: { type: DataTypes.DATE, allowNull: true },
+      rotatedAt: { type: DataTypes.DATE, allowNull: true },
     },
     { tableName: 'refresh_tokens', timestamps: false },
   );

@@ -78,3 +78,8 @@ test('an eEPC alternates events and functions and starts and ends with events', 
   assert.ok(codes('diagram epc\nevent a\nfunction f\nflow a -> f').includes('warning:epc-end'));
   assert.deepEqual(codes('diagram epc\nor x\nxor y'), ['warning:isolated', 'warning:isolated']);
 });
+
+test('C4: a system and a container on one diagram mix the levels', () => {
+  assert.ok(codes('diagram c4\nperson u\nsystem s\ncontainer c\nuses u -> s "a"\nuses s -> c "b"').includes('warning:c4-level-mix'));
+  assert.ok(!codes('diagram c4\nperson u\nexternal e\ncontainer c\nuses u -> c "a"\nuses c -> e "b"').includes('warning:c4-level-mix'));
+});

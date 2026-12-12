@@ -124,6 +124,9 @@ export const c4 = defineGraph({
       if (edge.label === '') out.push(problem(edge.line, 'warning', 'c4-unlabelled', { from: edge.from, to: edge.to }));
       if (kinds.get(edge.from) === 'database') out.push(problem(edge.line, 'warning', 'c4-database-source', { id: edge.from }));
     });
+    // Context and Container are two levels: a system of the diagram is drawn either as one box or opened into its containers.
+    const container = model.nodes.find((node) => node.kind === 'container');
+    if (container && model.nodes.some((node) => node.kind === 'system')) out.push(problem(container.line, 'warning', 'c4-level-mix', { id: container.id }));
     return [...out, ...isolated(model, [])];
   },
 });

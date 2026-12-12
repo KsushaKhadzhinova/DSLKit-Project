@@ -20,7 +20,7 @@ const email = (v) => {
 const password = (v) => {
   if (v.length < limits.passwordMin) return { error: `at least ${limits.passwordMin} characters` };
   if (bytes(v) > limits.passwordMaxBytes) return { error: `at most ${limits.passwordMaxBytes} bytes` };
-  if (!/[A-Za-z]/.test(v) || !/\d/.test(v)) return { error: 'must contain a letter and a digit' };
+  if (!/\p{L}/u.test(v) || !/\d/.test(v)) return { error: 'must contain a letter and a digit' };
   return { value: v };
 };
 

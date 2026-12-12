@@ -15,3 +15,9 @@ regexes = [
   '''two-factor-key-two-factor-key-1234''',
   '''GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ''',
 ]
+
+[[allowlists]]
+description = "Migration file names in a list of the migration test are long dashed words, not keys (generic-api-key false positive)"
+paths = [
+  '''server/tests/migrations\.test\.js''',
+]

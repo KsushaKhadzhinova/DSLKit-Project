@@ -366,7 +366,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     if (event.key === 'Escape') open(null);
   });
   page.addEventListener('keydown', (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+    if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyF' || event.key.toLowerCase() === 'f')) {
       event.preventDefault();
       open('search');
     }

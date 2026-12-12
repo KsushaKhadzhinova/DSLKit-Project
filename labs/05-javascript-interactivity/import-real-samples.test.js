@@ -47,8 +47,8 @@ for (const [name, [format, count]] of Object.entries(CLEAN)) {
     assert.equal(result.ok, true);
     assert.equal(result.format, format);
     assert.equal(links(result.dsl), count);
-    // The sample of bpmn.io with two pools has two start events: the one process of DSLKit allows one start.
-    assert.equal(errors(result), name === 'bpmnio-pizza-collaboration.bpmn' ? 1 : 0);
+    // The sample of bpmn.io with two pools has two start events: BPMN allows several parallel starts, so it is no error.
+    assert.equal(errors(result), 0);
   });
 }
 
