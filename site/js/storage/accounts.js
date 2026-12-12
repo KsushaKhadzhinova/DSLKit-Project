@@ -219,6 +219,8 @@ export const createAccountStore = ({
     const user = current();
     if (!user) return { ok: false, error: 'signed-out' };
     if (!supported()) return { ok: false, error: 'unsupported' };
+    // A server account has its role from the server; a local code must not raise it.
+    if (user.id.startsWith(SERVER_PREFIX)) return { ok: false, error: 'server-account' };
     const role = (await checkRoleCode(crypto, code, developerHash)) ? 'developer' : (await checkRoleCode(crypto, code, adminHash)) ? 'admin' : null;
     if (role === null) return { ok: false, error: 'invalid' };
     if (role !== user.role && lastAdmin(user.id)) return { ok: false, error: 'last-admin' };
