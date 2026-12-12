@@ -41,7 +41,7 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
   };
 
   // The server will never take these as they are: the user has to be told, and the queue must not wait for them.
-  const REFUSED = new Set(['validation_failed', 'payload_too_large', 'project_limit']);
+  const REFUSED = new Set(['validation_failed', 'payload_too_large', 'project_limit', 'daily_limit', 'storage_quota']);
   const failure = (result) => ({ ok: false, error: REFUSED.has(result.error) ? 'rejected' : result.error });
 
   const push = async (localId, { force = false } = {}) => {
