@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_BASE, createServerApi, resolveBase } from '../../site/js/storage/server-api.js';
+import { DEFAULT_BASE, PUBLIC_API_BASE, apiOrigin, apiUrl, createServerApi, resolveBase } from '../../site/js/storage/server-api.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 import { createFakeServer } from './fake-server.js';
 
@@ -308,4 +308,17 @@ test('the defaults: the fetch of the page, the clock of the page, the same-origi
   assert.deepEqual(seen, ['/api/health']);
   const server = createFakeServer();
   assert.equal((await createServerApi({ storage: memory(), fetchImpl: server.fetchImpl }).register(account)).ok, true);
+});
+
+test('the published site talks to its API subdomain and other pages keep the same-origin default', () => {
+  const page = (hostname, extra = {}) => ({ location: { hostname }, ...extra });
+  assert.equal(resolveBase(page('dslkit.app')), PUBLIC_API_BASE);
+  assert.equal(resolveBase(page('www.dslkit.app')), PUBLIC_API_BASE);
+  assert.equal(resolveBase(page('localhost')), DEFAULT_BASE);
+  assert.equal(resolveBase(page('dslkit.app', { DSLKIT_API_BASE: '/api' })), DEFAULT_BASE);
+  assert.equal(apiOrigin(page('dslkit.app')), 'https://api.dslkit.app');
+  assert.equal(apiOrigin(page('localhost')), '');
+  assert.equal(apiUrl('/api/ai/status', page('dslkit.app')), 'https://api.dslkit.app/api/ai/status');
+  assert.equal(apiUrl('/api/ai/status', page('localhost')), '/api/ai/status');
+  assert.equal(apiUrl('https://kroki.io/x', page('dslkit.app')), 'https://kroki.io/x');
 });

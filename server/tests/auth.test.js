@@ -150,14 +150,32 @@ describe('auth', () => {
     assert.equal((await s.api('POST', '/api/auth/login', { body: { email: u.email, password: u.password } })).status, 401);
   });
 
-  test('parallel refresh with one token succeeds exactly once and the replay ends every session', async () => {
+  test('parallel refresh with one token is a retry inside the grace window; a replay after it ends every session', async () => {
     const u = await s.signup();
     const results = await Promise.all(Array.from({ length: 3 }, () => s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } })));
-    assert.equal(results.filter((r) => r.status === 200).length, 1);
-    assert.equal(results.filter((r) => r.status === 401).length, 2);
-    const winner = results.find((r) => r.status === 200);
+    assert.equal(results.filter((r) => r.status === 200).length, 3);
+    const winner = results[0];
+    s.clock.advance(31_000);
     assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } })).status, 401);
     assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: winner.body.refreshToken } })).status, 401);
+  });
+
+  test('a retry of the old token inside the grace window keeps the session; after it, theft is detected', async () => {
+    const u = await s.signup();
+    const first = await s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } });
+    const retry = await s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } });
+    assert.equal(retry.status, 200);
+    assert.notEqual(retry.body.refreshToken, first.body.refreshToken);
+    assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: first.body.refreshToken } })).status, 200);
+    s.clock.advance(31_000);
+    assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } })).status, 401);
+    assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: retry.body.refreshToken } })).status, 401);
+  });
+
+  test('a logged-out token is not revived by the grace window', async () => {
+    const u = await s.signup();
+    await s.api('POST', '/api/auth/logout', { body: { refreshToken: u.refreshToken } });
+    assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } })).status, 401);
   });
 
   test('parallel registrations of one email give one account, the rest are told it is taken', async () => {
@@ -180,6 +198,7 @@ describe('auth', () => {
     const first = await s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } });
     assert.equal(first.status, 200);
     assert.notEqual(first.body.refreshToken, u.refreshToken);
+    s.clock.advance(31_000);
     const replay = await s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } });
     assert.equal(replay.status, 401);
     const afterTheft = await s.api('POST', '/api/auth/refresh', { body: { refreshToken: first.body.refreshToken } });

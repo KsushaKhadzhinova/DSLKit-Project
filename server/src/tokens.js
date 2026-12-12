@@ -43,13 +43,21 @@ function createTokens({ config, db, now }) {
     const reject = () => unauthorized('invalid_refresh', 'Invalid refresh token');
     const revokeAll = () => db.RefreshToken.update({ revokedAt: new Date(now()) }, { where: { userId: row.userId, revokedAt: null } });
     if (row.revokedAt) {
+      // A retry shortly after a rotation is a lost response, not theft: it gets a fresh token and the session lives on.
+      const graceMs = limits.refreshGraceSeconds * 1000;
+      if (row.rotatedAt && now() - row.rotatedAt.getTime() <= graceMs && now() - row.rotatedAt.getTime() >= 0 && row.expiresAt.getTime() > now())
+        return { userId: row.userId, refreshToken: await issueRefresh(row.userId) };
       await revokeAll();
       throw reject();
     }
     if (row.expiresAt.getTime() <= now()) throw reject();
     // Conditional update: of several parallel uses of one token only one can win; the rest are replays.
-    const [won] = await db.RefreshToken.update({ revokedAt: new Date(now()) }, { where: { id: row.id, revokedAt: null } });
+    const [won] = await db.RefreshToken.update({ revokedAt: new Date(now()), rotatedAt: new Date(now()) }, { where: { id: row.id, revokedAt: null } });
     if (won !== 1) {
+      // Lost the race against a parallel use of the same token: treated as a retry inside the grace window.
+      const fresh = await db.RefreshToken.findByPk(row.id);
+      if (fresh?.rotatedAt && now() - fresh.rotatedAt.getTime() <= limits.refreshGraceSeconds * 1000)
+        return { userId: row.userId, refreshToken: await issueRefresh(row.userId) };
       await revokeAll();
       throw reject();
     }
