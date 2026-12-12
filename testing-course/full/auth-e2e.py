@@ -278,7 +278,9 @@ def run_variant(p, tag, root, lang, viewport):
             )
             page.evaluate("document.querySelector(\".button--run\").click()")
             page.wait_for_timeout(1800)
-            yes(("?p=" in page.url or "&p=" in page.url) or page.locator(".editor-status__saved").inner_text() != "", f"круг {n}: проект не создан автоматически")
+            page.click('[data-action="save"]')
+            page.wait_for_timeout(600)
+            yes(("?p=" in page.url or "&p=" in page.url) or page.locator(".editor-status__saved").inner_text() != "", f"круг {n}: проект не создан по кнопке «Сохранить»")
             page.go_back() if n == 2 else None
             page.goto(prefix + "/app/dashboard.html")
             page.wait_for_timeout(400)
