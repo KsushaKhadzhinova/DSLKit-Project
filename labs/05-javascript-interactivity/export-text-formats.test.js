@@ -128,6 +128,15 @@ test('the round trip table lists only exported notations; the importer refuses a
   }
 });
 
+test('a Markdown file with a fenced mermaid block is imported from the block (UI-04)', () => {
+  const md = '# Notes\n\nText.\n\n```mermaid\nflowchart LR\n  a["A"] --> b["B"]\n```\n\nMore.';
+  const result = importDiagram(md);
+  assert.equal(result.ok, true);
+  assert.equal(result.kind, 'flowchart');
+});
+
+assert.equal(importDiagram('# Only text').ok, false);
+
 test('GOST flows keep their arrowheads in Mermaid and PlantUML (D44)', () => {
   const source = 'diagram gost\nstart s\nprocess a\nend e\nflow s -> a\nflow a -> e';
   assert.match(exportText(source, 'mermaid').text, /n0 --> n1/);

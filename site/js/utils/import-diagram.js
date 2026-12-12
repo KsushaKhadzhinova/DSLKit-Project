@@ -185,8 +185,12 @@ export const MAX_TEXT = 200000;
 export const MAX_LINE = 2000;
 
 // The result is { ok: true, kind, dsl, skipped } or { ok: false, reason, name }.
+// A Markdown file keeps its diagram in a fenced block: the first mermaid or plantuml block is the source.
+const FENCED = /```[ \t]*(?:mermaid|plantuml|puml)[^\n]*\r?\n([\s\S]*?)```/i;
+
 export const importDiagram = (source) => {
-  const text = String(source ?? '');
+  const raw = String(source ?? '');
+  const text = FENCED.exec(raw)?.[1] ?? raw;
   if (text.length > MAX_TEXT || text.split(/\r?\n/).some((line) => line.length > MAX_LINE)) return { ok: false, reason: 'too-long' };
   const lines = linesOf(text);
   if (lines.length === 0) return { ok: false, reason: 'empty' };

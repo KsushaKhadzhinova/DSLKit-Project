@@ -213,7 +213,7 @@ const editor = ({ search = '', storage = memory(), lang = 'ru' } = {}) => {
   return { dom, document, api, code, save, flush, storage };
 };
 
-test('?my= starts a new diagram from a template of the user and the first change makes a project', async () => {
+test('?my= starts a new diagram from a template of the user and Save makes a project, the first change only a draft', async () => {
   const storage = memory();
   const template = createTemplateStore({ storage }).save({ title: 'Kept', notation: 'idef0', source: SOURCE });
   const opened = editor({ search: `?my=${template.id}`, storage });
@@ -222,6 +222,8 @@ test('?my= starts a new diagram from a template of the user and the first change
   assert.equal(createProjectStore({ storage }).list().length, 0);
   showCode(opened.document, opened.document.querySelector('.code__lines'), `${SOURCE}\n// more`);
   await opened.flush();
+  assert.equal(createProjectStore({ storage }).list().length, 0);
+  opened.save();
   assert.equal(createProjectStore({ storage }).list().length, 1);
   assert.equal(createTemplateStore({ storage }).list().length, 1);
 });
