@@ -64,6 +64,10 @@ with sync_playwright() as p:
         yes(len(seen) >= 12, f"клавиатурой достижимо только {len(seen)} элементов")
         visible = page.evaluate("getComputedStyle(document.activeElement).outlineStyle !== 'none' || getComputedStyle(document.activeElement).boxShadow !== 'none'")
         yes(visible, "у элемента в фокусе нет видимой рамки")
+        # Tab inside the code leaves a draft of the new diagram; the next editor page would offer it in a dialog.
+        page.goto(base + "/")
+        page.wait_for_timeout(300)
+        page.evaluate("Object.keys(localStorage).filter((k) => k.includes('drafts')).forEach((k) => localStorage.removeItem(k))")
 
     check("EX-02", "Редактор проходится клавишей Tab, у фокуса есть видимая рамка", keyboard)
 
@@ -224,6 +228,7 @@ with sync_playwright() as p:
         page.wait_for_url("**/app/welcome.html")
         page.go_forward()
         page.wait_for_url("**/app/settings.html")
+        page.evaluate("Object.keys(localStorage).filter((k) => k.includes('drafts')).forEach((k) => localStorage.removeItem(k))")
         page.goto(base + "/app/editor.html")
         page.locator("details.editor-menu:not(.editor-menu--export) > summary").click()
         yes(page.locator('.editor-menu a[href="dashboard.html"]').is_visible(), "в редакторе нет ссылки на «Мои проекты»")
