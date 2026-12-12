@@ -145,7 +145,7 @@ The shooting scripts take `puppeteer-core` from `part-2/lab-07-websocket` and Ch
 
 | File                                                                         | Why                                                                     |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `HANDOVER.en.md`                                           | where to start: the handover                                            |
+| `HANDOVER.en.md`                                                             | where to start: the handover                                            |
 | [`study/README.md`](study/README.md)                                         | index of the study guides                                               |
 | [`study/34-EDITOR-FEATURES.en.md`](study/34-EDITOR-FEATURES.en.md)           | editor features: autosave, export, import, dragging, tour, PWA          |
 | [`design-contest/logos/README.md`](design-contest/logos/README.md)           | logos: the choice and every set                                         |
