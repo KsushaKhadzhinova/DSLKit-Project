@@ -9,7 +9,7 @@ const DIRECTIVES = {
   'style-src': ["'self'", "'unsafe-inline'"],
   'img-src': ["'self'", 'data:', 'blob:', ANALYTICS[0], ANALYTICS[1]],
   'font-src': ["'self'"],
-  'connect-src': ["'self'", 'https://kroki.io', ...ANALYTICS],
+  'connect-src': ["'self'", 'https://api.dslkit.app', 'https://kroki.io', ...ANALYTICS],
   'manifest-src': ["'self'"],
   'worker-src': ["'self'"],
   'object-src': ["'none'"],

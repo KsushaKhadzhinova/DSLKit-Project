@@ -134,6 +134,7 @@ export const API_CONFIG = {
 ```js
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { API_CONFIG } from './config.js';
+import { apiOrigin } from '../storage/server-api.js';
 
 export class ApiError extends Error {
   constructor(message, { kind, status = null } = {}) {
@@ -241,7 +242,7 @@ export const createApi = ({ config = API_CONFIG, fetchImpl = globalThis.fetch?.b
       type === 'dslkit'
         ? await postData(config.ownPath, JSON.stringify({ source }), {
             ...options,
-            baseUrl: config.ownBaseUrl,
+            baseUrl: config.ownBaseUrl || apiOrigin(),
             headers: { 'Content-Type': 'application/json', Accept: 'image/svg+xml' },
           })
         : await postData(`/${type}/${format}`, source, { ...options, headers: { 'Content-Type': 'text/plain' } });
