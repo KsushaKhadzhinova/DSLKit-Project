@@ -373,8 +373,7 @@ external kroki "Kroki rendering service"
 external mail "Mail service"
 uses user -> dslkit "writes diagrams"
 uses dslkit -> kroki "asks to draw"
-uses dslkit -> mail "sends notices"
-uses mail -> user "delivers letters"`,
+uses dslkit -> mail "sends notices"`,
   network: `diagram network "Office network"
 cloud net "Internet"
 router r1 "Router"

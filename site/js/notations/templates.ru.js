@@ -375,8 +375,7 @@ external kroki "Сервис отрисовки Kroki"
 external mail "Почтовый сервис"
 uses user -> dslkit "пишет диаграммы"
 uses dslkit -> kroki "просит нарисовать"
-uses dslkit -> mail "отправляет письма"
-uses mail -> user "доставляет письма"`,
+uses dslkit -> mail "отправляет письма"`,
   network: `diagram network "Сеть офиса"
 cloud net "Интернет"
 router r1 "Маршрутизатор"
