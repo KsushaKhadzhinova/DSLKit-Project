@@ -12,6 +12,7 @@ export const OWNED_KEYS = [
   'git-commits',
   'automation-history',
   'decision-tasks',
+  'editor-source',
 ];
 
 // Removes everything the account kept in this browser; returns how many keys held data.

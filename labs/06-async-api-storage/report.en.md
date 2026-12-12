@@ -512,6 +512,8 @@ const errorMessage = (error) => {
   return MESSAGES[error.kind] ?? MESSAGES.network;
 };
 
+const MAX_CACHED_SVG = 200_000;
+
 export const initDiagramRunner = ({
   root = document,
   storage,
@@ -678,7 +680,8 @@ ${input}`);
       if (!show(svgText, 'Диаграмма готова.', engine)) throw Object.assign(new Error('invalid'), { kind: 'invalid' });
       status.textContent += fallback;
       if (fallback) status.dataset.state = 'note';
-      cache.set(key, svgText);
+      // The cache shares the browser storage with the projects: a big drawing is not kept, so it never takes their place.
+      if (svgText.length < MAX_CACHED_SVG) cache.set(key, svgText);
       history.add({ key, title: model.title, at: now() });
       renderHistory();
       succeeded = true;

@@ -510,3 +510,11 @@ test('an exception while the code is processed is reported, logged, and the edit
   assert.notEqual($('.canvas__status').textContent, '');
   assert.equal($('.canvas').getAttribute('aria-busy'), 'false');
 });
+
+test('a drawing over 200 KB is not cached, so the cache never takes the room of the projects', async () => {
+  const big = `<svg xmlns="http://www.w3.org/2000/svg"><text>${'x'.repeat(200_000)}</text></svg>`;
+  const { window, storage } = setup({ api: { renderDiagram: async () => big } });
+  run(window);
+  await flush();
+  assert.equal(storage.get('diagram_cache'), null);
+});
