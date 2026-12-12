@@ -241,6 +241,20 @@ export const showQuota = (text, bar, used, lang, unlimited = false) => {
   }
 };
 
+// Guest templates that the account does not hold yet (the server has no store for templates, they live in the browser).
+export const guestTemplatesWaiting = ({ storage, owner }) => {
+  const list = (key) => (Array.isArray(storage.get(key, [])) ? storage.get(key, []) : []);
+  const have = new Set(list(`templates.${owner}`).map((item) => item?.id));
+  return list('templates').filter((item) => item !== null && typeof item === 'object' && !have.has(item.id));
+};
+// Copies them into the account; the guest copies stay. Returns how many were copied (0 when the account has no room).
+export const copyGuestTemplates = ({ storage, owner }) => {
+  const waiting = guestTemplatesWaiting({ storage, owner });
+  const own = Array.isArray(storage.get(`templates.${owner}`, [])) ? storage.get(`templates.${owner}`, []) : [];
+  if (waiting.length === 0 || waiting.length + own.length > LIMIT || !storage.set(`templates.${owner}`, [...waiting, ...own])) return 0;
+  return waiting.length;
+};
+
 // A guest may try the editor and save; when the guest registers, the projects and templates saved as a guest move to the new account,
 // so nothing made before the registration is lost. Ready examples that an older version put into the guest store stay behind. Returns how many items moved.
 export const adoptGuestWork = ({ storage, owner }) => {

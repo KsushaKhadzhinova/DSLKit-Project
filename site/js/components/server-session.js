@@ -1,6 +1,6 @@
 import { createServerApi, resolveBase } from '../storage/server-api.js';
 import { createMigration, createSync } from '../storage/server-sync.js';
-import { createProjectStore } from '../storage/projects.js';
+import { copyGuestTemplates, createProjectStore, guestTemplatesWaiting } from '../storage/projects.js';
 import { isServerUser, SERVER_PREFIX } from '../storage/accounts.js';
 import { notify } from './toast.js';
 import { pageLanguage, pick } from '../utils/lang.js';
@@ -11,8 +11,8 @@ const TEXTS = {
     en: 'The session on the server ended. Sign in again to sync the projects; for now they stay in this browser.',
   },
   offer: {
-    ru: 'В этом браузере есть проекты гостя: {n}. Загрузить их в аккаунт на сервере? Копии останутся и в браузере.',
-    en: 'This browser holds guest projects: {n}. Upload them to your account on the server? The copies also stay in the browser.',
+    ru: 'В этом браузере есть проекты и шаблоны гостя: {n}. Загрузить их в аккаунт на сервере? Копии останутся и в браузере.',
+    en: 'This browser holds guest projects and templates: {n}. Upload them to your account on the server? The copies also stay in the browser.',
   },
   differs: {
     ru: 'Отличаются от копии на сервере: {names}. Ваш текст сохранён в этом браузере; откройте проект в редакторе и выберите, что оставить.',
@@ -76,14 +76,17 @@ export const openServer = ({ root, storage, user, store, now = () => Date.now(),
     const guest = createProjectStore({ storage, now, owner: null });
     const migration = createMigration({ guest, store, sync, storage, owner: user.id });
     const waiting = migration.pending();
-    if (waiting.length === 0) return null;
-    const answer = await dialogs.choose(pick(TEXTS.offer, lang, { n: waiting.length }), [
+    const kept = storage.get(`server.migrate.${user.id}`, null) === 'keep';
+    const templatesWaiting = kept ? 0 : guestTemplatesWaiting({ storage, owner: user.id }).length;
+    if (waiting.length + templatesWaiting === 0) return null;
+    const answer = await dialogs.choose(pick(TEXTS.offer, lang, { n: waiting.length + templatesWaiting }), [
       { label: pick(TEXTS.upload, lang), value: 'upload' },
       { label: pick(TEXTS.keep, lang), value: 'keep' },
       { label: pick(TEXTS.skip, lang), value: 'skip' },
     ]);
     if (answer === 'keep') migration.keep();
     if (answer !== 'upload') return answer;
+    copyGuestTemplates({ storage, owner: user.id });
     const result = await migration.upload();
     notify(root, pick(result.ok ? TEXTS.uploaded : TEXTS.partial, lang, { n: result.sent, left: result.left }), result.ok ? 'success' : 'error');
     return answer;
