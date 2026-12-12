@@ -137,7 +137,7 @@ test('a saved project opens from the address, an unknown one says so and opens a
   assert.match(missing.document.querySelector('.editor-status__saved').textContent, /не найден/);
 });
 
-test('the autosave leaves an untouched new diagram alone, creates the project at the first change and then keeps it up to date', async () => {
+test('the autosave leaves an untouched new diagram alone, creates the project only on Save and then keeps it up to date', async () => {
   const storage = memory();
   const untouched = open({ storage });
   await untouched.flush();
@@ -145,7 +145,8 @@ test('the autosave leaves an untouched new diagram alone, creates the project at
   const fresh = open({ storage });
   showCode(fresh.document, fresh.document.querySelector('.code__lines'), 'diagram idef0 "A"');
   await fresh.flush();
-  assert.equal(createProjectStore({ storage }).list().length, 1);
+  // The first change of a new diagram is kept as a draft: it does not spend the daily limit of projects.
+  assert.equal(createProjectStore({ storage }).list().length, 0);
   fresh.save();
   assert.equal(createProjectStore({ storage }).list().length, 1);
   const [project] = createProjectStore({ storage }).list();
@@ -166,7 +167,7 @@ test('the autosave leaves an untouched new diagram alone, creates the project at
   assert.equal(PROJECT_AUTOSAVE_MS, 1000);
 });
 
-test('leaving the page (a language link, sign-out, closing the tab) flushes a pending autosave instead of losing it', async () => {
+test('leaving the page (a language link, sign-out, closing the tab) flushes a pending change as a draft instead of losing it', async () => {
   const storage = memory();
   const opened = open({ storage });
   showCode(opened.document, opened.document.querySelector('.code__lines'), 'diagram idef0 "Last second"');
@@ -175,7 +176,7 @@ test('leaving the page (a language link, sign-out, closing the tab) flushes a pe
   await new Promise((resolve) => setTimeout(resolve, 0));
   // The autosave timer (1 s) has not fired yet; pagehide must save before the browser tears the page down.
   opened.dom.window.dispatchEvent(new opened.dom.window.Event('pagehide'));
-  assert.match(createProjectStore({ storage }).list()[0]?.source ?? '', /Last second/);
+  assert.equal(createProjectStore({ storage }).list().length, 0);
 });
 
 test('pagehide with nothing pending, or with the autosave switch off, saves nothing new', () => {

@@ -386,7 +386,8 @@ export const initEditorProjects = ({
   // A change is written into the project when the autosave is on; with it off the change goes into a draft, so a reload does not lose it.
   const maybeSave = () => {
     if (asking || readCode(codeLines) === (lastSaved ?? baseline)) return;
-    if (!switchButton || switchButton.getAttribute('aria-checked') === 'true') save();
+    // A new diagram stays a draft until the user saves it: the first edit must not spend the daily limit of projects.
+    if ((project || template) && (!switchButton || switchButton.getAttribute('aria-checked') === 'true')) save();
     else writeDraft();
   };
   const schedule = () => {
