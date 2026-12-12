@@ -53,6 +53,7 @@ function logWriter({ db, logger }) {
   let queue = [];
   let dropped = 0;
   let writing = false;
+  let inflight = Promise.resolve();
   const drain = async () => {
     writing = true;
     while (queue.length) {
@@ -68,16 +69,19 @@ function logWriter({ db, logger }) {
     }
     writing = false;
   };
-  return (row) => {
+  const write = (row) => {
     if (queue.length >= LOG_QUEUE_MAX) dropped += 1;
     else queue.push(row);
-    if (!writing) drain();
+    if (!writing) inflight = drain();
   };
+  // Resolves when everything queued so far is written; account deletion waits for it so no row outlives its user.
+  write.flush = () => inflight;
+  return write;
 }
 
 function requestLog({ db, now, logger }) {
   const write = logWriter({ db, logger });
-  return (req, res, next) => {
+  const middleware = (req, res, next) => {
     const started = now();
     const url = req.originalUrl.split('?')[0].slice(0, 200);
     res.on('finish', () => {
@@ -95,6 +99,8 @@ function requestLog({ db, now, logger }) {
     });
     next();
   };
+  middleware.flush = write.flush;
+  return middleware;
 }
 
 function authenticate({ db, tokens }) {
