@@ -6,7 +6,11 @@ export const MAX_SOURCE = 100_000;
 // A source with more lines than this is refused: parsing and drawing run in the one thread of the server, a huge diagram would stop every other request.
 export const MAX_LINES = 1000;
 // A job that takes longer is cut off by ending its worker thread; the next job gets a fresh one.
-export const COMPUTE_TIMEOUT_MS = 5000;
+let computeTimeoutMs = 5000;
+export const setComputeTimeout = (ms) => {
+  computeTimeoutMs = ms;
+};
+export const killWorker = () => worker?.terminate();
 
 // Other diagram languages are drawn by an external Kroki-compatible service, reached through this server so the page keeps one origin.
 export const EXTERNAL_TYPES = [
@@ -145,14 +149,13 @@ const idle = (w) => {
 const startWorker = () => {
   const w = new Worker(new URL('./render-worker.js', import.meta.url));
   w.unref();
-  w.on('message', ({ id, result, error }) => {
+  w.on('message', ({ id, result }) => {
     const job = pending.get(id);
     if (!job) return;
     pending.delete(id);
     clearTimeout(job.timer);
     idle(w);
-    if (error === undefined) job.resolve(result);
-    else job.reject(Object.assign(new Error(error), { status: 500 }));
+    job.resolve(result);
   });
   const lost = (reason) => {
     if (worker === w) worker = null;
@@ -160,14 +163,13 @@ const startWorker = () => {
       if (job.worker === w) {
         pending.delete(id);
         clearTimeout(job.timer);
-        job.reject(Object.assign(new Error(reason), { status: reason === 'timeout' ? 422 : 500 }));
+        job.reject(Object.assign(new Error(reason), { status: 500 }));
       }
   };
-  w.on('error', () => lost('crash'));
-  w.on('exit', () => lost('crash'));
+  for (const event of ['error', 'exit']) w.on(event, () => lost('crash'));
   return w;
 };
-const compute = (op, params) =>
+export const compute = (op, params) =>
   new Promise((resolve, reject) => {
     worker ??= startWorker();
     const w = worker;
@@ -181,7 +183,7 @@ const compute = (op, params) =>
         job.reject(Object.assign(new Error('timeout'), { status: 422 }));
       }
       if (worker === w) worker = null;
-    }, COMPUTE_TIMEOUT_MS);
+    }, computeTimeoutMs);
     pending.set(id, { resolve, reject, timer, worker: w });
     w.postMessage({ id, op, ...params });
   });
