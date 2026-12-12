@@ -22,3 +22,16 @@ testing-course/screens/fail-*.png
 .lighthouseci/
 reports/
 .stryker-tmp/
+
+# Instructions and notes for the working tools stay on the owner's machine only
+/CLAUDE.md
+/.claude/
+/.accelerator/
+/docs/ACCELERATOR*.md
+/docs/agent-reports/
+/docs/HANDOVER*.md
+/docs/PROGRESS-AND-HANDOVER.md
+/docs/DIALOGUE-CONTEXT.md
+/docs/INSTRUCTIONS.md
+/docs/notes/*handover*.md
+/docs/audit/
