@@ -89,3 +89,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 - At most `projectsPerDay` (5) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
 - The text of projects and their versions is at most `storageBytesPerUser` (50,000,000 characters) per account: 413 `storage_quota`.
 - `GET /projects` accepts `updatedSince` (ISO date) for incremental sync; answers over 1 KB are gzip-compressed when the client asks.
+
+## API description
+
+The full list of routes, parameters and response codes is in `server/openapi.json` (OpenAPI 3.0). The test `server/tests/openapi.test.js` checks it against the server routes. Migration 006 repeats the value rules (role, visibility, `rev >= 1`, non-empty name and title, member access) in the database itself.

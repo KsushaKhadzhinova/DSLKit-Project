@@ -34,3 +34,7 @@ A guest works only in the browser (local storage) and never calls the server: ev
 - Only the owner or an admin changes a project's `visibility`.
 - An admin cannot change their own role (409).
 - Email is visible only to the account owner (`/api/me`) and to an admin (`/api/users`).
+
+## Roles on the client and on the server
+
+The server roles (`user`, `editor`, `admin`) decide what may be done with shared projects. The client roles (`user`, `developer`, `admin`) open local editor features only. An account that comes from the server gets the client role `admin` only from the server (`editor` looks like `user` on the client), and the developer code does not apply to such an account (error `server-account`).
