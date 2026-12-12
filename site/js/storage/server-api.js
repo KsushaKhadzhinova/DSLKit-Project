@@ -3,8 +3,12 @@ const SESSION_LOCK = 'dslkit.server-session';
 const SKEW_MS = 15_000;
 
 export const DEFAULT_BASE = '/api';
+// The published site is static, its API runs on its own address. A page opened anywhere else keeps the same-origin default.
+export const PUBLIC_API_BASE = 'https://api.dslkit.app/api';
+const PUBLIC_HOSTS = new Set(['dslkit.app', 'www.dslkit.app']);
 export const resolveBase = (win = globalThis) => {
-  const raw = win.DSLKIT_API_BASE ?? win.document?.querySelector('meta[name="dslkit-api-base"]')?.getAttribute('content');
+  const configured = win.DSLKIT_API_BASE ?? win.document?.querySelector('meta[name="dslkit-api-base"]')?.getAttribute('content');
+  const raw = typeof configured === 'string' && configured !== '' ? configured : PUBLIC_HOSTS.has(win.location?.hostname) ? PUBLIC_API_BASE : configured;
   if (typeof raw !== 'string' || raw === '') return DEFAULT_BASE;
   if (raw.startsWith('/') && !raw.startsWith('//')) return raw.replace(/\/+$/, '') || DEFAULT_BASE;
   try {
@@ -14,6 +18,10 @@ export const resolveBase = (win = globalThis) => {
     return DEFAULT_BASE;
   }
 };
+
+// The origin of an absolute API base ('' for a same-origin one) and a '/api/...' path moved onto that base.
+export const apiOrigin = (win = globalThis) => (resolveBase(win).startsWith('http') ? new URL(resolveBase(win)).origin : '');
+export const apiUrl = (path, win = globalThis) => (typeof path === 'string' && path.startsWith('/api/') ? `${apiOrigin(win)}${path}` : path);
 
 const offline = { ok: false, error: 'offline', status: 0 };
 
