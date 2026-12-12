@@ -2,9 +2,9 @@
 
 Russian version: [`PROJECT-STATE.md`](PROJECT-STATE.md). This document is written for anyone who continues the work: the owner, a colleague or a helper. It gathers everything needed to start without questions: the goal, the rules, the branch map, the state of every work, commands, environment traps, decisions taken, open questions and the plan. Detailed study guides for each work are in [`study/`](study/).
 
-Skills for AI agents (Accelerator) are installed in `.claude/skills/`; details and the reasons for the choice are in [`ACCELERATOR.en.md`](ACCELERATOR.en.md) (installed on 4 November 2026).
+Skills for AI agents (Accelerator) are installed in `.claude/skills/`; details and the reasons for the choice are in `ACCELERATOR.en.md` (installed on 4 November 2026).
 
-State as of 23 October 2026. The latest state (14 November 2026) is in [`HANDOVER-SESSION-2026-11-12.en.md`](HANDOVER-SESSION-2026-11-12.en.md).
+State as of 23 October 2026. The latest state (14 November 2026) is in `HANDOVER-SESSION-2026-11-12.en.md`.
 
 ## 1 Goal and context
 
@@ -145,7 +145,7 @@ The shooting scripts take `puppeteer-core` from `part-2/lab-07-websocket` and Ch
 
 | File                                                                         | Why                                                                     |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`HANDOVER.en.md`](HANDOVER.en.md)                                           | where to start: the handover                                            |
+| `HANDOVER.en.md`                                           | where to start: the handover                                            |
 | [`study/README.md`](study/README.md)                                         | index of the study guides                                               |
 | [`study/34-EDITOR-FEATURES.en.md`](study/34-EDITOR-FEATURES.en.md)           | editor features: autosave, export, import, dragging, tour, PWA          |
 | [`design-contest/logos/README.md`](design-contest/logos/README.md)           | logos: the choice and every set                                         |
