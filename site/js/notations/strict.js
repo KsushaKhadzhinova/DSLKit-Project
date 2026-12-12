@@ -47,7 +47,7 @@ const graphRules = (notation, model) => {
     const at = `${node.kind}\u0000${node.label.trim().toLowerCase()}`;
     const first = labels.get(at);
     if (first && node.label !== node.id && node.label.trim().length >= 3)
-      out.push(problem(node.line, 'warning', 'strict-dup-label', { id: node.id, other: first.id, label: node.label }));
+      out.push(problem(node.line, 'info', 'strict-dup-label', { id: node.id, other: first.id, label: node.label }));
     else labels.set(at, node);
   });
   const seen = new Set();

@@ -5,7 +5,10 @@ export const MESSAGES = {
   syntax: { ru: 'Строка не распознана: «{text}»', en: 'Unrecognized line: "{text}"' },
   'did-you-mean': { ru: 'Строка не распознана. Возможно, «{word}»?', en: 'Unrecognized line. Did you mean "{word}"?' },
   'syntax-short': { ru: 'Строка не распознана', en: 'Unrecognized line' },
-  'no-header': { ru: 'Нет заголовка «diagram <нотация>», принята нотация IDEF0', en: 'No "diagram <notation>" header, IDEF0 is assumed' },
+  'no-header': {
+    ru: 'Нет заголовка «diagram <нотация>» (например, «diagram bpmn»): без него код читается как IDEF0',
+    en: 'No "diagram <notation>" header (for example "diagram bpmn"): without it the code is read as IDEF0',
+  },
   'header-unknown': { ru: 'Неизвестная нотация «{name}». Доступны: {list}', en: 'Unknown notation "{name}". Available: {list}' },
   'header-kind': { ru: 'Для UML укажите вид диаграммы: {list}', en: 'Give the UML diagram kind: {list}' },
   'header-kind-unknown': { ru: 'Неизвестный вид UML «{name}». Доступны: {list}', en: 'Unknown UML kind "{name}". Available: {list}' },
