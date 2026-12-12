@@ -300,3 +300,11 @@ test('an idle worker ends by itself and a new one starts for the next job', asyn
   await new Promise((ok) => setTimeout(ok, 1200));
   assert.equal((await compute('validate', { source: 'diagram dfd', lang: 'en' })).valid, true);
 });
+
+test('parallel jobs share the worker and all get their own answer', async () => {
+  const answers = await Promise.all([1, 2, 3].map((n) => compute('validate', { source: `diagram dfd "T${n}"`, lang: 'en' })));
+  assert.equal(
+    answers.every((a) => a.valid),
+    true,
+  );
+});

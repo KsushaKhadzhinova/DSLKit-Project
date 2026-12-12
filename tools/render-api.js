@@ -10,11 +10,7 @@ let computeTimeoutMs = 5000;
 export const setComputeTimeout = (ms) => {
   computeTimeoutMs = ms;
 };
-export const killWorker = () => {
-  const w = worker;
-  worker = null;
-  return w?.terminate();
-};
+export const killWorker = () => worker?.terminate();
 
 // Other diagram languages are drawn by an external Kroki-compatible service, reached through this server so the page keeps one origin.
 export const EXTERNAL_TYPES = [
@@ -139,26 +135,19 @@ let seq = 0;
 const pending = new Map();
 // An idle worker ends after a second, so it holds no memory between bursts and never keeps the process alive.
 let idleTimer = null;
-const idle = (w) => {
+const idle = () => {
   clearTimeout(idleTimer);
-  if (pending.size === 0) {
-    idleTimer = setTimeout(() => {
-      if (worker === w && pending.size === 0) {
-        worker = null;
-        w.terminate();
-      }
-    }, 1000);
-  }
+  // A new job clears this timer, so it can only fire while nothing is running.
+  if (pending.size === 0) idleTimer = setTimeout(killWorker, 1000);
 };
 const startWorker = () => {
   const w = new Worker(new URL('./render-worker.js', import.meta.url));
   w.unref();
   w.on('message', ({ id, result }) => {
     const job = pending.get(id);
-    if (!job) return;
     pending.delete(id);
     clearTimeout(job.timer);
-    idle(w);
+    idle();
     job.resolve(result);
   });
   const lost = (reason) => {
@@ -167,7 +156,7 @@ const startWorker = () => {
       if (job.worker === w) {
         pending.delete(id);
         clearTimeout(job.timer);
-        job.reject(Object.assign(new Error(reason), { status: 500 }));
+        job.reject(Object.assign(new Error(reason), { status: job.status ?? 500 }));
       }
   };
   for (const event of ['error', 'exit']) w.on(event, () => lost('crash'));
@@ -180,13 +169,9 @@ export const compute = (op, params) =>
     clearTimeout(idleTimer);
     const id = (seq += 1);
     const timer = setTimeout(() => {
+      // The exit of the worker clears it from the slot and rejects the job below.
+      pending.get(id).status = 422;
       w.terminate();
-      const job = pending.get(id);
-      if (job) {
-        pending.delete(id);
-        job.reject(Object.assign(new Error('timeout'), { status: 422 }));
-      }
-      if (worker === w) worker = null;
     }, computeTimeoutMs);
     pending.set(id, { resolve, reject, timer, worker: w });
     w.postMessage({ id, op, ...params });
