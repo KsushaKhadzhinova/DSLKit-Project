@@ -122,6 +122,10 @@ export const MESSAGES = {
     ru: 'Лишний начальный узел «{id}» ({kind}): в этой нотации поток начинается с одного узла. Используйте существующий начальный узел или удалите его, прежде чем добавлять другой',
     en: 'Extra start node "{id}" ({kind}): in this notation a flow has exactly one start. Reuse the existing start node or delete it before adding another',
   },
+  'flow-multi-start-parallel': {
+    ru: 'Несколько начальных узлов: «{id}» ({kind}) задаёт параллельную точку входа. Убедитесь, что все они действительно запускаются одновременно',
+    en: 'Several start nodes: "{id}" ({kind}) is a parallel entry point. Make sure they really start together',
+  },
   'flow-no-end': { ru: 'Нет конечного узла ({kind})', en: 'There is no end node ({kind})' },
   'flow-start-incoming': { ru: 'В начальный узел «{id}» не могут входить потоки', en: 'No flow may enter the start node "{id}"' },
   'flow-end-outgoing': { ru: 'Из конечного узла «{id}» не могут выходить потоки', en: 'No flow may leave the end node "{id}"' },

@@ -94,6 +94,7 @@ export const dfd = defineGraph({
 
 // ---------- BPMN ----------
 const BPMN_FLOW = {
+  multiStart: true,
   start: ['start'],
   end: ['end'],
   requireEnd: true,
@@ -243,6 +244,7 @@ export const usecase = defineGraph({
 
 // ---------- UML activity ----------
 const ACTIVITY_FLOW = {
+  multiStart: true,
   start: ['start'],
   end: ['end'],
   requireEnd: true,
