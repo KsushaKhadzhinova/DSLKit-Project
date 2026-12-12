@@ -1,4 +1,4 @@
-import { ID, STR, escapeXml, problem, safeName, unquote } from './common.js';
+import { ID, STR, escapeXml, problem, uniqueNames, unquote } from './common.js';
 import { INK, MUTED, svgDocument, text } from './svg.js';
 
 const LIFELINE = new RegExp(`^lifeline\\s+(${ID})(?:\\s+${STR})?\\s+states\\s+(.+?)\\s*$`);
@@ -39,12 +39,13 @@ export const parseTiming = (lines, header) => {
 
 const toPlantUml = (model) => {
   const lines = ['@startuml', ...(model.title ? [`title ${model.title.replace(/\r?\n/g, ' ')}`] : [])];
-  model.lifelines.forEach((item) => lines.push(`robust "${item.label.replace(/"/g, "'")}" as ${safeName(item.id)}`));
+  const name = uniqueNames(model.lifelines.map((item) => item.id));
+  model.lifelines.forEach((item) => lines.push(`robust "${item.label.replace(/"/g, "'")}" as ${name(item.id)}`));
   [...new Set(model.events.map((event) => event.time))]
     .sort((a, b) => a - b)
     .forEach((time) => {
       lines.push(`@${time}`);
-      model.events.filter((event) => event.time === time).forEach((event) => lines.push(`${safeName(event.lifeline)} is "${event.state.replace(/"/g, "'")}"`));
+      model.events.filter((event) => event.time === time).forEach((event) => lines.push(`${name(event.lifeline)} is "${event.state.replace(/"/g, "'")}"`));
     });
   return [...lines, '@enduml'].join('\n');
 };

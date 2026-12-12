@@ -17,6 +17,21 @@ export const colorOf = (node) => (COLOR.test(String(node.attrs?.color)) ? node.a
 // A name for the text of Mermaid and PlantUML: letters and digits of any alphabet stay, everything else becomes `_`.
 export const safeName = (value) => String(value).replace(/[^\p{L}\p{M}\p{N}_]+/gu, '_');
 
+// Safe names for a whole diagram: two different ids that clean to the same text get a number (a-b and a_b stay two names).
+export const uniqueNames = (ids, prefix = '') => {
+  const used = new Set();
+  const out = new Map();
+  ids.forEach((id) => {
+    if (out.has(id)) return;
+    const base = `${prefix}${safeName(id)}`;
+    let name = base;
+    for (let n = 2; used.has(name); n += 1) name = `${base}_${n}`;
+    used.add(name);
+    out.set(id, name);
+  });
+  return (id) => out.get(id);
+};
+
 export const unquote = (text) => String(text).replace(/\\(.)/g, (_, char) => (char === 'n' ? '\n' : char));
 
 export const quoteDot = (text) => `"${String(text).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, '\\n')}"`;

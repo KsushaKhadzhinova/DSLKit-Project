@@ -377,3 +377,29 @@ test('the Templates tab lists every notation and a field filters the list', () =
   search.dispatchEvent(new document.defaultView.Event('input'));
   assert.equal(document.querySelectorAll('.templates li[hidden]').length, 0);
 });
+
+test('the Run tooltip asks to fix errors only while there are errors (UI-02)', () => {
+  const window = new JSDOM(
+    '<!doctype html><html><body><main class="app-page--editor"><button class="button--run" title="old">Run</button><p class="editor-toolbar__reason">Fix the errors</p></main></body></html>',
+  ).window;
+  const main = window.document.querySelector('main');
+  const button = window.document.querySelector('.button--run');
+  const show = (problems) => showProblems({ root: window.document, page: main, problems, lang: 'en', file: 'x.dsl' });
+  show([{ line: 1, severity: 'error', code: 'no-header', params: {} }]);
+  assert.equal(button.title, 'Fix the errors');
+  show([]);
+  assert.equal(button.hasAttribute('title'), false);
+});
+
+test('the Run tooltip is removed even when the page has no reason line (UI-02)', () => {
+  const window = new JSDOM('<!doctype html><html><body><main class="app-page--editor"><button class="button--run" title="x">Run</button></main></body></html>')
+    .window;
+  showProblems({
+    root: window.document,
+    page: window.document.querySelector('main'),
+    problems: [{ line: 1, severity: 'error', code: 'no-header', params: {} }],
+    lang: 'en',
+    file: 'x.dsl',
+  });
+  assert.equal(window.document.querySelector('.button--run').hasAttribute('title'), false);
+});
