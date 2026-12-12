@@ -410,7 +410,8 @@ test('the own engine draws live SVG in the browser without any request, even off
   assert.doesNotMatch($('.canvas__status').textContent, /Kroki/);
   assert.equal($('.canvas__remote').hidden, false);
   assert.equal(document.querySelectorAll('.canvas__remote .local-engine__box').length, 2);
-  assert.match($('.canvas__remote svg').getAttribute('aria-label'), /Собственный движок/);
+  assert.doesNotMatch($('.canvas__remote svg').getAttribute('aria-label'), /Собственный движок/);
+  assert.match($('.canvas__remote svg').getAttribute('aria-label'), /^Диаграмма: .+\(.+\)$|^Диаграмма: \S+/);
   assert.equal($('.canvas').getAttribute('aria-busy'), 'false');
 });
 

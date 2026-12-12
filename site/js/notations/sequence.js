@@ -1,4 +1,4 @@
-import { ID, STR, escapeXml, problem, safeName, unquote } from './common.js';
+import { ID, STR, escapeXml, problem, uniqueNames, unquote } from './common.js';
 import { INK, MUTED, SHAPES, svgDocument, text } from './svg.js';
 
 const PARTICIPANT = new RegExp(`^(participant|actor)\\s+(${ID})(?:\\s+${STR})?\\s*$`);
@@ -38,11 +38,16 @@ export const parseSequence = (lines, header) => {
   return model;
 };
 
-const word = (id) => `p${safeName(id)}`;
+const wordsOf = (model) =>
+  uniqueNames(
+    model.participants.map((item) => item.id),
+    'p',
+  );
 const clean = (value) => String(value).replace(/"/g, "'");
 
 const toMermaid = (model) => {
   const arrows = { sync: '->>', async: '-)', return: '-->>' };
+  const word = wordsOf(model);
   return [
     'sequenceDiagram',
     ...model.participants.map((item) => `  ${item.kind} ${word(item.id)} as ${clean(item.label)}`),
@@ -52,6 +57,7 @@ const toMermaid = (model) => {
 
 const toPlantUml = (model) => {
   const arrows = { sync: '->', async: '->>', return: '-->' };
+  const word = wordsOf(model);
   return [
     '@startuml',
     ...(model.title ? [`title ${clean(model.title)}`] : []),

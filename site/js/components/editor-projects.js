@@ -15,6 +15,7 @@ const TEXTS = {
   editor: { ru: 'Редактор', en: 'Editor' },
   examples: { ru: 'Примеры', en: 'Examples' },
   saved: { ru: 'Сохранено в «Мои проекты»: {title}', en: 'Saved to "My projects": {title}' },
+  badLink: { ru: 'Ссылка повреждена или такого образца нет, открыт пример.', en: 'The link is damaged or the starter does not exist, the sample is open.' },
   notFound: { ru: 'Проект не найден, открыта новая диаграмма.', en: 'The project is not found, a new diagram is open.' },
   templateSaved: { ru: 'Шаблон сохранён в «Мои шаблоны»: {title}', en: 'Template saved to "My templates": {title}' },
   templateDeleted: {
@@ -156,6 +157,10 @@ export const initEditorProjects = ({
     showCode(root, codeLines, baseline);
     label(parseDiagram(baseline).notation.toUpperCase());
     if ((params.has('p') || params.has('tpl') || params.has('my')) && !start && note) note.textContent = TEXTS.notFound[lang];
+    // A link that cannot be read must not look like a normal start with the sample.
+    const unreadable =
+      (params.has('template') && templateFor(key, tl) === undefined) || (view.location.hash.startsWith('#s=') && codeFromHash(view.location.hash) === null);
+    if (unreadable && !start && note) note.textContent = TEXTS.badLink[lang];
   }
   // The draft belongs to what the address opens: a project, a template of the user or a new diagram.
   const writeDraft = () => {

@@ -94,12 +94,14 @@ export const initDiagramRunner = ({
     if (engineLabel) engineLabel.textContent = tr(currentEngine().label);
   };
 
+  // What the drawing is, for a screen reader and for the exported file: the title of the diagram and its type, not the engine that drew it.
+  let drawingName = '';
   const show = (svgText, note, engine = currentEngine()) => {
     const svg = sanitizeSvg(svgText, parser);
     if (!svg) return false;
     // A group, not an image: the blocks inside are focusable buttons, and an image may not contain interactive controls.
     svg.setAttribute('role', 'group');
-    svg.setAttribute('aria-label', tr(`Диаграмма: ${tr(engine.label)}`));
+    svg.setAttribute('aria-label', tr(`Диаграмма: ${drawingName}`));
     remote.dataset.engine = engine.id;
     const drawing = root.importNode(svg, true);
     const settings = storage.get(scopedKey(storage, 'settings'), {});
@@ -146,6 +148,7 @@ export const initDiagramRunner = ({
     showAction();
     const model = parseDiagram(source());
     const short = model.notation ? notationShort(model) : '?';
+    drawingName = model.title ? `${model.title} (${short})` : short;
     showProblems({ root, page, problems: model.problems, lang, file: page.querySelector('.editor-tabs__tab--active span')?.textContent.trim() ?? 'order.dsl' });
     // The A-0 path belongs to IDEF0 only.
     page.querySelectorAll('.canvas__breadcrumb').forEach((node) => (node.hidden = short !== 'IDEF0'));

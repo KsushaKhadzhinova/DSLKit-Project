@@ -716,3 +716,13 @@ test('the copy of an example into a full store (200 projects) is refused and not
   assert.equal(seen.length, 1);
   assert.equal(storage.get('projects').length, 200);
 });
+
+test('an unknown starter or a damaged share link says so instead of silently opening the sample (UI-09)', () => {
+  const note = (t) => t.document.querySelector('.editor-status__saved').textContent;
+  assert.match(note(open({ search: '?template=unknown' })), /Ссылка повреждена или такого образца нет/);
+  assert.match(note(open({ search: '?template=unknown', lang: 'en' })), /damaged or the starter does not exist/);
+  const bad = new JSDOM(pages.editor, { url: 'http://localhost/app/editor.html#s=!!!bad' });
+  initEditorProjects({ root: bad.window.document, storage: memory(), now: clock(), seed: false, setTimer: () => 0, clearTimer: () => {}, navigate: () => {} });
+  assert.match(bad.window.document.querySelector('.editor-status__saved').textContent, /Ссылка повреждена/);
+  assert.doesNotMatch(note(open({ search: '?template=erd' })), /Ссылка повреждена/);
+});

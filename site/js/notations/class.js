@@ -1,5 +1,5 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
-import { ID, safeName, STR, escapeXml, findCycle, problem, quoteDot, textWidth, unquote } from './common.js';
+import { ID, safeName, uniqueNames, STR, escapeXml, findCycle, problem, quoteDot, textWidth, unquote } from './common.js';
 import { INK, MUTED, renderLayout, text } from './svg.js';
 
 const CLASS = new RegExp(`^(class|abstract class|interface)\\s+(${ID})(?:\\s+${STR})?((?:\\s+pos=\\S+)?)\\s*(\\{)?\\s*$`);
@@ -141,8 +141,9 @@ const toDot = (model) => {
 
 const toMermaid = (model) => {
   const lines = ['classDiagram'];
+  const name = uniqueNames(model.classes.map((cls) => cls.id));
   model.classes.forEach((cls) => {
-    lines.push(`  class ${safeName(cls.id)}["${cls.label.replace(/"/g, "'")}"] {`);
+    lines.push(`  class ${name(cls.id)}["${cls.label.replace(/"/g, "'")}"] {`);
     if (stereotype(cls)) lines.push(`    <<${cls.stereotype === 'interface' ? 'interface' : 'abstract'}>>`);
     cls.members.forEach((member) =>
       lines.push(
@@ -155,8 +156,8 @@ const toMermaid = (model) => {
     const quoted = (value) => (value ? `"${value}" ` : '');
     const arrow = relation.kind === 'association' && !relation.directed ? '--' : MERMAID[relation.kind];
     const head = ['inheritance', 'realization'].includes(relation.kind)
-      ? `${safeName(relation.to)} ${quoted(relation.toMult)}${relation.kind === 'inheritance' ? '<|--' : '<|..'} ${quoted(relation.fromMult)}${safeName(relation.from)}`
-      : `${safeName(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${safeName(relation.to)}`;
+      ? `${name(relation.to)} ${quoted(relation.toMult)}${relation.kind === 'inheritance' ? '<|--' : '<|..'} ${quoted(relation.fromMult)}${name(relation.from)}`
+      : `${name(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${name(relation.to)}`;
     lines.push(`  ${head}${relation.label ? ` : ${relation.label.replace(/[:\n]/g, ' ')}` : ''}`);
   });
   return lines.join('\n');
@@ -164,9 +165,10 @@ const toMermaid = (model) => {
 
 const toPlantUml = (model) => {
   const lines = ['@startuml', 'skinparam classAttributeIconSize 0'];
+  const name = uniqueNames(model.classes.map((cls) => cls.id));
   if (model.title) lines.push(`title ${model.title}`);
   model.classes.forEach((cls) => {
-    lines.push(`${cls.stereotype} "${cls.label.replace(/"/g, "'")}" as ${safeName(cls.id)} {`);
+    lines.push(`${cls.stereotype} "${cls.label.replace(/"/g, "'")}" as ${name(cls.id)} {`);
     cls.members.forEach((member) => lines.push(`  ${signature(member)}`));
     lines.push('}');
   });
@@ -174,7 +176,7 @@ const toPlantUml = (model) => {
     const quoted = (value) => (value ? `"${value}" ` : '');
     const arrow = relation.kind === 'association' && !relation.directed ? '--' : PLANT[relation.kind];
     lines.push(
-      `${safeName(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${safeName(relation.to)}${relation.label ? ` : ${relation.label}` : ''}`,
+      `${name(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${name(relation.to)}${relation.label ? ` : ${relation.label}` : ''}`,
     );
   });
   return [...lines, '@enduml'].join('\n');

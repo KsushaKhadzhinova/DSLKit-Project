@@ -153,3 +153,10 @@ test('IDEF0: the names of the output and of the input an arrow joins must agree'
   lacks(model('alpha'), 'idef0-arrow-label');
   lacks(model('Beta').replace('input: Beta', ''), 'idef0-arrow-label');
 });
+
+test('the graph analysis says "да" and "нет" in the Russian text and "yes" and "no" in the English one (UI-11)', () => {
+  const info = parseDiagram('diagram graph "G"\nmode directed\nvertex A\nvertex B\nedge A -> B').problems.filter((item) => item.code === 'graph-summary');
+  assert.equal(info.length, 1);
+  assert.match(formatProblem(info[0], 'ru'), /ориентированный: да, взвешенный: нет/);
+  assert.match(formatProblem(info[0], 'en'), /directed: yes, weighted: no/);
+});

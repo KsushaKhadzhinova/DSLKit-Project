@@ -59,6 +59,8 @@ const importFlowchart = (lines) => {
     if (/^(graph|flowchart)\b/.test(line) || line === 'end') return;
     if (SKIPPED_FLOW.test(line)) return addUnique(skipped, line.split(/\s+/)[0]);
     const normal = line.replace(/--\s+([^->|][^>]*?)\s+-->/g, '-->|$1|').replace(/==\s+([^=>|][^>]*?)\s+==>/g, '==>|$1|');
+    const unsupported = /\s(<-->|--[ox]|~~~)\s/.exec(normal);
+    if (unsupported) return addUnique(skipped, unsupported[1]);
     const parts = normal.split(/\s*(-->|---|==>|===|-\.->|-\.-)(?:\|([^|]*)\|)?\s*/);
     const groups = [];
     for (let at = 0; at < parts.length; at += 3)

@@ -43,8 +43,13 @@ export const showProblems = ({ root, page, problems, lang, file }) => {
   }
   const bar = page.querySelector('.editor-status__problems');
   if (bar) bar.textContent = `⊗ ${errors} ⚠ ${warnings}`;
-  page.querySelectorAll('.button--run').forEach((button) => button.setAttribute('aria-disabled', String(errors > 0)));
   const reason = page.querySelector('.editor-toolbar__reason');
+  // The tooltip tells to fix the errors only while there are errors.
+  page.querySelectorAll('.button--run').forEach((button) => {
+    button.setAttribute('aria-disabled', String(errors > 0));
+    if (errors > 0 && reason) button.title = reason.textContent;
+    else button.removeAttribute('title');
+  });
   if (reason) reason.hidden = errors === 0;
   page.querySelectorAll('.code__line').forEach((line, index) => {
     const here = problems.findIndex((item) => item.line === index + 1 && item.severity === 'error');

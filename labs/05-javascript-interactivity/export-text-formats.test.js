@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NOTATION_KEYS, TEMPLATES, parseDiagram } from '../../site/js/notations/index.js';
+import { NOTATIONS, NOTATION_KEYS, TEMPLATES, parseDiagram } from '../../site/js/notations/index.js';
 import { ROUND_TRIP, SUPPORTED_NOTATIONS, TEXT_FORMATS, exportText } from '../../site/js/export/text-formats.js';
 import { importDiagram } from '../../site/js/utils/import-diagram.js';
 
@@ -164,4 +164,31 @@ test('BPMN keeps the type of a gateway and of an event in the text (D06)', () =>
 test('a choice pseudostate is declared, not left as an unnamed state (D38)', () => {
   const source = 'diagram uml state\ninitial i\nstate a\nchoice c\nstate f\ntransition i -> a\ntransition a -> c "go"\ntransition c -> f "[x]"';
   for (const format of FORMATS) assert.match(exportText(source, format).text, /state n2 <<choice>>/);
+});
+
+test('different ids that clean to the same text stay different in the exports (DV-57)', () => {
+  const classes = 'diagram uml class\nclass Order-Item\nclass Order_Item\nOrder-Item --|> Order_Item';
+  const sequence = 'diagram uml sequence\nparticipant a-b\nparticipant a_b\na-b -> a_b: hi';
+  const timing = 'diagram uml timing\nlifeline a-b "One" states X, Y\nlifeline a_b "Two" states X, Y\nat 0 a-b X\nat 0 a_b Y';
+  for (const [source, pattern] of [
+    [classes, /Order_Item_2/],
+    [sequence, /pa_b_2/],
+  ])
+    for (const format of FORMATS) assert.match(exportText(source, format).text, pattern);
+  // The timing diagram has no text export of its own in the menu, but its PlantUML generator keeps the names apart as well.
+  assert.match(NOTATIONS['uml-timing'].generators.plantuml(parseDiagram(timing)), /a_b_2/);
+});
+
+test('Mermaid flowchart edges that DSLKit cannot keep are skipped, not turned into broken vertices (DV-64)', () => {
+  const result = importDiagram('flowchart LR\nA --o B\nC <--> D\nE ~~~ F\nG --> H');
+  assert.deepEqual(result.skipped, ['--o', '<-->', '~~~']);
+  assert.doesNotMatch(result.dsl, /--o|<|~~~/);
+  assert.match(result.dsl, /edge G -> H/);
+});
+
+test('a repeated id gets one name in the export', () => {
+  const model = parseDiagram('diagram uml sequence\nparticipant a\nparticipant b\na -> b: x');
+  model.participants.push({ ...model.participants[0] });
+  assert.match(NOTATIONS['uml-sequence'].generators.mermaid(model), /participant pa as a/);
+  assert.doesNotMatch(NOTATIONS['uml-sequence'].generators.mermaid(model), /pa_2/);
 });

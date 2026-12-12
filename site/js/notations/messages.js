@@ -465,6 +465,15 @@ export const UI = {
 
 const fill = (template, params) => template.replace(/\{(\w+)\}/g, (_, key) => String(params[key]));
 
-export const formatProblem = (item, lang) => fill(MESSAGES[item.code][normalizeLanguage(lang)], item.params);
+// The graph analysis hands over "yes" and "no"; each language has its own words for them.
+const FLAGS = { ru: { yes: 'да', no: 'нет' }, en: { yes: 'yes', no: 'no' } };
+const GRAPH_FLAGS = new Set(['graph-summary', 'graph-structure']);
+const localizeFlags = (item, language) =>
+  GRAPH_FLAGS.has(item.code) ? Object.fromEntries(Object.entries(item.params).map(([key, value]) => [key, FLAGS[language][value] ?? value])) : item.params;
+
+export const formatProblem = (item, lang) => {
+  const language = normalizeLanguage(lang);
+  return fill(MESSAGES[item.code][language], localizeFlags(item, language));
+};
 
 export const ui = (key, params, lang) => fill(UI[key][normalizeLanguage(lang)], params);
