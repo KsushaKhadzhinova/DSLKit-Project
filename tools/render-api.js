@@ -10,7 +10,11 @@ let computeTimeoutMs = 5000;
 export const setComputeTimeout = (ms) => {
   computeTimeoutMs = ms;
 };
-export const killWorker = () => worker?.terminate();
+export const killWorker = () => {
+  const w = worker;
+  worker = null;
+  return w?.terminate();
+};
 
 // Other diagram languages are drawn by an external Kroki-compatible service, reached through this server so the page keeps one origin.
 export const EXTERNAL_TYPES = [

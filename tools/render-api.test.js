@@ -267,6 +267,8 @@ test('API answers carry the security headers, a path that only looks like the AP
 });
 
 test('a job that runs too long is cut off with 422 and the next job gets a new worker', async () => {
+  await killWorker();
+  await killWorker();
   setComputeTimeout(1);
   await assert.rejects(compute('render', { source: 'diagram dfd', lang: 'en' }), { status: 422 });
   setComputeTimeout(5000);
@@ -274,6 +276,7 @@ test('a job that runs too long is cut off with 422 and the next job gets a new w
 });
 
 test('a worker that dies under a job turns it into 500, and the next job still works', async () => {
+  await killWorker();
   const job = compute('render', { source: 'diagram dfd', lang: 'en' });
   killWorker();
   await assert.rejects(job, { status: 500 });
@@ -281,7 +284,7 @@ test('a worker that dies under a job turns it into 500, and the next job still w
 });
 
 test('an API call answers 422 too-complex when the job times out', async () => {
-  killWorker();
+  await killWorker();
   setComputeTimeout(1);
   try {
     const answer = await post('/api/validate', { source: 'diagram dfd' });
