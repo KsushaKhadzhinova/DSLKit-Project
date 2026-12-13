@@ -137,7 +137,14 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
           await db.PasswordReset.create({ userId: user.id, tokenHash: sha256(token), expiresAt }, { transaction });
         });
         Promise.resolve()
-          .then(() => mailer.sendPasswordReset({ to: user.email, link: `${config.siteUrl}/app/reset.html#token=${token}`, expiresAt }))
+          .then(() =>
+            mailer.sendPasswordReset({
+              to: user.email,
+              link: `${config.siteUrl}${input.language === 'en' ? '/en' : ''}/app/reset.html#token=${token}`,
+              expiresAt,
+              language: input.language,
+            }),
+          )
           .catch(() => logger.error('Password reset mail failed'));
       }
       res.status(202).json({ status: 'accepted' });

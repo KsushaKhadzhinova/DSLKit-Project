@@ -93,3 +93,5 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 ## API description
 
 The full list of routes, parameters and response codes is in `server/openapi.json` (OpenAPI 3.0). The test `server/tests/openapi.test.js` checks it against the server routes. Migration 006 repeats the value rules (role, visibility, `rev >= 1`, non-empty name and title, member access) in the database itself.
+
+The password reset letter is sent in the interface language: the `language` field (`ru` or `en`, default `ru`) of `POST /api/auth/password-reset/request`; for `en` the link points to `/en/app/reset.html`.

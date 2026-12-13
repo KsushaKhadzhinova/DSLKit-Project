@@ -341,6 +341,12 @@
                 "properties": {
                   "email": {
                     "type": "string"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": ["ru", "en"],
+                    "default": "ru",
+                    "description": "Language of the letter and of the link page"
                   }
                 }
               }
