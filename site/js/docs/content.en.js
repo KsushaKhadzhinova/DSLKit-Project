@@ -234,7 +234,7 @@ On a Mac, Cmd works instead of Ctrl.`,
 
 The "⋯" menu of the editor saves the diagram that is on the canvas now (press Run first):
 
-- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **draw.io** is a \`.drawio\` file for diagrams.net with the whole drawing as one picture (it can be moved and scaled, its shapes are not editable); **HTML** is a self-contained page with the drawing and the code.
+- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **draw.io** is a \`.drawio\` file for diagrams.net with real shapes and connectors you can edit in draw.io (a drawing made by Kroki is placed as one picture); **HTML** is a self-contained page with the drawing and the code.
 - The file name comes from the title of the diagram. If the canvas is empty the editor asks you to run first.
 
 ## Import

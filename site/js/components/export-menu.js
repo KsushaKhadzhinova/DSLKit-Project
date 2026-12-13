@@ -2,6 +2,7 @@
 import { NOTATIONS, parseDiagram } from '../notations/index.js';
 import { exportText } from '../export/text-formats.js';
 import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from '../utils/exporters.js';
+import { drawioShapesFile } from '../utils/drawio-shapes.js';
 import { createFontStore } from '../storage/fonts.js';
 import { embedFont } from '../utils/fonts.js';
 import { readCode } from './code-lines.js';
@@ -56,8 +57,12 @@ const FORMATS = {
   jpeg: { extension: 'jpg', make: ({ svg, window }) => rasterize({ svg, window, type: 'image/jpeg' }) },
   drawio: {
     extension: 'drawio',
-    make: ({ svg, window, title }) =>
-      new window.Blob([drawioFile({ title, svgText: serializeSvg(svg, window), ...sizeOf(svg) })], { type: 'application/vnd.jgraph.mxfile' }),
+    // Blocks and lines become shapes and connectors; a drawing without blocks (a Kroki picture) is placed as one picture.
+    make: ({ svg, window, title }) => {
+      const size = sizeOf(svg);
+      const text = drawioShapesFile({ title, svg, ...size }) ?? drawioFile({ title, svgText: serializeSvg(svg, window), ...size });
+      return new window.Blob([text], { type: 'application/vnd.jgraph.mxfile' });
+    },
   },
   puml: { text: 'plantuml' },
   mmd: { text: 'mermaid' },
