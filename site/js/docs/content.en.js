@@ -193,6 +193,8 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 - **Output**: the log of runs (the last 50).
 - **Versions**: the history of the diagram. A version is kept by every Save, by the Commit button and by the autosave (at most once in five minutes); the button **Restore** brings the code of that version back.
 
+The **What's new** item of the menu lists the latest changes of the editor; a dot on it shows notes you have not read yet.
+
 One second after you stop typing the diagram and the problems update themselves; the code is also saved to \`editor-source\`.`,
     },
     {
@@ -234,7 +236,7 @@ On a Mac, Cmd works instead of Ctrl.`,
 
 The "⋯" menu of the editor saves the diagram that is on the canvas now (press Run first):
 
-- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **draw.io** is a \`.drawio\` file for diagrams.net with the whole drawing as one picture (it can be moved and scaled, its shapes are not editable); **HTML** is a self-contained page with the drawing and the code.
+- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **draw.io** is a \`.drawio\` file for diagrams.net with the whole drawing as one picture (it can be moved and scaled, its shapes are not editable); **HTML** is a self-contained page with the drawing and the code; **PDF** is one page with the drawing; **ZIP** is the whole diagram in one archive (the code, SVG, PNG, HTML and, where exact, PlantUML and Mermaid). The buttons **Copy PNG** and **Copy SVG** put the drawing on the clipboard (the image to paste into a document, the SVG as text).
 - The file name comes from the title of the diagram. If the canvas is empty the editor asks you to run first.
 
 ## Import

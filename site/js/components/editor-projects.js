@@ -55,6 +55,7 @@ const SAFETY = {
     ru: 'Найден несохранённый черновик от {time}, но проект сохранён позже (в другой вкладке). Восстановить черновик? Более новый сохранённый текст будет заменён.',
     en: 'An unsaved draft from {time} is found, but the project was saved later (in another tab). Restore the draft? The newer saved text will be replaced.',
   },
+  download: { ru: 'Скачать код', en: 'Download the code' },
   restore: { ru: 'Восстановить черновик', en: 'Restore the draft' },
   discard: { ru: 'Удалить черновик', en: 'Discard the draft' },
   shared: {
@@ -136,13 +137,23 @@ export const initEditorProjects = ({
     const heading = page.querySelector('h1');
     if (heading) heading.textContent = `${pick(TEXTS.editor, lang)} ${text}`;
   };
-  const name = (title) => {
-    label(fileName(title));
+  const tabName = (title) => {
     page.querySelectorAll('.editor-topbar__title').forEach((node) => (node.textContent = fileName(title)));
     const tab = page.querySelector('.editor-tabs__tab--active span');
     if (tab) tab.textContent = fileName(title);
   };
+  const name = (title) => {
+    label(fileName(title));
+    tabName(title);
+  };
 
+  // The dot "unsaved" on the tab shows only after an edit: a file that has just been opened is what it was.
+  const markers = () => [
+    ...page.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot'),
+    ...[...page.querySelectorAll('.visually-hidden')].filter((note) => ['не сохранено', 'unsaved'].includes(note.textContent.trim())),
+  ];
+  const setDirty = (dirty) => markers().forEach((node) => (node.hidden = !dirty));
+  setDirty(false);
   if (project) {
     showCode(root, codeLines, project.source);
     name(titleOf(project, lang));
@@ -155,18 +166,36 @@ export const initEditorProjects = ({
     const tl = TEMPLATE_LANGS.includes(params.get('tl')) ? params.get('tl') : lang;
     baseline = start?.source ?? templateFor(key, tl) ?? templateFor('idef0', tl);
     showCode(root, codeLines, baseline);
-    label(parseDiagram(baseline).notation.toUpperCase());
+    const opened = parseDiagram(baseline);
+    label(opened.notation.toUpperCase());
+    // The tab carries the name of the diagram, not a fixed file name.
+    if (opened.title) tabName(opened.title);
     if ((params.has('p') || params.has('tpl') || params.has('my')) && !start && note) note.textContent = TEXTS.notFound[lang];
     // A link that cannot be read must not look like a normal start with the sample.
     const unreadable =
       (params.has('template') && templateFor(key, tl) === undefined) || (view.location.hash.startsWith('#s=') && codeFromHash(view.location.hash) === null);
     if (unreadable && !start && note) note.textContent = TEXTS.badLink[lang];
   }
+  // The text that could not be kept can be taken out of the page as a file.
+  const rescue = () => ({
+    label: pick(SAFETY.download, lang),
+    run: () => {
+      const { URL, Blob } = view;
+      const link = root.createElement('a');
+      link.href = URL.createObjectURL(new Blob([readCode(codeLines)], { type: 'text/plain' }));
+      link.download = 'diagram.dsl';
+      root.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+    },
+  });
   // The draft belongs to what the address opens: a project, a template of the user or a new diagram.
   const writeDraft = () => {
     const ok = drafts.set(slotOf(), readCode(codeLines), project?.rev ?? 0);
+    setDirty(true);
     if (note) note.textContent = pick(ok ? SAFETY.draftKept : SAFETY.draftLost, lang);
-    if (!ok) notify(root, SAFETY.draftLost[lang], 'error');
+    if (!ok) notify(root, SAFETY.draftLost[lang], 'error', rescue());
     return ok;
   };
   // A draft that differs from what is open is offered back, never applied silently: it may be older or newer than the saved text.
@@ -321,7 +350,7 @@ export const initEditorProjects = ({
     }
     drafts.set(slotOf(), readCode(codeLines), project?.rev ?? 0);
     if (note) note.textContent = text;
-    notify(root, text, 'error');
+    notify(root, text, 'error', rescue());
     return null;
   };
   const askAboutServer = (result) => {

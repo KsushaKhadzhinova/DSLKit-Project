@@ -743,3 +743,13 @@ test('the autosave of a project tells the version history, a draft does not', as
   await t.flush();
   assert.deepEqual(seen, ['project']);
 });
+
+test('a new file is named after the diagram and shows the unsaved dot only after an edit (UI-06)', async () => {
+  const t = open({ search: '?template=erd' });
+  const dot = () => t.document.querySelector('.editor-tabs__dot');
+  assert.equal(dot().hidden, true);
+  assert.equal(t.document.querySelector('.editor-tabs__tab--active span').textContent.includes('order'), false);
+  showCode(t.document, t.document.querySelector('.code__lines'), 'diagram idef0 "A"');
+  await t.flush();
+  assert.equal(dot().hidden, false);
+});
