@@ -4,6 +4,8 @@ import { exportText } from '../export/text-formats.js';
 import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from '../utils/exporters.js';
 import { createFontStore } from '../storage/fonts.js';
 import { embedFont } from '../utils/fonts.js';
+import { pdfFromJpeg } from '../utils/pdf-file.js';
+import { zipFiles } from '../utils/zip-writer.js';
 import { readCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { pageLanguage } from '../utils/lang.js';
@@ -12,6 +14,8 @@ const TEXT = {
   ru: {
     none: 'Нет диаграммы для экспорта: сначала нажмите «Запустить».',
     saved: (name) => `Файл ${name} сохранён.`,
+    copied: (what) => `${what} скопирован в буфер обмена.`,
+    copyFailed: 'Браузер не дал записать в буфер обмена. Сохраните файл кнопкой экспорта.',
     fontMissing: 'Шрифт не удалось вложить в файл: будет показан шрифт по умолчанию.',
     failed: 'Не удалось подготовить файл. Попробуйте ещё раз.',
     colorDropped: 'Цвет блоков не попадёт в файл.',
@@ -25,6 +29,8 @@ const TEXT = {
   en: {
     none: 'There is no diagram to export: press Run first.',
     saved: (name) => `File ${name} saved.`,
+    copied: (what) => `${what} copied to the clipboard.`,
+    copyFailed: 'The browser did not allow writing to the clipboard. Save the file with an export button.',
     fontMissing: 'The font could not be put into the file: the default font will be shown.',
     failed: 'The file could not be prepared. Try again.',
     colorDropped: 'The colour of blocks is not in the file.',
@@ -36,6 +42,7 @@ const TEXT = {
     },
   },
 };
+const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
 const LANGUAGE_NAME = { plantuml: 'PlantUML', mermaid: 'Mermaid' };
 
 // The browser downloads a file when a link to a temporary address of the data is clicked.
@@ -58,6 +65,38 @@ const FORMATS = {
     extension: 'drawio',
     make: ({ svg, window, title }) =>
       new window.Blob([drawioFile({ title, svgText: serializeSvg(svg, window), ...sizeOf(svg) })], { type: 'application/vnd.jgraph.mxfile' }),
+  },
+  pdf: {
+    extension: 'pdf',
+    make: async ({ svg, window }) => {
+      const jpeg = await bytesOf(await rasterize({ svg, window, type: 'image/jpeg' }));
+      return new window.Blob([pdfFromJpeg({ jpeg, ...sizeOf(svg) })], { type: 'application/pdf' });
+    },
+  },
+  // The whole diagram in one archive: the code, the drawing in three forms and the text formats that are exact for this notation.
+  zip: {
+    extension: 'zip',
+    make: async ({ svg, window, title, source, lang }) => {
+      const base = fileName(title, 'x').slice(0, -2);
+      const svgText = serializeSvg(svg, window);
+      const files = [
+        { name: `${base}.dsl`, data: source },
+        { name: `${base}.svg`, data: svgText },
+        { name: `${base}.png`, data: await bytesOf(await rasterize({ svg, window, type: 'image/png' })) },
+        { name: `${base}.html`, data: htmlFile({ title, svgText, source, lang }) },
+      ];
+      for (const format of ['plantuml', 'mermaid']) {
+        const result = exportText(source, format);
+        if (result.ok) files.push({ name: `${base}.${result.extension}`, data: result.text });
+      }
+      return new window.Blob([zipFiles(files)], { type: 'application/zip' });
+    },
+  },
+  'copy-png': { copy: true, label: { ru: 'PNG', en: 'PNG' }, make: ({ svg, window }) => rasterize({ svg, window, type: 'image/png' }) },
+  'copy-svg': {
+    copy: true,
+    label: { ru: 'SVG', en: 'SVG' },
+    make: ({ svg, window }) => new window.Blob([serializeSvg(svg, window)], { type: 'image/svg+xml' }),
   },
   puml: { text: 'plantuml' },
   mmd: { text: 'mermaid' },
@@ -83,7 +122,14 @@ const fontSources = (root) => {
 };
 
 // Export buttons of the editor: the diagram that is on the canvas now becomes a file in the chosen format.
-export const initExport = ({ root = document, save = download(root), fonts = fontSources(root) } = {}) => {
+// A picture goes to the clipboard as an image, an SVG as text, so it pastes into both a document and a code editor.
+const copyToClipboard = async (root, blob) => {
+  const { navigator, ClipboardItem } = root.defaultView;
+  if (blob.type === 'image/svg+xml') await navigator.clipboard.writeText(await blob.text());
+  else await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+};
+
+export const initExport = ({ root = document, save = download(root), fonts = fontSources(root), copy = (blob) => copyToClipboard(root, blob) } = {}) => {
   const page = root.querySelector('.app-page--editor');
   const buttons = page ? [...page.querySelectorAll('[data-export]')] : [];
   if (buttons.length === 0) return null;
@@ -152,6 +198,16 @@ export const initExport = ({ root = document, save = download(root), fonts = fon
         missing = true;
       }
       const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang });
+      if (FORMATS[format].copy) {
+        try {
+          await copy(blob);
+        } catch {
+          say(TEXT[lang].copyFailed);
+          return false;
+        }
+        say(TEXT[lang].copied(FORMATS[format].label[lang]));
+        return true;
+      }
       const name = fileName(title, FORMATS[format].extension);
       save(blob, name);
       say(missing ? `${TEXT[lang].saved(name)} ${TEXT[lang].fontMissing}` : TEXT[lang].saved(name));
