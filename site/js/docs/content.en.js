@@ -191,7 +191,7 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 - **Problems**: the list of errors and warnings; the "file:line" link puts the cursor on the line; the "Fix" button hands the error to the assistant.
 - **Assistant**: an offline rule-based helper (no network, no external AI): "Fix errors", "Explain the diagram", "Format".
 - **Output**: the log of runs (the last 50).
-- **Versions**: the list of local commits.
+- **Versions**: the history of the diagram. A version is kept by every Save, by the Commit button and by the autosave (at most once in five minutes); the button **Restore** brings the code of that version back.
 
 One second after you stop typing the diagram and the problems update themselves; the code is also saved to \`editor-source\`.`,
     },

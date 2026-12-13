@@ -726,3 +726,20 @@ test('an unknown starter or a damaged share link says so instead of silently ope
   assert.match(bad.window.document.querySelector('.editor-status__saved').textContent, /Ссылка повреждена/);
   assert.doesNotMatch(note(open({ search: '?template=erd' })), /Ссылка повреждена/);
 });
+
+test('the autosave of a project tells the version history, a draft does not', async () => {
+  const storage = memory();
+  const seen = [];
+  const fresh = open({ storage });
+  fresh.document.addEventListener('dslkit:autosaved', () => seen.push('new'));
+  showCode(fresh.document, fresh.document.querySelector('.code__lines'), 'diagram idef0 "A"');
+  await fresh.flush();
+  assert.deepEqual(seen, [], 'a draft is not a saved project');
+  fresh.save();
+  const [project] = createProjectStore({ storage }).list();
+  const t = open({ search: `?p=${project.id}`, storage });
+  t.document.addEventListener('dslkit:autosaved', () => seen.push('project'));
+  showCode(t.document, t.document.querySelector('.code__lines'), 'diagram idef0 "B"');
+  await t.flush();
+  assert.deepEqual(seen, ['project']);
+});

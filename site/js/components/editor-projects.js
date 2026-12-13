@@ -392,8 +392,11 @@ export const initEditorProjects = ({
   const maybeSave = () => {
     if (asking || readCode(codeLines) === (lastSaved ?? baseline)) return;
     // A new diagram stays a draft until the user saves it: the first edit must not spend the daily limit of projects.
-    if ((project || template) && (!switchButton || switchButton.getAttribute('aria-checked') === 'true')) save();
-    else writeDraft();
+    if ((project || template) && (!switchButton || switchButton.getAttribute('aria-checked') === 'true')) {
+      save();
+      // The version history hears about every autosave and keeps a version now and then.
+      if (lastSaved === readCode(codeLines)) page.dispatchEvent(new view.CustomEvent('dslkit:autosaved', { bubbles: true }));
+    } else writeDraft();
   };
   const schedule = () => {
     if (timer !== null) clearTimer(timer);
