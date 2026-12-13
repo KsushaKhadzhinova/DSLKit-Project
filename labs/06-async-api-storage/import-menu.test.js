@@ -29,7 +29,7 @@ test('text from the clipboard replaces the code, asks for a run and reports what
   const context = setup(html, { readClipboard: async () => MERMAID });
   context.document.querySelector('[data-import="clipboard"]').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.match(context.code(), /^diagram uml sequence "Imported sequence"\nparticipant A "Alice"\nparticipant B\nA -> B : hello$/);
+  assert.match(context.code(), /^diagram uml sequence "Импортированная диаграмма последовательности"\nparticipant A "Alice"\nparticipant B\nA -> B : hello$/);
   assert.deepEqual(context.runs, ['run']);
   assert.equal(context.status.textContent, 'Импортировано: диаграмма последовательности. Не перенесено: loop.');
 });
@@ -115,7 +115,7 @@ test('the import works on a page without the status line, the file field and the
   ).window;
   const api = initImport({ root: window.document, readClipboard: async () => 'graph TD\nA-->B' });
   assert.equal(await api.importFrom(async () => 'graph TD\nA-->B'), true);
-  assert.equal(window.document.querySelector('.code__line code').textContent, 'diagram graph "Imported flowchart"');
+  assert.equal(window.document.querySelector('.code__line code').textContent, 'diagram graph "Импортированная схема"');
   assert.equal(api.load('hello'), false);
   window.document.querySelector('[data-import="clipboard"]').click();
 });

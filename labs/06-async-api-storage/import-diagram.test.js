@@ -204,3 +204,22 @@ test('odd input does not break the import: a node without an id, an id without l
   const reversed = importDiagram('sequenceDiagram\nparticipant A\nparticipant B\nA<-B: back');
   assert.match(reversed.dsl, /^B -> A : back$/m);
 });
+
+test('the default title of an import is in the language of the page (UI-05)', () => {
+  const titles = ['flowchart LR\nA --> B', 'sequenceDiagram\nA->>B: hi', 'stateDiagram-v2\n[*] --> A'];
+  const ru = titles.map((source) => importDiagram(source, { lang: 'ru' }).dsl.split('\n')[0]);
+  assert.match(ru[0], /Импортированная схема/);
+  assert.match(ru[1], /Импортированная диаграмма последовательности/);
+  assert.match(ru[2], /Импортированная диаграмма состояний/);
+  assert.match(importDiagram(titles[0]).dsl, /Imported flowchart/);
+  assert.match(importDiagram('flowchart LR\nA --> B', { lang: 'ru' }).dsl, /Импортированная/);
+});
+
+test('a title that only looks like a default one is kept when the page is Russian', () => {
+  const result = importDiagram('sequenceDiagram\ntitle Imported data\nA->>B: hi', { lang: 'ru' });
+  assert.match(result.dsl, /"Imported data"/);
+});
+
+test('an unknown language keeps the English default title', () => {
+  assert.match(importDiagram('flowchart LR\nA --> B', { lang: 'xx' }).dsl, /Imported flowchart/);
+});

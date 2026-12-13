@@ -4,7 +4,7 @@ export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 8;
 export const ZOOM_STEP = 1.25;
 // A small diagram is enlarged when it is fitted, but a single block must not fill the whole screen.
-export const FIT_MAX = 2;
+export const FIT_MAX = 3;
 // On a phone or in a low window a diagram is not shrunk below this scale, so its smallest labels (11 px at the natural size) stay about 10 px: the canvas scrolls and zooms instead.
 export const FIT_MIN_SMALL = 0.95;
 const SMALL_WIDTH = 576;
