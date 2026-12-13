@@ -24,11 +24,11 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
     const refreshToken = `r${id()}`;
     access.set(accessToken, user.id);
     refresh.set(refreshToken, user.id);
+    state.cookie = refreshToken; // the HttpOnly cookie of the browser
     return {
       user: { id: user.id, email: user.email, displayName: user.displayName, role: user.role },
       accessToken,
       expiresIn: state.accessSeconds,
-      refreshToken,
     };
   };
 
@@ -53,13 +53,13 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
       return user ? json(200, session(user)) : fail(401, 'invalid_credentials');
     }
     if (path === '/auth/refresh') {
-      const userId = refresh.get(body.refreshToken);
+      const userId = refresh.get(body.refreshToken ?? state.cookie);
       if (!userId) return fail(401, 'invalid_refresh');
-      refresh.delete(body.refreshToken);
+      refresh.delete(body.refreshToken ?? state.cookie);
       return json(200, session(users.find((u) => u.id === userId)));
     }
     if (path === '/auth/logout') {
-      refresh.delete(body.refreshToken);
+      refresh.delete(body.refreshToken ?? state.cookie);
       return json(204, null);
     }
     const token = (init.headers?.Authorization ?? '').replace('Bearer ', '');

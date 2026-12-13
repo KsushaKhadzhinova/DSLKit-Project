@@ -16,18 +16,18 @@ function securityHeaders(production) {
   };
 }
 
-// Only origins from the allow-list are echoed; the API uses bearer tokens, not cookies, so CSRF does not apply.
+// Only origins from the allow-list are echoed; the refresh cookie is guarded by the X-Requested-With header (see cookie.js).
 function cors(allowed) {
   return (req, res, next) => {
     const origin = req.headers.origin;
     res.vary('Origin');
     const ok = Boolean(origin) && allowed.includes(origin);
-    if (ok) res.set('Access-Control-Allow-Origin', origin);
+    if (ok) res.set({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true' });
     if (req.method === 'OPTIONS' && req.headers['access-control-request-method']) {
       if (ok) {
         res.set({
           'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-          'Access-Control-Allow-Headers': 'Authorization,Content-Type',
+          'Access-Control-Allow-Headers': 'Authorization,Content-Type,X-Requested-With',
           'Access-Control-Max-Age': '600',
         });
       }

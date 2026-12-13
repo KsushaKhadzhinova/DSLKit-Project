@@ -56,6 +56,14 @@
                   "$ref": "#/components/schemas/Session"
                 }
               }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "dslkit_rt: HttpOnly, SameSite=Lax, Secure in production, Path=/api/auth, Domain=.dslkit.app in production",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
@@ -123,6 +131,14 @@
                   "$ref": "#/components/schemas/Session"
                 }
               }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "dslkit_rt: HttpOnly, SameSite=Lax, Secure in production, Path=/api/auth, Domain=.dslkit.app in production",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
@@ -160,15 +176,15 @@
     },
     "/api/auth/refresh": {
       "post": {
-        "summary": "Rotate the refresh token (30 s grace window for retries)",
+        "summary": "Rotate the refresh token (30 s grace window for retries) (token in the body, or the HttpOnly dslkit_rt cookie)",
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["refreshToken"],
+                "required": [],
                 "properties": {
                   "refreshToken": {
                     "type": "string"
@@ -185,6 +201,14 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "dslkit_rt: HttpOnly, SameSite=Lax, Secure in production, Path=/api/auth, Domain=.dslkit.app in production",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -209,6 +233,16 @@
               }
             }
           },
+          "403": {
+            "description": "Cookie without the X-Requested-With header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "rate_limited",
             "content": {
@@ -219,20 +253,32 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["dslkit"]
+            },
+            "description": "Required when the refresh token comes from the dslkit_rt cookie (CSRF guard). With this header the refresh token is not repeated in the response body."
+          }
+        ]
       }
     },
     "/api/auth/logout": {
       "post": {
-        "summary": "Revoke a refresh token",
+        "summary": "Revoke a refresh token (token in the body, or the HttpOnly dslkit_rt cookie)",
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["refreshToken"],
+                "required": [],
                 "properties": {
                   "refreshToken": {
                     "type": "string"
@@ -255,8 +301,30 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Cookie without the X-Requested-With header",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["dslkit"]
+            },
+            "description": "Required when the refresh token comes from the dslkit_rt cookie (CSRF guard). With this header the refresh token is not repeated in the response body."
+          }
+        ]
       }
     },
     "/api/auth/password-reset/request": {
@@ -1742,7 +1810,7 @@
       },
       "Session": {
         "type": "object",
-        "required": ["user", "accessToken", "expiresIn", "refreshToken"],
+        "required": ["user", "accessToken", "expiresIn"],
         "properties": {
           "user": {
             "type": "object"
@@ -1756,7 +1824,8 @@
           "refreshToken": {
             "type": "string"
           }
-        }
+        },
+        "description": "refreshToken is in the body only when X-Requested-With is absent (older clients)."
       }
     }
   }
