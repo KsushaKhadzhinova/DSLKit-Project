@@ -112,3 +112,17 @@ test('actions of the editor and the dashboard answer with toasts', () => {
   notify(page.document, 'Настройка сохранена.', 'success');
   assert.equal(page.document.querySelectorAll('.toast').length, 1);
 });
+
+test('a toast can carry one action button that runs and closes it (UI-12)', () => {
+  const t = open();
+  let ran = 0;
+  notify(t.document, 'Not saved', 'error', { label: 'Download the code', run: () => (ran += 1) });
+  const [toast] = t.toasts();
+  const button = toast.querySelector('.toast__action');
+  assert.equal(button.textContent, 'Download the code');
+  button.click();
+  assert.equal(ran, 1);
+  assert.equal(t.toasts().length, 0);
+  notify(t.document, 'Plain', 'info');
+  assert.equal(t.toasts()[0].querySelector('.toast__action'), null);
+});

@@ -173,3 +173,17 @@ test('the field is sized again when the hidden pane gets a size', () => {
   resized();
   assert.equal(input.style.height, '408px');
 });
+
+test('Shift+Tab takes one indent off the line or the selected lines and keeps the caret (UI-07)', () => {
+  const t = setup();
+  t.type('  a\n    b\nc', 5);
+  assert.equal(t.key({ key: 'Tab', shiftKey: true }).defaultPrevented, true);
+  assert.equal(t.input.value, '  a\n  b\nc');
+  assert.equal(t.input.selectionStart, 3 + 1 + 0);
+  t.type('  a\n    b\nc');
+  t.input.setSelectionRange(0, 9);
+  assert.equal(t.key({ key: 'Tab', shiftKey: true }).defaultPrevented, true);
+  assert.equal(t.input.value, 'a\n  b\nc');
+  t.type('c');
+  assert.equal(t.key({ key: 'Tab', shiftKey: true }).defaultPrevented, false);
+});

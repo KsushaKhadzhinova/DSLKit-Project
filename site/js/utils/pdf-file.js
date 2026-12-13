@@ -1,0 +1,67 @@
+// A PDF page with one JPEG picture, written by hand so the export needs no library. The page has the size of the drawing in points.
+const SOF = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+
+// The width and height of a JPEG, read from its first "start of frame" marker; null when the bytes are not a JPEG.
+export const jpegSize = (bytes) => {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let at = 2;
+  while (at + 9 < bytes.length) {
+    if (bytes[at] !== 0xff) return null;
+    const marker = bytes[at + 1];
+    const length = (bytes[at + 2] << 8) | bytes[at + 3];
+    if (SOF.has(marker)) return { height: (bytes[at + 5] << 8) | bytes[at + 6], width: (bytes[at + 7] << 8) | bytes[at + 8] };
+    at += 2 + length;
+  }
+  return null;
+};
+
+const latin = (text) => Uint8Array.from(text, (char) => char.charCodeAt(0));
+
+// width and height are the page size in points; the picture fills the page.
+export const pdfFromJpeg = ({ jpeg, width, height }) => {
+  const picture = jpegSize(jpeg);
+  if (!picture) throw new Error('The picture is not a JPEG.');
+  const page = `${Math.round(width)} ${Math.round(height)}`;
+  const content = `q ${page} 0 0 cm /Im0 Do Q`;
+  const objects = [
+    latin('<< /Type /Catalog /Pages 2 0 R >>'),
+    latin('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
+    latin(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`),
+    null,
+    latin(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`),
+  ];
+  const chunks = [latin('%PDF-1.4\n')];
+  const offsets = [];
+  let size = chunks[0].length;
+  const push = (chunk) => {
+    chunks.push(chunk);
+    size += chunk.length;
+  };
+  objects.forEach((body, index) => {
+    offsets.push(size);
+    push(latin(`${index + 1} 0 obj\n`));
+    if (body) push(body);
+    else {
+      push(
+        latin(
+          `<< /Type /XObject /Subtype /Image /Width ${picture.width} /Height ${picture.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,
+        ),
+      );
+      push(jpeg);
+      push(latin('\nendstream'));
+    }
+    push(latin('\nendobj\n'));
+  });
+  const table = offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
+  const xrefAt = size;
+  push(
+    latin(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${table}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`),
+  );
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
+};

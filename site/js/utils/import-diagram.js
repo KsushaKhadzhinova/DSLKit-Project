@@ -190,7 +190,21 @@ export const MAX_LINE = 2000;
 // A Markdown file keeps its diagram in a fenced block: the first mermaid or plantuml block is the source.
 const FENCED = /```[ \t]*(?:mermaid|plantuml|puml)[^\n]*\r?\n([\s\S]*?)```/i;
 
-export const importDiagram = (source) => {
+// The default titles of an import, in the language of the page; English is the text of the generators.
+const TITLES = {
+  ru: {
+    'Imported flowchart': 'Импортированная схема',
+    'Imported sequence': 'Импортированная диаграмма последовательности',
+    'Imported state diagram': 'Импортированная диаграмма состояний',
+  },
+  en: { 'Imported flowchart': 'Imported flowchart', 'Imported sequence': 'Imported sequence', 'Imported state diagram': 'Imported state diagram' },
+};
+const localized = (result, lang) => {
+  const table = TITLES[lang] ?? TITLES.en;
+  return { ...result, dsl: result.dsl.replace(/"(Imported [a-z ]+)"/, (all, title) => `"${table[title] ?? title}"`) };
+};
+
+export const importDiagram = (source, { lang = 'en' } = {}) => {
   const raw = String(source ?? '');
   const text = FENCED.exec(raw)?.[1] ?? raw;
   if (text.length > MAX_TEXT || text.split(/\r?\n/).some((line) => line.length > MAX_LINE)) return { ok: false, reason: 'too-long' };
@@ -212,5 +226,5 @@ export const importDiagram = (source) => {
   else if (plantuml && lines.some((line) => new RegExp(`^${PARTICIPANT_WORD}\\s`, 'i').test(line) || MESSAGE.test(line)))
     result = importSequence(lines, 'plantuml');
   else return { ok: false, reason: 'unknown' };
-  return result.empty ? { ok: false, reason: 'empty' } : { ok: true, ...result };
+  return result.empty ? { ok: false, reason: 'empty' } : { ok: true, ...localized(result, lang) };
 };
