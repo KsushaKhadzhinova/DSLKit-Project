@@ -2506,6 +2506,17 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   line-height: 1;
   cursor: pointer;
 }
+.toast__action {
+  flex: none;
+  min-block-size: var(--target-size-small);
+  padding-inline: var(--space-3);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-small);
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
 /* The cross is small, the touch area around it is 44 px */
 .toast__close::after {
   content: '';
