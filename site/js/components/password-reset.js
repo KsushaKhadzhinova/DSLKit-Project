@@ -81,7 +81,7 @@ export const initPasswordReset = ({ root = document, storage, navigate = (url) =
       return;
     }
     if (!(await api.available())) return show(requestForm, text('unavailable'));
-    const result = await api.requestPasswordReset({ email: email.value.trim() });
+    const result = await api.requestPasswordReset({ email: email.value.trim(), language: lang });
     if (result.ok) show(requestForm, text('sent'), 'status');
     else show(requestForm, failure(result));
   };
