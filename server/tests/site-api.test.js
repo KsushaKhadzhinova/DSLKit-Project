@@ -10,7 +10,15 @@ test('the website client works with the real project and session API', async (t)
   t.after(() => server.close());
   const storage = createStorage(createMemoryBackend());
   const base = `${server.base}/api`;
-  const client = createServerApi({ storage, base });
+  // Node has no cookie jar like a browser: keep the refresh cookie by hand.
+  let jar = '';
+  const fetchImpl = async (url, init) => {
+    const res = await fetch(url, { ...init, headers: { ...init.headers, ...(jar ? { cookie: jar } : {}) } });
+    const set = res.headers.getSetCookie().find((c) => c.startsWith('dslkit_rt='));
+    if (set) jar = set.split(';')[0];
+    return res;
+  };
+  const client = createServerApi({ storage, base, fetchImpl });
   assert.equal(await client.available(), true);
   const credentials = { email: 'browser@example.test', password: 'LocalTest123', displayName: 'Browser' };
   const registered = await client.register(credentials);
@@ -18,7 +26,7 @@ test('the website client works with the real project and session API', async (t)
   const created = await client.create({ title: 'HTTP check', notation: 'idef0', source: 'old', clientId: 'smoke-1' });
   assert.equal(created.ok, true, JSON.stringify(created));
 
-  const nextPage = createServerApi({ storage, base });
+  const nextPage = createServerApi({ storage, base, fetchImpl });
   const list = await nextPage.list();
   assert.equal(list.ok, true, JSON.stringify(list));
   assert.equal(list.items[0].source, 'old');
