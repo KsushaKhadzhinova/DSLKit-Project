@@ -5,6 +5,7 @@ const { createDatabase } = require('./db');
 const { createApp } = require('./app');
 const { bootstrapAdmin } = require('./bootstrap-admin');
 const { purgeOldRecords } = require('./retention');
+const { resetLetter } = require('./mail-text');
 const { waitlistMailer, deliverWaitlist } = require('./waitlist-mail');
 
 async function main() {
@@ -14,12 +15,7 @@ async function main() {
   const boot = await bootstrapAdmin({ db, config, email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
   if (boot.created) console.log('First administrator created');
   const passwordMailer = mailer && {
-    sendPasswordReset: ({ to, link, expiresAt }) =>
-      mailer.send({
-        to,
-        subject: 'DSLKit: Password reset / Сброс пароля',
-        text: `Ссылка для сброса пароля DSLKit / DSLKit password reset link:\n${link}\nДействует до / Expires at: ${expiresAt.toISOString()}.`,
-      }),
+    sendPasswordReset: (mail) => mailer.send({ to: mail.to, ...resetLetter(mail) }),
   };
   const { app, identify } = createApp({ config, db, mailer: passwordMailer || undefined });
   if (config.production && !mailer) console.warn('RESEND_API_KEY is not set: password reset and application letters are not sent');
