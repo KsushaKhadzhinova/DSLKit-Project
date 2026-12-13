@@ -193,6 +193,8 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 - **Output**: the log of runs (the last 50).
 - **Versions**: the list of local commits.
 
+The **What's new** item of the menu lists the latest changes of the editor; a dot on it shows notes you have not read yet.
+
 One second after you stop typing the diagram and the problems update themselves; the code is also saved to \`editor-source\`.`,
     },
     {

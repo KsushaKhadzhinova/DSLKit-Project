@@ -2549,6 +2549,18 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 .dialog__message {
   margin: 0;
   font-weight: 600;
+  white-space: pre-line;
+}
+
+/* A dot on the "What's new" button until the newest notes are read */
+[data-whats-new][data-unseen='true']::after {
+  content: '';
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-start: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-primary);
 }
 
 .dialog__form {
