@@ -5,13 +5,13 @@ services:
   - type: web
     name: dslkit-app
     runtime: node
-    plan: free
+    plan: starter
     buildCommand: npm ci --include=dev && npm run build && npm ci --omit=dev --prefix server
     startCommand: npm --prefix server run migrate && npm --prefix server start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
-        value: '22'
+        value: '24'
       - key: NODE_ENV
         value: production
       - key: HOST

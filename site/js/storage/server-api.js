@@ -181,7 +181,7 @@ export const createServerApi = ({
     login: ({ email, password }) => session('/auth/login', { email, password }),
     adminList: (key, number) => page('/' + key, { page: String(number) }),
     submitWaitlist: (body) => call('/waitlist', { method: 'POST', body }),
-    requestPasswordReset: ({ email }) => call('/auth/password-reset/request', { method: 'POST', body: { email } }),
+    requestPasswordReset: ({ email, language }) => call('/auth/password-reset/request', { method: 'POST', body: { email, language } }),
     resetPassword: async ({ token, password }) => {
       const result = await call('/auth/password-reset/confirm', { method: 'POST', body: { token, password } });
       if (result.ok) forget();

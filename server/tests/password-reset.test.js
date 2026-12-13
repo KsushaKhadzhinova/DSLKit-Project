@@ -215,3 +215,34 @@ describe('log mailer and config', () => {
     }
   });
 });
+
+test('the reset letter and its link follow the language of the request', async () => {
+  const { resetLetter } = require('../src/mail-text');
+  const expiresAt = new Date(0);
+  const ru = resetLetter({ link: 'L', expiresAt, language: 'ru' });
+  const en = resetLetter({ link: 'L', expiresAt, language: 'en' });
+  assert.match(ru.subject, /сброс пароля/);
+  assert.doesNotMatch(`${ru.subject}${ru.text}`, /password/i);
+  assert.match(en.subject, /password reset/);
+  assert.doesNotMatch(`${en.subject}${en.text}`, /[а-яё]/i);
+  assert.deepEqual(resetLetter({ link: 'L', expiresAt }), ru);
+  const s = await startServer();
+  try {
+    const user = await s.signup();
+    for (const language of ['en', 'ru', undefined]) {
+      await s.api('POST', REQUEST, { body: { email: user.email, language } });
+      s.clock.advance(24 * 3600_000);
+    }
+    assert.deepEqual(
+      s.mails.map((m) => [m.language, new URL(m.link).pathname]),
+      [
+        ['en', '/en/app/reset.html'],
+        ['ru', '/app/reset.html'],
+        ['ru', '/app/reset.html'],
+      ],
+    );
+    assert.equal((await s.api('POST', REQUEST, { body: { email: user.email, language: 'de' } })).status, 400);
+  } finally {
+    await s.close();
+  }
+});
