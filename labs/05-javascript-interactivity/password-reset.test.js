@@ -92,7 +92,7 @@ test('request: the same neutral answer is shown after a good request', async () 
   assert.equal(line.hidden, false);
   assert.equal(line.getAttribute('role'), 'status');
   assert.match(line.textContent, /Если аккаунт/);
-  assert.deepEqual(server.calls.at(-1), { path: '/auth/password-reset/request', body: { email: 'Ann@Example.test' } });
+  assert.deepEqual(server.calls.at(-1), { path: '/auth/password-reset/request', body: { email: 'Ann@Example.test', language: 'ru' } });
 });
 
 test('request: the English page answers in English', async () => {
@@ -225,11 +225,11 @@ test('server api: both calls use their paths, and a reset forgets only on succes
   const storage = memory();
   storage.set('server.session', { refreshToken: 'old', user: { id: 'u' } });
   const server = scripted({
-    '/auth/password-reset/request': () => reply(202, { status: 'accepted' }),
+    '/auth/password-reset/request': (init) => (['ru', 'en'].includes(JSON.parse(init.body).language) ? reply(202, { status: 'accepted' }) : reply(400, {})),
     '/auth/password-reset/confirm': (init) => (JSON.parse(init.body).token === 'good' ? reply(204) : reply(400, { error: { code: 'invalid_reset_token' } })),
   });
   const api = createServerApi({ storage, fetchImpl: server.fetchImpl });
-  assert.equal((await api.requestPasswordReset({ email: 'a@example.test' })).status, 202);
+  assert.equal((await api.requestPasswordReset({ email: 'a@example.test', language: 'en' })).status, 202);
   const failed = await api.resetPassword({ token: 'bad', password: 'x' });
   assert.equal(failed.error, 'invalid_reset_token');
   assert.equal(api.signedIn(), true);
