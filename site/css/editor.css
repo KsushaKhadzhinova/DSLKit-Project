@@ -1706,6 +1706,33 @@
   white-space: pre;
   tab-size: 2;
 }
+/* The suggestions of the code: a small list under the line that is typed. */
+.code-complete {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--space-2) + 3.5ch + var(--space-3));
+  min-width: 12ch;
+  max-width: 90%;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  list-style: none;
+  box-shadow: var(--shadow-large);
+}
+.code-complete__item {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.code-complete__item--chosen {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
 .code__input::selection {
   background: var(--color-secondary);
   background: color-mix(in srgb, var(--color-primary) 55%, transparent);

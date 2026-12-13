@@ -193,6 +193,8 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 - **Output**: the log of runs (the last 50).
 - **Versions**: the list of local commits.
 
+While you type, a small list of suggestions appears under the line: keywords at the start of a line, names already used in the code further on. **Arrow keys** choose, **Enter** or **Tab** inserts, **Esc** closes.
+
 One second after you stop typing the diagram and the problems update themselves; the code is also saved to \`editor-source\`.`,
     },
     {
