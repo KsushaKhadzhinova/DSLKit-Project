@@ -4,8 +4,11 @@ import { JSDOM } from 'jsdom';
 import { initAnalytics } from '../site/js/analytics.js';
 
 const url = 'https://dslkit.app/';
-const markup =
-  '<section data-analytics-consent hidden><button data-analytics-allow>Allow</button><button data-analytics-deny>Decline</button><p data-analytics-status data-granted="on" data-denied="off"></p></section>';
+const markup = '<main>Home</main><button data-analytics-open>Change</button>';
+const buttons = (root) => {
+  const [allow, deny] = root.querySelectorAll('[data-analytics-consent] button');
+  return { allow, deny };
+};
 
 function setup(options = {}, html = markup) {
   const { window } = new JSDOM(html, { url, ...options });
@@ -15,7 +18,7 @@ function setup(options = {}, html = markup) {
 test('analytics stays off for previews, callback URLs and pages outside its scope', () => {
   for (const [options, html] of [
     [{ url: 'https://preview.example/' }, markup],
-    [{}, '<main>Editor</main>'],
+    [{ url: url + 'app/editor.html' }, markup],
   ]) {
     const { window, root } = setup(options, html);
     assert.equal(initAnalytics({ root }), false);
@@ -29,11 +32,12 @@ test('with a query, a fragment or such a referrer the choice can be made, but th
     window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify('granted'));
     root.cookie = '_ga=old; Path=/; Secure';
     assert.equal(initAnalytics({ root }), true);
+    root.querySelector('[data-analytics-open]').click();
     assert.equal(root.querySelector('[data-analytics-consent]').hidden, false);
-    root.querySelector('[data-analytics-deny]').click();
+    buttons(root).deny.click();
     assert.equal(root.cookie, '');
     assert.equal(window.localStorage.getItem('dslkit.analytics-consent'), JSON.stringify('denied'));
-    root.querySelector('[data-analytics-allow]').click();
+    buttons(root).allow.click();
     assert.equal(window.localStorage.getItem('dslkit.analytics-consent'), JSON.stringify('granted'));
     assert.equal(root.scripts.length, 0);
     assert.equal(window.dataLayer, undefined);
@@ -42,10 +46,9 @@ test('with a query, a fragment or such a referrer the choice can be made, but th
 
 test('analytics loads once after consent and is disabled on withdrawal', () => {
   const { window, root } = setup();
-  const panel = root.querySelector('[data-analytics-consent]');
-  const allow = root.querySelector('[data-analytics-allow]');
-  const deny = root.querySelector('[data-analytics-deny]');
   assert.equal(initAnalytics({ root }), true);
+  const panel = root.querySelector('[data-analytics-consent]');
+  const { allow, deny } = buttons(root);
   assert.equal(panel.hidden, false);
   assert.equal(root.scripts.length, 0);
   deny.click();
@@ -77,9 +80,8 @@ test('a saved choice is applied on the English homepage', () => {
 
 test('withdrawing consent after the tag loaded denies storage, clears every _ga cookie and blocks later pushes', () => {
   const { window, root } = setup();
-  const allow = root.querySelector('[data-analytics-allow]');
-  const deny = root.querySelector('[data-analytics-deny]');
   initAnalytics({ root });
+  const { allow, deny } = buttons(root);
   allow.click();
   root.cookie = '_ga=a; Path=/; Secure';
   root.cookie = '_ga_ABC123=b; Path=/; Secure';
@@ -96,4 +98,46 @@ test('withdrawing consent after the tag loaded denies storage, clears every _ga 
   window.dataLayer.push({ event: 'page_view' });
   assert.equal(window.dataLayer.length, length + 2);
   assert.equal(window.dataLayer.at(-2)[2].analytics_storage, 'granted');
+});
+
+test('the notice is a non-blocking dialog with two lines, a link to the privacy page and both languages', () => {
+  const { root } = setup();
+  initAnalytics({ root });
+  const panel = root.querySelector('[data-analytics-consent]');
+  assert.equal(panel.getAttribute('role'), 'dialog');
+  assert.equal(panel.getAttribute('aria-modal'), 'false');
+  assert.equal(panel.hidden, false);
+  assert.equal(panel.querySelectorAll('p').length, 2);
+  assert.match(panel.textContent, /Аналитика/);
+  assert.match(panel.textContent, /Необходимое хранилище/);
+  assert.equal(panel.querySelector('a').getAttribute('href'), '/privacy.html');
+  const { window } = new JSDOM('<html lang="en"><body><main>x</main></body></html>', { url: url + 'en/' });
+  initAnalytics({ root: window.document });
+  const note = window.document.querySelector('[data-analytics-consent]');
+  assert.match(note.textContent, /Necessary storage/);
+  assert.equal(note.querySelector('a').getAttribute('href'), '/en/privacy.html');
+});
+
+test('the notice is shown until the visitor chooses, the choice hides it and is remembered, Escape and the opener work', () => {
+  const first = setup();
+  initAnalytics({ root: first.root });
+  const panel = first.root.querySelector('[data-analytics-consent]');
+  assert.equal(panel.hidden, false);
+  panel.dispatchEvent(new first.window.KeyboardEvent('keydown', { key: 'x', bubbles: true }));
+  assert.equal(panel.hidden, false);
+  panel.dispatchEvent(new first.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(panel.hidden, true);
+  assert.equal(first.window.localStorage.getItem('dslkit.analytics-consent'), null, 'Escape is not a choice');
+  first.root.querySelector('[data-analytics-open]').click();
+  assert.equal(panel.hidden, false);
+  assert.equal(first.root.activeElement, buttons(first.root).allow);
+  buttons(first.root).deny.click();
+  assert.equal(panel.hidden, true);
+  assert.equal(first.window.localStorage.getItem('dslkit.analytics-consent'), JSON.stringify('denied'));
+  for (const choice of ['granted', 'denied']) {
+    const next = setup();
+    next.window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify(choice));
+    initAnalytics({ root: next.root });
+    assert.equal(next.root.querySelector('[data-analytics-consent]').hidden, true, `a saved ${choice} choice keeps the notice away`);
+  }
 });

@@ -18,10 +18,13 @@ const ERROR_WORDS =
 // The kind of a message that has none: words of refusal make an error, everything else is a success.
 export const kindOf = (text) => (ERROR_WORDS.test(text) ? 'error' : 'success');
 
-export const notify = (root, text, kind) => {
+// An action is a button inside the toast ({ label, run }), for example to keep the text that could not be saved.
+export const notify = (root, text, kind, action = null) => {
   const message = String(text ?? '').trim();
   if (message === '') return false;
-  root.dispatchEvent(new root.defaultView.CustomEvent(EVENT, { detail: { text: message, kind: KINDS.includes(kind) ? kind : kindOf(message) } }));
+  root.dispatchEvent(
+    new root.defaultView.CustomEvent(EVENT, { detail: { text: message, kind: KINDS.includes(kind) ? kind : kindOf(message), ...(action ? { action } : {}) } }),
+  );
   return true;
 };
 
@@ -43,7 +46,7 @@ export const initToasts = ({ root = document, storage, setTimer = setTimeout, cl
     toast.classList.add('toast--leaving');
     toast.remove();
   };
-  const show = (text, kind = 'success') => {
+  const show = (text, kind = 'success', action = null) => {
     const same = [...region.children].find((node) => node.dataset.text === text);
     if (same) same.remove();
     const toast = root.createElement('div');
@@ -62,7 +65,19 @@ export const initToasts = ({ root = document, storage, setTimer = setTimeout, cl
     button.className = 'toast__close';
     button.setAttribute('aria-label', pick(TEXTS.close, lang));
     button.textContent = '×';
-    toast.append(mark, body, button);
+    toast.append(mark, body);
+    if (action) {
+      const extra = root.createElement('button');
+      extra.type = 'button';
+      extra.className = 'toast__action';
+      extra.textContent = action.label;
+      extra.addEventListener('click', () => {
+        action.run();
+        toast.closeNow();
+      });
+      toast.append(extra);
+    }
+    toast.append(button);
     region.append(toast);
     while (region.children.length > MAX_VISIBLE) region.firstChild.remove();
     const timer = SHOW_MS[kind] > 0 ? setTimer(() => close(toast, timer), SHOW_MS[kind]) : null;
@@ -78,7 +93,7 @@ export const initToasts = ({ root = document, storage, setTimer = setTimeout, cl
     },
     true,
   );
-  root.addEventListener(EVENT, (event) => show(event.detail.text, event.detail.kind));
+  root.addEventListener(EVENT, (event) => show(event.detail.text, event.detail.kind, event.detail.action));
   // Every explicit save (the Save button, Ctrl+S) answers with a toast that repeats the note of the status bar, after the page has written it.
   root.addEventListener('dslkit:save', () => setTimer(() => notify(root, root.querySelector('.editor-status__saved')?.textContent), 0));
 

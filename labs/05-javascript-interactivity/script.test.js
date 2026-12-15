@@ -69,6 +69,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initExport',
     'initImport',
     'initTour',
+    'initWhatsNew',
     'initCanvasDrag',
     'initEditorLayout',
     'initDiagramRunner',

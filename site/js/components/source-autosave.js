@@ -1,5 +1,4 @@
 import { readCode, showCode } from './code-lines.js';
-import { notify } from './toast.js';
 import { scopedKey } from '../storage/scope.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
@@ -49,7 +48,7 @@ export const initSourceAutosave = ({
     if (!storage.set(scopedKey(storage, SOURCE_KEY), readCode(codeLines))) {
       const full = pick(TEXTS.full, lang);
       if (note) note.textContent = full;
-      notify(root, full, 'error');
+      // The toast about the full storage comes from the project store (with the button that downloads the code); the status line says it here.
       return false;
     }
     if (note) note.textContent = `${pick(TEXTS.saved, lang)} ${formatClock(now(), lang)}`;

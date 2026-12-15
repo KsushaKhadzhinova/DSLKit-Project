@@ -91,6 +91,22 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
         input.setSelectionRange(from + INDENT.length, start + block.length);
         change();
       }
+    } else if (event.key === 'Tab' && event.shiftKey && !event.ctrlKey && !event.metaKey && !wasReleased) {
+      // Shift+Tab takes one indent off every selected line (or the line of the cursor); with nothing to take off it moves the focus back as usual.
+      const { selectionStart: from, selectionEnd: to, value } = input;
+      const start = value.lastIndexOf('\n', from - 1) + 1;
+      const lineEnd = value.indexOf('\n', to);
+      const end = lineEnd === -1 ? value.length : lineEnd;
+      const block = value.slice(start, end);
+      const outdented = block.replace(/^ {1,2}/gm, '');
+      if (outdented !== block) {
+        event.preventDefault();
+        const firstCut = block.length - block.replace(/^ {1,2}/, '').length;
+        input.setRangeText(outdented, start, end);
+        const caret = Math.max(start, from - firstCut);
+        input.setSelectionRange(caret, from === to ? caret : start + outdented.length);
+        change();
+      }
     } else if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
       const start = input.value.lastIndexOf('\n', input.selectionStart - 1) + 1;
