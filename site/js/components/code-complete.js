@@ -40,7 +40,8 @@ export const suggestionsFor = (text, caret) => {
   return items.length > 0 ? { word, items } : null;
 };
 
-// A list under the line that is typed: Arrow keys choose, Enter or Tab inserts, Escape closes. It never changes the code by itself.
+// A list under the line that is typed: Arrow keys choose, Enter inserts the suggestion that was chosen with them, Tab inserts the first or the chosen one, Escape closes.
+// Enter alone stays a line break, so typing a whole line by hand never swaps a word for a suggestion. It never changes the code by itself.
 export const initCodeComplete = ({ root = document } = {}) => {
   const page = root.querySelector('.app-page--editor');
   const input = page?.querySelector('.code__input');
@@ -56,6 +57,7 @@ export const initCodeComplete = ({ root = document } = {}) => {
   code.append(list);
   let found = null;
   let chosen = 0;
+  let touched = false;
 
   const close = () => {
     found = null;
@@ -73,6 +75,7 @@ export const initCodeComplete = ({ root = document } = {}) => {
   const open = (result) => {
     found = result;
     chosen = 0;
+    touched = false;
     list.replaceChildren(
       ...result.items.map(({ value, kind }, index) => {
         const item = root.createElement('li');
@@ -114,9 +117,11 @@ export const initCodeComplete = ({ root = document } = {}) => {
     'keydown',
     (event) => {
       if (!found || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === 'Enter' && !touched) return;
       const last = found.items.length - 1;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         chosen = event.key === 'ArrowDown' ? (chosen >= last ? 0 : chosen + 1) : chosen <= 0 ? last : chosen - 1;
+        touched = true;
         paint();
       } else if (event.key === 'Enter' || event.key === 'Tab') accept();
       else if (event.key === 'Escape') close();

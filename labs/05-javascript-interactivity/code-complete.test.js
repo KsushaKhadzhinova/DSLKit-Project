@@ -98,3 +98,15 @@ test('Tab inserts too, Escape closes, other keys and shortcuts pass through, a c
   t.input.dispatchEvent(new t.window.Event('input', { bubbles: true }));
   assert.equal(t.list.hidden, true, 'a selection shows no list');
 });
+
+test('Enter alone stays a line break; it inserts a suggestion only after the arrows chose one', () => {
+  const t = setup('en');
+  t.type('ta', 2);
+  assert.deepEqual(t.items(), ['task']);
+  t.key({ key: 'Enter' });
+  assert.notEqual(t.input.value, 'task', 'the typed word is not swapped for a suggestion');
+  t.type('ta', 2);
+  t.key({ key: 'ArrowDown' });
+  t.key({ key: 'Enter' });
+  assert.equal(t.input.value, 'task');
+});
