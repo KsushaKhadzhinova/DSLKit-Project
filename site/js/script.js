@@ -21,6 +21,7 @@ import { initFonts } from './components/fonts.js';
 import { initDiagramRunner } from './components/diagram-runner.js';
 import { initEditor } from './components/editor.js';
 import { initCodeInput } from './components/code-input.js';
+import { initCodeComplete } from './components/code-complete.js';
 import { initWhatsNew } from './components/whats-new.js';
 import { initEditorActions } from './components/editor-actions.js';
 import { initEditorPalette } from './components/editor-palette.js';
@@ -81,6 +82,7 @@ export const COMPONENTS = [
   initEditor,
   initEditorProjects,
   initCodeInput,
+  initCodeComplete,
   initEditorActions,
   initEditorTools,
   initAutomation,
