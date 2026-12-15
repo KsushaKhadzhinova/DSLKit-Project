@@ -2,7 +2,7 @@
 import { KEYWORDS } from '../notations/templates.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 
-const WORD = /[\p{L}\p{N}_]+$/u;
+const WORD_CHAR = /^[\p{L}\p{N}_]$/u;
 const IDENTIFIER = /[\p{L}\p{N}_][\p{L}\p{N}_.-]*/gu;
 const MAX_ITEMS = 8;
 
@@ -12,11 +12,23 @@ const TEXTS = {
   name: { ru: 'имя из кода', en: 'name from the code' },
 };
 
+// The run of letters, digits and underscores that ends the text, found by walking back from the end (a regular expression anchored at the end can backtrack without limit).
+const trailingWord = (text) => {
+  let start = text.length;
+  while (start > 0) {
+    const low = text.charCodeAt(start - 1);
+    const step = low >= 0xdc00 && low <= 0xdfff && start > 1 ? 2 : 1;
+    if (!WORD_CHAR.test(text.slice(start - step, start))) break;
+    start -= step;
+  }
+  return text.slice(start);
+};
+
 // The word before the caret and the places it can be completed from: a word at the start of a line is a keyword of the language,
 // a word further along is a name already used in the code (a block, a class, a participant).
 export const suggestionsFor = (text, caret) => {
   const before = text.slice(0, caret);
-  const word = WORD.exec(before)?.[0];
+  const word = trailingWord(before);
   if (!word) return null;
   const head = before.slice(before.lastIndexOf('\n') + 1, before.length - word.length);
   const lower = word.toLowerCase();
