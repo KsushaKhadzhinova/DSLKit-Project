@@ -51,7 +51,7 @@ const SCHEMAS = {
   resetRequest: { email: { rule: email, required: true }, language: { rule: oneOf('ru', 'en'), default: 'ru' } },
   resetConfirm: { token: { rule: plain(200), required: true }, password: { rule: password, required: true } },
   deleteAccount: { password: { rule: plain(200), required: true } },
-  token: { refreshToken: { rule: plain(200), required: true } },
+  token: { refreshToken: { rule: plain(200) } },
   projectCreate: {
     title: { rule: text(1, limits.titleMax), required: true },
     notation: { rule: notation, required: true },

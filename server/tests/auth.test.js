@@ -209,7 +209,7 @@ describe('auth', () => {
     const u = await s.signup();
     assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: 'x'.repeat(64) } })).status, 401);
     assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: 12 } })).status, 400);
-    assert.equal((await s.api('POST', '/api/auth/refresh', { body: {} })).status, 400);
+    assert.equal((await s.api('POST', '/api/auth/refresh', { body: {} })).status, 401);
     s.clock.advance(8 * 24 * 3600 * 1000);
     assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } })).status, 401);
   });

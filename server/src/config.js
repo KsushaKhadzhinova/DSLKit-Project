@@ -55,6 +55,8 @@ function loadConfig(env, limitsOverride = {}) {
     jwtSecret,
     bcryptRounds,
     corsOrigins,
+    // Cookie Domain: the site and the API are on sibling hosts of one domain, so the cookie is shared between them.
+    cookieDomain: env.COOKIE_DOMAIN || (production ? '.dslkit.app' : ''),
     trustProxy: parseInteger('TRUST_PROXY', env.TRUST_PROXY, env.RENDER === 'true' ? 1 : 0, 0, 10),
     limits: { ...defaultLimits, ...limitsOverride },
   };
