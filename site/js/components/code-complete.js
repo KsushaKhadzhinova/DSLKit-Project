@@ -5,6 +5,7 @@ import { pageLanguage, pick } from '../utils/lang.js';
 const WORD_CHAR = /^[\p{L}\p{N}_]$/u;
 const IDENTIFIER = /[\p{L}\p{N}_][\p{L}\p{N}_.-]*/gu;
 const MAX_ITEMS = 8;
+const WORD_LIMIT = 128;
 
 const TEXTS = {
   label: { ru: 'Подсказки кода', en: 'Code suggestions' },
@@ -14,14 +15,10 @@ const TEXTS = {
 
 // The run of letters, digits and underscores that ends the text, found by walking back from the end (a regular expression anchored at the end can backtrack without limit).
 const trailingWord = (text) => {
-  let start = text.length;
-  while (start > 0) {
-    const low = text.charCodeAt(start - 1);
-    const step = low >= 0xdc00 && low <= 0xdfff && start > 1 ? 2 : 1;
-    if (!WORD_CHAR.test(text.slice(start - step, start))) break;
-    start -= step;
-  }
-  return text.slice(start);
+  const chars = Array.from(text.slice(-WORD_LIMIT));
+  let start = chars.length;
+  while (start > 0 && WORD_CHAR.test(chars[start - 1])) start -= 1;
+  return chars.slice(start).join('');
 };
 
 // The word before the caret and the places it can be completed from: a word at the start of a line is a keyword of the language,
