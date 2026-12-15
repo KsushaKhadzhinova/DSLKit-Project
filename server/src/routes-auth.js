@@ -6,6 +6,7 @@ const { UniqueConstraintError, Op } = require('sequelize');
 const { validateBody } = require('./schema');
 const { HttpError, unauthorized, badRequest, conflict, forbidden, tooMany } = require('./errors');
 const { sha256 } = require('./tokens');
+const { readRefreshCookie, isCookieClient, setRefreshCookie, clearRefreshCookie } = require('./cookie');
 
 const ownUser = (u) => ({ id: u.id, email: u.email, displayName: u.displayName, role: u.role });
 
@@ -26,9 +27,28 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
     );
   }
 
-  async function session(user) {
+  // The refresh token goes into the cookie; only a client without the cookie header (an older one) still gets it in the body.
+  function sessionBody(req, res, user, refreshToken) {
     const access = tokens.signAccess(user.id);
-    return { user: ownUser(user), accessToken: access.token, expiresIn: access.expiresIn, refreshToken: await tokens.issueRefresh(user.id) };
+    setRefreshCookie(res, config, refreshToken);
+    const body = { user: ownUser(user), accessToken: access.token, expiresIn: access.expiresIn };
+    return isCookieClient(req) ? body : { ...body, refreshToken };
+  }
+  async function session(req, res, user) {
+    return sessionBody(req, res, user, await tokens.issueRefresh(user.id));
+  }
+
+  // A token in the body works as before; one from the cookie needs the custom header, which a page of another site cannot add.
+  function refreshTokenOf(req, res) {
+    const input = validateBody(req.body, 'token');
+    if (input.refreshToken !== undefined) return input.refreshToken;
+    const cookie = readRefreshCookie(req);
+    if (cookie !== null && !isCookieClient(req)) throw forbidden('Missing X-Requested-With header');
+    if (cookie === null) {
+      clearRefreshCookie(res, config);
+      throw unauthorized('invalid_refresh', 'Invalid refresh token');
+    }
+    return cookie;
   }
 
   router.post('/auth/register', limit({ name: 'register', max: limits.registerRateMax, windowMinutes: limits.registerRateWindowMinutes }), async (req, res) => {
@@ -46,7 +66,7 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
       if (err instanceof UniqueConstraintError) throw taken();
       throw err;
     }
-    res.status(201).json(await session(user));
+    res.status(201).json(await session(req, res, user));
   });
 
   router.post('/auth/login', limit({ name: 'login', max: limits.loginRateMax, windowMinutes: limits.loginRateWindowMinutes }), async (req, res) => {
@@ -71,20 +91,30 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
       throw invalid();
     }
     if (user.failedAttempts || user.lockedUntil) await user.update({ failedAttempts: 0, lockedUntil: null });
-    res.json(await session(user));
+    res.json(await session(req, res, user));
   });
 
   router.post('/auth/refresh', limit({ name: 'refresh', max: limits.refreshRateMax, windowMinutes: limits.refreshRateWindowMinutes }), async (req, res) => {
-    const input = validateBody(req.body, 'token');
-    const { userId, refreshToken } = await tokens.rotateRefresh(input.refreshToken);
-    const user = await db.User.findByPk(userId);
+    const presented = refreshTokenOf(req, res);
+    let rotated;
+    try {
+      rotated = await tokens.rotateRefresh(presented);
+    } catch (err) {
+      clearRefreshCookie(res, config);
+      throw err;
+    }
+    const user = await db.User.findByPk(rotated.userId);
     if (!user) throw unauthorized('invalid_refresh', 'Invalid refresh token');
-    const access = tokens.signAccess(user.id);
-    res.json({ user: ownUser(user), accessToken: access.token, expiresIn: access.expiresIn, refreshToken });
+    res.json(sessionBody(req, res, user, rotated.refreshToken));
   });
 
   router.post('/auth/logout', async (req, res) => {
-    await tokens.revokeRefresh(validateBody(req.body, 'token').refreshToken);
+    const input = validateBody(req.body, 'token');
+    const cookie = readRefreshCookie(req);
+    if (input.refreshToken === undefined && cookie !== null && !isCookieClient(req)) throw forbidden('Missing X-Requested-With header');
+    const token = input.refreshToken ?? cookie;
+    if (token !== null) await tokens.revokeRefresh(token);
+    clearRefreshCookie(res, config);
     res.status(204).end();
   });
 

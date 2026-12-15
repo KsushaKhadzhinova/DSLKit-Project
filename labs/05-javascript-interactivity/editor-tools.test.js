@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mock, test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { readCode, showCode } from '../../site/js/components/code-lines.js';
-import { initEditorTools } from '../../site/js/components/editor-tools.js';
+import { AUTO_VERSION_MS, initEditorTools } from '../../site/js/components/editor-tools.js';
 import { initEditor } from '../../site/js/components/editor.js';
 import { TEMPLATES } from '../../site/js/notations/index.js';
 import { addCommit, assistant, diffLines, diffText, fixCode, nearestKeyword, replaceAll, searchLines, shortHash } from '../../site/js/utils/editor-tools.js';
@@ -105,11 +105,11 @@ test('the assistant fixes, explains, formats and creates, and says what it can d
 });
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
-const setup = ({ lang = 'ru', clipboard = { writeText: async () => {} }, storage = memory(), time = 1_700_000_000_000 } = {}) => {
+const setup = ({ lang = 'ru', clipboard = { writeText: async () => {} }, storage = memory(), time = 1_700_000_000_000, clock = () => time } = {}) => {
   const window = new JSDOM(pages[lang], { url: 'http://localhost/' }).window;
   const { document } = window;
   initEditor({ root: document, storage, setTimer: () => 0, clearTimer: () => {} });
-  const tools = initEditorTools({ root: document, storage, now: () => time, clipboard });
+  const tools = initEditorTools({ root: document, storage, now: clock, clipboard });
   const $ = (selector) => document.querySelector(selector);
   const press = (target) => (typeof target === 'string' ? $(target) : target).dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   const code = () => readCode($('.code__lines'));
@@ -401,4 +401,27 @@ test('F3: a version that cannot be stored is reported, and damaged entries of th
   t.press([...t.document.querySelectorAll('.editor-tools__view .button')].find((b) => b.textContent === 'Закоммитить'));
   assert.match(t.$('.editor-tools__status').textContent, /не сохранена/);
   assert.equal(t.tools.commits().length, 1);
+});
+
+test('the autosave leaves a version at most once in five minutes, and a version can be restored (history)', () => {
+  let time = 1_700_000_000_000;
+  const { $, document, put, window, tools, code } = setup({ clock: () => time });
+  const autosaved = () => $('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:autosaved', { bubbles: true }));
+  put('diagram idef0 "One"');
+  autosaved();
+  assert.equal(document.querySelectorAll('.editor-tools__commit').length, 1);
+  assert.match(tools.commits()[0].message, /Автосохранение/);
+  put('diagram idef0 "Two"');
+  time += 60_000;
+  autosaved();
+  assert.equal(document.querySelectorAll('.editor-tools__commit').length, 1, 'less than five minutes later: no new version');
+  time += AUTO_VERSION_MS;
+  autosaved();
+  assert.equal(document.querySelectorAll('.editor-tools__commit').length, 2);
+  time += AUTO_VERSION_MS;
+  autosaved();
+  assert.equal(document.querySelectorAll('.editor-tools__commit').length, 2, 'the same code leaves nothing');
+  put('diagram idef0 "Three"');
+  document.querySelectorAll('[data-act="restore"]')[1].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  assert.equal(code(), 'diagram idef0 "One"');
 });

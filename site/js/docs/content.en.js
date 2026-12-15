@@ -191,7 +191,7 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 - **Problems**: the list of errors and warnings; the "file:line" link puts the cursor on the line; the "Fix" button hands the error to the assistant.
 - **Assistant**: an offline rule-based helper (no network, no external AI): "Fix errors", "Explain the diagram", "Format".
 - **Output**: the log of runs (the last 50).
-- **Versions**: the list of local commits.
+- **Versions**: the history of the diagram. A version is kept by every Save, by the Commit button and by the autosave (at most once in five minutes); the button **Restore** brings the code of that version back.
 
 While you type, a small list of suggestions appears under the line: keywords at the start of a line, names already used in the code further on. **Tab** inserts the first suggestion, **Arrow keys** choose another one and **Enter** inserts it; **Enter** alone is still a line break; **Esc** closes.
 
@@ -238,7 +238,7 @@ On a Mac, Cmd works instead of Ctrl.`,
 
 The "⋯" menu of the editor saves the diagram that is on the canvas now (press Run first):
 
-- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **draw.io** is a \`.drawio\` file for diagrams.net with the whole drawing as one picture (it can be moved and scaled, its shapes are not editable); **HTML** is a self-contained page with the drawing and the code; **PDF** is one page with the drawing; **ZIP** is the whole diagram in one archive (the code, SVG, PNG, HTML and, where exact, PlantUML and Mermaid). The buttons **Copy PNG** and **Copy SVG** put the drawing on the clipboard (the image to paste into a document, the SVG as text).
+- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **draw.io** is a \`.drawio\` file for diagrams.net with real shapes and connectors you can edit in draw.io (a drawing made by Kroki is placed as one picture); **HTML** is a self-contained page with the drawing and the code; **PDF** is one page with the drawing; **ZIP** is the whole diagram in one archive (the code, SVG, PNG, HTML and, where exact, PlantUML and Mermaid). The buttons **Copy PNG** and **Copy SVG** put the drawing on the clipboard (the image to paste into a document, the SVG as text).
 - The file name comes from the title of the diagram. If the canvas is empty the editor asks you to run first.
 
 ## Import

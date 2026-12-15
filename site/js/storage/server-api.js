@@ -41,7 +41,8 @@ export const createServerApi = ({
 
   const saved = () => {
     const value = storage.get(SESSION, null);
-    if (typeof value?.refreshToken !== 'string') return null;
+    // The refresh token is an HttpOnly cookie now; only an older saved session still holds one here (used once, then dropped).
+    if (typeof value?.user?.id !== 'string') return null;
     return expectedUserId === null || value.user?.id === expectedUserId ? value : null;
   };
   const forget = () => {
@@ -57,12 +58,16 @@ export const createServerApi = ({
       const headers = {};
       if (body !== undefined) headers['Content-Type'] = 'application/json';
       if (token) headers.Authorization = `Bearer ${token}`;
+      // The cookie travels only to the auth endpoints; the header is the CSRF guard of the server.
+      const withCookie = path.startsWith('/auth/');
+      if (withCookie) headers['X-Requested-With'] = 'dslkit';
       const response = await fetchImpl(`${base}${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
         keepalive,
+        ...(withCookie ? { credentials: 'include' } : {}),
       });
       const text = await response.text();
       clearTimeout(timer);
@@ -82,14 +87,15 @@ export const createServerApi = ({
     }
   };
 
-  const validSession = (data) =>
-    typeof data?.accessToken === 'string' && typeof data.refreshToken === 'string' && Number.isFinite(data.expiresIn) && typeof data.user?.id === 'string';
+  const validSession = (data) => typeof data?.accessToken === 'string' && Number.isFinite(data.expiresIn) && typeof data.user?.id === 'string';
+
+  const legacyBody = (value) => (typeof value.refreshToken === 'string' ? { refreshToken: value.refreshToken } : {});
 
   const rotate = async () => {
     const session = saved();
     if (!session) return { ok: false, error: 'unauthorized', status: 401 };
-    const result = await call('/auth/refresh', { method: 'POST', body: { refreshToken: session.refreshToken } });
-    if (saved()?.refreshToken !== session.refreshToken) return { ok: false, error: 'unauthorized', status: 401 };
+    const result = await call('/auth/refresh', { method: 'POST', body: legacyBody(session) });
+    if (saved() === null || saved().user.id !== session.user.id) return { ok: false, error: 'unauthorized', status: 401 };
     if (result.ok) {
       if (!validSession(result.data)) return offline;
       take(result.data);
@@ -112,7 +118,7 @@ export const createServerApi = ({
   const take = (data) => {
     access = data.accessToken;
     accessUntil = now() + data.expiresIn * 1000 - SKEW_MS;
-    storage.set(SESSION, { refreshToken: data.refreshToken, user: data.user });
+    storage.set(SESSION, { user: data.user });
   };
 
   const authed = async (path, options) => {
@@ -190,7 +196,7 @@ export const createServerApi = ({
     logout: async () => {
       const current = saved();
       forget();
-      if (current) await call('/auth/logout', { method: 'POST', body: { refreshToken: current.refreshToken }, keepalive: true });
+      if (current) await call('/auth/logout', { method: 'POST', body: legacyBody(current), keepalive: true });
     },
     forget,
     // For requests this client does not make itself (the AI proxy): a fresh access token, or null.

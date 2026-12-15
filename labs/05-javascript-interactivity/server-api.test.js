@@ -90,7 +90,7 @@ test('register and login keep the session; the access token is not stored, the r
   assert.equal(registered.user.displayName, 'Ann');
   assert.equal(api.signedIn(), true);
   assert.equal(api.user().email, account.email);
-  assert.deepEqual(Object.keys(storage.get('server.session')).sort(), ['refreshToken', 'user']);
+  assert.deepEqual(Object.keys(storage.get('server.session')).sort(), ['user']);
   assert.equal((await api.register(account)).error, 'email_taken');
   assert.equal((await api.login({ ...account, password: 'wrong-pass1' })).error, 'invalid_credentials');
   assert.equal((await api.login(account)).ok, true);
@@ -125,7 +125,7 @@ test('two tabs serialize refresh and each uses the currently stored token', asyn
     true,
   );
   assert.equal(api.signedIn(), true);
-  assert.equal(server.refresh.has(storage.get('server.session').refreshToken), true);
+  assert.equal(server.refresh.has(server.state.cookie), true);
 });
 
 test('a page cannot use another account session after a sign-in in a different tab', async () => {
@@ -265,7 +265,7 @@ test('the list is read page by page and stops on an error or on an empty page', 
       api &&
       (() => {
         const s = memory();
-        s.set('server.session', { refreshToken: 'r', user: {} });
+        s.set('server.session', { refreshToken: 'r', user: { id: 'account-id' } });
         return s;
       })(),
     fetchImpl: async (url) =>
@@ -277,9 +277,9 @@ test('the list is read page by page and stops on an error or on an empty page', 
 });
 
 test('logout ends the session here even when the server is away, and tells the server when it can', async () => {
-  const { api, server, storage } = setup();
+  const { api, server } = setup();
   await api.register(account);
-  const token = storage.get('server.session').refreshToken;
+  const token = server.state.cookie;
   await api.logout();
   assert.equal(api.signedIn(), false);
   assert.equal(server.refresh.has(token), false);
@@ -321,4 +321,18 @@ test('the published site talks to its API subdomain and other pages keep the sam
   assert.equal(apiUrl('/api/ai/status', page('dslkit.app')), 'https://api.dslkit.app/api/ai/status');
   assert.equal(apiUrl('/api/ai/status', page('localhost')), '/api/ai/status');
   assert.equal(apiUrl('https://kroki.io/x', page('dslkit.app')), 'https://kroki.io/x');
+});
+
+test('the refresh token is never stored; an older stored one is used once and dropped', async () => {
+  const { api, storage, server, clock } = setup();
+  await api.register(account);
+  assert.equal(JSON.stringify(storage.get('server.session')).includes(server.state.cookie), false);
+  const user = storage.get('server.session').user;
+  const legacy = [...server.refresh.keys()].at(-1);
+  storage.set('server.session', { refreshToken: legacy, user });
+  server.state.cookie = undefined;
+  clock.advance(20 * 60_000);
+  assert.equal((await api.list()).ok, true);
+  assert.deepEqual(Object.keys(storage.get('server.session')), ['user']);
+  assert.equal(server.refresh.has(legacy), false);
 });

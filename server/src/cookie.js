@@ -1,0 +1,30 @@
+'use strict';
+
+// The refresh token lives in an HttpOnly cookie so a script on the page cannot read it.
+const NAME = 'dslkit_rt';
+const HEADER = 'x-requested-with';
+const MARK = 'dslkit';
+
+function readRefreshCookie(req) {
+  for (const part of (req.headers.cookie || '').split(';')) {
+    const at = part.indexOf('=');
+    if (at > 0 && part.slice(0, at).trim() === NAME) return decodeURIComponent(part.slice(at + 1).trim());
+  }
+  return null;
+}
+
+// A custom header cannot be sent by a plain form or image from another site (it needs a CORS preflight, which only allowed origins pass).
+const isCookieClient = (req) => req.get(HEADER) === MARK;
+
+function attributes(config, maxAge) {
+  const parts = [`Path=/api/auth`, `Max-Age=${maxAge}`, 'HttpOnly', 'SameSite=Lax'];
+  if (config.production) parts.push('Secure');
+  if (config.cookieDomain) parts.push(`Domain=${config.cookieDomain}`);
+  return parts.join('; ');
+}
+
+const setRefreshCookie = (res, config, token) =>
+  res.append('Set-Cookie', `${NAME}=${encodeURIComponent(token)}; ${attributes(config, config.limits.refreshTokenDays * 86400)}`);
+const clearRefreshCookie = (res, config) => res.append('Set-Cookie', `${NAME}=; ${attributes(config, 0)}`);
+
+module.exports = { readRefreshCookie, isCookieClient, setRefreshCookie, clearRefreshCookie };
