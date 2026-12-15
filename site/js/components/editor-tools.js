@@ -29,6 +29,7 @@ const TEXTS = {
   changes: { ru: 'Изменений с последнего коммита: +{add} −{del}', en: 'Changes since the last commit: +{add} −{del}' },
   clean: { ru: 'Рабочая копия совпадает с последним коммитом.', en: 'The working copy equals the last commit.' },
   autoCommit: { ru: 'Сохранение', en: 'Save' },
+  autoVersion: { ru: 'Автосохранение', en: 'Autosave' },
   untracked: { ru: 'Коммитов нет, весь код не отслеживается.', en: 'No commits, all the code is untracked.' },
   diff: { ru: 'Сравнить', en: 'Compare' },
   restore: { ru: 'Вернуть', en: 'Restore' },
@@ -57,6 +58,7 @@ const TEXTS = {
 };
 
 const STORAGE_KEY = 'git-commits';
+export const AUTO_VERSION_MS = 5 * 60 * 1000;
 // The versions of all projects are one list in the storage; each has the slot of its project, and all together are bounded.
 const ALL_COMMITS = 500;
 const VIEWS = ['search', 'git', 'ai'];
@@ -252,6 +254,16 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   page.addEventListener('dslkit:save', () => {
     const result = addCommit(commits(), code(), t('autoCommit'), now());
     if (!result.added) return;
+    keep(result.commits);
+    renderLog();
+  });
+  // The autosave keeps a version at most once in a few minutes, so the history shows the work and is not flooded with every pause.
+  let lastAuto = -Infinity;
+  page.addEventListener('dslkit:autosaved', () => {
+    if (now() - lastAuto < AUTO_VERSION_MS) return;
+    const result = addCommit(commits(), code(), t('autoVersion'), now());
+    if (!result.added) return;
+    lastAuto = now();
     keep(result.commits);
     renderLog();
   });
