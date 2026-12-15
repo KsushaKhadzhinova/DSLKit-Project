@@ -46,7 +46,7 @@ export const initImport = ({ root = document, readClipboard } = {}) => {
   };
 
   const load = (source) => {
-    const result = importDiagram(source);
+    const result = importDiagram(source, { lang });
     if (!result.ok) {
       say(result.reason === 'unsupported' ? words.unsupported(result.name) : words[result.reason], 'error');
       return false;

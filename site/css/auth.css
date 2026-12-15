@@ -232,8 +232,14 @@ section[aria-labelledby='forgot-title'] {
   text-overflow: ellipsis;
 }
 
+/* A shadow at the edge that still has something to scroll to tells that the table goes on. */
 .security-table-scroll {
   overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--color-surface) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--color-surface) 30%, transparent) right center / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--color-border), transparent) left center / 0.6rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--color-border), transparent) right center / 0.6rem 100% no-repeat scroll;
 }
 
 /* Sign in, registration, reset and the request form stand in the middle of a wide screen. */

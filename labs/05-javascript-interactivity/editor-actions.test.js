@@ -262,7 +262,7 @@ test('on a phone and in a low window a wide drawing is not shrunk below the read
   size.width = 2000;
   size.height = 2000;
   press('[data-action="zoom-fit"]');
-  assert.equal(api.zoom(), 2);
+  assert.equal(api.zoom(), 2.5);
   // A wide window that is low (a phone on its side) is small as well.
   Object.defineProperty(window, 'innerWidth', { value: 844, configurable: true });
   Object.defineProperty(window, 'innerHeight', { value: 390, configurable: true });

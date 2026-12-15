@@ -368,3 +368,27 @@ test('1: a starter picked in the address (?template=) is not put behind the draf
   await tick();
   assert.equal(plain.asked.length, 1);
 });
+
+test('3: the refusal toast offers the text as a file, so typed code is never lost (UI-12)', async () => {
+  const storage = memory();
+  storage.set(
+    'projects',
+    Array.from({ length: LIMIT }, (_, i) => ({ id: `p${i}`, title: 't', notation: 'idef0', source: 's', updated: i + 1 })),
+  );
+  const page = open({ storage });
+  const actions = [];
+  page.document.addEventListener('dslkit:toast', (event) => actions.push(event.detail.action));
+  const made = [];
+  page.dom.window.URL.createObjectURL = (blob) => {
+    made.push(blob);
+    return 'blob:x';
+  };
+  page.dom.window.URL.revokeObjectURL = () => {};
+  page.dom.window.HTMLAnchorElement.prototype.click = () => {};
+  page.type('new diagram text');
+  page.save();
+  const action = actions.find(Boolean);
+  assert.match(action.label, /Скачать код/);
+  action.run();
+  assert.equal(await made[0].text(), 'new diagram text');
+});

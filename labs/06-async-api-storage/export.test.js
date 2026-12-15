@@ -17,7 +17,7 @@ const svgOf = (window, attributes = 'viewBox="0 0 200 100"') => {
 const blank = () => new JSDOM('<!doctype html><html><body></body></html>').window;
 
 // A window whose images load at once and whose canvas remembers what was drawn on it.
-const imageWindow = ({ fail = false, noBlob = false } = {}) => {
+const imageWindow = ({ fail = false, noBlob = false, content = 'x' } = {}) => {
   const window = blank();
   const drawn = {};
   window.Image = class {
@@ -38,7 +38,7 @@ const imageWindow = ({ fail = false, noBlob = false } = {}) => {
       toBlob: (callback, type, quality) => {
         drawn.type = type;
         drawn.quality = quality;
-        callback(noBlob ? null : new window.Blob(['x'], { type }));
+        callback(noBlob ? null : new window.Blob([content], { type }));
       },
     };
     drawn.canvas = canvas;
@@ -158,7 +158,7 @@ test('without a diagram on the canvas the export says what to do', async () => {
   assert.equal(await api.exportAs('svg'), false, 'an empty canvas has no drawing either');
   assert.equal(saved.length, 0);
   draw({ window: remote.ownerDocument.defaultView, remote });
-  assert.equal(await api.exportAs('pdf'), false, 'an unknown format');
+  assert.equal(await api.exportAs('nope'), false, 'an unknown format');
   assert.equal(saved.length, 0);
 });
 
@@ -206,7 +206,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   context.document.querySelector('[data-export="svg"]').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(context.saved.length, 1);
-  assert.equal(context.document.querySelectorAll('[data-export]').length, 7);
+  assert.equal(context.document.querySelectorAll('[data-export]').length, 11);
   const english = editor(editorHtmlEn);
   english.remote.hidden = true;
   await english.api.exportAs('svg');
@@ -214,7 +214,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   draw(english);
   await english.api.exportAs('svg');
   assert.match(english.status.textContent, /^File .*\.svg saved\.$/);
-  assert.equal(english.document.querySelectorAll('[data-export]').length, 7);
+  assert.equal(english.document.querySelectorAll('[data-export]').length, 11);
 });
 
 test('the file is handed to the browser as a download link', () => {
@@ -352,4 +352,99 @@ test('a colour that a text format cannot carry is dropped without an error and t
   const plain = editor();
   writeCode(plain, TEMPLATES.dfd.replace('process 2 "Take payment"', 'process 2 "Take payment" color=#ff8800'));
   assert.equal(plain.document.querySelector('[data-export-note]').textContent, '');
+});
+
+const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0xff, 0xc0, 0x00, 0x0b, 8, 0x00, 0x1e, 0x00, 0x32, 3, 0, 0, 0, 0xff, 0xd9]);
+
+test('PDF export puts the picture on a page of the size of the drawing', async () => {
+  const context = editor(editorHtml, { imageWindow: imageWindow({ content: JPEG }) });
+  draw(context);
+  assert.equal(await context.api.exportAs('pdf'), true);
+  assert.equal(context.saved[0].name, 'order-process.pdf');
+  assert.equal(context.saved[0].blob.type, 'application/pdf');
+  assert.match(await context.saved[0].blob.text(), /^%PDF-1\.4[\s\S]*\/MediaBox \[0 0 200 100\]/);
+  const broken = editor(editorHtml, { imageWindow: imageWindow() });
+  draw(broken);
+  assert.equal(await broken.api.exportAs('pdf'), false);
+});
+
+test('ZIP export holds the code, the drawing in three forms and the text formats of the notation', async () => {
+  const context = editor(editorHtml, { imageWindow: imageWindow({ content: JPEG }) });
+  draw(context);
+  showCode(context.document, context.document.querySelector('.code__lines'), TEMPLATES.bpmn);
+  assert.equal(await context.api.exportAs('zip'), true);
+  const { blob, name } = context.saved[0];
+  assert.match(name, /\.zip$/);
+  assert.equal(blob.type, 'application/zip');
+  const names = (await blob.text()).match(/[\w-]+\.(dsl|svg|png|html|mmd|puml)/g);
+  for (const extension of ['dsl', 'svg', 'png', 'html', 'mmd', 'puml'])
+    assert.ok(
+      names.some((item) => item.endsWith(`.${extension}`)),
+      extension,
+    );
+  showCode(context.document, context.document.querySelector('.code__lines'), 'diagram idef0 "Broken"\nx');
+  assert.equal(await context.api.exportAs('zip'), true);
+  assert.doesNotMatch(await context.saved[1].blob.text(), /\.puml/);
+});
+
+test('the picture and the SVG are copied to the clipboard, a refusal is reported', async () => {
+  const written = [];
+  const window = new JSDOM(editorHtml, { url: 'http://localhost/' }).window;
+  window.ClipboardItem = class {
+    constructor(items) {
+      this.items = items;
+    }
+  };
+  Object.defineProperty(window.navigator, 'clipboard', {
+    value: {
+      write: async (items) => written.push(['image', Object.keys(items[0].items)[0]]),
+      writeText: async (text) => written.push(['text', text.slice(0, 5)]),
+    },
+    configurable: true,
+  });
+  const png = imageWindow();
+  const svgDrawing = initExport({ root: window.document, save: () => {} });
+  const remote = window.document.querySelector('.canvas__remote');
+  remote.hidden = false;
+  remote.replaceChildren(svgOf(window));
+  assert.equal(await svgDrawing.exportAs('copy-svg'), true);
+  assert.deepEqual(written[0], ['text', '<?xml']);
+  assert.match(window.document.querySelector('.canvas__status').textContent, /SVG скопирован/);
+  assert.ok(png);
+  const refused = editor(editorHtmlEn, { imageWindow: imageWindow() });
+  draw(refused);
+  const failing = initExport({ root: refused.document, save: () => {}, copy: async () => Promise.reject(new Error('no')) });
+  assert.equal(await failing.exportAs('copy-png'), false);
+  assert.match(refused.status.textContent, /Браузер не дал записать в буфер/);
+  const works = initExport({ root: refused.document, save: () => {}, copy: async () => {} });
+  assert.equal(await works.exportAs('copy-png'), true);
+  assert.match(refused.status.textContent, /PNG скопирован в буфер обмена/);
+});
+
+test('copying a PNG hands the image to the clipboard as an item', async () => {
+  const written = [];
+  const { window } = imageWindow();
+  window.document.documentElement.innerHTML = new JSDOM(editorHtml).window.document.documentElement.innerHTML;
+  window.ClipboardItem = class {
+    constructor(items) {
+      this.items = items;
+    }
+  };
+  Object.defineProperty(window.navigator, 'clipboard', { value: { write: async (items) => written.push(Object.keys(items[0].items)[0]) }, configurable: true });
+  const api = initExport({ root: window.document, save: () => {} });
+  const remote = window.document.querySelector('.canvas__remote');
+  remote.hidden = false;
+  remote.replaceChildren(svgOf(window));
+  assert.equal(await api.exportAs('copy-png'), true);
+  assert.deepEqual(written, ['image/png']);
+});
+
+test('the English page reports the copy in English', async () => {
+  const window = new JSDOM(editorHtmlEn, { url: 'http://localhost/' }).window;
+  const english = initExport({ root: window.document, save: () => {}, copy: async () => {} });
+  const remote = window.document.querySelector('.canvas__remote');
+  remote.hidden = false;
+  remote.replaceChildren(svgOf(window));
+  assert.equal(await english.exportAs('copy-svg'), true);
+  assert.equal(window.document.querySelector('.canvas__status').textContent, 'SVG copied to the clipboard.');
 });

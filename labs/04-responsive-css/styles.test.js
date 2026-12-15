@@ -240,3 +240,11 @@ test('forced colors keep the state of switches and the focus ring visible, with 
   assert.match(block, /:focus-visible:not\(\[tabindex='-1'\]\)\s*\{\s*outline: 2px solid Highlight/);
   assert.deepEqual(hardcodedColors(block), []);
 });
+
+test('the scrolling comparison table has an edge shadow that tells it goes on (UI-10)', () => {
+  const css = readFileSync('site/css/auth.css', 'utf8');
+  const rule = /\.security-table-scroll \{[^}]*\}/.exec(css.slice(css.indexOf('edge that still')))[0];
+  assert.match(rule, /overflow-x: auto/);
+  assert.match(rule, /no-repeat local/);
+  assert.match(rule, /no-repeat scroll/);
+});
