@@ -277,7 +277,7 @@ test('the list is read page by page and stops on an error or on an empty page', 
 });
 
 test('logout ends the session here even when the server is away, and tells the server when it can', async () => {
-  const { api, server, storage } = setup();
+  const { api, server } = setup();
   await api.register(account);
   const token = server.state.cookie;
   await api.logout();
