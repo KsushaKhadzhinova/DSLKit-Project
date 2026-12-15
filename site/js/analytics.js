@@ -1,19 +1,62 @@
+import { pageLanguage, pick } from './utils/lang.js';
 import { getStorage } from './utils/storage.js';
 
 const KEY = 'analytics-consent';
 const MEASUREMENT_ID = 'G-P87EGT69VL';
 
+const TEXTS = {
+  title: { ru: 'Аналитика и хранилище', en: 'Analytics and storage' },
+  analytics: {
+    ru: 'Аналитика: разрешить Google Analytics измерять посещения сайта?',
+    en: 'Analytics: may Google Analytics measure the visits to the site?',
+  },
+  necessary: {
+    ru: 'Необходимое хранилище (только информация): после входа сайт ставит cookie сеанса, проекты и настройки лежат в localStorage браузера.',
+    en: 'Necessary storage (information only): after sign-in the site sets a session cookie, projects and settings stay in the localStorage of the browser.',
+  },
+  allow: { ru: 'Разрешить', en: 'Allow' },
+  deny: { ru: 'Отклонить', en: 'Decline' },
+  more: { ru: 'Подробнее в политике конфиденциальности', en: 'More in the privacy policy' },
+  privacy: { ru: '/privacy.html', en: '/en/privacy.html' },
+};
+
+// The notice about analytics and necessary storage: a small window in the corner of every public page until the visitor chooses.
+// It does not block the page; the privacy page can open it again with an element that has data-analytics-open.
 export function initAnalytics({ root, storage = getStorage(root.defaultView) }) {
-  const panel = root.querySelector('[data-analytics-consent]');
   const win = root.defaultView;
-  if (!panel || win.location.origin !== 'https://dslkit.app') return false;
+  const lang = pageLanguage(root);
+  if (win.location.origin !== 'https://dslkit.app' || win.location.pathname.includes('/app/')) return false;
   // The tag never loads while the address or the referrer carries a query or a fragment: they can hold private text.
-  // The panel stays, so the choice can still be given or withdrawn there.
+  // The notice stays, so the choice can still be given or withdrawn there.
   const privateUrl = () => Boolean(win.location.search || win.location.hash) || /[?#]/.test(root.referrer);
 
-  const allow = panel.querySelector('[data-analytics-allow]');
-  const deny = panel.querySelector('[data-analytics-deny]');
-  const status = panel.querySelector('[data-analytics-status]');
+  const make = (tag, className, text) => {
+    const node = root.createElement(tag);
+    node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const panel = make('aside', 'consent');
+  panel.dataset.analyticsConsent = '';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'false');
+  panel.setAttribute('aria-labelledby', 'consent-title');
+  panel.hidden = true;
+  const title = make('h2', 'consent__title', pick(TEXTS.title, lang));
+  title.id = 'consent-title';
+  const allow = make('button', 'button', pick(TEXTS.allow, lang));
+  const deny = make('button', 'button', pick(TEXTS.deny, lang));
+  [allow, deny].forEach((button) => {
+    button.type = 'button';
+    button.setAttribute('aria-pressed', 'false');
+  });
+  const more = make('a', 'consent__link', pick(TEXTS.more, lang));
+  more.href = pick(TEXTS.privacy, lang);
+  const actions = make('div', 'consent__actions');
+  actions.append(allow, deny, more);
+  panel.append(title, make('p', 'consent__text', pick(TEXTS.analytics, lang)), make('p', 'consent__text', pick(TEXTS.necessary, lang)), actions);
+  root.body.append(panel);
+
   let loaded = false;
   let livePush = null;
 
@@ -59,7 +102,7 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
     storage.set(KEY, granted ? 'granted' : 'denied');
     allow.setAttribute('aria-pressed', String(granted));
     deny.setAttribute('aria-pressed', String(!granted));
-    status.textContent = status.dataset[granted ? 'granted' : 'denied'];
+    panel.hidden = true;
     if (granted) {
       win['ga-disable-' + MEASUREMENT_ID] = false;
       if (livePush) {
@@ -86,6 +129,16 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
   if (saved === 'granted') start();
   allow.addEventListener('click', () => select(true));
   deny.addEventListener('click', () => select(false));
-  panel.removeAttribute('hidden');
+  // Escape puts the notice away for this page; the choice is still asked on the next one.
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') panel.hidden = true;
+  });
+  root.querySelectorAll('[data-analytics-open]').forEach((opener) =>
+    opener.addEventListener('click', () => {
+      panel.hidden = false;
+      allow.focus();
+    }),
+  );
+  panel.hidden = saved === 'granted' || saved === 'denied';
   return true;
 }
