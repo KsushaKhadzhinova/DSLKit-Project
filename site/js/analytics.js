@@ -20,6 +20,8 @@ const TEXTS = {
   privacy: { ru: '/privacy.html', en: '/en/privacy.html' },
 };
 
+const CAMPAIGN_KEYS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']);
+
 // The notice about analytics and necessary storage: a small window in the corner of every public page until the visitor chooses.
 // It does not block the page; the privacy page can open it again with an element that has data-analytics-open.
 export function initAnalytics({ root, storage = getStorage(root.defaultView) }) {
@@ -27,8 +29,10 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
   const lang = pageLanguage(root);
   if (win.location.origin !== 'https://dslkit.app' || win.location.pathname.includes('/app/')) return false;
   // The tag never loads while the address or the referrer carries a query or a fragment: they can hold private text.
+  // The one exception is a campaign link: a query made only of the five utm_ parameters holds no private text, and the visit must be counted with its source.
   // The notice stays, so the choice can still be given or withdrawn there.
-  const privateUrl = () => Boolean(win.location.search || win.location.hash) || /[?#]/.test(root.referrer);
+  const campaignOnly = (search) => [...new URLSearchParams(search).keys()].every((key) => CAMPAIGN_KEYS.has(key));
+  const privateUrl = () => Boolean(win.location.hash) || (Boolean(win.location.search) && !campaignOnly(win.location.search)) || /[?#]/.test(root.referrer);
 
   const make = (tag, className, text) => {
     const node = root.createElement(tag);
