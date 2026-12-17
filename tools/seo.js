@@ -148,7 +148,7 @@ const headBlock = ({ path, lang, title, description }) => {
     `<link rel="canonical" href="${url}" />`,
     `<link rel="alternate" hreflang="ru" href="${ru}" />`,
     `<link rel="alternate" hreflang="en" href="${en}" />`,
-    `<link rel="alternate" hreflang="x-default" href="${ru}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${en}" />`,
     meta('property', 'og:type', 'website'),
     meta('property', 'og:site_name', 'DSLKit'),
     meta('property', 'og:title', title),
@@ -216,7 +216,7 @@ const entryOf = (path, lastmod) => {
     `    <loc>${urlOf(path)}</loc>`,
     `    <xhtml:link rel="alternate" hreflang="ru" href="${ru}" />`,
     `    <xhtml:link rel="alternate" hreflang="en" href="${en}" />`,
-    `    <xhtml:link rel="alternate" hreflang="x-default" href="${ru}" />`,
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${en}" />`,
     `    <lastmod>${lastmod}</lastmod>`,
     '  </url>',
   ].join('\n');
