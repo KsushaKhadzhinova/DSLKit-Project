@@ -251,13 +251,20 @@ test('a new drawing is fitted to the canvas, a chosen scale stays until another 
   assert.equal('fit' in remote.dataset, false);
 });
 
-test('on a phone and in a low window a wide drawing is not shrunk below the readable scale, a small one is still fitted', async () => {
-  const { window, api, press, remote, size } = await drawn();
+test('on a phone and in a low window the first fit keeps the text readable, the Fit button shows the whole drawing', async () => {
+  const { document, window, api, press, remote, size, draw } = await drawn();
   assert.equal(api.zoom(), 0.5);
   Object.defineProperty(window, 'innerWidth', { value: 375, configurable: true });
-  press('[data-action="zoom-fit"]');
+  // Another diagram is fitted at the readable scale, which may cut a wide one.
+  document.querySelector('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:open'));
+  await draw();
   assert.equal(api.zoom(), FIT_MIN_SMALL);
   assert.equal(remote.dataset.fit, String(FIT_MIN_SMALL));
+  // The button fits the whole drawing, and a resize keeps it that way.
+  press('[data-action="zoom-fit"]');
+  assert.equal(api.zoom(), 0.5);
+  press('[data-action="zoom-fit"]');
+  assert.equal(api.zoom(), 0.5);
   // A drawing that fits at a larger scale keeps it.
   size.width = 2000;
   size.height = 2000;
@@ -268,9 +275,9 @@ test('on a phone and in a low window a wide drawing is not shrunk below the read
   Object.defineProperty(window, 'innerHeight', { value: 390, configurable: true });
   size.width = 400;
   size.height = 300;
-  press('[data-action="zoom-fit"]');
+  document.querySelector('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:open'));
+  await draw();
   assert.equal(api.zoom(), FIT_MIN_SMALL);
-  Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
   press('[data-action="zoom-fit"]');
   assert.equal(api.zoom(), 0.5);
 });

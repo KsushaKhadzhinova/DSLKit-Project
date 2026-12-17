@@ -197,7 +197,7 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     },
     'zoom-in': canvasView.zoomIn,
     'zoom-out': canvasView.zoomOut,
-    'zoom-fit': canvasView.fit,
+    'zoom-fit': canvasView.fitWhole,
     panel: () => setPanel(page.dataset.panel === 'collapsed'),
   };
 
