@@ -47,6 +47,8 @@ const stereotype = (cls) => ({ interface: '«interface»', 'abstract class': '«
 export const parseClassModel = (lines, header, notation) => {
   const model = { notation, kind: 'class', title: header.title, classes: [], relations: [], problems: [] };
   let open = null;
+  // A lookup by id: the classes are searched for every line, so a list search would make a big diagram quadratic.
+  const byId = new Map();
   lines.forEach(({ n, text: line }) => {
     let match;
     if (open && line === '}') {
@@ -57,11 +59,14 @@ export const parseClassModel = (lines, header, notation) => {
         open.members.push(member);
       } else model.problems.push(problem(n, 'error', 'syntax', { text: line }));
     } else if ((match = CLASS.exec(line))) {
-      const known = model.classes.find((cls) => cls.id === match[2]);
+      const known = byId.get(match[2]);
       const cls = { id: match[2], label: unquote(match[3] ?? match[2]), stereotype: match[1], members: [], line: n };
       if (match[4]) cls.pos = match[4].trim().slice(4);
       if (known) model.problems.push(problem(n, 'error', 'duplicate', { id: match[2], first: known.line }));
-      else model.classes.push(cls);
+      else {
+        model.classes.push(cls);
+        byId.set(cls.id, cls);
+      }
       if (match[5]) open = known ? { members: [], id: match[2], line: n } : cls;
     } else if ((match = REL.exec(line))) {
       const token = TOKENS[match[3]];
@@ -74,16 +79,14 @@ export const parseClassModel = (lines, header, notation) => {
   if (open) model.problems.push(problem(open.line, 'error', 'unclosed', { id: open.id }));
 
   model.relations.forEach((relation) => {
-    [relation.from, relation.to]
-      .filter((id) => !model.classes.some((cls) => cls.id === id))
-      .forEach((id) => model.problems.push(problem(relation.line, 'error', 'unknown-ref', { id })));
+    [relation.from, relation.to].filter((id) => !byId.has(id)).forEach((id) => model.problems.push(problem(relation.line, 'error', 'unknown-ref', { id })));
     [relation.fromMult, relation.toMult]
       .filter((value) => value !== '' && !MULTIPLICITY.test(value))
       .forEach((value) => model.problems.push(problem(relation.line, 'error', 'class-mult', { value })));
   });
-  model.relations = model.relations.filter((relation) => [relation.from, relation.to].every((id) => model.classes.some((cls) => cls.id === id)));
+  model.relations = model.relations.filter((relation) => [relation.from, relation.to].every((id) => byId.has(id)));
 
-  const kindOf = (id) => model.classes.find((cls) => cls.id === id).stereotype;
+  const kindOf = (id) => byId.get(id).stereotype;
   model.relations
     .filter((relation) => relation.kind === 'realization' && kindOf(relation.to) !== 'interface')
     .forEach((relation) => model.problems.push(problem(relation.line, 'warning', 'class-realization', { id: relation.to })));
