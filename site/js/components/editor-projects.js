@@ -39,6 +39,22 @@ const TEXTS = {
   },
 };
 const SAFETY = {
+  gone: {
+    trashed: {
+      ru: 'Этот проект перенесён в корзину на другом устройстве. Ваши правки не отправлены.',
+      en: 'This project was moved to the trash on another device. Your changes were not sent.',
+    },
+    deleted: {
+      ru: 'Этот проект удалён насовсем на другом устройстве. Ваши правки не отправлены.',
+      en: 'This project was deleted for good on another device. Your changes were not sent.',
+    },
+  },
+  goneKeep: {
+    trashed: { ru: 'Восстановить проект с моими правками', en: 'Restore the project with my changes' },
+    deleted: { ru: 'Сохранить как новый проект', en: 'Save as a new project' },
+  },
+  goneLeave: { ru: 'Не отправлять (текст остаётся в редакторе)', en: 'Do not send (the text stays in the editor)' },
+  goneFailed: { ru: 'Не удалось отправить проект. Текст остался в редакторе.', en: 'The project could not be sent. The text stays in the editor.' },
   full: {
     ru: 'Не сохранено: в хранилище уже 200 проектов (корзина тоже считается). Удалите ненужные проекты или очистите корзину; ничего не удалено автоматически.',
     en: 'Not saved: the store already holds 200 projects (the trash counts too). Delete projects you do not need or empty the trash; nothing was deleted automatically.',
@@ -363,7 +379,8 @@ export const initEditorProjects = ({
   };
   const askAboutServer = (result) => {
     const conflict = result.conflicts.find((item) => item.id === project?.id);
-    if (conflict) resolveConflict(conflict.remote, describe(), conflict);
+    if (conflict?.gone) resolveGone(conflict.gone);
+    else if (conflict) resolveConflict(conflict.remote, describe(), conflict);
   };
   const flushServer = async () => {
     const result = await server.sync.flush();
@@ -377,6 +394,21 @@ export const initEditorProjects = ({
   };
   if (server) root.defaultView.addEventListener('online', flushServer);
   const slotOf = () => (project ? project.id : template ? `tpl:${template.id}` : 'new');
+  // Another device moved the project to the trash or deleted it for good: the save is not sent until the user chooses.
+  const resolveGone = async (state) => {
+    if (asking) return;
+    asking = true;
+    drafts.set(slotOf(), readCode(codeLines), project.rev);
+    const answer = await dialogs.choose(SAFETY.gone[state][lang], [
+      { label: SAFETY.goneKeep[state][lang], value: 'keep' },
+      { label: SAFETY.goneLeave[lang], value: 'leave' },
+    ]);
+    asking = false;
+    if (answer === 'keep') {
+      const done = await server.sync.revive(project.id);
+      if (!done.ok) notify(root, SAFETY.goneFailed[lang], 'error');
+    } else server.sync.release(project.id);
+  };
   // Another tab saved the project after this one opened it: the user picks what survives. Nothing is written before the answer.
   let asking = false;
   const resolveConflict = async (theirs, mine, remote = null) => {
