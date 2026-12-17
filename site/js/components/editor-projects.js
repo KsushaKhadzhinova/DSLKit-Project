@@ -13,6 +13,7 @@ import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = {
   editor: { ru: 'Редактор', en: 'Editor' },
+  closeFile: { ru: 'Закрыть файл', en: 'Close the file' },
   examples: { ru: 'Примеры', en: 'Examples' },
   saved: { ru: 'Сохранено в «Мои проекты»: {title}', en: 'Saved to "My projects": {title}' },
   badLink: { ru: 'Ссылка повреждена или такого образца нет, открыт пример.', en: 'The link is damaged or the starter does not exist, the sample is open.' },
@@ -141,6 +142,13 @@ export const initEditorProjects = ({
     page.querySelectorAll('.editor-topbar__title').forEach((node) => (node.textContent = fileName(title)));
     const tab = page.querySelector('.editor-tabs__tab--active span');
     if (tab) tab.textContent = fileName(title);
+    // The button that closes the tab is named after the file it closes.
+    const close = page.querySelector('.editor-tabs__close');
+    if (close) {
+      const text = `${pick(TEXTS.closeFile, lang)} ${fileName(title)}`;
+      close.setAttribute('aria-label', text);
+      close.dataset.tip = text;
+    }
   };
   const name = (title) => {
     label(fileName(title));
