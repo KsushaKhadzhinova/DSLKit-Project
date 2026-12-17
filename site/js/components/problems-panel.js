@@ -35,7 +35,10 @@ export const showProblems = ({ root, page, problems, lang, file }) => {
   const counter = page.querySelector('.problems__count');
   if (counter) counter.textContent = String(errors + warnings);
   const tab = page.querySelector('.problems__tab');
-  tab?.setAttribute('aria-label', ui('tab', { n: errors + warnings }, lang));
+  // The tooltip is the same text as the name, so the two never show different numbers.
+  const tabText = ui('tab', { n: errors + warnings }, lang);
+  tab?.setAttribute('aria-label', tabText);
+  if (tab) tab.dataset.tip = tabText;
   const banner = page.querySelector('.editor-banner');
   if (banner) {
     banner.hidden = errors === 0;
