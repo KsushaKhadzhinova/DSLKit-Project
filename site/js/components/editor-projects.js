@@ -390,7 +390,7 @@ export const initEditorProjects = ({
   const resolveGone = async (state) => {
     if (asking) return;
     asking = true;
-    drafts.set(slotOf(), readCode(codeLines), project?.rev ?? 0);
+    drafts.set(slotOf(), readCode(codeLines), project.rev);
     const answer = await dialogs.choose(SAFETY.gone[state][lang], [
       { label: SAFETY.goneKeep[state][lang], value: 'keep' },
       { label: SAFETY.goneLeave[lang], value: 'leave' },

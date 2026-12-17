@@ -422,6 +422,26 @@ test('editor: a project trashed or deleted on another device is never brought ba
   await e5.save();
   server.state.down = false;
   assert.equal(e5.code(), 'the server fails', 'the text stays in the editor');
+  // A second save while the question is still open does not ask it again.
+  let answer;
+  let asked = 0;
+  const pending = {
+    shift: () => {
+      asked += 1;
+      return new Promise((resolve) => (answer = resolve));
+    },
+  };
+  const e6 = await editorFor(server, signed, '?template=idef0');
+  await e6.save();
+  const id6 = e6.api.current().id;
+  const e7 = await editorFor(server, signed, `?p=${id6}`, pending);
+  await other.trash(server.projects.at(-1).id);
+  e7.type('twice');
+  await e7.save();
+  await e7.save();
+  assert.equal(asked, 1, 'asked once while open');
+  answer('leave');
+  await settle();
 });
 
 test('editor: a project made on another device appears in the explorer, an offline save waits, the guest editor is unchanged', async () => {
