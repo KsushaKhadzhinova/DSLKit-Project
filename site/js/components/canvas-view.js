@@ -21,6 +21,8 @@ export const createCanvasView = ({ root, page }) => {
   const view = root.defaultView;
   const remote = page.querySelector('.canvas__remote');
   let fitted = true;
+  // The Fit button shows the whole drawing even on a small screen; the automatic fit keeps the text readable instead.
+  let whole = false;
   let scale = 1;
   // The smallest scale of the zoom: lower than usual after a large drawing was fitted below the limit.
   let floor = ZOOM_MIN;
@@ -47,7 +49,7 @@ export const createCanvasView = ({ root, page }) => {
     if (free.width <= 0 || free.height <= 0) return null;
     const fits = Math.min(FIT_MAX, free.width / width, free.height / height);
     const small = view.innerWidth < SMALL_WIDTH || view.innerHeight < SMALL_HEIGHT;
-    const next = clamp(small ? Math.max(fits, FIT_MIN_SMALL) : fits, FIT_MIN);
+    const next = clamp(small && !whole ? Math.max(fits, FIT_MIN_SMALL) : fits, FIT_MIN);
     return { scale: next, spare: Math.max(0, free.height - height * next) };
   };
 
@@ -81,6 +83,15 @@ export const createCanvasView = ({ root, page }) => {
     reset();
     apply();
     return scale;
+  };
+  const fitWhole = () => {
+    whole = true;
+    return fit();
+  };
+  // Another diagram starts with the readable fit again.
+  const open = () => {
+    whole = false;
+    reset();
   };
   const setZoom = (value) => {
     fitted = false;
@@ -205,10 +216,10 @@ export const createCanvasView = ({ root, page }) => {
     // A new drawing keeps the scale the user chose; a fitted view is fitted again. Opening another diagram goes back to the fitted view.
     new view.MutationObserver(() => apply()).observe(remote, { childList: true, attributes: true, attributeFilter: ['hidden'] });
     // The event comes before the new drawing, which is then fitted by the observer.
-    page.addEventListener('dslkit:open', reset);
+    page.addEventListener('dslkit:open', open);
     if (view.ResizeObserver) new view.ResizeObserver(() => fitted && fit()).observe(remote);
     apply();
   }
 
-  return { fit, zoomIn: () => setZoom(scale * ZOOM_STEP), zoomOut: () => setZoom(scale / ZOOM_STEP), zoom: () => scale };
+  return { fit, fitWhole, zoomIn: () => setZoom(scale * ZOOM_STEP), zoomOut: () => setZoom(scale / ZOOM_STEP), zoom: () => scale };
 };

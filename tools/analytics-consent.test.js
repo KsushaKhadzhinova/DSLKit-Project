@@ -44,6 +44,17 @@ test('with a query, a fragment or such a referrer the choice can be made, but th
   }
 });
 
+test('a campaign link with only utm parameters loads the tag after consent, any other parameter still blocks it', () => {
+  const load = (search) => {
+    const { window, root } = setup({ url: url + search });
+    window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify('granted'));
+    initAnalytics({ root });
+    return root.scripts.length;
+  };
+  assert.equal(load('?utm_source=ads&utm_medium=cpc&utm_campaign=start'), 1);
+  assert.equal(load('?utm_source=ads&project=private'), 0);
+});
+
 test('analytics loads once after consent and is disabled on withdrawal', () => {
   const { window, root } = setup();
   assert.equal(initAnalytics({ root }), true);

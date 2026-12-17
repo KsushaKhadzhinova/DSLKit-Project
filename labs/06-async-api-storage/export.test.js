@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { showCode } from '../../site/js/components/code-lines.js';
 import { TEMPLATES } from '../../site/js/notations/index.js';
-import { initExport } from '../../site/js/components/export-menu.js';
+import { SYNC_DELAY_MS, initExport } from '../../site/js/components/export-menu.js';
 import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from '../../site/js/utils/exporters.js';
 
 const editorHtml = readFileSync('site/app/editor.html', 'utf8');
@@ -447,4 +447,31 @@ test('the English page reports the copy in English', async () => {
   remote.replaceChildren(svgOf(window));
   assert.equal(await english.exportAs('copy-svg'), true);
   assert.equal(window.document.querySelector('.canvas__status').textContent, 'SVG copied to the clipboard.');
+});
+
+test('a big code is checked for the text formats after a pause, and a new run restarts the pause', () => {
+  const timers = [];
+  const cleared = [];
+  const window = new JSDOM(editorHtml, { url: 'http://localhost/' }).window;
+  const { document } = window;
+  initExport({ root: document, save: () => {}, setTimer: (fn, ms) => (timers.push({ fn, ms }), timers.length), clearTimer: (id) => cleared.push(id) });
+  const note = document.querySelector('[data-export-note]');
+  const run = (code) => {
+    showCode(document, document.querySelector('.code__lines'), code);
+    document.querySelector('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:run', { bubbles: true }));
+  };
+  run(TEMPLATES.idef0);
+  assert.match(note.textContent, /нет точного соответствия/, 'a small code is checked at once');
+  assert.equal(timers.length, 0);
+  run(`${TEMPLATES['uml-class']}\n${'# padding\n'.repeat(500)}`);
+  assert.equal(timers.length, 1, 'a big code waits');
+  assert.equal(timers[0].ms, SYNC_DELAY_MS);
+  assert.match(note.textContent, /нет точного соответствия/, 'the note still shows the old answer');
+  run(`${TEMPLATES['uml-class']}\n${'# padding\n'.repeat(501)}`);
+  assert.deepEqual(cleared, [1], 'the earlier pause is cancelled');
+  timers[1].fn();
+  assert.doesNotMatch(note.textContent, /нет точного соответствия/);
+  run(TEMPLATES.idef0);
+  assert.deepEqual(cleared, [1], 'nothing is waiting any more, so nothing is cancelled');
+  assert.match(note.textContent, /нет точного соответствия/);
 });

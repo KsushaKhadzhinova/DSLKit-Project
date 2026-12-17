@@ -134,7 +134,18 @@ const copyToClipboard = async (root, blob) => {
   else await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
 };
 
-export const initExport = ({ root = document, save = download(root), fonts = fontSources(root), copy = (blob) => copyToClipboard(root, blob) } = {}) => {
+// A source of this size or more is checked for the text formats after a pause: the check turns the whole code into PlantUML and Mermaid, and a big diagram would wait for it after every run.
+export const BIG_SOURCE = 4000;
+export const SYNC_DELAY_MS = 600;
+
+export const initExport = ({
+  root = document,
+  save = download(root),
+  fonts = fontSources(root),
+  copy = (blob) => copyToClipboard(root, blob),
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+} = {}) => {
   const page = root.querySelector('.app-page--editor');
   const buttons = page ? [...page.querySelectorAll('[data-export]')] : [];
   if (buttons.length === 0) return null;
@@ -223,7 +234,18 @@ export const initExport = ({ root = document, save = download(root), fonts = fon
     }
   };
   buttons.forEach((button) => button.addEventListener('click', () => exportAs(button.dataset.export)));
-  page.addEventListener('dslkit:run', syncText);
+  let pending = null;
+  const syncSoon = () => {
+    if (pending !== null) clearTimer(pending);
+    pending = null;
+    if (sourceNow().length < BIG_SOURCE) syncText();
+    else
+      pending = setTimer(() => {
+        pending = null;
+        syncText();
+      }, SYNC_DELAY_MS);
+  };
+  page.addEventListener('dslkit:run', syncSoon);
   syncText();
   return { exportAs, syncText };
 };
