@@ -132,6 +132,12 @@ test('a saved project opens from the address, an unknown one says so and opens a
   const opened = open({ search: `?p=${saved.id}`, storage });
   assert.equal(opened.code(), 'diagram idef0 "My one"');
   assert.equal(opened.document.querySelector('.editor-tabs__tab--active span').textContent, 'my-one.dsl');
+  assert.equal(
+    opened.document.querySelector('.editor-tabs__close').getAttribute('aria-label'),
+    'Закрыть файл my-one.dsl',
+    'the close button is named after the open file',
+  );
+  assert.equal(opened.document.querySelector('.editor-tabs__close').dataset.tip, 'Закрыть файл my-one.dsl');
   const missing = open({ search: '?p=none', storage });
   assert.equal(missing.code(), TEMPLATES_RU.idef0);
   assert.match(missing.document.querySelector('.editor-status__saved').textContent, /не найден/);
