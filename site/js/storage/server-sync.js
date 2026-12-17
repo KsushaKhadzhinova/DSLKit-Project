@@ -60,6 +60,8 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
       if (current) return { ok: true };
     }
     let result = await api.update(entry.id, { ...body(project), ...(force ? {} : { baseRev: entry.rev }) });
+    // Another device trashed or deleted the project: an ordinary save never undoes that. The user decides (revive).
+    if (result.error === 'project_trashed' && !force) return { ok: false, error: 'gone', gone: 'trashed' };
     if (result.error === 'project_trashed') {
       const restored = await api.restore(entry.id);
       result = restored.ok ? await api.update(entry.id, { ...body(project), ...(force ? {} : { baseRev: restored.project.rev }) }) : restored;
@@ -70,6 +72,7 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     }
     if (result.error === 'rev_conflict')
       return { ok: false, error: 'conflict', remote: localShape(result.data.current, localId, project), remoteRev: result.data.current.rev };
+    if (result.error === 'not_found' && !force) return { ok: false, error: 'gone', gone: 'deleted' };
     if (result.error === 'not_found') {
       forget(localId);
       return push(localId);
@@ -96,6 +99,12 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     return done.ok ? { ok: true } : failure(done);
   };
 
+  const release = (id) =>
+    storage.set(
+      queueKey,
+      queue().filter((item) => !(item.op === 'save' && item.id === id)),
+    );
+
   let flushing = null;
   // A save in conflict or refused by the server stays in the queue: the local text is not replaced and is offered again, the rest goes on.
   const run = async () => {
@@ -108,8 +117,9 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
       const result = await step(item).finally(() => {
         sending = null;
       });
-      if (!result.ok && result.error !== 'conflict' && result.error !== 'rejected') return { ok: false, error: result.error, conflicts, rejected };
+      if (!result.ok && !['conflict', 'rejected', 'gone'].includes(result.error)) return { ok: false, error: result.error, conflicts, rejected };
       if (result.error === 'conflict') conflicts.push({ id: item.id, remote: result.remote, remoteRev: result.remoteRev });
+      if (result.error === 'gone') conflicts.push({ id: item.id, gone: result.gone });
       if (result.error === 'rejected') rejected.push(item.id);
       if (!result.ok && item.op === 'save') held.add(item.id);
       else storage.set(queueKey, without(queue(), item));
@@ -156,6 +166,14 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
       forget(id);
     },
     push,
+    // The user chose to keep the local text of a project that is gone from the server: it is restored or uploaded as a new project.
+    revive: async (id) => {
+      const result = await push(id, { force: true });
+      if (result.ok) release(id);
+      return result;
+    },
+    // The user chose to leave it gone: the queued save is dropped, the text stays in the editor and in the draft.
+    release: (id) => release(id),
     flush,
     pull,
     pending: () => queue().length,
