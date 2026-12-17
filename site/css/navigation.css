@@ -95,10 +95,6 @@
   .editor-toolbar__row > .editor-menu:not(.editor-menu--export) {
     order: 8;
   }
-
-  .canvas__zoom {
-    display: none;
-  }
 }
 
 @media (min-width: 1024px) and (min-height: 501px) {
@@ -337,10 +333,6 @@
 }
 
 .editor-toolbar__row > .editor-toolbar__avatar {
-  display: none;
-}
-
-.canvas__zoom {
   display: none;
 }
 
