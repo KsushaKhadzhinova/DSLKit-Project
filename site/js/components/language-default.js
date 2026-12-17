@@ -13,6 +13,9 @@ const PAIRS = new Map([
   ['/privacy.html', '/en/privacy.html'],
 ]);
 
+/**
+ * @param {{ root?: Document, storage?: { get(key: any, fallback?: any): any, set(key: any, value: any): boolean }, navigate?: (url: string) => void }} [options]
+ */
 export const initLanguageDefault = ({ root = document, storage = getStorage(root.defaultView), navigate } = {}) => {
   const view = root.defaultView;
   const { origin, pathname, search, hash } = view.location;
