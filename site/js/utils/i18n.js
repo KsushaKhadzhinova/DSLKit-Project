@@ -18,6 +18,7 @@ const EN_RULES = [
   [/^Строится$/, 'Building'],
   [/^Готово$/, 'Ready'],
   [/^Есть ошибки, показана последняя успешная схема(\.?)$/, 'Has errors, the last successful diagram is shown$1'],
+  [/^Холст показывает прошлую версию: в коде есть ошибки$/, 'The canvas shows an earlier version: the code has errors'],
   [/^Есть ошибки, схема может быть неполной(\.?)$/, 'Has errors, the diagram may be incomplete$1'],
   [/^Кэшированные данные от$/, 'Cached data from'],
   [/^(.+?) Сохранённой копии этой диаграммы нет\.$/, '$1 There is no saved copy of this diagram.'],
