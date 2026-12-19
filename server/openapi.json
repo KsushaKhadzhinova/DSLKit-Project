@@ -21,6 +21,19 @@
         }
       }
     },
+    "/api/ready": {
+      "get": {
+        "summary": "Readiness: asks the database",
+        "responses": {
+          "200": {
+            "description": "{status: ready, database: ok}"
+          },
+          "503": {
+            "description": "{status: unavailable, database: down}"
+          }
+        }
+      }
+    },
     "/api/auth/register": {
       "post": {
         "summary": "Create an account",

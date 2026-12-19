@@ -1,6 +1,7 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { ID, safeName, uniqueNames, STR, escapeXml, findCycle, problem, quoteDot, textWidth, unquote } from './common.js';
 import { INK, MUTED, renderLayout, text } from './svg.js';
+import { ruleProblem } from './rules.js';
 
 const CLASS = new RegExp(`^(class|abstract class|interface)\\s+(${ID})(?:\\s+${STR})?((?:\\s+pos=\\S+)?)\\s*(\\{)?\\s*$`);
 const MEMBER = /^([+\-#~])?\s*([A-Za-z_À-ɏЀ-ӿ][\wÀ-ɏЀ-ӿ]*)\s*(?:\(([^)]*)\))?\s*(?::\s*(.+?))?\s*$/;
@@ -93,7 +94,7 @@ export const parseClassModel = (lines, header, notation) => {
   const cycle = findCycle(model.relations.filter((relation) => relation.kind === 'inheritance'));
   if (cycle.length > 0)
     model.problems.push(
-      problem(cycle[0].line, 'error', 'class-cycle', {
+      ruleProblem('class-cycle', cycle[0].line, {
         path: cycle
           .map((edge) => edge.from)
           .concat(cycle[0].from)
