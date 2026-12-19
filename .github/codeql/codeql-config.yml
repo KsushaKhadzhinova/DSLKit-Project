@@ -1,0 +1,14 @@
+name: DSLKit CodeQL config
+# Generated, third-party and one-off material is not scanned: it is not shipped code.
+paths-ignore:
+  - '**/lighthouse-*/**'
+  - 'docs/metrics/**'
+  - 'docs/project/mockups/**'
+  - 'docs/design-contest/**'
+  - 'materials/**'
+  - '**/shots/**'
+  - '**/screenshots/**'
+  - '**/dist/**'
+  - '**/build/**'
+  - '**/coverage/**'
+  - '**/node_modules/**'
