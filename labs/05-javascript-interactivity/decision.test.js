@@ -16,6 +16,7 @@ import {
   solve,
   topsis,
   weightedSum,
+  whyResult,
 } from '../../site/js/decision/methods.js';
 import { methodName, toDsl, toMarkdown } from '../../site/js/decision/report.js';
 import { createDecisionStore } from '../../site/js/decision/store.js';
@@ -272,4 +273,69 @@ test('the tasks are kept per user, the same name replaces the task, the list is 
   const closed = createDecisionStore({ storage: refusing });
   assert.equal(closed.save(ann, 'N', {}).error, 'storage');
   assert.equal(closed.remove(ann, 'x').error, 'storage');
+});
+
+const twins = {
+  title: 'Twins',
+  criteria: [{ name: 'Price', weight: 1, direction: 'min' }],
+  alternatives: [
+    { name: 'A', scores: [10] },
+    { name: 'B', scores: [10] },
+    { name: 'C', scores: [20] },
+  ],
+};
+
+test('T050.1: a tie is shown as a tie, not as one winner', () => {
+  const result = solve(twins, 'wsm');
+  assert.equal(result.ranking[0].tied, true);
+  assert.equal(result.ranking[2].tied, false);
+  assert.match(explainResult(twins, result, 'ru'), /Ничья: «A, B»/);
+  assert.match(explainResult(twins, result, 'en'), /A tie: "A, B"/);
+  assert.doesNotMatch(explainResult(twins, result, 'en'), /best alternative/);
+  assert.equal(sensitivity(twins)[0].points[0].winner, 'A = B');
+});
+
+test('T050.2: the sensitivity of AHP is counted by AHP with the weights of the matrix', () => {
+  const matrix = matrixFromWeights([1, 1, 1]);
+  const result = sensitivity(problem, 'ahp', 10, matrix);
+  const ends = result.map((item) => item.points.at(-1).winner);
+  const direct = ahp(problem, null, [0, 0, 1]);
+  assert.equal(ends[2], rank(problem, direct.scores)[0].name);
+  assert.deepEqual(ahp(problem, null, [0.2, 0.3, 0.5]).weights, [0.2, 0.3, 0.5]);
+  // AHP shares the sum of values, WSM scales to 0..1: here they disagree on the best alternative for the camera.
+  const shares = {
+    criteria: [{ name: 'X', weight: 1, direction: 'max' }],
+    alternatives: [
+      { name: 'A', scores: [100] },
+      { name: 'B', scores: [101] },
+      { name: 'C', scores: [0] },
+    ],
+  };
+  assert.equal(sensitivity(shares, 'ahp', 2, [[1]])[0].points[1].winner, 'B');
+});
+
+test('T050.3: TOPSIS does not overflow on values near 1e200', () => {
+  const huge = {
+    criteria: [
+      { name: 'X', weight: 1, direction: 'max' },
+      { name: 'Y', weight: 1, direction: 'min' },
+    ],
+    alternatives: [
+      { name: 'A', scores: [3e200, 1e200] },
+      { name: 'B', scores: [1e200, 3e200] },
+    ],
+  };
+  const scores = topsis(huge);
+  assert.ok(scores.every(Number.isFinite));
+  assert.deepEqual(scores, topsis({ ...huge, alternatives: huge.alternatives.map((item) => ({ ...item, scores: item.scores.map((v) => v / 1e200) })) }));
+  assert.ok(scores[0] > scores[1]);
+});
+
+test('T101.2: the explanation of the result is in plain words in both languages', () => {
+  const result = solve(problem, 'wsm');
+  assert.match(whyResult(problem, result, 'ru'), /Каждый критерий приведён.*«Price»/);
+  assert.match(whyResult(problem, result, 'en'), /scaled from 0 to 100 %.*"Price"/);
+  assert.match(whyResult(problem, solve(problem, 'topsis'), 'en'), /closest to the ideal/);
+  assert.match(whyResult(problem, solve(problem, 'ahp'), 'ru'), /попарно/);
+  assert.doesNotMatch(whyResult(twins, solve(twins), 'en'), /mattered most/);
 });

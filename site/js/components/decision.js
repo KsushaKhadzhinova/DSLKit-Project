@@ -1,5 +1,5 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
-import { SAATY_SCALE, explainResult, problemErrors, reciprocal, sensitivity, solve } from '../decision/methods.js';
+import { SAATY_SCALE, explainResult, problemErrors, reciprocal, sensitivity, solve, whyResult } from '../decision/methods.js';
 import { methodName, toDsl, toMarkdown } from '../decision/report.js';
 import { createDecisionStore } from '../decision/store.js';
 import { TASK_KEYS, TASKS, taskProblem } from '../decision/tasks.js';
@@ -314,12 +314,12 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     last = result;
     const list = el('ol', 'decision__ranking');
     list.append(...result.ranking.map((item) => el('li', '', `${item.name} — ${percent(item.score)}`)));
-    resultBox.append(list, bars(result), el('p', 'decision__explain', explainResult(problem, result, lang)));
+    resultBox.append(list, bars(result), el('p', 'decision__explain', `${explainResult(problem, result, lang)} ${whyResult(problem, result, lang)}`));
     if (method === 'ahp') {
       resultBox.append(el('p', 'decision__cr', t('consistency', { cr: result.cr, lambda: result.lambda })));
       resultBox.append(el('p', result.warning ? 'decision__warning' : 'decision__ok', t(result.warning ? 'inconsistent' : 'consistent')));
     }
-    const sens = sensitivity(problem, method === 'topsis' ? 'topsis' : 'wsm');
+    const sens = sensitivity(problem, method, 10, matrix());
     const body = el('tbody');
     sens.forEach((item) => {
       const row = el('tr');
