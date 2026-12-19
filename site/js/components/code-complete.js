@@ -99,7 +99,8 @@ export const initCodeComplete = ({ root = document } = {}) => {
     paint();
   };
   const refresh = () => {
-    const result = input.selectionStart === input.selectionEnd ? suggestionsFor(input.value, input.selectionStart) : null;
+    const result =
+      page.dataset.autocomplete !== 'off' && input.selectionStart === input.selectionEnd ? suggestionsFor(input.value, input.selectionStart) : null;
     if (result) open(result);
     else close();
   };

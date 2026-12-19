@@ -180,7 +180,11 @@
             <li class="settings-row">
               <label class="settings-row__label" for="code-font-size">Размер шрифта кода</label>
               <select id="code-font-size" class="settings-row__select" name="code-font-size">
-                <option value="13" selected>13 px</option>
+                <option value="12">12 px</option>
+                <option value="13">13 px</option>
+                <option value="14" selected>14 px</option>
+                <option value="16">16 px</option>
+                <option value="18">18 px</option>
               </select>
             </li>
             <li class="settings-row">
@@ -188,13 +192,10 @@
               <input id="line-numbers" class="switch__input" type="checkbox" role="switch" name="line-numbers" checked />
             </li>
             <li class="settings-row">
-              <label class="settings-row__label" for="line-wrap">Перенос строк</label>
-              <input id="line-wrap" class="switch__input" type="checkbox" role="switch" name="line-wrap" />
-            </li>
-            <li class="settings-row">
               <label class="settings-row__label" for="autocomplete">Автодополнение</label>
               <select id="autocomplete" class="settings-row__select" name="autocomplete">
                 <option value="first-char" selected>По первому символу</option>
+                <option value="off">Выключено</option>
               </select>
             </li>
             <li class="settings-row">
@@ -205,6 +206,8 @@
               <label class="settings-row__label" for="canvas-grid">Сетка холста</label>
               <select id="canvas-grid" class="settings-row__select" name="canvas-grid">
                 <option value="dots" selected>Точки</option>
+                <option value="lines">Линии</option>
+                <option value="none">Без сетки</option>
               </select>
             </li>
             <li class="settings-row">
@@ -238,10 +241,6 @@
                 <option value="serif">С засечками (системный)</option>
                 <option value="system-sans">Системный без засечек</option>
               </select>
-            </li>
-            <li class="settings-row">
-              <label class="settings-row__label" for="guides">Направляющие и отступы</label>
-              <input id="guides" class="switch__input" type="checkbox" role="switch" name="guides" checked />
             </li>
           </ul>
         </section>
