@@ -73,7 +73,7 @@
           ></a
         >
 
-        <a class="button button--ghost editor-toolbar__projects" href="dashboard.html" data-tip="Мои проекты"
+        <a class="button button--ghost editor-toolbar__projects" href="dashboard.html" aria-label="Мои проекты" data-tip="Мои проекты"
           ><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M3 6h5l2 2h7v8H3z" /></svg
           ><span>Мои проекты</span></a
@@ -152,7 +152,11 @@
             </div>
             <div class="editor-menu__group" role="group" aria-label="Файл">
               <p class="editor-menu__title" aria-hidden="true">Файл</p>
-              <a class="button button--ghost" href="dashboard.html">← Мои проекты</a>
+              <a class="button button--ghost" href="dashboard.html"
+                ><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M3 6h5l2 2h7v8H3z" /></svg
+                ><span>Мои проекты</span></a
+              >
               <button type="button" class="button button--ghost" data-action="share">Поделиться</button>
               <button type="button" class="button button--ghost" data-action="save-template">Сохранить как шаблон</button>
               <button type="button" class="button button--ghost" data-import="file">Импорт из файла</button>
