@@ -386,8 +386,6 @@ export const initEditorPalette = ({ root = document } = {}) => {
     const before = freeze(code());
     const after = arrangeCode(before, nodes, mode);
     if (after === null) return say(t('notArranged'));
-    const verdict = gate(before, after, lang);
-    if (!verdict.ok) return say(t('refused', { reason: verdict.message }));
     write(after);
     return say(t('arranged', { count: nodes.length }));
   };

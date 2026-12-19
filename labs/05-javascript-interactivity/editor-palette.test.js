@@ -384,3 +384,33 @@ test('the tools sit in the More menu group', () => {
   const t = setup();
   assert.notEqual(t.$('[data-board-tools] .board-tools'), null);
 });
+
+test('Shift+click gathers blocks and the arrange buttons align and spread them', () => {
+  const t = setup();
+  showCode(t.document, t.$('.code__lines'), 'diagram flowchart\nprocess A1 "a"\nprocess B1 "b"\nprocess C1 "c"');
+  t.remote.innerHTML = SVG(
+    '<g class="notation__node" data-id="A1" data-cx="0" data-cy="10"></g><g class="notation__node" data-id="B1" data-cx="30" data-cy="50"></g><g class="notation__node" data-id="C1" data-cx="90" data-cy="20"></g><g class="notation__node" data-id="Z9"></g>',
+  );
+  const node = (id) => t.remote.querySelector(`[data-id="${id}"]`);
+  const button = (mode) => t.$(`.palette__arrange--${mode}`);
+  assert.equal(button('align-x').getAttribute('aria-disabled'), 'true');
+  t.fire(button('align-x'), 'click');
+  assert.match(t.$('.palette__message').textContent, /Выберите блоки с Shift/);
+  t.fire(node('A1'), 'click');
+  t.fire(node('B1'), 'click', { shiftKey: true });
+  assert.equal(t.$('.palette__message').textContent, 'Выбрано блоков: 2. Выравнивание доступно при двух и более.');
+  assert.equal(button('align-x').getAttribute('aria-disabled'), 'false');
+  assert.equal(button('spread-x').getAttribute('aria-disabled'), 'true');
+  t.fire(node('C1'), 'click', { shiftKey: true });
+  t.fire(node('C1'), 'click', { shiftKey: true });
+  t.fire(node('C1'), 'click', { shiftKey: true });
+  assert.equal(button('spread-x').getAttribute('aria-disabled'), 'false');
+  t.fire(button('spread-x'), 'click');
+  assert.match(t.code(), /process B1 "b" pos=45x50/);
+  assert.equal(t.$('.palette__message').textContent, 'Блоки выровнены: 3.');
+  t.fire(node('A1'), 'click');
+  assert.equal(button('align-x').getAttribute('aria-disabled'), 'true');
+  t.fire(node('A1'), 'click', { shiftKey: true });
+  t.fire(t.$('.app-page--editor'), 'dslkit:run');
+  assert.equal(button('align-x').getAttribute('aria-disabled'), 'true');
+});
