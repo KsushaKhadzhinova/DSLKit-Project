@@ -1,3 +1,4 @@
+import { normalizeLanguage } from '../utils/lang.js';
 import { RULE_LIST } from './rules-data.js';
 
 // The registry of notation rules. A rule has one shape everywhere:
@@ -52,4 +53,38 @@ export const ruleProblem = (id, line, params = {}) => {
   const rule = RULES.get(id);
   if (!rule) throw new Error(`Unknown rule ${id}`);
   return { line, severity: SEVERITY[rule.level], code: id, params };
+};
+
+const LABELS = {
+  ru: { rule: 'Правило', source: 'Источник', fix: 'Как исправить', unconfirmed: 'пункт не подтверждён' },
+  en: { rule: 'Rule', source: 'Source', fix: 'How to fix', unconfirmed: 'clause not confirmed' },
+};
+
+// The explanation of a problem for the panel: the rule, its source and the fix. Null for a problem that is not a registered rule (syntax errors).
+export const describeRule = (code, lang, registry = RULES) => {
+  const rule = registry.get(code);
+  if (!rule) return null;
+  const language = normalizeLanguage(lang);
+  const labels = LABELS[language];
+  const where = [rule.source.doc, rule.source.clause].filter(Boolean).join(', ');
+  const source = rule.source.verified ? where : `${where} (${labels.unconfirmed})`;
+  return {
+    id: rule.id,
+    level: rule.level,
+    rule: `${labels.rule}: ${rule.id}`,
+    source: `${labels.source}: ${source}`,
+    fix: `${labels.fix}: ${rule.fix[language]}`,
+  };
+};
+
+// The strictness of the check: strict keeps the level of every rule (the default), relaxed shows errors as warnings, advice shows everything as a hint.
+export const STRICTNESS = ['strict', 'relaxed', 'advice'];
+export const DEFAULT_STRICTNESS = 'strict';
+const CAP = { relaxed: 'warning', advice: 'info' };
+const ORDER = ['error', 'warning', 'info'];
+
+export const applyStrictness = (problems, mode) => {
+  const cap = CAP[mode];
+  if (!cap) return problems;
+  return problems.map((item) => (ORDER.indexOf(item.severity) < ORDER.indexOf(cap) ? { ...item, severity: cap } : item));
 };

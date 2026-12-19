@@ -403,3 +403,18 @@ test('the Run tooltip is removed even when the page has no reason line (UI-02)',
   });
   assert.equal(window.document.querySelector('.button--run').hasAttribute('title'), false);
 });
+
+test('the strictness selector changes how the problems are shown and is remembered', async () => {
+  const { $, $$, runner, document } = page();
+  const select = $('.problems__strictness');
+  assert.equal(select.value, 'strict');
+  assert.equal(select.options.length, 3);
+  $$('.code__line code').forEach((line, index) => (line.textContent = index === 0 ? 'diagram bpmn' : index === 1 ? 'bad line' : ''));
+  await runner.run();
+  assert.ok($$('.problems__item .problems__icon--error').length > 0);
+  select.value = 'relaxed';
+  select.dispatchEvent(new document.defaultView.Event('change'));
+  await flush();
+  assert.equal($$('.problems__item .problems__icon--error').length, 0);
+  assert.ok($$('.problems__item .problems__icon--warning').length > 0);
+});
