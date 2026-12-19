@@ -73,7 +73,7 @@
           ></a
         >
 
-        <a class="button button--ghost editor-toolbar__projects" href="dashboard.html" data-tip="Мои проекты"
+        <a class="button button--ghost editor-toolbar__projects" href="dashboard.html" aria-label="Мои проекты" data-tip="Мои проекты"
           ><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M3 6h5l2 2h7v8H3z" /></svg
           ><span>Мои проекты</span></a
@@ -152,7 +152,11 @@
             </div>
             <div class="editor-menu__group" role="group" aria-label="Файл">
               <p class="editor-menu__title" aria-hidden="true">Файл</p>
-              <a class="button button--ghost" href="dashboard.html">← Мои проекты</a>
+              <a class="button button--ghost" href="dashboard.html"
+                ><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M3 6h5l2 2h7v8H3z" /></svg
+                ><span>Мои проекты</span></a
+              >
               <button type="button" class="button button--ghost" data-action="share">Поделиться</button>
               <button type="button" class="button button--ghost" data-action="save-template">Сохранить как шаблон</button>
               <button type="button" class="button button--ghost" data-import="file">Импорт из файла</button>
@@ -435,13 +439,14 @@
         </section>
       </div>
 
-      <figure class="canvas" id="canvas-figure">
+      <figure class="canvas" id="canvas-figure" aria-describedby="canvas-state">
         <figcaption>Диаграмма IDEF0: A0 Process order → Invoice → A1 Ship goods</figcaption>
 
         <div class="canvas__toolbar">
           <nav class="canvas__breadcrumb" aria-label="Путь диаграммы"></nav>
         </div>
 
+        <p class="canvas__state" id="canvas-state" data-canvas-state></p>
         <p class="canvas__status" role="status" aria-live="polite">Нажмите «Запустить», чтобы перерисовать диаграмму выбранным движком.</p>
         <p class="canvas__service"></p>
         <ul class="canvas__history" aria-label="Последние запуски" hidden></ul>
@@ -664,6 +669,7 @@
     <footer class="editor-status">
       <span class="editor-status__type">IDEF0</span>
       <span class="editor-status__engine" title="Выбранный движок отрисовки">Собственный движок (в браузере)</span>
+      <span class="editor-status__canvas" data-canvas-state></span>
       <span class="editor-status__problems">
         <span aria-hidden="true">⊗</span> 2<span class="visually-hidden"> ошибки</span> <span aria-hidden="true">⚠</span> 1<span class="visually-hidden">
           предупреждение</span

@@ -512,7 +512,13 @@ const errorMessage = (error) => {
   return MESSAGES[error.kind] ?? MESSAGES.network;
 };
 
+const READY = 'Диаграмма готова.';
 const MAX_CACHED_SVG = 200_000;
+
+// The state of the canvas, said at the canvas, in the status bar and in the accessible name of the drawing.
+const ERRORS = 'Есть ошибки, показана последняя успешная схема';
+const FIRST_ERRORS = 'Есть ошибки, схема может быть неполной';
+const STATES = { building: 'Строится', ready: 'Готово', errors: ERRORS, 'errors-first': FIRST_ERRORS, empty: '', failed: '' };
 
 export const initDiagramRunner = ({
   root = document,
@@ -545,10 +551,18 @@ export const initDiagramRunner = ({
   // The plain "ready" note is only for screen readers: a sighted user sees the drawing. Every other note (saved copy, loading, errors) stays visible.
   const setStatus = (text) => {
     status.textContent = tr(text);
-    status.dataset.state = text === 'Диаграмма готова.' ? 'ready' : 'note';
+    status.dataset.state = text === READY ? 'ready' : 'note';
   };
   const setBusy = (busy) => {
     canvas.setAttribute('aria-busy', String(busy));
+  };
+  // The last run without errors: its code is what the export takes while the code in the editor has errors.
+  let good = null;
+  let hasErrors = false;
+  const setState = (name) => {
+    canvas.dataset.state = name;
+    page.querySelectorAll('[data-canvas-state]').forEach((node) => (node.textContent = tr(STATES[name])));
+    page.dispatchEvent(new root.defaultView.CustomEvent('dslkit:canvas-state', { detail: { state: name, source: good?.source ?? null } }));
   };
 
   // The path "A-0 › A0" is a notion of IDEF0 decomposition, so no other notation shows it.
@@ -576,7 +590,7 @@ export const initDiagramRunner = ({
 
   // What the drawing is, for a screen reader and for the exported file: the title of the diagram and its type, not the engine that drew it.
   let drawingName = '';
-  const show = (svgText, note, engine = currentEngine()) => {
+  const show = (svgText, note, engine = currentEngine(), tracked = true) => {
     const svg = sanitizeSvg(svgText, parser);
     if (!svg) return false;
     // A group, not an image: the blocks inside are focusable buttons, and an image may not contain interactive controls.
@@ -589,7 +603,21 @@ export const initDiagramRunner = ({
     remote.replaceChildren(drawing);
     remote.hidden = false;
     local?.setAttribute('hidden', '');
-    setStatus(note);
+    if (!tracked) {
+      setStatus(note);
+      return true;
+    }
+    if (hasErrors) {
+      // Nothing without errors was drawn before, so this drawing is all there is, and it is said to be incomplete.
+      // The notes about a saved copy or a cache stay: they say where the drawing came from.
+      status.textContent = note === READY ? `${tr(FIRST_ERRORS)}.` : `${tr(FIRST_ERRORS)}. ${tr(note)}`;
+      status.dataset.state = 'note';
+      setState('errors-first');
+    } else {
+      good = { source: source() };
+      setStatus(note);
+      setState('ready');
+    }
     return true;
   };
 
@@ -635,6 +663,7 @@ export const initDiagramRunner = ({
     page.querySelectorAll('.editor-status__type').forEach((node) => (node.textContent = short));
     page.querySelectorAll('[data-notation-label]').forEach((node) => (node.textContent = ui('notation', { name: short }, lang)));
     showPath(model, short);
+    hasErrors = model.problems.some((item) => item.severity === 'error');
     if (model.empty) {
       // The drawing of the code that is gone must not stay on the canvas.
       controller?.abort();
@@ -643,6 +672,16 @@ export const initDiagramRunner = ({
       local?.setAttribute('hidden', '');
       setBusy(false);
       setStatus(MESSAGES.empty);
+      good = null;
+      setState('empty');
+      return false;
+    }
+    if (hasErrors && good) {
+      // A run with errors does not replace the drawing: the last good one stays on the canvas, and the state says so.
+      controller?.abort();
+      setBusy(false);
+      setStatus(`${ERRORS}.`);
+      setState('errors');
       return false;
     }
     const wanted = currentEngine();
@@ -655,8 +694,11 @@ export const initDiagramRunner = ({
     // The own engine draws in the browser: no request, no cache, and it works offline.
     if (!engine.type) {
       setBusy(false);
-      const drawn = show(input, 'Диаграмма готова.', engine);
-      if (!drawn) status.textContent = ui('drawFailed', {}, lang);
+      const drawn = show(input, READY, engine);
+      if (!drawn) {
+        status.textContent = ui('drawFailed', {}, lang);
+        setState('failed');
+      }
       return drawn;
     }
     const key = sourceKey(`${engine.id}
@@ -675,12 +717,13 @@ ${input}`);
     checkService();
     setBusy(true);
     setStatus('Загрузка диаграммы…');
+    setState('building');
     let succeeded = false;
     try {
       if (!isOnline()) throw Object.assign(new Error('offline'), { kind: 'offline' });
       const svgText = await api.renderDiagram(input, { signal, type: engine.type });
       if (signal.aborted) throw Object.assign(new Error('cancelled'), { kind: 'aborted' });
-      if (!show(svgText, 'Диаграмма готова.', engine)) throw Object.assign(new Error('invalid'), { kind: 'invalid' });
+      if (!show(svgText, READY, engine)) throw Object.assign(new Error('invalid'), { kind: 'invalid' });
       status.textContent += fallback;
       if (fallback) status.dataset.state = 'note';
       // The cache shares the browser storage with the projects: a big drawing is not kept, so it never takes their place.
@@ -699,6 +742,8 @@ ${input}`);
           remote.hidden = true;
           local?.setAttribute('hidden', '');
           setStatus(error.kind === 'offline' ? `${errorMessage(error)} Сохранённой копии этой диаграммы нет.` : errorMessage(error));
+          good = null;
+          setState('failed');
         }
       }
     }
@@ -716,6 +761,7 @@ ${input}`);
       setBusy(false);
       status.textContent = ui('drawFailed', {}, lang);
       status.dataset.state = 'note';
+      setState('failed');
       return false;
     }
   };
@@ -728,7 +774,7 @@ ${input}`);
     const cached = cache.get(button.dataset.key);
     controller?.abort();
     setBusy(false);
-    if (cached) show(cached.data, savedCopy(cached.savedAt));
+    if (cached) show(cached.data, savedCopy(cached.savedAt), undefined, false);
     else setStatus('Сохранённая копия этой диаграммы уже удалена из кэша.');
   });
 
