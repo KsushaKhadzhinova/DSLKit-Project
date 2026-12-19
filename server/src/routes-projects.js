@@ -23,9 +23,16 @@ const serialize = (p, access, { source = true } = {}) => ({
   updatedAt: p.updatedAt,
 });
 
+// The daily quota counts a calendar day in UTC: it renews at 00:00 UTC, the same rule as the client store (site/js/storage/projects.js).
+const startOfUtcDay = (at) => {
+  const d = new Date(at);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+};
+
 function projectRoutes({
   db,
   authenticate,
+  now = Date.now,
   projectsPerUser = limits.projectsPerUser,
   projectsPerDay = limits.projectsPerDay,
   storageBytesPerUser = limits.storageBytesPerUser,
@@ -140,10 +147,10 @@ function projectRoutes({
     if (input.clientId !== undefined && (await existing())) return undefined;
     if ((await Project.count({ where: { ownerId: req.user.id } })) >= projectsPerUser)
       throw conflict('project_limit', 'The limit of projects is reached, delete some first');
-    // Free plan: new diagrams per rolling day, counted on the server so clearing browser storage does not reset it.
+    // Free plan: new diagrams per calendar day (UTC), counted on the server so clearing browser storage does not reset it.
     if (
       req.user.role !== 'admin' &&
-      (await Project.count({ where: { ownerId: req.user.id, createdAt: { [Op.gt]: new Date(Date.now() - 86400_000) } } })) >= projectsPerDay
+      (await Project.count({ where: { ownerId: req.user.id, createdAt: { [Op.gte]: startOfUtcDay(now()) } } })) >= projectsPerDay
     )
       throw tooMany('daily_limit', 'The limit of new diagrams per day is reached', 3600);
     await needRoom(req.user.id, (input.source?.length ?? 0) * 2);
@@ -266,4 +273,4 @@ function projectRoutes({
   return router;
 }
 
-module.exports = { projectRoutes };
+module.exports = { projectRoutes, startOfUtcDay };

@@ -37,6 +37,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
     projectRoutes({
       db,
       authenticate: auth,
+      now,
       projectsPerUser: limits.projectsPerUser,
       projectsPerDay: limits.projectsPerDay,
       storageBytesPerUser: limits.storageBytesPerUser,
