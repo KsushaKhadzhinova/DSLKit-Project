@@ -373,3 +373,24 @@
     left: 0;
   }
 }
+
+/* Settings of the editor from the settings page: line numbers and the canvas grid */
+.app-page--editor[data-line-numbers='off'] .code__line::before {
+  display: none;
+}
+
+.app-page--editor[data-line-numbers='off'] .code__line {
+  padding-inline-start: var(--space-3);
+}
+
+.app-page--editor[data-line-numbers='off'] .code__input {
+  padding-inline-start: var(--space-3);
+}
+
+.app-page--editor[data-grid='none'] .canvas__remote {
+  background-image: none;
+}
+
+.app-page--editor[data-grid='lines'] .canvas__remote {
+  background-image: linear-gradient(var(--color-border) 1px, transparent 1px), linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
+}
