@@ -509,8 +509,24 @@ export const initEditorProjects = ({
     if (event.target.closest('[data-action="save-template"]')) saveTemplate();
   });
 
+  // A link ?p=<id> opened in a new profile finds nothing before the first pull: after the pull the project is looked for again,
+  // unless the user has already changed the text of the new diagram.
+  const findAgain = () => {
+    if (project || template || start || !params.has('p') || baseline === null) return;
+    const found = store.get(params.get('p'));
+    if (!found || readCode(codeLines) !== baseline) return;
+    project = found;
+    baseline = null;
+    showCode(root, codeLines, found.source);
+    name(titleOf(found, lang));
+    lastSaved = found.source;
+    setDirty(false);
+    if (note?.textContent === TEXTS.notFound[lang]) note.textContent = '';
+    run();
+  };
   server?.ready(project?.id).then((result) => {
     if (!result.ok) return;
+    findAgain();
     renderTree();
     askAboutServer(result);
   });

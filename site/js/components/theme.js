@@ -37,6 +37,11 @@ const defaultMatchMedia = (root) => {
 };
 
 // Without a saved choice the theme is light; the choice 'auto' follows the system, also its later changes.
+const TEXTS_FULL = {
+  ru: 'Тема не сохранена: хранилище браузера переполнено или отключено. Она действует до закрытия страницы.',
+  en: 'The theme is not saved: the browser storage is full or off. It lasts until the page is closed.',
+};
+
 export const initTheme = ({ root = document, storage, matchMedia = defaultMatchMedia(root) } = {}) => {
   const html = root.documentElement;
   const toggle = root.querySelector('.theme__input');
@@ -55,9 +60,14 @@ export const initTheme = ({ root = document, storage, matchMedia = defaultMatchM
 
   apply(choice);
 
+  // The theme is applied anyway; a refused write is told, because after a reload the old theme comes back.
+  const save = (value) => {
+    if (!storage.set(scopedKey(storage, STORAGE_KEY), value)) notify(root, pick(TEXTS_FULL, pageLanguage(root)), 'error');
+  };
+
   toggle?.addEventListener('change', () => {
     const value = toggle.checked ? 'dark' : 'light';
-    storage.set(scopedKey(storage, STORAGE_KEY), value);
+    save(value);
     apply(value);
   });
 
@@ -65,7 +75,7 @@ export const initTheme = ({ root = document, storage, matchMedia = defaultMatchM
   root.addEventListener('click', (event) => {
     if (!event.target.closest('[data-theme-switch]')) return;
     const value = current === 'dark' ? 'light' : 'dark';
-    storage.set(scopedKey(storage, STORAGE_KEY), value);
+    save(value);
     apply(value);
     notify(root, pick(TEXTS[value], pageLanguage(root)), 'info');
   });
@@ -73,7 +83,7 @@ export const initTheme = ({ root = document, storage, matchMedia = defaultMatchM
   root.addEventListener('change', (event) => {
     const radio = event.target.closest('input[name="theme"]');
     if (!radio || !SAVED_VALUES.includes(radio.value)) return;
-    storage.set(scopedKey(storage, STORAGE_KEY), radio.value);
+    save(radio.value);
     apply(radio.value);
   });
 
