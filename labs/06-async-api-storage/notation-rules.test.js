@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, buildRegistry, RULE_MESSAGES, LEVELS, ruleFaults, ruleOf, ruleProblem, describeRule } from '../../site/js/notations/rules.js';
+import {
+  RULES,
+  buildRegistry,
+  RULE_MESSAGES,
+  LEVELS,
+  ruleFaults,
+  ruleOf,
+  ruleProblem,
+  describeRule,
+  applyStrictness,
+  STRICTNESS,
+} from '../../site/js/notations/rules.js';
 import { MESSAGES, formatProblem } from '../../site/js/notations/messages.js';
 import { JSDOM } from 'jsdom';
 import { showProblems } from '../../site/js/components/problems-panel.js';
@@ -102,4 +113,19 @@ test('the Problems panel shows the rule, source and fix of a registered problem 
   assert.equal(items[0].querySelector('.problems__rule').dataset.rule, id);
   assert.match(items[0].querySelector('.problems__rule').textContent, /Rule: .*Source: .*How to fix: /);
   assert.equal(items[1].querySelector('.problems__rule'), null);
+});
+
+test('strictness: strict keeps the levels, relaxed turns errors into warnings, advice makes everything a hint', () => {
+  const list = [{ severity: 'error' }, { severity: 'warning' }, { severity: 'info' }];
+  assert.deepEqual(STRICTNESS, ['strict', 'relaxed', 'advice']);
+  assert.equal(applyStrictness(list, 'strict'), list);
+  assert.equal(applyStrictness(list, 'other'), list);
+  assert.deepEqual(
+    applyStrictness(list, 'relaxed').map((item) => item.severity),
+    ['warning', 'warning', 'info'],
+  );
+  assert.deepEqual(
+    applyStrictness(list, 'advice').map((item) => item.severity),
+    ['info', 'info', 'info'],
+  );
 });
