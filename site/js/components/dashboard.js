@@ -257,7 +257,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       const article = el('article', 'project-card');
       const headingBox = el('h2', 'project-card__title');
       const link = el('a', 'project-card__link', parseDiagram(templateFor(key, exampleLang)).title);
-      link.href = `editor.html?template=${key}&tl=${exampleLang}`;
+      link.href = `editor.html?template=${encodeURIComponent(key)}&tl=${encodeURIComponent(exampleLang)}`;
       headingBox.append(link);
       const tag = el('p', 'project-card__notation');
       tag.append(el('span', 'project-card__tag', NOTATIONS[key].short));
