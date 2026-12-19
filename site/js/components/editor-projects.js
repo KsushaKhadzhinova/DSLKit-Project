@@ -60,6 +60,10 @@ const SAFETY = {
     en: 'Not saved: the store already holds 200 projects (the trash counts too). Delete projects you do not need or empty the trash; nothing was deleted automatically.',
   },
   draftKept: { ru: 'Черновик сохранён в браузере', en: 'Draft kept in the browser' },
+  draftEvicted: {
+    ru: 'Черновиков больше 30: самый старый удалён.',
+    en: 'More than 30 drafts: the oldest one was removed.',
+  },
   draftLost: {
     ru: 'Черновик не сохранён: хранилище браузера переполнено или отключено. Текст остался в редакторе, скопируйте его или экспортируйте.',
     en: 'The draft is not kept: the browser storage is full or off. The text stays in the editor, copy it or export it.',
@@ -137,7 +141,7 @@ export const initEditorProjects = ({
   const store = createProjectStore({ storage, now, owner, unlimited: can(user, 'diagram.unlimited') });
   const templates = createTemplateStore({ storage, now, owner });
   const server = openServer({ root, storage, user, store, now });
-  const drafts = createDraftStore({ storage, now, owner });
+  const drafts = createDraftStore({ storage, now, owner, onEvict: () => notify(root, SAFETY.draftEvicted[lang], 'info') });
   const note = page.querySelector('.editor-status__saved');
   const switchButton = page.querySelector('.editor-toolbar__switch');
   const params = new view.URLSearchParams(view.location.search);

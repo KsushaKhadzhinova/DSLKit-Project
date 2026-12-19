@@ -14,8 +14,10 @@ export const createDecisionStore = ({ storage, now = () => Date.now() }) => {
     const saved = list(user);
     const known = saved.find((item) => item.name === title);
     const entry = { id: known?.id ?? `t${now().toString(36)}`, name: title, state, updated: now() };
-    const next = [entry, ...saved.filter((item) => item.id !== entry.id)].slice(0, LIMIT);
-    return storage.set(key(user), next) ? { ok: true, entry } : { ok: false, error: 'storage' };
+    const all = [entry, ...saved.filter((item) => item.id !== entry.id)];
+    const next = all.slice(0, LIMIT);
+    // `evicted` names the oldest task pushed out by the 31st one, so the page can say so.
+    return storage.set(key(user), next) ? { ok: true, entry, evicted: all.length > LIMIT ? all[LIMIT].name : null } : { ok: false, error: 'storage' };
   };
   const remove = (user, id) => {
     const saved = list(user);
