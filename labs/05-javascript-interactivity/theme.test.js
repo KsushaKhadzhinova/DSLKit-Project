@@ -90,7 +90,7 @@ test('a change of something that is not a theme radio is ignored', () => {
   const window = load('app/settings.html');
   const storage = memory();
   initTheme({ root: window.document, storage, matchMedia: fakeMedia({ value: false }) });
-  change(window, window.document.querySelector('#line-wrap'));
+  change(window, window.document.querySelector('#line-numbers'));
   assert.equal(storage.get('theme'), null);
   const odd = window.document.createElement('input');
   odd.type = 'radio';
