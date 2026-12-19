@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { initDiagramRunner } from '../../site/js/components/diagram-runner.js';
 import { showCode } from '../../site/js/components/code-lines.js';
+import { initCodeInput } from '../../site/js/components/code-input.js';
 import { TEMPLATES } from '../../site/js/notations/index.js';
 import { initExport } from '../../site/js/components/export-menu.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
@@ -160,4 +161,32 @@ test('the English export menu names the last good diagram in English', async () 
   lines()[2].textContent = BAD;
   await runner.run();
   assert.match($('[data-export-note]').textContent, /The code has errors: the last successful diagram will be exported/);
+});
+
+test('the drawing of an earlier run is marked, and the mark goes when the code is fixed without a manual run (T014)', async () => {
+  const { runner, window, document, $, lines } = setup({ lang: 'en' });
+  const timers = [];
+  initCodeInput({ root: document, setTimer: (fn) => timers.push(fn), clearTimer: () => {} });
+  await runner.run();
+  assert.equal($('.canvas__remote').dataset.stale, undefined);
+  const input = $('.code__input');
+  const type = (text) => {
+    input.value = text;
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  };
+  const good = lines()
+    .map((line) => line.textContent)
+    .join('\n');
+  const broken = good.split('\n');
+  broken[2] = BAD;
+  type(broken.join('\n'));
+  timers.pop()();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal($('.canvas').dataset.state, 'errors');
+  assert.equal($('.canvas__remote').dataset.stale, 'The canvas shows an earlier version: the code has errors');
+  type(good);
+  timers.pop()();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal($('.canvas').dataset.state, 'ready', 'the scheme returns without pressing Run');
+  assert.equal($('.canvas__remote').dataset.stale, undefined);
 });

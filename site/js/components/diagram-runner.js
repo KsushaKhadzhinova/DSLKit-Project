@@ -38,6 +38,7 @@ const MAX_CACHED_SVG = 200_000;
 // The state of the canvas, said at the canvas, in the status bar and in the accessible name of the drawing.
 const ERRORS = 'Есть ошибки, показана последняя успешная схема';
 const FIRST_ERRORS = 'Есть ошибки, схема может быть неполной';
+const STALE = 'Холст показывает прошлую версию: в коде есть ошибки';
 const STATES = { building: 'Строится', ready: 'Готово', errors: ERRORS, 'errors-first': FIRST_ERRORS, empty: '', failed: '' };
 
 export const initDiagramRunner = ({
@@ -81,6 +82,9 @@ export const initDiagramRunner = ({
   let hasErrors = false;
   const setState = (name) => {
     canvas.dataset.state = name;
+    // The mark sits on the drawing itself: it is the code of an earlier run, not the code in the editor.
+    if (name === 'errors') remote.dataset.stale = tr(STALE);
+    else delete remote.dataset.stale;
     page.querySelectorAll('[data-canvas-state]').forEach((node) => (node.textContent = tr(STATES[name])));
     page.dispatchEvent(new root.defaultView.CustomEvent('dslkit:canvas-state', { detail: { state: name, source: good?.source ?? null } }));
   };
