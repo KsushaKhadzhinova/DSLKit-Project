@@ -3158,3 +3158,16 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 .code__input:focus-visible + .code__tab-hint {
   opacity: 1;
 }
+
+/* The canvas state sits in the top corner, out of the grid: in the flow it took a whole row, covered the path of the diagram and pushed the picture down */
+.canvas__state {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-4);
+  z-index: 2;
+  max-inline-size: 40%;
+  padding: 0 var(--space-2);
+  background: var(--color-surface);
+  border-radius: var(--radius-small);
+  pointer-events: none;
+}
