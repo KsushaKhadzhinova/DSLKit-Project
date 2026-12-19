@@ -88,7 +88,7 @@ function requestLog({ db, now, logger }) {
     res.on('finish', () => {
       // Probes of unknown paths would only fill the table; known routes (also their 404s) are logged.
       // Health checks come every few seconds from the host and say nothing.
-      if ((res.statusCode === 404 && !req.route) || url === '/api/health') return;
+      if ((res.statusCode === 404 && !req.route) || url === '/api/health' || url === '/api/ready') return;
       write({
         method: req.method,
         path: url,
