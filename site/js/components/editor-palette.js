@@ -111,7 +111,7 @@ export const initEditorPalette = ({ root = document } = {}) => {
   else saveButton.after(group);
   // On a phone the menu is closed, and in the "Canvas" view the tools "Add an element" and "Connect" are the main work: they
   // stay in the toolbar there, in every other case they sit in the menu.
-  const narrow = view.matchMedia?.('(max-width: 575px)');
+  const narrow = view.matchMedia?.('(max-width: 575px) and (not ((orientation: landscape) and (max-height: 500px)))');
   const board = page.querySelector('.editor-main');
   const place = () => {
     if (narrow.matches && board.dataset.view === 'canvas') saveButton.after(group);
