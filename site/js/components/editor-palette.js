@@ -106,8 +106,22 @@ export const initEditorPalette = ({ root = document } = {}) => {
   message.setAttribute('aria-live', 'polite');
   group.append(addButton, pop, connectRow, editButton, removeButton);
   const host = page.querySelector('[data-board-tools]');
+  const saveButton = toolbar.querySelector('[data-action="save"]');
   if (host) host.append(group);
-  else toolbar.querySelector('[data-action="save"]').after(group);
+  else saveButton.after(group);
+  // On a phone the menu is closed, and in the "Canvas" view the tools "Add an element" and "Connect" are the main work: they
+  // stay in the toolbar there, in every other case they sit in the menu.
+  const narrow = view.matchMedia?.('(max-width: 575px) and (not ((orientation: landscape) and (max-height: 500px)))');
+  const board = page.querySelector('.editor-main');
+  const place = () => {
+    if (narrow.matches && board.dataset.view === 'canvas') saveButton.after(group);
+    else host.append(group);
+  };
+  if (host && narrow && board) {
+    narrow.addEventListener('change', place);
+    new view.MutationObserver(place).observe(board, { attributes: true, attributeFilter: ['data-view'] });
+    place();
+  }
   remote.parentElement.append(message);
 
   const closePop = () => {
