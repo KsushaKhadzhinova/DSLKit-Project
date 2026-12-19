@@ -20,15 +20,15 @@ test('changing a switch and a select saves the value', () => {
   const { document } = window;
   const storage = memory();
   const api = initSettings({ root: document, storage });
-  const wrap = document.querySelector('#line-wrap');
+  const wrap = document.querySelector('#line-numbers');
   wrap.checked = true;
   wrap.dispatchEvent(new window.Event('change', { bubbles: true }));
   const size = document.querySelector('#code-font-size');
   size.selectedIndex = size.options.length - 1;
   size.dispatchEvent(new window.Event('change', { bubbles: true }));
-  assert.equal(storage.get('settings')['line-wrap'], true);
+  assert.equal(storage.get('settings')['line-numbers'], true);
   assert.equal(storage.get('settings')['code-font-size'], size.value);
-  assert.equal(api.values()['line-wrap'], true);
+  assert.equal(api.values()['line-numbers'], true);
 });
 
 test('a change of something that is not a setting is ignored', () => {
@@ -44,10 +44,10 @@ test('saved values are restored after a reload', () => {
   const storage = memory();
   const first = load();
   initSettings({ root: first.document, storage });
-  const wrap = first.document.querySelector('#line-wrap');
+  const wrap = first.document.querySelector('#line-numbers');
   wrap.checked = true;
   wrap.dispatchEvent(new first.Event('change', { bubbles: true }));
-  const guides = first.document.querySelector('#guides');
+  const guides = first.document.querySelector('#autosave');
   guides.checked = false;
   guides.dispatchEvent(new first.Event('change', { bubbles: true }));
   const size = first.document.querySelector('#code-font-size');
@@ -55,8 +55,8 @@ test('saved values are restored after a reload', () => {
   size.dispatchEvent(new first.Event('change', { bubbles: true }));
   const second = load();
   initSettings({ root: second.document, storage });
-  assert.equal(second.document.querySelector('#line-wrap').checked, true);
-  assert.equal(second.document.querySelector('#guides').checked, false);
+  assert.equal(second.document.querySelector('#line-numbers').checked, true);
+  assert.equal(second.document.querySelector('#autosave').checked, false);
   assert.equal(second.document.querySelector('#code-font-size').value, size.value);
 });
 
@@ -76,12 +76,12 @@ test('a value written by another component between two changes is kept', () => {
   const { document } = window;
   const storage = memory();
   initSettings({ root: document, storage });
-  const wrap = document.querySelector('#line-wrap');
+  const wrap = document.querySelector('#line-numbers');
   wrap.checked = true;
   wrap.dispatchEvent(new window.Event('change', { bubbles: true }));
   storage.set('settings', { ...storage.get('settings'), autosave: true });
   wrap.checked = false;
   wrap.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(storage.get('settings').autosave, true);
-  assert.equal(storage.get('settings')['line-wrap'], false);
+  assert.equal(storage.get('settings')['line-numbers'], false);
 });
