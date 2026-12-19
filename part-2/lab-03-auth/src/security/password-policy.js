@@ -16,6 +16,13 @@ const COMMON = new Set(
   ],
 );
 
+// A loop instead of /\d+$/: that pattern re-scans a long run of digits from every start and is quadratic on 000...0x.
+const withoutTrailingDigits = (text) => {
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) >= 48 && text.charCodeAt(end - 1) <= 57) end -= 1;
+  return text.slice(0, end);
+};
+
 // Returns the first problem as a short text, or undefined. Length and byte limits come from limits.json (bcrypt reads 72 bytes).
 const passwordProblem = (password, { email } = {}) => {
   if (typeof password !== 'string') return 'must be a string';
@@ -23,7 +30,7 @@ const passwordProblem = (password, { email } = {}) => {
   if (password.length < LIMITS.passwordMin) return `must be at least ${LIMITS.passwordMin} characters`;
   if (Buffer.byteLength(password) > LIMITS.passwordMaxBytes) return `must be at most ${LIMITS.passwordMaxBytes} bytes`;
   const lower = password.toLowerCase();
-  if (COMMON.has(lower) || COMMON.has(lower.replace(/\d+$/, ''))) return 'is too common, choose another one';
+  if (COMMON.has(lower) || COMMON.has(withoutTrailingDigits(lower))) return 'is too common, choose another one';
   if (new Set(password).size < 3) return 'must contain at least 3 different characters';
   if (email) {
     const address = String(email).toLowerCase();

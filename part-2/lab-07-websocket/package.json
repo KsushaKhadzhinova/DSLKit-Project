@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
     "mongodb": "^7.7.0",
     "socket.io": "^4.8.1"
   },
