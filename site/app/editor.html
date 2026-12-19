@@ -439,13 +439,14 @@
         </section>
       </div>
 
-      <figure class="canvas" id="canvas-figure">
+      <figure class="canvas" id="canvas-figure" aria-describedby="canvas-state">
         <figcaption>Диаграмма IDEF0: A0 Process order → Invoice → A1 Ship goods</figcaption>
 
         <div class="canvas__toolbar">
           <nav class="canvas__breadcrumb" aria-label="Путь диаграммы"></nav>
         </div>
 
+        <p class="canvas__state" id="canvas-state" data-canvas-state></p>
         <p class="canvas__status" role="status" aria-live="polite">Нажмите «Запустить», чтобы перерисовать диаграмму выбранным движком.</p>
         <p class="canvas__service"></p>
         <ul class="canvas__history" aria-label="Последние запуски" hidden></ul>
@@ -668,6 +669,7 @@
     <footer class="editor-status">
       <span class="editor-status__type">IDEF0</span>
       <span class="editor-status__engine" title="Выбранный движок отрисовки">Собственный движок (в браузере)</span>
+      <span class="editor-status__canvas" data-canvas-state></span>
       <span class="editor-status__problems">
         <span aria-hidden="true">⊗</span> 2<span class="visually-hidden"> ошибки</span> <span aria-hidden="true">⚠</span> 1<span class="visually-hidden">
           предупреждение</span
