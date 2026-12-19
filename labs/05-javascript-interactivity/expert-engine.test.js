@@ -15,7 +15,7 @@ import {
 } from '../../site/js/expert/engine.js';
 import { KB_NOTATION } from '../../site/js/expert/kb-notation.js';
 import { KB_REVIEW } from '../../site/js/expert/kb-review.js';
-import { extractFacts, factsFromDescription, normalize, rankNotations, reviewDiagram } from '../../site/js/expert/review.js';
+import { criterion, extractFacts, factsFromDescription, normalize, rankNotations, reviewDiagram } from '../../site/js/expert/review.js';
 import { createExpertStore } from '../../site/js/storage/expert.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
@@ -172,7 +172,8 @@ test('the review of an empty, single, broken, cyclic, big and deep diagram', () 
   const ids = (code) => reviewDiagram(code, 'ru').recommendations.map((item) => item.id);
   assert.ok(ids('diagram dag "A"').includes('r-empty'));
   assert.ok(ids(lines('diagram dag "A"', 'task a "A"')).includes('r-single'));
-  assert.ok(ids(lines('diagram dfd "A"', 'flow a -> b')).includes('r-errors'));
+  const broken = reviewDiagram(lines('diagram dfd "A"', 'flow a -> b'), 'ru');
+  assert.ok(broken.parserErrors > 0 && !broken.recommendations.some((item) => item.id === 'r-errors'));
   assert.ok(ids(lines('diagram dag "A"', 'task a "A"', 'task b "B"', 'depend a -> b', 'depend b -> a')).includes('r-cycle-acyclic'));
   const many = (count) =>
     lines(
@@ -262,4 +263,28 @@ test('odd models and rules: a loop of rules, equal strengths, a link to nothing,
   assert.equal(facts.notation, 'idef0');
   assert.equal(facts.nodes, 1);
   assert.equal(facts.label, undefined);
+});
+
+test('a changed criterion changes the result and the criterion text', () => {
+  const code = lines('diagram dag "A"', 'task a "A"', 'task b "B"', 'depend a -> b');
+  const rules = KB_REVIEW.rules;
+  const strict = rules.map((item) =>
+    item.id === 'r-big'
+      ? {
+          ...item,
+          if: [
+            { fact: 'nodes', op: '>', value: 1 },
+            { fact: 'nodes', op: '<=', value: 50 },
+          ],
+        }
+      : item,
+  );
+  assert.ok(!reviewDiagram(code, 'en', rules).recommendations.some((item) => item.id === 'r-big'));
+  const changed = reviewDiagram(code, 'en', strict).recommendations.find((item) => item.id === 'r-big');
+  assert.equal(changed.criterion, 'elements > 1 (now: 2) and elements ≤ 50 (now: 2)');
+});
+
+test('the criterion names an unknown fact by its own name and a plain fact without a value', () => {
+  const rule = { if: [{ fact: 'custom' }, { fact: 'nodes', op: '>=', value: 2 }] };
+  assert.equal(criterion(rule, { nodes: 3 }, 'ru'), 'custom и элементов ≥ 2 (сейчас: 3)');
 });

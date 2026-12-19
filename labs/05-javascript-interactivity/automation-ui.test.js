@@ -364,6 +364,7 @@ test('the expert tab under the code reviews the diagram and the assistant builds
   initEditor({ root: document, storage, setTimer: () => 0, clearTimer: () => {} });
   const tools = initEditorTools({ root: document, storage });
   const $ = (selector) => document.querySelector(selector);
+  showCode(document, $('.code__lines'), 'diagram dag "x"' + NL + 'task a "A"' + NL + 'task b "B"' + NL + 'task c "C"' + NL + 'depend a -> b');
   assert.equal(tools.selectTab('expert'), 'expert');
   assert.equal($('.expert-panel').hidden, false);
   assert.match($('.expert-panel__summary').textContent, /Найдено подсказок/);
@@ -468,7 +469,7 @@ test('a tip of the expert tab shows its line in the code and an empty diagram sa
   initEditor({ root: document, storage, setTimer: () => 0, clearTimer: () => {} });
   const tools = initEditorTools({ root: document, storage });
   const $ = (selector) => document.querySelector(selector);
-  showCode(document, $('.code__lines'), 'diagram bpmn "x"' + NL + 'task a "A"' + NL + 'task b "B"' + NL + 'flow a -> b');
+  showCode(document, $('.code__lines'), 'diagram dag "x"' + NL + 'task a "A"' + NL + 'task b "B"' + NL + 'task c "C"' + NL + 'depend a -> b');
   tools.selectTab('expert');
   assert.match($('.expert-panel__badge').textContent, /Важно|Средне|Мелочь/);
   const where = $('.expert-panel__where');
