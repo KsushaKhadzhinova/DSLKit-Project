@@ -419,7 +419,7 @@
 
 .code__lines {
   font-family: var(--font-mono);
-  font-size: var(--text-small);
+  font-size: var(--code-size, var(--text-small));
   line-height: var(--line-body);
   counter-reset: line;
 }
@@ -516,6 +516,23 @@
 .canvas[data-state='errors'] .canvas__state,
 .canvas[data-state='errors-first'] .canvas__state {
   color: var(--color-error);
+}
+
+.canvas__remote[data-stale]::before {
+  content: attr(data-stale);
+  position: sticky;
+  inset-block-start: 0;
+  display: block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: var(--space-2) var(--space-4);
+  padding: 0.125rem var(--space-2);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-error);
+  font-size: var(--text-small);
+  font-weight: 600;
 }
 
 .editor-status__canvas:empty {
@@ -941,7 +958,7 @@
     right: 0;
     left: auto;
     min-width: 15rem;
-    max-height: calc(100dvh - var(--toolbar-height) - var(--space-4));
+    max-height: calc(100dvh - var(--toolbar-height) - var(--space-4) - var(--space-3));
   }
 
   .editor-toolbar__run {
@@ -1722,7 +1739,7 @@
   color: transparent;
   caret-color: var(--color-code-text);
   font-family: var(--font-mono);
-  font-size: var(--text-small);
+  font-size: var(--code-size, var(--text-small));
   line-height: var(--line-body);
   white-space: pre;
   tab-size: 2;
