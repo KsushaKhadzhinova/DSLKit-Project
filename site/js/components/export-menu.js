@@ -20,6 +20,7 @@ const TEXT = {
     fontMissing: 'Шрифт не удалось вложить в файл: будет показан шрифт по умолчанию.',
     failed: 'Не удалось подготовить файл. Попробуйте ещё раз.',
     colorDropped: 'Цвет блоков не попадёт в файл.',
+    lastGood: 'Есть ошибки в коде: будет выгружена последняя успешная схема.',
     colorNote: 'У этой нотации цвет блоков не попадёт в PlantUML и Mermaid: файл будет без цвета.',
     refusal: {
       empty: 'Нет диаграммы для экспорта в текст: введите код диаграммы.',
@@ -35,6 +36,7 @@ const TEXT = {
     fontMissing: 'The font could not be put into the file: the default font will be shown.',
     failed: 'The file could not be prepared. Try again.',
     colorDropped: 'The colour of blocks is not in the file.',
+    lastGood: 'The code has errors: the last successful diagram will be exported.',
     colorNote: 'In this notation the colours of blocks are not carried to PlantUML and Mermaid: the file has no colour.',
     refusal: {
       empty: 'There is no diagram to export as text: enter the diagram code.',
@@ -134,7 +136,18 @@ const copyToClipboard = async (root, blob) => {
   else await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
 };
 
-export const initExport = ({ root = document, save = download(root), fonts = fontSources(root), copy = (blob) => copyToClipboard(root, blob) } = {}) => {
+// A source of this size or more is checked for the text formats after a pause: the check turns the whole code into PlantUML and Mermaid, and a big diagram would wait for it after every run.
+export const BIG_SOURCE = 4000;
+export const SYNC_DELAY_MS = 600;
+
+export const initExport = ({
+  root = document,
+  save = download(root),
+  fonts = fontSources(root),
+  copy = (blob) => copyToClipboard(root, blob),
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+} = {}) => {
   const page = root.querySelector('.app-page--editor');
   const buttons = page ? [...page.querySelectorAll('[data-export]')] : [];
   if (buttons.length === 0) return null;
@@ -146,6 +159,10 @@ export const initExport = ({ root = document, save = download(root), fonts = fon
   };
 
   const sourceNow = () => readCode(page.querySelector('.code__lines'));
+  // While the code has errors, the canvas keeps the last good drawing, and every format is made from the code of that drawing.
+  let kept = null;
+  const exportSource = () => kept ?? sourceNow();
+  const tail = () => (kept === null ? '' : ` ${TEXT[lang].lastGood}`);
   const textButtons = buttons.filter((button) => FORMATS[button.dataset.export]?.text);
   const note = page.querySelector('[data-export-note]');
   // The sentence that says why a text format is not offered, or '' when it is.
@@ -157,7 +174,7 @@ export const initExport = ({ root = document, save = download(root), fonts = fon
   };
   // The text formats follow the code: a button that has no faithful mapping is disabled and its reason is shown.
   const syncText = () => {
-    const source = sourceNow();
+    const source = exportSource();
     let shown = '';
     textButtons.forEach((button) => {
       const format = FORMATS[button.dataset.export].text;
@@ -169,19 +186,21 @@ export const initExport = ({ root = document, save = download(root), fonts = fon
     // Not an error: the file is made, only the colour is left out, so the note says it in advance.
     const dropsColor = shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text).colorIgnored);
     if (dropsColor) shown = TEXT[lang].colorNote;
+    shown = kept === null ? shown : `${TEXT[lang].lastGood} ${shown}`.trim();
     if (note) note.textContent = shown;
     return shown;
   };
 
   const exportTextFile = async (format) => {
-    const result = exportText(sourceNow(), FORMATS[format].text);
+    const source = exportSource();
+    const result = exportText(source, FORMATS[format].text);
     if (!result.ok) {
       say(reasonFor(result, FORMATS[format].text));
       return false;
     }
-    const name = fileName(parseDiagram(sourceNow()).title, result.extension);
+    const name = fileName(parseDiagram(source).title, result.extension);
     save(new root.defaultView.Blob([result.text], { type: result.mime }), name);
-    say(result.colorIgnored ? `${TEXT[lang].saved(name)} ${TEXT[lang].colorDropped}` : TEXT[lang].saved(name));
+    say(`${result.colorIgnored ? `${TEXT[lang].saved(name)} ${TEXT[lang].colorDropped}` : TEXT[lang].saved(name)}${tail()}`);
     return true;
   };
 
@@ -192,7 +211,7 @@ export const initExport = ({ root = document, save = download(root), fonts = fon
       say(TEXT[lang].none);
       return false;
     }
-    const source = readCode(page.querySelector('.code__lines'));
+    const source = exportSource();
     const { title } = parseDiagram(source);
     try {
       let drawing = svg;
@@ -210,12 +229,12 @@ export const initExport = ({ root = document, save = download(root), fonts = fon
           say(TEXT[lang].copyFailed);
           return false;
         }
-        say(TEXT[lang].copied(FORMATS[format].label[lang]));
+        say(`${TEXT[lang].copied(FORMATS[format].label[lang])}${tail()}`);
         return true;
       }
       const name = fileName(title, FORMATS[format].extension);
       save(blob, name);
-      say(missing ? `${TEXT[lang].saved(name)} ${TEXT[lang].fontMissing}` : TEXT[lang].saved(name));
+      say(`${missing ? `${TEXT[lang].saved(name)} ${TEXT[lang].fontMissing}` : TEXT[lang].saved(name)}${tail()}`);
       return true;
     } catch {
       say(TEXT[lang].failed);
@@ -223,7 +242,22 @@ export const initExport = ({ root = document, save = download(root), fonts = fon
     }
   };
   buttons.forEach((button) => button.addEventListener('click', () => exportAs(button.dataset.export)));
-  page.addEventListener('dslkit:run', syncText);
+  let pending = null;
+  const syncSoon = () => {
+    if (pending !== null) clearTimer(pending);
+    pending = null;
+    if (sourceNow().length < BIG_SOURCE) syncText();
+    else
+      pending = setTimer(() => {
+        pending = null;
+        syncText();
+      }, SYNC_DELAY_MS);
+  };
+  page.addEventListener('dslkit:run', syncSoon);
+  page.addEventListener('dslkit:canvas-state', (event) => {
+    kept = event.detail.state === 'errors' ? event.detail.source : null;
+    syncSoon();
+  });
   syncText();
   return { exportAs, syncText };
 };

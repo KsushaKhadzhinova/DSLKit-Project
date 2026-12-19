@@ -1,7 +1,9 @@
 import { normalizeLanguage } from '../utils/lang.js';
+import { RULE_MESSAGES } from './rules.js';
 
 // Problem texts in Russian (the source language of the site) and English. {name} is replaced from the problem parameters.
 export const MESSAGES = {
+  ...RULE_MESSAGES,
   syntax: { ru: 'Строка не распознана: «{text}»', en: 'Unrecognized line: "{text}"' },
   'did-you-mean': { ru: 'Строка не распознана. Возможно, «{word}»?', en: 'Unrecognized line. Did you mean "{word}"?' },
   'syntax-short': { ru: 'Строка не распознана', en: 'Unrecognized line' },
@@ -37,27 +39,6 @@ export const MESSAGES = {
   },
   'idef0-context': { ru: 'Контекстная диаграмма A-0 должна содержать один блок', en: 'The A-0 context diagram must hold a single box' },
   'idef0-count': { ru: 'На диаграмме декомпозиции {n} блоков, должно быть от 3 до 6', en: 'The decomposition diagram has {n} boxes, it should have 3 to 6' },
-
-  'strict-color': {
-    ru: 'У элемента {id} неверный цвет «color={value}», нужен вид color=#ff8800 или color=#f80',
-    en: 'Element {id} has a wrong colour "color={value}", the form is color=#ff8800 or color=#f80',
-  },
-  'strict-pos': {
-    ru: 'У элемента {id} неверное положение «pos={value}», нужен вид pos=120x80',
-    en: 'Element {id} has a wrong place "pos={value}", the form is pos=120x80',
-  },
-  'strict-dup-edge': { ru: 'Связь {from} → {to} уже есть, повтор лишний', en: 'The link {from} → {to} already exists, the repeat is extra' },
-  'strict-self-loop': { ru: 'Элемент {id} ведёт сам в себя: в этой нотации так нельзя', en: 'Element {id} points at itself, this notation does not allow it' },
-  'strict-id-case': { ru: 'Идентификатор «{id}» отличается от «{other}» только регистром', en: 'Identifier "{id}" differs from "{other}" only in case' },
-  'strict-dup-label': { ru: 'Элементы {id} и {other} названы одинаково: «{label}»', en: 'Elements {id} and {other} have the same name: "{label}"' },
-  'strict-store-write-only': { ru: 'В хранилище {id} только пишут и никогда не читают', en: 'Data store {id} is only written and never read' },
-  'strict-store-read-only': { ru: 'Из хранилища {id} только читают, в него никто не пишет', en: 'Data store {id} is only read and never written' },
-  'strict-idef0-feedback': {
-    ru: 'Стрелка блока {id} возвращается в него же: обратную связь рисуют через другой блок',
-    en: 'The arrow of box {id} returns to the same box: draw feedback through another box',
-  },
-  'strict-idef0-gap': { ru: 'Нумерация блоков прерывается: после {previous} идёт {id}', en: 'The box numbers have a gap: {id} follows {previous}' },
-  'strict-idef0-port-dup': { ru: 'У блока {id} в разделе {port} повторяется одна и та же стрелка', en: 'Box {id} repeats the same arrow in {port}' },
 
   'dfd-no-process': {
     ru: 'Поток {from} → {to} не касается процесса: хотя бы один конец должен быть процессом',
@@ -139,7 +120,6 @@ export const MESSAGES = {
     en: 'Node "{id}" both splits and joins flows: split it in two',
   },
   'gateway-neither': { ru: 'Узел «{id}» не разветвляет и не соединяет потоки', en: 'Node "{id}" neither splits nor joins flows' },
-  'flow-unlabelled-branch': { ru: 'Ветка после «{id}» без условия', en: 'A branch after "{id}" has no condition' },
   'bpmn-implicit-split': { ru: 'У задачи «{id}» несколько выходов: поставьте шлюз', en: 'Task "{id}" has several outgoing flows: add a gateway' },
 
   'petri-bipartite': {
@@ -207,7 +187,6 @@ export const MESSAGES = {
     ru: 'Реализацию можно направлять только на интерфейс, а «{id}» не интерфейс',
     en: 'Realization may only point at an interface, and "{id}" is not one',
   },
-  'class-cycle': { ru: 'Цикл наследования: {path}', en: 'Inheritance cycle: {path}' },
   'class-dup-member': { ru: 'У «{id}» член «{name}» объявлен дважды', en: '"{id}" declares member "{name}" twice' },
   'class-iface-attr': { ru: 'У интерфейса «{id}» не должно быть атрибутов («{name}»)', en: 'Interface "{id}" should not have attributes ("{name}")' },
 
@@ -362,90 +341,6 @@ export const MESSAGES = {
     en: '"{id}" starts before "{from}" ends ({day}): remove start or move the task',
   },
   'epc-end': { ru: 'Цепочка заканчивается на «{id}», а должна заканчиваться событием', en: 'The chain ends with "{id}", it must end with an event' },
-  'flow-gateway-mismatch': {
-    ru: 'Разветвитель «{id}» ({split}) закрывается слиянием «{join}» другого вида ({joinKind}): процесс зависнет или размножит маркеры',
-    en: 'Split "{id}" ({split}) is closed by a join "{join}" of another kind ({joinKind}): the process will hang or multiply tokens',
-  },
-  'class-composition-cycle': {
-    ru: 'Композиция или агрегация образует цикл: {path}. Целое не может прямо или косвенно содержать само себя',
-    en: 'Composition or aggregation forms a cycle: {path}. A whole cannot contain itself, directly or indirectly',
-  },
-  'idef0-arrow-label': {
-    ru: 'Стрелка {from} -> {to}: имя выхода ({out}) не совпадает с именем входа ({input}). У одной стрелки одно имя',
-    en: 'Arrow {from} -> {to}: the output name ({out}) differs from the input name ({input}). One arrow has one name',
-  },
-  'flow-same-guard': {
-    ru: 'У развилки {id} две ветви с одинаковым условием «{label}»',
-    en: 'Branching node {id} has two branches with the same guard "{label}"',
-  },
-  'bpmn-parallel-condition': {
-    ru: 'Параллельный шлюз {id} не проверяет условий: уберите подпись с исходящего потока',
-    en: 'Parallel gateway {id} checks no condition: remove the label of the outgoing flow',
-  },
-  'state-initial-trigger': {
-    ru: 'Переход из начального состояния {id} не может иметь событие или условие (допустимо только «/ действие»)',
-    en: 'The transition from initial state {id} cannot have a trigger or guard (only "/ action" is allowed)',
-  },
-  'state-choice-flow': {
-    ru: 'У узла выбора {id} должны быть и входящий, и исходящий переходы',
-    en: 'Choice {id} needs both an incoming and an outgoing transition',
-  },
-  'epc-single-flow': {
-    ru: 'У «{id}» несколько входящих или исходящих потоков: ветвление и слияние делают соединителем',
-    en: '"{id}" has several incoming or outgoing flows: split and join with a connector',
-  },
-  'epc-connector': {
-    ru: 'Соединитель {id} одновременно разветвляет и объединяет: поставьте два соединителя подряд',
-    en: 'Connector {id} both joins and splits: use two connectors in a row',
-  },
-  'epc-event-decision': {
-    ru: 'После события «{id}» стоит ветвление {connector} по OR/XOR: событие не принимает решений',
-    en: 'Event "{id}" is followed by an OR/XOR split {connector}: an event cannot decide',
-  },
-  'epc-alternate-connector': {
-    ru: 'Через соединитель «{from}» ведёт к «{to}»: события и функции должны чередоваться',
-    en: '"{from}" leads to "{to}" through a connector: events and functions must alternate',
-  },
-  'uc-cycle': {
-    ru: 'Связи {kind} образуют цикл: {path}',
-    en: 'The {kind} relationships form a cycle: {path}',
-  },
-  'uml-comm-same-number': {
-    ru: 'Номер сообщения {number} повторяется',
-    en: 'Message number {number} is used twice',
-  },
-  'gost-loop-pair': {
-    ru: 'Границ начала цикла {starts}, а конца {ends}: символы границы цикла ставят парами',
-    en: 'There are {starts} loop starts and {ends} loop ends: loop limit symbols come in pairs',
-  },
-  'dt-probability': {
-    ru: 'Вероятности ветвей случайного узла «{id}» дают в сумме {sum}, а должны давать 1',
-    en: 'The branch probabilities of chance node "{id}" add up to {sum}, they must add up to 1',
-  },
-  'uml-cs-port-owner': {
-    ru: 'Порт {id} принадлежит другому порту: порт ставят на классификатор или часть',
-    en: 'Port {id} belongs to another port: a port sits on a classifier or a part',
-  },
-  'class-mult-order': {
-    ru: 'Кратность «{value}»: нижняя граница больше верхней',
-    en: 'Multiplicity "{value}": the lower bound is greater than the upper one',
-  },
-  'class-composite-mult': {
-    ru: 'Кратность целого в композиции «{value}», а часть принадлежит не более чем одному целому (1 или 0..1)',
-    en: 'The composite end has multiplicity "{value}", a part belongs to at most one whole (1 or 0..1)',
-  },
-  'class-generalize-interface': {
-    ru: 'Обобщение {from} → {to} связывает интерфейс и класс: для реализации используйте ..|>',
-    en: 'Generalization {from} → {to} links an interface and a class: use ..|> for realization',
-  },
-  'idef0-no-name': {
-    ru: 'У блока {id} нет названия функции',
-    en: 'Box {id} has no function name',
-  },
-  'idef0-same-name': {
-    ru: 'Блоки {id} и {other} названы одинаково: названия функций должны различаться',
-    en: 'Boxes {id} and {other} have the same name: function names must differ',
-  },
 };
 
 // Texts of the problems panel and the status bar.

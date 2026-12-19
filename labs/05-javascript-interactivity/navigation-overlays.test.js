@@ -122,7 +122,7 @@ test('the unsaved changes window has a close button and a press on the backdrop 
     const logo = document.querySelector('.editor-toolbar__logo');
     assert.equal(logo.getAttribute('href'), '../index.html');
     assert.match(logo.getAttribute('aria-label'), /DSLKit: (на главную|home)/);
-    assert.match(document.querySelector('.editor-menu a[href="dashboard.html"]').textContent, /← (Мои проекты|My projects)/);
+    assert.match(document.querySelector('.editor-menu a[href="dashboard.html"]').textContent.trim(), /^(Мои проекты|My projects)$/);
   }
 });
 

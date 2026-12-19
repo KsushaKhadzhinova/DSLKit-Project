@@ -376,6 +376,74 @@ test('editor: a saved project goes to the server; a conflict asks the three ques
   assert.equal(server.projects.find((p) => p.id === server.projects[0].id).source, 'theirs 3');
 });
 
+test('editor: a project trashed or deleted on another device is never brought back by a save; the user answers', async () => {
+  const server = createFakeServer();
+  const signed = await serverUser(server);
+  const e = await editorFor(server, signed, '?template=idef0');
+  await e.save();
+  const id = e.api.current().id;
+  const other = createServerApi({ storage: memory(), fetchImpl: server.fetchImpl });
+  await other.login({ email: person.email, password: person.password });
+  const serverId = server.projects[0].id;
+  const leave = ['leave'];
+  const e2 = await editorFor(server, signed, `?p=${id}`, leave);
+  await other.trash(serverId);
+  e2.type('after the trash');
+  await e2.save();
+  assert.deepEqual(leave, [], 'the question was asked');
+  assert.notEqual(server.projects[0].trashedAt, undefined, 'a save did not restore it');
+  await other.restore(serverId);
+  const keep = ['keep'];
+  const e3 = await editorFor(server, signed, `?p=${id}`, keep);
+  await other.trash(serverId);
+  e3.type('restore with mine');
+  await e3.save();
+  assert.deepEqual(keep, [], 'the question was asked');
+  assert.equal(server.projects[0].trashedAt, undefined);
+  assert.equal(server.projects[0].source, 'restore with mine');
+  const again = ['keep'];
+  const e4 = await editorFor(server, signed, `?p=${id}`, again);
+  await other.remove(serverId);
+  e4.type('new one');
+  await e4.save();
+  assert.deepEqual(again, [], 'the question was asked');
+  assert.equal(server.projects.length, 1);
+  assert.equal(server.projects[0].source, 'new one');
+  // The server goes down while the question is open: the answer cannot be sent, the text stays.
+  const failing = {
+    shift: () => {
+      server.state.down = true;
+      return 'keep';
+    },
+  };
+  const e5 = await editorFor(server, signed, `?p=${id}`, failing);
+  await other.remove(server.projects[0].id);
+  e5.type('the server fails');
+  await e5.save();
+  server.state.down = false;
+  assert.equal(e5.code(), 'the server fails', 'the text stays in the editor');
+  // A second save while the question is still open does not ask it again.
+  let answer;
+  let asked = 0;
+  const pending = {
+    shift: () => {
+      asked += 1;
+      return new Promise((resolve) => (answer = resolve));
+    },
+  };
+  const e6 = await editorFor(server, signed, '?template=idef0');
+  await e6.save();
+  const id6 = e6.api.current().id;
+  const e7 = await editorFor(server, signed, `?p=${id6}`, pending);
+  await other.trash(server.projects.at(-1).id);
+  e7.type('twice');
+  await e7.save();
+  await e7.save();
+  assert.equal(asked, 1, 'asked once while open');
+  answer('leave');
+  await settle();
+});
+
 test('editor: a project made on another device appears in the explorer, an offline save waits, the guest editor is unchanged', async () => {
   const server = createFakeServer();
   const signed = await serverUser(server);

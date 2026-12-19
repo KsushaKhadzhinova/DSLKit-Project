@@ -19,7 +19,7 @@ const resend =
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ from, to: [to], subject, text }),
     });
-    if (!response.ok) throw new Error('Mail provider refused the message');
+    if (!response.ok) throw Object.assign(new Error('Mail provider refused the message'), { name: 'MailProviderRefused', status: response.status });
     return { accepted: [to] };
   };
 
