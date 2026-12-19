@@ -18,7 +18,7 @@ function setup(options = {}, html = markup) {
 test('analytics stays off for previews, callback URLs and pages outside its scope', () => {
   for (const [options, html] of [
     [{ url: 'https://preview.example/' }, markup],
-    [{ url: url + 'app/editor.html' }, markup],
+    [{ url: url + 'app/dashboard.html' }, markup],
   ]) {
     const { window, root } = setup(options, html);
     assert.equal(initAnalytics({ root }), false);
@@ -151,4 +151,24 @@ test('the notice is shown until the visitor chooses, the choice hides it and is 
     initAnalytics({ root: next.root });
     assert.equal(next.root.querySelector('[data-analytics-consent]').hidden, true, `a saved ${choice} choice keeps the notice away`);
   }
+});
+
+test('the editor page shows the funnel note, loads the tag only after consent, other app pages stay off', () => {
+  for (const path of ['app/editor.html', 'en/app/editor.html']) {
+    const { window, root } = setup({ url: url + path });
+    assert.equal(initAnalytics({ root }), true);
+    assert.equal(root.scripts.length, 0);
+    assert.match(root.querySelector('[data-analytics-consent]').textContent, /(Текст диаграмм|Diagram text)/);
+    buttons(root).allow.click();
+    assert.equal(root.scripts.length, 1);
+    assert.ok(window.dataLayer.length > 0);
+  }
+  assert.doesNotMatch(
+    (() => {
+      const { root } = setup();
+      initAnalytics({ root });
+      return root.querySelector('[data-analytics-consent]').textContent;
+    })(),
+    /Diagram text|Текст диаграмм/,
+  );
 });
