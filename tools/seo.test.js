@@ -53,7 +53,7 @@ test('the home pages get Organization and WebSite, the editor gets SoftwareAppli
   const home = JSON.parse(parse(stampPage(head(), 'en/index.html')).querySelector('script[type="application/ld+json"]').textContent);
   assert.deepEqual(
     home['@graph'].map((item) => item['@type']),
-    ['Organization', 'WebSite'],
+    ['Organization', 'WebSite', 'SoftwareApplication'],
   );
   assert.equal(home['@graph'][1].inLanguage, 'en');
   assert.equal(home['@graph'][1].url, `${ORIGIN}/en/`);
@@ -64,7 +64,7 @@ test('the home pages get Organization and WebSite, the editor gets SoftwareAppli
   const types = JSON.parse(editor.querySelector('script[type="application/ld+json"]').textContent)['@graph'].map((item) => item['@type']);
   assert.deepEqual(types, ['BreadcrumbList', 'SoftwareApplication']);
   const english = parse(stampPage(head(), 'en/app/editor.html'));
-  assert.equal(english.title, 'Online diagram-as-code editor – DSLKit');
+  assert.equal(english.title, 'Online UML and BPMN diagram editor, diagram as code – DSLKit');
   assert.equal(english.querySelector('link[rel="manifest"]').getAttribute('href'), '/en/manifest.webmanifest');
   assert.equal(english.querySelector('meta[property="og:locale"]').content, 'en_US');
   assert.equal(english.querySelector('link[rel="canonical"]').href, `${ORIGIN}/en/app/editor.html`);
@@ -201,4 +201,33 @@ test('the home page names both spellings of the brand in JSON-LD and in its titl
   assert.deepEqual(site.alternateName, ['DSL Kit', 'DSL Kit App']);
   assert.ok(organization.sameAs.every((address) => address.startsWith('https://')));
   assert.match(parse(stampPage(head(), 'en/index.html')).title, /DSL Kit App/);
+});
+
+test('English copy carries the search phrases, Russian copy keeps its own keys, and hreflang pairs point to each other', () => {
+  const en = parse(stampPage(head(), 'en/index.html'));
+  const ru = parse(stampPage(head(), 'index.html'));
+  assert.match(en.title, /diagram as code/i);
+  assert.match(en.title, /UML/);
+  assert.match(en.querySelector('meta[name="description"]').content, /diagram as code editor with 34 notations/);
+  assert.match(ru.title, /диаграммы как код/);
+  assert.match(ru.querySelector('meta[name="description"]').content, /UML, BPMN/);
+  const compare = parse(stampPage(head(), 'en/compare.html'));
+  assert.match(compare.title, /PlantUML/);
+  assert.match(compare.title, /Mermaid/);
+  const app = JSON.parse(en.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find((item) => item['@type'] === 'SoftwareApplication');
+  assert.ok(app.featureList.some((line) => line.includes('34 notations')));
+  const ruApp = JSON.parse(ru.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find(
+    (item) => item['@type'] === 'SoftwareApplication',
+  );
+  assert.ok(ruApp.featureList.some((line) => line.includes('Диаграммы как код')));
+  for (const path of ['index.html', 'compare.html', 'pricing.html', 'app/editor.html']) {
+    const pair = (page) =>
+      Object.fromEntries([...parse(stampPage(head(), page)).querySelectorAll('link[hreflang]')].map((node) => [node.getAttribute('hreflang'), node.href]));
+    const ruLinks = pair(path);
+    const enLinks = pair(`en/${path}`);
+    assert.deepEqual(ruLinks, enLinks, path);
+    assert.equal(ruLinks.ru, urlOf(path));
+    assert.equal(ruLinks.en, urlOf(`en/${path}`));
+    assert.equal(ruLinks['x-default'], ruLinks.en);
+  }
 });
