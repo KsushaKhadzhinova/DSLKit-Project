@@ -182,6 +182,46 @@
     inline-size: min(20rem, 100%);
     box-shadow: var(--shadow-large);
   }
+
+  .app-page:not(.app-page--editor) .app-nav {
+    overflow-x: auto;
+    padding-block: var(--space-1);
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__list {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__link {
+    min-block-size: var(--target-size-small);
+    padding-inline: var(--space-3);
+    font-size: var(--text-small);
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__link .icon {
+    display: none;
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__quota {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-1) var(--space-3);
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__quota-text {
+    flex: 0 1 auto;
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__progress {
+    flex: 0 0 8rem;
+    inline-size: 8rem;
+  }
+
+  .app-page:not(.app-page--editor) .app-nav__quota-plan {
+    margin-inline-start: auto;
+  }
 }
 
 .editor-toolbar__row .palette__edit[aria-disabled='true'],
@@ -372,4 +412,55 @@
     right: auto;
     left: 0;
   }
+}
+
+/* Application pages, narrow and medium screens: the menu is one line that scrolls sideways, and the edge shows that more items wait there */
+@media (not (min-width: 1024px)) {
+  .app-page:not(.app-page--editor) .app-nav {
+    scrollbar-width: thin;
+    background:
+      linear-gradient(to right, var(--color-surface) 30%, transparent) left / 2rem 100% no-repeat local,
+      linear-gradient(to left, var(--color-surface) 30%, transparent) right / 2rem 100% no-repeat local,
+      linear-gradient(to right, color-mix(in srgb, var(--color-text) 28%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+      linear-gradient(to left, color-mix(in srgb, var(--color-text) 28%, transparent), transparent) right / 0.75rem 100% no-repeat scroll,
+      var(--color-surface);
+  }
+}
+
+/* A phone on its side: the editor gives the height to the work area (controls 36 px instead of 44 px, a slim row of problems) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-page--editor {
+    --control-height: 2.25rem;
+    --target-size: 2.25rem;
+    --target-size-small: 2.25rem;
+    --toolbar-height: 2.25rem;
+    grid-template-rows: auto minmax(0, 1fr) 2.5rem;
+  }
+
+  .app-page--editor .editor-toolbar__row {
+    padding-block: var(--space-1);
+  }
+}
+
+/* The documentation: the kind buttons keep a word in one line, the current article differs from the item under the pointer */
+.docs__kinds {
+  flex-wrap: wrap;
+}
+
+.docs__kinds .button {
+  flex: 1 1 auto;
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+
+.docs__link:hover {
+  color: var(--color-text);
+  background: var(--color-secondary);
+}
+
+.docs__link[aria-current='true'] {
+  color: var(--color-link);
+  background: var(--color-secondary);
+  font-weight: 600;
+  box-shadow: inset 0.1875rem 0 0 var(--color-primary);
 }
