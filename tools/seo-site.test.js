@@ -63,7 +63,7 @@ test('every public page has a unique title and description, canonical, hreflang,
 
 test('the home pages describe the Organization and the WebSite, the editor the SoftwareApplication, the other pages a breadcrumb trail', () => {
   const types = (path) => JSON.parse(docOf(path).querySelector('script[type="application/ld+json"]').textContent)['@graph'].map((item) => item['@type']);
-  for (const home of ['index.html', 'en/index.html']) assert.deepEqual(types(home), ['Organization', 'WebSite']);
+  for (const home of ['index.html', 'en/index.html']) assert.deepEqual(types(home), ['Organization', 'WebSite', 'SoftwareApplication']);
   for (const editor of ['app/editor.html', 'en/app/editor.html']) assert.deepEqual(types(editor), ['BreadcrumbList', 'SoftwareApplication']);
   for (const docs of ['app/docs.html', 'en/app/docs.html']) assert.deepEqual(types(docs), ['BreadcrumbList']);
 });

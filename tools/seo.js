@@ -21,9 +21,9 @@ const COPY = {
         'DSLKit, он же DSL Kit App – онлайн-редактор диаграмм как кода: UML, BPMN, ERD, IDEF0, DFD и сети Петри. Опишите схему текстом и сразу получите диаграмму.',
     },
     en: {
-      title: 'DSLKit (DSL Kit App): online diagram-as-code editor, UML, BPMN',
+      title: 'DSLKit (DSL Kit App): diagram as code editor online – UML, BPMN, ERD',
       description:
-        'DSLKit, also written DSL Kit App, is an online diagram-as-code editor for UML, BPMN, ERD, IDEF0, DFD and Petri nets. Write the diagram as text and see it drawn at once.',
+        'DSLKit, also written DSL Kit App, is a free online diagram as code editor with 34 notations: UML, BPMN, ERD, IDEF0, DFD and Petri nets. Write text, see the diagram, no sign-up needed.',
     },
   },
   'app/welcome.html': {
@@ -32,8 +32,8 @@ const COPY = {
       description: 'Первые шаги в DSLKit: выберите шаблон UML, BPMN, ERD, DFD, IDEF0 или сети Петри и откройте его в редакторе диаграмм как кода.',
     },
     en: {
-      title: 'Getting started with DSLKit: your first diagram in a minute',
-      description: 'First steps in DSLKit: pick a UML, BPMN, ERD, DFD, IDEF0 or Petri net template and open it in the diagram-as-code editor.',
+      title: 'Getting started with DSLKit: your first diagram as code in a minute',
+      description: 'First steps in DSLKit: pick a ready UML, BPMN, ERD, DFD, IDEF0 or Petri net template and open it in the online diagram as code editor.',
     },
   },
   'app/editor.html': {
@@ -42,13 +42,41 @@ const COPY = {
       description: 'Редактор DSLKit: слева текст на DSL, справа диаграмма. UML, BPMN, ERD, DFD, IDEF0 и сети Петри, экспорт в SVG и PNG, работа без сети.',
     },
     en: {
-      title: 'Online diagram-as-code editor – DSLKit',
+      title: 'Online UML and BPMN diagram editor, diagram as code – DSLKit',
       description:
-        'The DSLKit editor: DSL text on the left, the diagram on the right. UML, BPMN, ERD, DFD, IDEF0 and Petri nets, export to SVG and PNG, works offline.',
+        'The DSLKit online editor: DSL text on the left, the diagram on the right. UML, BPMN, ERD, DFD, IDEF0 and Petri nets, export to SVG and PNG, works offline.',
+    },
+  },
+  'compare.html': {
+    ru: {
+      title: 'DSLKit, PlantUML, Mermaid и draw.io: сравнение редакторов диаграмм',
+      description:
+        'Сравнение редакторов диаграмм: DSLKit, PlantUML, Mermaid и draw.io. Нотации, проверка по правилам нотации, цена. Данные других сервисов взяты с их сайтов.',
+    },
+    en: {
+      title: 'DSLKit vs PlantUML vs Mermaid vs draw.io: diagram as code compared',
+      description:
+        'DSLKit compared with PlantUML, Mermaid and draw.io: notations, checks against the rules of the notation, and price. Facts about the others come from their official sites.',
     },
   },
 };
 
+const FEATURES = {
+  en: [
+    'Diagram as code: write DSL text, get the diagram',
+    '34 notations including UML, BPMN, ERD, DFD, IDEF0 and Petri nets',
+    'Checks against the rules of the notation with line numbers',
+    'Export to SVG, PNG, JPEG and draw.io',
+    'Works offline as a web application',
+  ],
+  ru: [
+    'Диаграммы как код: текст на DSL превращается в диаграмму',
+    '34 нотации, среди них UML, BPMN, ERD, DFD, IDEF0 и сети Петри',
+    'Проверка по правилам нотации с номерами строк',
+    'Экспорт в SVG, PNG, JPEG и draw.io',
+    'Работа без сети как веб-приложение',
+  ],
+};
 const IMAGE_ALT = { ru: 'DSLKit: диаграммы как код', en: 'DSLKit: diagrams as code' };
 const HOME_NAME = { ru: 'Главная', en: 'Home' };
 
@@ -121,13 +149,14 @@ const structuredData = ({ path, lang, title, description }) => {
       },
     );
   } else graph.push(breadcrumbs(path, lang, title.split(/ [–—] /)[0]));
-  if (path.endsWith('app/editor.html')) {
+  if (path.endsWith('app/editor.html') || path.endsWith('index.html')) {
     graph.push({
       '@type': 'SoftwareApplication',
       name: 'DSLKit',
       url: urlOf(path),
       description,
       applicationCategory: 'DeveloperApplication',
+      featureList: FEATURES[lang],
       operatingSystem: 'Any',
       inLanguage: lang,
       image: IMAGE,
