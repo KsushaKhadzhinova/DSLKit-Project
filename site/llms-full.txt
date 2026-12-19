@@ -4,6 +4,8 @@ DSLKit is a web editor for diagrams as code, at https://dslkit.app. It is a stud
 
 ## What it does
 
+In short: an online diagram as code editor, similar in idea to PlantUML and Mermaid, for UML, BPMN, ERD, DFD, IDEF0 and Petri net diagrams.
+
 You write a diagram as plain text in a compact language. The editor checks the text against the rules of the chosen notation and shows errors and warnings with the line number. The diagram is drawn next to the code at once.
 
 - The diagram can be drawn by DSLKit's own engine in the browser (no network and no server needed), by the DSLKit server, or by the external Kroki service. Kroki and the DSLKit server need a network.

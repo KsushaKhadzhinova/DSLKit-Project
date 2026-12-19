@@ -1,6 +1,6 @@
 # DSLKit
 
-> DSLKit (also written DSL Kit App) is a web editor for diagrams as code. You describe a diagram as text in a compact language (DSL), and the editor checks it against the rules of the notation and draws it next to the code. It is not the football game Dream League Soccer. Russian and English interface. A student project in beta.
+> DSLKit (also written DSL Kit App) is a free online diagram as code editor with 34 notations (UML, BPMN, ERD, DFD, IDEF0, Petri nets and more). You describe a diagram as text in a compact language (DSL), and the editor checks it against the rules of the notation and draws it next to the code. It is not the football game Dream League Soccer. Russian and English interface. A student project in beta.
 
 ## Product
 

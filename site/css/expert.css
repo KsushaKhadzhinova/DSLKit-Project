@@ -52,6 +52,7 @@
 }
 .auto__note,
 .auto__hint,
+.auto__sent-not,
 .auto__chosen,
 .auto__empty,
 .auto__file-name,
@@ -599,8 +600,13 @@
 }
 
 .which__title {
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.which[open] .which__title {
+  margin-block-end: var(--space-2);
 }
 
 .which__list {
