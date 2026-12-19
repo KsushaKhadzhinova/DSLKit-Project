@@ -48,6 +48,7 @@ const TEXTS = {
     saveName: 'Название для сохранения',
     save: 'Сохранить задачу',
     saved: 'Задача «{name}» сохранена.',
+    evicted: 'Задач больше 30: самая старая «{name}» удалена.',
     saveFailed: 'Не удалось сохранить: введите название.',
     storage: 'Не удалось сохранить: нет места в браузере.',
     savedList: 'Сохранённые задачи',
@@ -99,6 +100,7 @@ const TEXTS = {
     saveName: 'Name to save under',
     save: 'Save the task',
     saved: 'The task "{name}" is saved.',
+    evicted: 'More than 30 tasks: the oldest "{name}" was removed.',
     saveFailed: 'Not saved: enter a name.',
     storage: 'Not saved: the browser has no room.',
     savedList: 'Saved tasks',
@@ -436,7 +438,8 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     const result = store.save(currentUser(storage), nameBox.value, { problem, method, pairs });
     if (!result.ok) return say(t(result.error === 'name' ? 'saveFailed' : 'storage'), 'error');
     renderSaved();
-    return say(t('saved', { name: result.entry.name }), 'success');
+    const gone = result.evicted === null ? '' : ` ${t('evicted', { name: result.evicted })}`;
+    return say(`${t('saved', { name: result.entry.name })}${gone}`, 'success');
   });
   savedList.addEventListener('click', (event) => {
     const user = currentUser(storage);

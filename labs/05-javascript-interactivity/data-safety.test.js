@@ -140,6 +140,19 @@ test('1: the draft store ignores damaged values and keeps at most 30 drafts', ()
   assert.equal(many.get('s39'), null);
 });
 
+test('1: the 31st draft reports the slot it evicted, the 30th does not', () => {
+  let t = 0;
+  const evicted = [];
+  const drafts = createDraftStore({ storage: memory(), now: () => (t += 1), onEvict: (slots) => evicted.push(...slots) });
+  for (let i = 1; i <= 30; i += 1) drafts.set(`s${i}`, 'x');
+  assert.deepEqual(evicted, []);
+  drafts.set('s30', 'again');
+  assert.deepEqual(evicted, []);
+  assert.equal(drafts.set('s31', 'x'), true);
+  assert.deepEqual(evicted, ['s1']);
+  assert.equal(drafts.get('s1'), null);
+});
+
 // ---- 2. two tabs ----
 test('2: a save over a project changed in another tab asks instead of overwriting', () => {
   const store = createProjectStore({ storage: memory(), now: clock() });
@@ -391,4 +404,22 @@ test('3: the refusal toast offers the text as a file, so typed code is never los
   assert.match(action.label, /Скачать код/);
   action.run();
   assert.equal(await made[0].text(), 'new diagram text');
+});
+
+test('1: the 31st draft of the editor shows a toast about the removed oldest draft (RU and EN)', async () => {
+  const texts = { ru: /Черновиков больше 30/, en: /More than 30 drafts/ };
+  for (const lang of ['ru', 'en']) {
+    const storage = memory();
+    const seeded = createDraftStore({ storage, now: () => 1 });
+    for (let i = 1; i <= 30; i += 1) seeded.set(`old${i}`, 'x');
+    const page = open({ storage, autosave: false, lang });
+    const seen = [];
+    page.document.addEventListener('dslkit:toast', (event) => seen.push(event.detail.text));
+    page.type('a new draft');
+    await page.flush();
+    assert.ok(
+      seen.some((text) => texts[lang].test(text)),
+      `${lang}: ${seen.join('|')}`,
+    );
+  }
 });

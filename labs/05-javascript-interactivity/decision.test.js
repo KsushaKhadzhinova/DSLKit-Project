@@ -262,6 +262,13 @@ test('the tasks are kept per user, the same name replaces the task, the list is 
   for (let i = 0; i < 40; i += 1) store.save(ann, `Task ${i}`, {});
   assert.equal(store.list(ann).length, 30);
   assert.equal(store.list(ann)[0].name, 'Task 39');
+  // The boundary: the 30th task evicts nothing, the 31st reports the oldest one it pushed out.
+  let tick = 0;
+  const edge = createDecisionStore({ storage: createStorage(createMemoryBackend()), now: () => (tick += 1) });
+  for (let i = 1; i <= 30; i += 1) assert.equal(edge.save(ann, `T${i}`, {}).evicted, null);
+  assert.equal(edge.save(ann, 'T30', {}).evicted, null);
+  assert.equal(edge.save(ann, 'T31', {}).evicted, 'T1');
+  assert.equal(edge.list(ann).length, 30);
   assert.deepEqual(store.remove(ann, 'nope'), { ok: false, error: 'unknown' });
   assert.deepEqual(store.remove(ann, store.list(ann)[0].id), { ok: true });
   storage.set('decision-tasks.u1', 'broken');
