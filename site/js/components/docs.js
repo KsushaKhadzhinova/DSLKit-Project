@@ -159,14 +159,14 @@ const mountDocs = ({ root, storage, developerHash, adminHash, defaults }) => {
     syncGroups();
   };
 
-  const showKind = (name) => {
+  const showKind = (name, wanted = null) => {
     kind = name;
     buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.docsKind === kind)));
     const sections = docs.sections(lang, kind);
     groups = navGroups(lang, kind, sections);
     filter.value = '';
     expanded.clear();
-    const first = showSection(sections[0].id);
+    const first = showSection(sections.some((section) => section.id === wanted) ? wanted : sections[0].id);
     renderList();
     return first;
   };
@@ -270,6 +270,6 @@ const mountDocs = ({ root, storage, developerHash, adminHash, defaults }) => {
   });
   syncRole();
 
-  showKind(kind);
+  showKind(kind, params.get('doc'));
   return { showKind, showSection, kind: () => kind, current: () => current };
 };

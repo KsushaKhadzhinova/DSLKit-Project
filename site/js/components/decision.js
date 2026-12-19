@@ -59,6 +59,17 @@ const TEXTS = {
     removed: 'Задача удалена.',
     invalid: 'Задачу нельзя решить: нужны хотя бы один критерий с весом и две альтернативы с числовыми оценками.',
     place: 'место',
+    tied: 'ничья',
+    example: 'Загружен пример «Выбор нотации», метод «Взвешенная сумма». Результат ниже; поменяйте любое число и он пересчитается.',
+    hint_wsm: 'Взвешенная сумма: оценки по каждому критерию приводятся к шкале 0…100 % (худшая 0, лучшая 100), умножаются на вес критерия и складываются.',
+    hint_ahp:
+      'AHP: важность критериев задаётся попарными сравнениями ниже (шкала Саати). Они подставляются из весов и пересчитываются при смене веса; можно выбрать свои, тогда проверьте согласованность CR.',
+    hint_topsis: 'TOPSIS: побеждает вариант, который ближе всего к идеальному (лучшее по всем критериям) и дальше всего от худшего.',
+    why_criteria: 'Добавьте хотя бы один критерий.',
+    why_alternatives: 'Нужно минимум два варианта (альтернативы): сравнивать не с чем.',
+    why_criterion: 'Вес критерия должен быть числом не меньше 0.',
+    why_scores: 'Заполните все оценки числами.',
+    why_weights: 'У хотя бы одного критерия вес должен быть больше 0.',
   },
   en: {
     template: 'Task template',
@@ -111,6 +122,18 @@ const TEXTS = {
     removed: 'The task is deleted.',
     invalid: 'The task cannot be solved: it needs at least one criterion with a weight and two alternatives with numeric scores.',
     place: 'place',
+    tied: 'tie',
+    example: 'The example "Choice of a notation" with the weighted sum is loaded. The result is below; change any number and it is recalculated.',
+    hint_wsm:
+      'Weighted sum: the scores of every criterion are scaled to 0…100 % (the worst is 0, the best is 100), multiplied by the weight of the criterion and added up.',
+    hint_ahp:
+      'AHP: the importance of the criteria is set by the pairwise comparisons below (Saaty scale). They are filled in from the weights and recalculated when a weight changes; you can choose your own, then check the consistency CR.',
+    hint_topsis: 'TOPSIS: the winner is the option closest to the ideal one (the best on every criterion) and farthest from the worst one.',
+    why_criteria: 'Add at least one criterion.',
+    why_alternatives: 'At least two options (alternatives) are needed: there is nothing to compare.',
+    why_criterion: 'The weight of a criterion must be a number that is 0 or more.',
+    why_scores: 'Fill in all the scores with numbers.',
+    why_weights: 'At least one criterion must have a weight above 0.',
   },
 };
 const SAATY_LABELS = SAATY_SCALE.map((value) => (value >= 1 ? String(value) : `1/${Math.round(1 / value)}`));
@@ -155,6 +178,7 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
   const savedList = q('[data-decision-saved]');
   const openLink = q('[data-decision-open]');
   const status = q('.decision__status');
+  const methodHint = q('[data-decision-method-hint]');
   const writeClipboard = clipboard ?? { writeText: (text) => view.navigator.clipboard.writeText(text) };
 
   let problem = taskProblem('notation', lang);
@@ -309,13 +333,13 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     sensitivityBox.replaceChildren();
     last = null;
     if (errors.length > 0) {
-      resultBox.append(el('p', 'decision__warning', t('invalid')));
+      resultBox.append(el('p', 'decision__warning', `${t('invalid')} ${errors.map((code) => t(`why_${code}`)).join(' ')}`));
       return null;
     }
     const result = solve(problem, method, matrix());
     last = result;
     const list = el('ol', 'decision__ranking');
-    list.append(...result.ranking.map((item) => el('li', '', `${item.name} — ${percent(item.score)}`)));
+    list.append(...result.ranking.map((item) => el('li', '', `${item.name} — ${percent(item.score)}${item.tied ? ` (${t('tied')})` : ''}`)));
     resultBox.append(list, bars(result), el('p', 'decision__explain', `${explainResult(problem, result, lang)} ${whyResult(problem, result, lang)}`));
     if (method === 'ahp') {
       resultBox.append(el('p', 'decision__cr', t('consistency', { cr: result.cr, lambda: result.lambda })));
@@ -356,8 +380,13 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
       .replaceAll('/', '_')
       .replace(/=+$/, '');
 
-  const recalc = () => {
+  const showHint = () => {
+    methodHint.textContent = t(`hint_${method}`);
+  };
+  const recalc = (event) => {
     readProblem();
+    // In AHP the weights are the starting comparisons: a changed weight must change the result, so the comparisons follow it.
+    if (event?.target.matches('[data-decision-weight]')) defaultPairs();
     renderPairs();
     return render();
   };
@@ -416,6 +445,7 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
   templateBox.addEventListener('change', () => setProblem(taskProblem(templateBox.value, lang)));
   methodBox.addEventListener('change', () => {
     method = methodBox.value;
+    showHint();
     renderPairs();
     render();
   });
@@ -423,6 +453,17 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     const select = event.target;
     pairs[select.dataset.decisionPair] = Number(select.value);
     render();
+  });
+  q('[data-decision-example]').addEventListener('click', () => {
+    templateBox.value = 'notation';
+    method = 'wsm';
+    methodBox.value = method;
+    showHint();
+    setProblem(taskProblem('notation', lang));
+    say(t('example'), 'info');
+    // Moves the reader to the result; focus scrolls the page there.
+    resultBox.tabIndex = -1;
+    resultBox.focus();
   });
   const copy = async (text) => {
     try {
@@ -449,6 +490,7 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
       const entry = store.list(user).find((item) => item.id === load.dataset.decisionLoad);
       method = entry.state.method;
       methodBox.value = method;
+      showHint();
       nameBox.value = entry.name;
       setProblem(entry.state.problem);
       pairs = entry.state.pairs;
@@ -462,6 +504,7 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     }
   });
 
+  showHint();
   setProblem(problem);
   renderSaved();
   return { setProblem, recalc, render, method: () => method, problem: () => problem, last: () => last };

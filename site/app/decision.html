@@ -148,6 +148,18 @@
           Сравните варианты по критериям: взвешенная сумма, AHP, TOPSIS. Это расчёт по формулам, а не нейросеть.
           <a href="expert.html#which">Что выбрать: Эксперт или Решения</a>
         </p>
+        <ol class="decision__steps">
+          <li><strong>Выберите задачу и метод.</strong> Шаблон — готовые варианты и критерии, «Своя задача» — пустая таблица для ваших данных.</li>
+          <li>
+            <strong>Заполните таблицу.</strong> У критерия укажите вес (чем больше число, тем важнее) и что лучше: «больше» или «меньше»; для каждого варианта
+            поставьте оценку по критерию.
+          </li>
+          <li><strong>Прочитайте результат.</strong> Первое место, пояснение «почему» и анализ чувствительности: он показывает, насколько вывод устойчив.</li>
+        </ol>
+        <p class="decision__actions">
+          <button type="button" class="button button--primary" data-decision-example>Попробовать пример</button>
+          <a href="docs.html?kind=guides&amp;doc=guide-helpers-overview">Как пользоваться: ИИ-помощник, Эксперт, Решения</a>
+        </p>
       </header>
       <section class="decision__setup" aria-labelledby="decision-setup-title">
         <h2 id="decision-setup-title" class="decision__title">Задача</h2>
@@ -155,6 +167,7 @@
         <select id="decision-template" class="decision__select" data-decision-template></select>
         <label class="decision__label" for="decision-method" data-decision-method-label>Метод</label>
         <select id="decision-method" class="decision__select" data-decision-method></select>
+        <p class="decision__hint" data-decision-method-hint></p>
       </section>
       <section class="decision__tablebox" aria-labelledby="decision-table-title">
         <h2 id="decision-table-title" class="decision__title">Критерии и оценки</h2>
@@ -165,6 +178,10 @@
           <button type="button" class="button button--ghost" data-decision-add-criterion>Добавить критерий</button>
           <button type="button" class="button button--ghost" data-decision-add-alternative>Добавить альтернативу</button>
         </div>
+        <p class="decision__hint">
+          Вес — важность критерия (0 и больше). «Больше» — чем выше число, тем лучше (качество); «меньше» — чем ниже, тем лучше (цена, срок). Оценки — любые
+          числа в одной шкале по критерию.
+        </p>
       </section>
       <section class="decision__pairs" data-decision-pairs hidden aria-labelledby="decision-pairs-title">
         <h2 id="decision-pairs-title" class="decision__title">Попарные сравнения критериев (шкала Саати)</h2>

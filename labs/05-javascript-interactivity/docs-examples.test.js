@@ -6,7 +6,7 @@ import { parseDiagram } from '../../site/js/notations/index.js';
 
 const NEW_IDS = {
   project: ['auto-build', 'expert-system', 'decision-support'],
-  guides: ['guide-build-from-description', 'guide-choose-notation', 'guide-ahp'],
+  guides: ['guide-helpers-overview', 'guide-build-from-description', 'guide-choose-notation', 'guide-ahp'],
   code: ['code-automation'],
 };
 
