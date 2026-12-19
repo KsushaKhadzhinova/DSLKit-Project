@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, buildRegistry, RULE_MESSAGES, LEVELS, ruleFaults, ruleOf, ruleProblem } from '../../site/js/notations/rules.js';
+import { RULES, buildRegistry, RULE_MESSAGES, LEVELS, ruleFaults, ruleOf, ruleProblem, describeRule } from '../../site/js/notations/rules.js';
 import { MESSAGES, formatProblem } from '../../site/js/notations/messages.js';
+import { JSDOM } from 'jsdom';
+import { showProblems } from '../../site/js/components/problems-panel.js';
 import { parseDiagram } from '../../site/js/notations/index.js';
 
 const good = {
@@ -64,4 +66,40 @@ test('buildRegistry refuses a malformed or repeated rule', () => {
   assert.throws(() => buildRegistry([good, good]), /defined twice/);
   assert.throws(() => buildRegistry([{ ...good, source: null }]), /source/);
   assert.throws(() => buildRegistry([{ ...good, message: null, fix: null }]), /message\.ru/);
+});
+
+test('describeRule gives the rule, source and fix in both languages and nothing for syntax errors', () => {
+  const id = [...RULES.keys()][0];
+  const rule = RULES.get(id);
+  const ru = describeRule(id, 'ru');
+  assert.equal(ru.id, id);
+  assert.match(ru.rule, /^Правило: /);
+  assert.ok(ru.source.includes(rule.source.doc));
+  assert.ok(ru.fix.endsWith(rule.fix.ru));
+  assert.ok(describeRule(id, 'en').fix.endsWith(rule.fix.en));
+  assert.ok(describeRule(id, 'en').source.includes('not confirmed'));
+  assert.ok(describeRule(id, 'ru').source.includes('не подтверждён'));
+  const sure = buildRegistry([{ ...good, id: 'sure-rule', source: { doc: 'Doc', clause: '3.1', verified: true } }]);
+  assert.equal(describeRule('sure-rule', 'en', sure).source, 'Source: Doc, 3.1');
+  assert.equal(describeRule('syntax', 'ru'), null);
+});
+
+test('the Problems panel shows the rule, source and fix of a registered problem only', () => {
+  const window = new JSDOM('<!doctype html><main><ul class="problems__list"></ul></main>').window;
+  const main = window.document.querySelector('main');
+  const id = [...RULES.keys()][0];
+  showProblems({
+    root: window.document,
+    page: main,
+    problems: [
+      { line: 1, severity: 'error', code: id, params: { id: 'A', value: 'x', name: 'A' } },
+      { line: 2, severity: 'error', code: 'syntax', params: { text: 'zz' } },
+    ],
+    lang: 'en',
+    file: 'x.dsl',
+  });
+  const items = main.querySelectorAll('.problems__item');
+  assert.equal(items[0].querySelector('.problems__rule').dataset.rule, id);
+  assert.match(items[0].querySelector('.problems__rule').textContent, /Rule: .*Source: .*How to fix: /);
+  assert.equal(items[1].querySelector('.problems__rule'), null);
 });

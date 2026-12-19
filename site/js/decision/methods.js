@@ -15,6 +15,25 @@ const EXPLAIN = {
     en: 'The best alternative is "{first}" ({score}), ahead of "{second}" by {margin} points.',
   },
   leads: { ru: 'Лидирует по критериям: {names}.', en: 'It leads in: {names}.' },
+  tie: {
+    ru: 'Ничья: «{names}» набрали поровну ({score}). Одного победителя нет.',
+    en: 'A tie: "{names}" scored the same ({score}). There is no single winner.',
+  },
+};
+const WHY = {
+  wsm: {
+    ru: 'Каждый критерий приведён к шкале от 0 до 100 %, умножен на свой вес, и результаты сложены.',
+    en: 'Every criterion is scaled from 0 to 100 %, multiplied by its weight, and the results are added up.',
+  },
+  ahp: {
+    ru: 'Критерии сравнены попарно, из сравнений получены веса; альтернативы оценены по доле в сумме значений.',
+    en: 'The criteria were compared in pairs and the weights come from those comparisons; the alternatives are scored by their share of the total.',
+  },
+  topsis: {
+    ru: 'Выигрывает альтернатива, которая ближе всего к идеальной (лучшее по всем критериям) и дальше всего от худшей.',
+    en: 'The winner is the alternative closest to the ideal one (best in every criterion) and farthest from the worst one.',
+  },
+  main: { ru: 'Больше всего решил критерий «{name}» (вес {weight}).', en: 'The criterion "{name}" mattered most (weight {weight}).' },
 };
 
 // A share (0 to 1) as a percentage with the decimal mark of the language.
@@ -62,8 +81,10 @@ export const topsis = (problem, weights = problem.criteria.map((criterion) => cr
   const w = normalizeWeights(weights);
   const weighted = problem.criteria.map((_, index) => {
     const values = column(problem, index);
-    const length = Math.sqrt(sum(values.map((value) => value * value))) || 1;
-    return values.map((value) => (value / length) * w[index]);
+    // Scaled by the largest value first, so that squares of values near 1e200 do not overflow.
+    const top = Math.max(...values.map(Math.abs)) || 1;
+    const length = Math.sqrt(sum(values.map((value) => (value / top) ** 2))) || 1;
+    return values.map((value) => (value / top / length) * w[index]);
   });
   const best = weighted.map((values, index) => (problem.criteria[index].direction === 'max' ? Math.max(...values) : Math.min(...values)));
   const worst = weighted.map((values, index) => (problem.criteria[index].direction === 'max' ? Math.min(...values) : Math.max(...values)));
@@ -101,8 +122,8 @@ export const reciprocal = (matrix) => matrix.map((row, i) => row.map((value, j) 
 
 // AHP over the problem: the weights of the criteria come from the matrix of comparisons; the alternatives are compared by their scores as ratios
 // (the share of the sum; for a criterion where less is better, the share of the inverse values).
-export const ahp = (problem, matrix) => {
-  const criteria = ahpPriorities(matrix);
+export const ahp = (problem, matrix, weights) => {
+  const criteria = weights ? { priorities: weights, lambda: 0, ci: 0, cr: 0, consistent: true } : ahpPriorities(matrix);
   const local = problem.criteria.map((criterion, index) => {
     const values = column(problem, index).map((value) => (criterion.direction === 'max' ? Math.max(value, 1e-9) : 1 / Math.max(value, 1e-9)));
     const total = sum(values);
@@ -125,7 +146,7 @@ export const rank = (problem, scores) =>
   problem.alternatives
     .map((alternative, index) => ({ index, name: alternative.name, score: scores[index] }))
     .sort((a, b) => b.score - a.score || a.index - b.index)
-    .map((item, place) => ({ ...item, place: place + 1 }));
+    .map((item, place, all) => ({ ...item, place: place + 1, tied: all.some((other) => other !== item && other.score === item.score) }));
 
 // Solves a problem by a method. The matrix is needed by AHP only; without it the criteria are compared by their weights.
 export const solve = (problem, method = 'wsm', matrix = matrixFromWeights(normalizeWeights(problem.criteria.map((criterion) => criterion.weight || 1e-6)))) => {
@@ -141,10 +162,18 @@ export const solve = (problem, method = 'wsm', matrix = matrixFromWeights(normal
 };
 
 // How the winner changes when the weight of one criterion goes from 0 to 1 and the other weights keep their proportions.
-export const sensitivity = (problem, method = 'wsm', steps = 10) => {
-  const base = normalizeWeights(problem.criteria.map((criterion) => criterion.weight));
-  const score = (weights) => (method === 'topsis' ? topsis(problem, weights) : weightedSum(problem, weights));
-  const winner = (weights) => rank(problem, score(weights))[0].name;
+export const sensitivity = (problem, method = 'wsm', steps = 10, matrix = null) => {
+  const base = method === 'ahp' && matrix ? ahpPriorities(matrix).priorities : normalizeWeights(problem.criteria.map((criterion) => criterion.weight));
+  const score = (weights) =>
+    method === 'topsis' ? topsis(problem, weights) : method === 'ahp' ? ahp(problem, null, weights).scores : weightedSum(problem, weights);
+  // A tie at the top is a tie: all the leaders are named.
+  const winner = (weights) => {
+    const ranking = rank(problem, score(weights));
+    return ranking
+      .filter((item) => item.score === ranking[0].score)
+      .map((item) => item.name)
+      .join(' = ');
+  };
   return problem.criteria.map((criterion, index) => {
     const others = sum(base) - base[index];
     const points = Array.from({ length: steps + 1 }, (_, step) => {
@@ -160,6 +189,13 @@ export const sensitivity = (problem, method = 'wsm', steps = 10) => {
 // A short explanation of the result: the winner, the margin and the criteria that gave the winner the most.
 export const explainResult = (problem, result, lang = 'ru') => {
   const [first, second] = result.ranking;
+  if (first.score === second.score) {
+    const names = result.ranking
+      .filter((item) => item.score === first.score)
+      .map((item) => item.name)
+      .join(', ');
+    return pick(EXPLAIN.tie, lang, { names, score: percent(first.score, lang) });
+  }
   const leads = (criterion, index) => {
     const values = column(problem, index);
     return problem.alternatives[first.index].scores[index] === (criterion.direction === 'max' ? Math.max(...values) : Math.min(...values));
@@ -180,4 +216,18 @@ export const explainResult = (problem, result, lang = 'ru') => {
     names,
   };
   return `${pick(EXPLAIN.best, lang, params)}${names ? ` ${pick(EXPLAIN.leads, lang, params)}` : ''}`;
+};
+
+// "Why this result" in plain words: how the method works and which criterion decided the most for the winner.
+export const whyResult = (problem, result, lang = 'ru') => {
+  const first = result.ranking[0];
+  const best = problem.criteria
+    .map((criterion, index) => ({ criterion, weight: result.weights[index], index }))
+    .filter(({ criterion, index }) => {
+      const values = column(problem, index);
+      return problem.alternatives[first.index].scores[index] === (criterion.direction === 'max' ? Math.max(...values) : Math.min(...values));
+    })
+    .sort((a, b) => b.weight - a.weight)[0];
+  const main = best && !first.tied ? ` ${pick(WHY.main, lang, { name: best.criterion.name, weight: percent(best.weight, lang) })}` : '';
+  return `${pick(WHY[result.method], lang)}${main}`;
 };

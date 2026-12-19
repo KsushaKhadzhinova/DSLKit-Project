@@ -1,5 +1,5 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
-import { SAATY_SCALE, explainResult, problemErrors, reciprocal, sensitivity, solve } from '../decision/methods.js';
+import { SAATY_SCALE, explainResult, problemErrors, reciprocal, sensitivity, solve, whyResult } from '../decision/methods.js';
 import { methodName, toDsl, toMarkdown } from '../decision/report.js';
 import { createDecisionStore } from '../decision/store.js';
 import { TASK_KEYS, TASKS, taskProblem } from '../decision/tasks.js';
@@ -48,6 +48,7 @@ const TEXTS = {
     saveName: 'Название для сохранения',
     save: 'Сохранить задачу',
     saved: 'Задача «{name}» сохранена.',
+    evicted: 'Задач больше 30: самая старая «{name}» удалена.',
     saveFailed: 'Не удалось сохранить: введите название.',
     storage: 'Не удалось сохранить: нет места в браузере.',
     savedList: 'Сохранённые задачи',
@@ -99,6 +100,7 @@ const TEXTS = {
     saveName: 'Name to save under',
     save: 'Save the task',
     saved: 'The task "{name}" is saved.',
+    evicted: 'More than 30 tasks: the oldest "{name}" was removed.',
     saveFailed: 'Not saved: enter a name.',
     storage: 'Not saved: the browser has no room.',
     savedList: 'Saved tasks',
@@ -314,12 +316,12 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     last = result;
     const list = el('ol', 'decision__ranking');
     list.append(...result.ranking.map((item) => el('li', '', `${item.name} — ${percent(item.score)}`)));
-    resultBox.append(list, bars(result), el('p', 'decision__explain', explainResult(problem, result, lang)));
+    resultBox.append(list, bars(result), el('p', 'decision__explain', `${explainResult(problem, result, lang)} ${whyResult(problem, result, lang)}`));
     if (method === 'ahp') {
       resultBox.append(el('p', 'decision__cr', t('consistency', { cr: result.cr, lambda: result.lambda })));
       resultBox.append(el('p', result.warning ? 'decision__warning' : 'decision__ok', t(result.warning ? 'inconsistent' : 'consistent')));
     }
-    const sens = sensitivity(problem, method === 'topsis' ? 'topsis' : 'wsm');
+    const sens = sensitivity(problem, method, 10, matrix());
     const body = el('tbody');
     sens.forEach((item) => {
       const row = el('tr');
@@ -436,7 +438,8 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     const result = store.save(currentUser(storage), nameBox.value, { problem, method, pairs });
     if (!result.ok) return say(t(result.error === 'name' ? 'saveFailed' : 'storage'), 'error');
     renderSaved();
-    return say(t('saved', { name: result.entry.name }), 'success');
+    const gone = result.evicted === null ? '' : ` ${t('evicted', { name: result.evicted })}`;
+    return say(`${t('saved', { name: result.entry.name })}${gone}`, 'success');
   });
   savedList.addEventListener('click', (event) => {
     const user = currentUser(storage);

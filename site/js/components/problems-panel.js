@@ -1,3 +1,4 @@
+import { describeRule } from '../notations/rules.js';
 import { formatProblem, ui } from '../notations/messages.js';
 
 const ICONS = {
@@ -23,6 +24,14 @@ export const showProblems = ({ root, page, problems, lang, file }) => {
       li.innerHTML = `${ICONS[item.severity]}<span class="problems__severity visually-hidden"></span><span class="problems__message"></span><a class="problems__location"></a>`;
       li.querySelector('.problems__severity').textContent = ui(item.severity, {}, lang);
       li.querySelector('.problems__message').textContent = formatProblem(item, lang);
+      const rule = describeRule(item.code, lang);
+      if (rule) {
+        const more = root.createElement('small');
+        more.className = 'problems__rule';
+        more.dataset.rule = rule.id;
+        more.textContent = `${rule.rule} · ${rule.source} · ${rule.fix}`;
+        li.querySelector('.problems__message').append(more);
+      }
       const link = li.querySelector('.problems__location');
       link.href = `#line-${item.line}`;
       link.textContent = `${file}:${item.line}`;

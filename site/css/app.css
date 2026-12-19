@@ -1165,14 +1165,14 @@
   border-radius: var(--radius-small);
   background-color: var(--color-background);
   color: var(--color-muted);
-  font-size: var(--step--1);
+  font-size: var(--text-small);
 }
 
 /* A short plain-language note under a setting. */
 .settings-row__note {
   margin: var(--space-1) 0 0;
   color: var(--color-muted);
-  font-size: var(--step--1);
+  font-size: var(--text-small);
 }
 
 .dashboard__lead,

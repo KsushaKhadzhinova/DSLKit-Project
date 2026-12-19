@@ -194,3 +194,28 @@ test('the English page speaks English', () => {
   t.set(t.$('[data-decision-method]'), 'ahp', 'change');
   assert.match(t.$('.decision__pair-list').textContent, /How much more important/);
 });
+
+test('the 31st saved task says which task it pushed out (RU and EN)', () => {
+  const texts = { ru: /Задач больше 30: самая старая «Задача 1» удалена\./, en: /More than 30 tasks: the oldest "Task 1" was removed\./ };
+  const realNow = Date.now;
+  let clock = realNow.call(Date);
+  Date.now = () => (clock += 1);
+  try {
+    ['ru', 'en'].forEach((lang) => {
+      // Task ids come from the clock: saves inside one millisecond would share an id, so the clock is strictly increasing.
+      const t = open({ lang });
+      const save = (name) => {
+        t.set(t.$('[data-decision-name]'), name);
+        t.click('[data-decision-save]');
+      };
+      const word = lang === 'ru' ? 'Задача' : 'Task';
+      for (let i = 1; i <= 30; i += 1) save(`${word} ${i}`);
+      assert.doesNotMatch(t.status(), /больше|more than/);
+      save(`${word} 31`);
+      assert.match(t.status(), texts[lang]);
+      assert.equal(t.$$('.decision__saved-item').length, 30);
+    });
+  } finally {
+    Date.now = realNow;
+  }
+});

@@ -738,6 +738,12 @@
   overflow-wrap: anywhere;
 }
 
+.problems__rule {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
 .problems__location {
   color: var(--color-link);
   font-family: var(--font-mono);
@@ -3008,13 +3014,13 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 /* The offer of an account for a guest, next to the save note of the status bar. */
 .editor-status__register {
   color: var(--color-link);
-  font-size: var(--step--1);
+  font-size: var(--text-small);
 }
 
 /* The offer of an account for a guest, next to the save note of the status bar. */
 .editor-status__register {
   color: var(--color-link);
-  font-size: var(--step--1);
+  font-size: var(--text-small);
 }
 
 /* Version comparison: replaces the code while it is open */
