@@ -16,7 +16,7 @@ const luhn = (digits) => {
 
 /** @type {[string, (text: string) => boolean][]} */
 const CHECKS = [
-  ['email', (text) => /[\w.+-]+@[\w-]+(\.[\w-]+)+/.test(text)],
+  ['email', (text) => /[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,5}/.test(text)],
   ['key', (text) => /\b(sk-[\w-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{5,})/.test(text)],
   [
     'card',

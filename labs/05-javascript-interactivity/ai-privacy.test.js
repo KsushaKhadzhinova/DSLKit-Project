@@ -57,3 +57,11 @@ test('the screen "what is sent" follows the form and a request with personal dat
   assert.equal(sent.length, 0);
   assert.match($('.auto__status').textContent, /личные данные \(почта\)/);
 });
+
+test('a long run of address characters is checked fast and a normal address is still found', () => {
+  const started = Date.now();
+  assert.deepEqual(findPersonalData('a'.repeat(50_000)), []);
+  assert.deepEqual(findPersonalData(`${'a.'.repeat(20_000)}@`), []);
+  assert.ok(Date.now() - started < 1000);
+  assert.deepEqual(findPersonalData('mail me: first.last+tag@mail.example.co.uk'), ['email']);
+});
