@@ -14,8 +14,7 @@ import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.
 const pages = { ru: readFileSync('site/app/editor.html', 'utf8'), en: readFileSync('site/en/app/editor.html', 'utf8') };
 const NL = String.fromCharCode(10);
 const DESCRIPTION = 'Сначала клиент оформляет заказ, затем менеджер проверяет наличие. Если товар есть, то отправить заказ, иначе сообщить клиенту.';
-const GOOD =
-  'diagram dfd "Shop"' + NL + 'entity buyer "Buyer"' + NL + 'process p1 "Order"' + NL + 'flow buyer -> p1 "order"' + NL + 'flow p1 -> buyer "receipt"';
+const GOOD = 'diagram dfd "Shop"' + NL + 'entity buyer "Buyer"' + NL + 'process 1 "Order"' + NL + 'flow buyer -> 1 "order"' + NL + 'flow 1 -> buyer "receipt"';
 const PNG_BYTES = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 const wait = async (check) => {
@@ -429,7 +428,7 @@ test('the panel explains itself, shows the state of the AI as a badge and keeps 
   await api.build();
   const primary = [...document.querySelectorAll('.auto .button--primary')];
   assert.equal(primary.length, 1);
-  assert.equal(primary[0].textContent, 'Вставить в редактор');
+  assert.equal(primary[0].textContent, 'Вставить с замечаниями');
   assert.match($('.auto__ready').textContent, /Готово/);
   text('y');
   $('.auto__text').dispatchEvent(new document.defaultView.Event('input'));
