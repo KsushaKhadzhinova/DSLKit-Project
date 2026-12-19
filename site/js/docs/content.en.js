@@ -274,7 +274,7 @@ The "Diagram generation engine" choice is read at every run:
 
 ## The rest
 
-Font size, line numbers, line wrap, autocomplete, autosave, canvas grid and guides are switches whose values are remembered in the settings; autosave also works from the editor menu.`,
+Code font size, line numbers, autocomplete, the canvas grid (dots, lines, none) and autosave are remembered in the settings and applied when the editor opens; autosave also works from the editor menu.`,
     },
     {
       id: 'offline-pwa',
