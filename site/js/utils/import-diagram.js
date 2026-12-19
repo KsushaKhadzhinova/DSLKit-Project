@@ -48,11 +48,15 @@ const addUnique = (list, value) => {
 // The comment `%% dslkit {...}` of a DSLKit export tells the notation, the title, the real ids and the kinds of nodes: a Mermaid shape alone cannot.
 // It is trusted only as far as every word is a keyword of that notation, every id and colour is well formed.
 const metaOf = (text) => {
-  const line = /^\s*%%\s*dslkit\s+(\{.*\})\s*$/m.exec(text);
+  const PREFIX = '%% dslkit ';
+  const line = text
+    .split(/\r?\n/)
+    .map((item) => item.trim())
+    .find((item) => item.startsWith(PREFIX));
   if (!line) return null;
   let data;
   try {
-    data = JSON.parse(line[1]);
+    data = JSON.parse(line.slice(PREFIX.length));
   } catch {
     return null;
   }
