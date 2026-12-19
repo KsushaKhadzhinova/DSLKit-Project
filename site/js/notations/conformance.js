@@ -1,4 +1,5 @@
-import { findCycle, problem } from './common.js';
+import { findCycle } from './common.js';
+import { ruleProblem } from './rules.js';
 
 // Rules taken from the specifications of the notations (see docs/study/NOTATION-RULES.md).
 // They read the parsed model only and add to the checks of the notation itself.
@@ -16,7 +17,7 @@ const sameGuards = (model, deciders) =>
       return from(model, node.id).flatMap((edge) => {
         const guard = edge.label.trim().toLowerCase();
         if (guard === '') return [];
-        if (seen.has(guard)) return [problem(edge.line, 'warning', 'flow-same-guard', { id: node.id, label: edge.label })];
+        if (seen.has(guard)) return [ruleProblem('flow-same-guard', edge.line, { id: node.id, label: edge.label })];
         seen.add(guard);
         return [];
       });
@@ -29,7 +30,7 @@ const cycleOf = (edges, code, params = {}) => {
     .map((edge) => edge.from)
     .concat(cycle[0].from)
     .join(' -> ');
-  return [problem(cycle[0].line, 'error', code, { ...params, path })];
+  return [ruleProblem(code, cycle[0].line, { ...params, path })];
 };
 
 // A split must be closed by a join of the matching kind: for each split the nearest node that every branch
@@ -58,7 +59,7 @@ const pairing = (model, bad) => {
       const branches = from(model, node.id).map((edge) => new Set([edge.to, ...reach(edge.to)]));
       const join = reach(node.id).find((id) => branches.every((set) => set.has(id)) && into(model, id).length >= 2);
       return join !== undefined && bad[kinds.get(node.id)].includes(kinds.get(join))
-        ? [problem(node.line, 'warning', 'flow-gateway-mismatch', { id: node.id, join, split: kinds.get(node.id), joinKind: kinds.get(join) })]
+        ? [ruleProblem('flow-gateway-mismatch', node.line, { id: node.id, join, split: kinds.get(node.id), joinKind: kinds.get(join) })]
         : [];
     });
 };
@@ -70,7 +71,7 @@ const bpmn = (model) => {
     ...pairing(model, { exclusive: ['parallel'], inclusive: ['parallel'], parallel: ['exclusive'] }),
     ...model.edges
       .filter((edge) => kinds.get(edge.from) === 'parallel' && edge.label !== '')
-      .map((edge) => problem(edge.line, 'warning', 'bpmn-parallel-condition', { id: edge.from })),
+      .map((edge) => ruleProblem('bpmn-parallel-condition', edge.line, { id: edge.from })),
   ];
 };
 
@@ -78,14 +79,14 @@ const state = (model) => {
   const kinds = kindsOf(model);
   const out = model.edges
     .filter((edge) => kinds.get(edge.from) === 'initial' && edge.label !== '' && !edge.label.trim().startsWith('/'))
-    .map((edge) => problem(edge.line, 'warning', 'state-initial-trigger', { id: edge.from }));
+    .map((edge) => ruleProblem('state-initial-trigger', edge.line, { id: edge.from }));
   model.nodes
     .filter((node) => node.kind === 'choice')
     .forEach((node) => {
       const branches = from(model, node.id);
-      if (into(model, node.id).length === 0 || branches.length === 0) out.push(problem(node.line, 'warning', 'state-choice-flow', { id: node.id }));
+      if (into(model, node.id).length === 0 || branches.length === 0) out.push(ruleProblem('state-choice-flow', node.line, { id: node.id }));
       else if (branches.length > 1)
-        branches.filter((edge) => edge.label === '').forEach((edge) => out.push(problem(edge.line, 'warning', 'flow-unlabelled-branch', { id: node.id })));
+        branches.filter((edge) => edge.label === '').forEach((edge) => out.push(ruleProblem('flow-unlabelled-branch', edge.line, { id: node.id })));
     });
   return [...out, ...sameGuards(model, ['choice'])];
 };
@@ -108,15 +109,15 @@ const epc = (model) => {
     const ins = before(node.id).length;
     const outs = after(node.id).length;
     if (!connector(node.id)) {
-      if (ins > 1 || outs > 1) out.push(problem(node.line, 'warning', 'epc-single-flow', { id: node.id }));
+      if (ins > 1 || outs > 1) out.push(ruleProblem('epc-single-flow', node.line, { id: node.id }));
       return;
     }
-    if (ins >= 2 && outs >= 2) out.push(problem(node.line, 'warning', 'epc-connector', { id: node.id }));
+    if (ins >= 2 && outs >= 2) out.push(ruleProblem('epc-connector', node.line, { id: node.id }));
     // An event cannot decide, so it must not be followed by an OR or XOR split.
     if (node.kind !== 'and' && outs >= 2)
       walk(node.id, before)
         .filter((id) => kinds.get(id) === 'event')
-        .forEach((id) => out.push(problem(node.line, 'error', 'epc-event-decision', { id, connector: node.id })));
+        .forEach((id) => out.push(ruleProblem('epc-event-decision', node.line, { id, connector: node.id })));
   });
   // Events and functions alternate through connectors too.
   model.nodes
@@ -126,7 +127,7 @@ const epc = (model) => {
         .filter(connector)
         .flatMap((id) => walk(id, after))
         .filter((id) => kinds.get(id) === node.kind)
-        .forEach((id) => out.push(problem(node.line, 'warning', 'epc-alternate-connector', { from: node.id, to: id }))),
+        .forEach((id) => out.push(ruleProblem('epc-alternate-connector', node.line, { from: node.id, to: id }))),
     );
   return out;
 };
@@ -149,7 +150,7 @@ const communication = (model) => {
   return model.edges.flatMap((edge) => {
     const number = /^\d+[a-z]?(?:\.\d+[a-z]?)*/i.exec(edge.label)?.[0];
     if (number === undefined) return [];
-    if (seen.has(number)) return [problem(edge.line, 'warning', 'uml-comm-same-number', { number })];
+    if (seen.has(number)) return [ruleProblem('uml-comm-same-number', edge.line, { number })];
     seen.add(number);
     return [];
   });
@@ -162,7 +163,7 @@ const gostLoops = (model) => {
   const starts = count('loopstart');
   const ends = count('loopend');
   const first = starts[0] ?? ends[0];
-  return starts.length === ends.length ? [] : [problem(first.line, 'warning', 'gost-loop-pair', { starts: starts.length, ends: ends.length })];
+  return starts.length === ends.length ? [] : [ruleProblem('gost-loop-pair', first.line, { starts: starts.length, ends: ends.length })];
 };
 
 // A probability written on a branch: 0.4, 0,4 or 40%.
@@ -180,14 +181,14 @@ const decision = (model) =>
       const values = from(model, node.id).map((edge) => probability(edge.label));
       if (values.length === 0 || values.includes(null)) return [];
       const sum = values.reduce((total, value) => total + value, 0);
-      return Math.abs(sum - 1) > 0.001 ? [problem(node.line, 'warning', 'dt-probability', { id: node.id, sum: Math.round(sum * 1000) / 1000 })] : [];
+      return Math.abs(sum - 1) > 0.001 ? [ruleProblem('dt-probability', node.line, { id: node.id, sum: Math.round(sum * 1000) / 1000 })] : [];
     });
 
 const composite = (model) => {
   const kinds = kindsOf(model);
   return model.nodes
     .filter((node) => node.kind === 'port' && kinds.get(node.attrs.of) === 'port')
-    .map((node) => problem(node.line, 'warning', 'uml-cs-port-owner', { id: node.id }));
+    .map((node) => ruleProblem('uml-cs-port-owner', node.line, { id: node.id }));
 };
 
 const profile = (model) =>
@@ -206,13 +207,13 @@ const umlClass = (model) => {
   model.relations.forEach((relation) => {
     [relation.fromMult, relation.toMult].forEach((value) => {
       const range = /^(\d+)\.\.(\d+)$/.exec(value);
-      if (range && Number(range[1]) > Number(range[2])) out.push(problem(relation.line, 'error', 'class-mult-order', { value }));
+      if (range && Number(range[1]) > Number(range[2])) out.push(ruleProblem('class-mult-order', relation.line, { value }));
     });
     // The composite end owns the part, so a part has at most one whole.
     if (relation.kind === 'composition' && !['', '1', '0..1'].includes(relation.fromMult))
-      out.push(problem(relation.line, 'error', 'class-composite-mult', { value: relation.fromMult }));
+      out.push(ruleProblem('class-composite-mult', relation.line, { value: relation.fromMult }));
     if (relation.kind === 'inheritance' && (kindOf.get(relation.from) === 'interface') !== (kindOf.get(relation.to) === 'interface'))
-      out.push(problem(relation.line, 'warning', 'class-generalize-interface', { from: relation.from, to: relation.to }));
+      out.push(ruleProblem('class-generalize-interface', relation.line, { from: relation.from, to: relation.to }));
   });
   return out;
 };
@@ -228,7 +229,7 @@ const idef0Labels = (model) =>
     const common = out.some((name) => inn.includes(name));
     return out.length > 0 && inn.length > 0 && !common
       ? [
-          problem(model.arrowLines[index], 'warning', 'idef0-arrow-label', {
+          ruleProblem('idef0-arrow-label', model.arrowLines[index], {
             from: arrow.from,
             to: arrow.to,
             out: source.ports.output.join(', '),
@@ -244,10 +245,10 @@ const idef0Names = (model) => {
   const seen = new Map();
   return model.boxes.flatMap((box, index) => {
     const name = box.name.trim().toLowerCase();
-    if (name === '') return [problem(model.boxLines[index], 'warning', 'idef0-no-name', { id: box.id })];
+    if (name === '') return [ruleProblem('idef0-no-name', model.boxLines[index], { id: box.id })];
     const other = seen.get(name);
     seen.set(name, box.id);
-    return other && other !== box.id ? [problem(model.boxLines[index], 'warning', 'idef0-same-name', { id: box.id, other })] : [];
+    return other && other !== box.id ? [ruleProblem('idef0-same-name', model.boxLines[index], { id: box.id, other })] : [];
   });
 };
 

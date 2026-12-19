@@ -8,6 +8,7 @@ describe('daily limit of new diagrams (SA-46)', () => {
   let s;
   before(async () => {
     s = await startServer({ limits: { projectsPerDay: 2 } });
+    s.clock.now = Date.now(); // createdAt is stamped with the real time, the quota window with the clock
   });
   after(() => s.close());
 
@@ -33,6 +34,38 @@ describe('daily limit of new diagrams (SA-46)', () => {
     const y = await s.signup();
     for (let i = 0; i < 2; i += 1) await s.api('POST', '/api/projects', { token: x.token, body: validProject() });
     assert.equal((await s.api('POST', '/api/projects', { token: y.token, body: validProject() })).status, 201);
+  });
+});
+
+describe('daily limit renews at midnight UTC (T005)', () => {
+  let s;
+  before(async () => {
+    s = await startServer({ limits: { projectsPerDay: 1 } });
+    s.clock.now = Date.now();
+  });
+  after(() => s.close());
+
+  test('a diagram made just before midnight still counts until midnight, and not after it', async () => {
+    const u = await s.signup();
+    const create = (clientId) => s.api('POST', '/api/projects', { token: u.token, body: validProject({ clientId }) });
+    assert.equal((await create('a')).status, 201);
+    const stamp = new Date(s.clock.now);
+    const midnight = Date.UTC(stamp.getUTCFullYear(), stamp.getUTCMonth(), stamp.getUTCDate());
+    // Move the only diagram to one second before midnight of the previous day, then to the very start of today.
+    const setCreated = (at) => s.db.Project.update({ createdAt: new Date(at) }, { where: { ownerId: u.id }, silent: true });
+    await setCreated(midnight - 1000);
+    assert.equal((await create('b')).status, 201, 'a diagram of the previous UTC day is not counted');
+    await setCreated(midnight);
+    await s.db.Project.destroy({ where: { clientId: 'b' }, force: true });
+    const refused = await create('c');
+    assert.equal(refused.status, 429, 'a diagram at 00:00:00 UTC of today is counted');
+    assert.equal(refused.body.error.code, 'daily_limit');
+  });
+
+  test('startOfUtcDay cuts the day at 00:00 UTC', () => {
+    const { startOfUtcDay } = require('../src/routes-projects');
+    assert.equal(startOfUtcDay(Date.UTC(2026, 11, 19, 23, 59, 59, 999)).toISOString(), '2026-12-19T00:00:00.000Z');
+    assert.equal(startOfUtcDay(Date.UTC(2026, 11, 20, 0, 0, 0, 0)).toISOString(), '2026-12-20T00:00:00.000Z');
   });
 });
 

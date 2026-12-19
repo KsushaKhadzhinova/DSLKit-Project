@@ -194,11 +194,28 @@ test('an unrecognised line gets a keyword fixed or is removed', () => {
 });
 
 test('repeated links, links to themselves, wrong ends of the start and the end are removed', () => {
-  const code = src('diagram bpmn "T"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow s -> a', 'flow a -> a', 'flow a -> s', 'flow e -> a', 'flow a -> e');
+  const code = src('diagram bpmn "T"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow s -> a', 'flow a -> s', 'flow e -> a', 'flow a -> e');
   const fixed = variant(code, 'full');
   assert.equal(fixed.code, src('diagram bpmn "T"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow a -> e'));
   assert.equal(fixed.errors, 0);
   assert.equal(variant(code, 'minimal').errors, 0);
+  // A loop on one element stays in BPMN (owner decision 19.12.2026) and goes from a DFD.
+  const loop = src('diagram bpmn "T"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow a -> a', 'flow a -> e');
+  assert.equal(
+    parseDiagram(loop).problems.some((item) => item.code === 'strict-self-loop'),
+    false,
+  );
+  const dfdLoop = src(
+    'diagram dfd "T"',
+    'entity u "U"',
+    'process a "A"',
+    'process b "B"',
+    'flow u -> a "x"',
+    'flow a -> b "y"',
+    'flow b -> u "z"',
+    'flow b -> b "w"',
+  );
+  assert.doesNotMatch(variant(dfdLoop, 'minimal').code, /flow b -> b/);
 });
 
 test('a repeated attribute and a broken position are removed', () => {
@@ -369,7 +386,7 @@ test('a variant is offered only when it has fewer problems, and never twice', ()
     result.variants.map((item) => item.id),
     ['full'],
   );
-  const oneFix = src('diagram bpmn "T"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow a -> e', 'flow a -> a');
+  const oneFix = src('diagram bpmn "T"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow a -> e', 'flow e -> a');
   assert.deepEqual(
     reviewCode(oneFix).variants.map((item) => item.id),
     ['minimal'],
@@ -379,7 +396,7 @@ test('a variant is offered only when it has fewer problems, and never twice', ()
 });
 
 test('every offered variant is validated again and the changes are listed', () => {
-  const code = src('diagram bpmn', 'task a "Check"', 'task b "Ship"', 'taks c "Pay"', 'flow a -> b', 'flow a -> zzz', 'flow b -> b');
+  const code = src('diagram bpmn', 'task a "Check"', 'task b "Ship"', 'taks c "Pay"', 'flow a -> b', 'flow a -> zzz');
   const result = reviewCode(code);
   const before = parseDiagram(code).problems.filter((item) => item.severity === 'error').length;
   assert.deepEqual(
