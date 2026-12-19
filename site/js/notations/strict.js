@@ -23,6 +23,8 @@ const NO_SELF_LOOP = new Set([
 ]);
 
 const POSITION = /^-?\d+(?:\.\d+)?x-?\d+(?:\.\d+)?$/;
+const LONG_LABEL = 40;
+const MAX_FAN_OUT = 7;
 const key = (edge) => `${edge.from}\u0000${edge.to}\u0000${edge.kind}\u0000${edge.label}`;
 
 const graphRules = (notation, model) => {
@@ -55,6 +57,21 @@ const graphRules = (notation, model) => {
     if (seen.has(key(edge))) out.push(ruleProblem('strict-dup-edge', edge.line, { from: edge.from, to: edge.to }));
     seen.add(key(edge));
     if (edge.from === edge.to && NO_SELF_LOOP.has(notation)) out.push(ruleProblem('strict-self-loop', edge.line, { id: edge.from }));
+  });
+  model.nodes.forEach((node) => {
+    if (node.label.length > LONG_LABEL) out.push(ruleProblem('typical-long-label', node.line, { id: node.id, n: node.label.length }));
+    const outs = model.edges.filter((edge) => edge.from === node.id).length;
+    if (outs > MAX_FAN_OUT) out.push(ruleProblem('typical-fan-out', node.line, { id: node.id, n: outs, max: MAX_FAN_OUT }));
+  });
+  const kinds = new Set(model.edges.map(key));
+  const told = new Set();
+  model.edges.forEach((edge) => {
+    const back = `${edge.to}\u0000${edge.from}\u0000${edge.kind}\u0000${edge.label}`;
+    const pair = [edge.from, edge.to].sort().join('\u0000');
+    if (notation !== 'petri' && edge.from !== edge.to && kinds.has(back) && !told.has(pair)) {
+      told.add(pair);
+      out.push(ruleProblem('typical-two-way', edge.line, { a: edge.from, b: edge.to }));
+    }
   });
   if (notation === 'dfd') {
     const kinds = new Map(model.nodes.map((node) => [node.id, node.kind]));

@@ -40,6 +40,42 @@ export const RULE_LIST = [
     fix: { ru: 'Дайте элементам разные названия', en: 'Give the elements different names' },
   },
   {
+    id: 'typical-two-way',
+    notations: ['*'],
+    level: 'hint',
+    source: { doc: 'DSLKit typical model mistakes', clause: null, verified: false },
+    message: {
+      ru: 'Связи {a} → {b} и {b} → {a} одного вида идут навстречу друг другу',
+      en: 'The links {a} → {b} and {b} → {a} of one kind run against each other',
+    },
+    fix: { ru: 'Оставьте одну связь или разведите их по видам и названиям', en: 'Keep one link or tell them apart by kind and name' },
+  },
+  {
+    id: 'typical-long-label',
+    notations: ['*'],
+    level: 'hint',
+    source: { doc: 'DSLKit typical model mistakes', clause: null, verified: false },
+    message: {
+      ru: 'Название элемента {id} длиной {n} знаков трудно читать на схеме',
+      en: 'The name of element {id}, {n} characters long, is hard to read on a diagram',
+    },
+    fix: {
+      ru: 'Сократите название до нескольких слов, подробности вынесите в описание',
+      en: 'Shorten the name to a few words and move the detail into a description',
+    },
+  },
+  {
+    id: 'typical-fan-out',
+    notations: ['*'],
+    level: 'hint',
+    source: { doc: 'DSLKit typical model mistakes', clause: null, verified: false },
+    message: {
+      ru: 'Из элемента {id} выходит {n} связей, это больше {max}',
+      en: 'Element {id} has {n} outgoing links, more than {max}',
+    },
+    fix: { ru: 'Разделите элемент на несколько или сгруппируйте связи', en: 'Split the element or group its links' },
+  },
+  {
     id: 'strict-dup-edge',
     notations: ['*'],
     level: 'warning',
