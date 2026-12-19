@@ -63,7 +63,7 @@ test('every public page has a unique title and description, canonical, hreflang,
 
 test('the home pages describe the Organization and the WebSite, the editor the SoftwareApplication, the other pages a breadcrumb trail', () => {
   const types = (path) => JSON.parse(docOf(path).querySelector('script[type="application/ld+json"]').textContent)['@graph'].map((item) => item['@type']);
-  for (const home of ['index.html', 'en/index.html']) assert.deepEqual(types(home), ['Organization', 'WebSite']);
+  for (const home of ['index.html', 'en/index.html']) assert.deepEqual(types(home), ['Organization', 'WebSite', 'SoftwareApplication']);
   for (const editor of ['app/editor.html', 'en/app/editor.html']) assert.deepEqual(types(editor), ['BreadcrumbList', 'SoftwareApplication']);
   for (const docs of ['app/docs.html', 'en/app/docs.html']) assert.deepEqual(types(docs), ['BreadcrumbList']);
 });
@@ -200,7 +200,11 @@ test('the Russian pages carry search-oriented titles, descriptions and Russian s
   const app = graph('app/editor.html').find((item) => item['@type'] === 'SoftwareApplication');
   assert.equal(app.inLanguage, 'ru');
   assert.ok(app.featureList.length >= 4);
-  assert.equal(graph('en/app/editor.html').find((item) => item['@type'] === 'SoftwareApplication').featureList, undefined);
+  assert.ok(
+    graph('en/app/editor.html')
+      .find((item) => item['@type'] === 'SoftwareApplication')
+      .featureList.some((line) => line.includes('34 notations')),
+  );
   assert.deepEqual(
     graph('compare.html').map((item) => item['@type']),
     ['BreadcrumbList', 'FAQPage'],
