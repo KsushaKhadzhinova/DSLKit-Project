@@ -61,6 +61,11 @@
     font-size: var(--text-small);
   }
 
+  /* A toast stands above the menu bar and never covers it */
+  body.app-page:not(.app-page--editor) .toasts {
+    inset-block-end: calc(var(--target-size-small) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+
   /* The menu is a bar at the bottom that scrolls sideways, like the bar of the editor */
   .app-page:not(.app-page--editor) .app-nav {
     position: fixed;
