@@ -133,10 +133,9 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
   // It happens once, the flag stays after the projects are deleted, so they do not come back. Seeds do not count into the daily quota.
   const seed = (samples) => {
     if (storage.get(seededKey, false) === true) return false;
-    if (!storage.set(seededKey, true)) return false;
-    if (read().length > 0) return false;
+    if (read().length > 0) return storage.set(seededKey, true) && false;
     const stamp = now();
-    write(
+    const written = write(
       samples.map((sample, index) => {
         const at = stamp - sample.age;
         const project = {
@@ -152,7 +151,8 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
         return project;
       }),
     );
-    return true;
+    // The mark is set only after the examples are stored: a refused write leaves the next visit another try.
+    return written && storage.set(seededKey, true);
   };
   // How many diagrams were created on the day of `at`; the beta allows five a day, a deleted one still counts. Seeds are not counted.
   const createdOn = (at = now()) => read().filter((item) => counted(item, dayOf(at))).length + removedOn(dayOf(at));
@@ -272,10 +272,14 @@ export const adoptGuestWork = ({ storage, owner }) => {
     const items = mine(guestKey);
     if (items.length === 0) return 0;
     // Nothing is cut to fit: when the account has no room for the guest work, it stays with the guest.
-    const joined = [...items, ...stored(ownKey)];
-    if (joined.length > LIMIT || !storage.set(ownKey, joined)) return 0;
+    // A repeated move (the guest copy could not be removed the first time) must not duplicate what the account already holds.
+    const own = stored(ownKey);
+    const known = new Set(own.map((item) => item?.id));
+    const fresh = items.filter((item) => !known.has(item.id));
+    const joined = [...fresh, ...own];
+    if (joined.length > LIMIT || (fresh.length > 0 && !storage.set(ownKey, joined))) return 0;
     storage.set(guestKey, stored(guestKey).filter(keep));
-    return items.length;
+    return fresh.length;
   };
   return move(KEY, `${KEY}.${owner}`, (item) => item?.seed === true) + move('templates', `templates.${owner}`, () => false);
 };
