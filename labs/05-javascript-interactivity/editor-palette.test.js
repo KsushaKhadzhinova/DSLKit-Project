@@ -384,3 +384,33 @@ test('the tools sit in the More menu group', () => {
   const t = setup();
   assert.notEqual(t.$('[data-board-tools] .board-tools'), null);
 });
+
+test('on a phone the tools "Add an element" and "Connect" leave the closed menu in the Canvas view and return to it in the others (T012.2)', async () => {
+  const window = new JSDOM(pages.ru, { url: 'http://localhost/', pretendToBeVisual: true }).window;
+  const { document } = window;
+  const listeners = [];
+  const query = { matches: true, addEventListener: (type, fn) => listeners.push(fn) };
+  window.matchMedia = () => query;
+  const board = document.querySelector('.editor-main');
+  board.dataset.view = 'canvas';
+  initEditorPalette({ root: document });
+  const group = document.querySelector('.board-tools');
+  const inToolbar = () => group.parentElement === document.querySelector('.editor-toolbar__row');
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(inToolbar(), true, 'the tools are in the toolbar, not in the closed menu');
+  board.dataset.view = 'code';
+  await settle();
+  assert.equal(inToolbar(), false);
+  assert.equal(group.closest('[data-board-tools]') !== null, true);
+  board.dataset.view = 'canvas';
+  await settle();
+  assert.equal(inToolbar(), true);
+  query.matches = false;
+  listeners.forEach((fn) => fn());
+  assert.equal(inToolbar(), false, 'a wide screen keeps them in the menu');
+  const bare = new JSDOM(pages.ru, { url: 'http://localhost/', pretendToBeVisual: true }).window;
+  bare.matchMedia = () => query;
+  bare.document.querySelector('.editor-main').className = 'plain';
+  initEditorPalette({ root: bare.document });
+  assert.notEqual(bare.document.querySelector('[data-board-tools] .board-tools'), null);
+});
