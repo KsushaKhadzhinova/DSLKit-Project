@@ -501,6 +501,27 @@
   font-size: var(--text-small);
 }
 
+/* The state of the canvas: Building, Ready or Has errors; the colour is never the only sign, the words say it */
+.canvas__state {
+  margin: 0;
+  padding: 0 var(--space-4);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.canvas__state:empty {
+  display: none;
+}
+
+.canvas[data-state='errors'] .canvas__state,
+.canvas[data-state='errors-first'] .canvas__state {
+  color: var(--color-error);
+}
+
+.editor-status__canvas:empty {
+  display: none;
+}
+
 .canvas__status,
 .canvas__service {
   padding: 0 var(--space-4);

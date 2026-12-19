@@ -73,7 +73,7 @@
           ></a
         >
 
-        <a class="button button--ghost editor-toolbar__projects" href="dashboard.html" data-tip="My projects"
+        <a class="button button--ghost editor-toolbar__projects" href="dashboard.html" aria-label="My projects" data-tip="My projects"
           ><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M3 6h5l2 2h7v8H3z" /></svg
           ><span>My projects</span></a
@@ -152,7 +152,11 @@
             </div>
             <div class="editor-menu__group" role="group" aria-label="File">
               <p class="editor-menu__title" aria-hidden="true">File</p>
-              <a class="button button--ghost" href="dashboard.html">← My projects</a>
+              <a class="button button--ghost" href="dashboard.html"
+                ><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M3 6h5l2 2h7v8H3z" /></svg
+                ><span>My projects</span></a
+              >
               <button type="button" class="button button--ghost" data-action="share">Share</button>
               <button type="button" class="button button--ghost" data-action="save-template">Save as a template</button>
               <button type="button" class="button button--ghost" data-import="file">Import from a file</button>
@@ -435,13 +439,14 @@
         </section>
       </div>
 
-      <figure class="canvas" id="canvas-figure">
+      <figure class="canvas" id="canvas-figure" aria-describedby="canvas-state">
         <figcaption>IDEF0 diagram: A0 Process order → Invoice → A1 Ship goods</figcaption>
 
         <div class="canvas__toolbar">
           <nav class="canvas__breadcrumb" aria-label="Diagram path"></nav>
         </div>
 
+        <p class="canvas__state" id="canvas-state" data-canvas-state></p>
         <p class="canvas__status" role="status" aria-live="polite">Press “Run” to redraw the diagram with the selected engine.</p>
         <p class="canvas__service"></p>
         <ul class="canvas__history" aria-label="Recent runs" hidden></ul>
@@ -672,6 +677,7 @@
     <footer class="editor-status">
       <span class="editor-status__type">IDEF0</span>
       <span class="editor-status__engine" title="Selected rendering engine">Own engine (in the browser)</span>
+      <span class="editor-status__canvas" data-canvas-state></span>
       <span class="editor-status__problems">
         <span aria-hidden="true">⊗</span> 2<span class="visually-hidden"> errors</span> <span aria-hidden="true">⚠</span> 1<span class="visually-hidden">
           warning</span

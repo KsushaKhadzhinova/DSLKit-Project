@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { mock, test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { ApiError } from '../../site/js/api/apiService.js';
+import { showCode } from '../../site/js/components/code-lines.js';
+import { TEMPLATES } from '../../site/js/notations/index.js';
 import { initDiagramRunner } from '../../site/js/components/diagram-runner.js';
 import { formatDateTime } from '../../site/js/utils/lang.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
@@ -24,6 +26,8 @@ const kroki = () => {
 
 const setup = ({ api = {}, storage = kroki(), online = true, time = 1_700_000_000_000, autoRun = false } = {}) => {
   const window = new JSDOM(html, { url: 'http://localhost/' }).window;
+  // The sample on the page has deliberate errors, and a run with errors is not Ready: these tests start from code without errors.
+  showCode(window.document, window.document.querySelector('.code__lines'), TEMPLATES.idef0);
   const logger = { error: mock.fn() };
   const fullApi = {
     renderDiagram: mock.fn(async () => SVG),
@@ -81,7 +85,7 @@ test('a run sends DOT built from the editor code and shows a sanitized SVG', asy
   await flush();
   const dot = api.renderDiagram.mock.calls[0].arguments[0];
   assert.match(dot, /^digraph diagram/);
-  assert.match(dot, /A0 Process order/);
+  assert.match(dot, /A1 Receive order/);
   assert.equal($('.canvas__remote').hidden, false);
   assert.equal($('.canvas__remote svg').getAttribute('role'), 'group');
   assert.equal($('.canvas__remote script'), null);
@@ -235,7 +239,7 @@ test('a failure removes the drawing of the earlier run instead of leaving it nex
   assert.ok($('.canvas__remote svg'));
   // A different source has no saved copy, so the next run really asks the server and fails.
   storage.remove?.('diagram_cache');
-  $('.code__line code').textContent = 'box C "D"';
+  window.document.querySelectorAll('.code__line code')[1].textContent = 'box A1 "Other order" {';
   fail = true;
   run(window);
   await flush();
@@ -409,7 +413,7 @@ test('the own engine draws live SVG in the browser without any request, even off
   assert.equal($('.canvas__status').textContent, 'Диаграмма готова.');
   assert.doesNotMatch($('.canvas__status').textContent, /Kroki/);
   assert.equal($('.canvas__remote').hidden, false);
-  assert.equal(document.querySelectorAll('.canvas__remote .local-engine__box').length, 2);
+  assert.equal(document.querySelectorAll('.canvas__remote .local-engine__box').length, 3);
   assert.doesNotMatch($('.canvas__remote svg').getAttribute('aria-label'), /Собственный движок/);
   assert.match($('.canvas__remote svg').getAttribute('aria-label'), /^Диаграмма: .+\(.+\)$|^Диаграмма: \S+/);
   assert.equal($('.canvas').getAttribute('aria-busy'), 'false');

@@ -21,6 +21,9 @@ const valid = (item) =>
 export const TRASH_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 
+// A stored project differs from a saved copy in the title, the notation or the code: a rename in another tab is a change too.
+const differs = (stored, copy) => stored.title !== copy.title || stored.notation !== copy.notation || stored.source !== copy.source;
+
 export const createProjectStore = ({ storage, now = () => Date.now(), owner = null, unlimited = false }) => {
   const key = owner ? `${KEY}.${owner}` : KEY;
   const seededKey = owner ? `seeded.${owner}` : 'seeded';
@@ -58,7 +61,8 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     if (at < 0 && !unlimited && createdOn() >= DAILY_LIMIT) return null;
     // An id that is in the trash or gone (another tab trashed or deleted the project) is not brought back to life by a save.
     if (at < 0 && id !== undefined && projects.some((item) => item.id === id)) return undefined;
-    if (at >= 0 && !force && baseRev !== undefined && (projects[at].rev ?? 0) !== baseRev && projects[at].source !== source) return { conflict: projects[at] };
+    if (at >= 0 && !force && baseRev !== undefined && (projects[at].rev ?? 0) !== baseRev && differs(projects[at], { title: title.trim(), notation, source }))
+      return { conflict: projects[at] };
     if (at < 0 && projects.length >= LIMIT) {
       // What stayed in the trash for 30 days is gone anyway: it makes room before the store says it is full.
       projects = projects.filter((item) => !expired(item));
@@ -105,7 +109,8 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     const saved = storage.get(removedKey, null);
     return saved?.day === day && Number.isFinite(saved.count) ? saved.count : 0;
   };
-  const dayOf = (at) => new Date(at).toDateString();
+  // The day of the quota is a calendar day in UTC (it renews at 00:00 UTC), the same rule as the server (routes-projects.js).
+  const dayOf = (at) => Math.floor(at / DAY);
   const counted = (item, day) => !item.seed && dayOf(item.created ?? item.updated) === day;
   const remove = (id) => {
     const projects = read();
