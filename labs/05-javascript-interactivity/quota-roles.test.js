@@ -83,3 +83,16 @@ test('the documentation says that the admin role exists without the right to edi
   initDocs({ root: window.document, storage, developerHash: hashCode('nope'), defaults: { ru: RU, en: EN } });
   assert.equal(window.document.querySelector('[data-docs-edit]').hidden, true);
 });
+
+test('the daily quota renews at 00:00 UTC: a diagram made one second before midnight does not count after it', () => {
+  const midnight = Date.UTC(2026, 11, 20);
+  let clock = midnight - 1000;
+  const store = createProjectStore({ storage: memory(), now: () => clock });
+  store.save({ title: 'late', notation: 'idef0', source: 's' });
+  assert.equal(store.createdOn(), 1);
+  clock = midnight;
+  assert.equal(store.createdOn(), 0);
+  store.save({ title: 'early', notation: 'idef0', source: 's' });
+  assert.equal(store.createdOn(), 1);
+  assert.equal(store.createdOn(midnight - 1), 1);
+});

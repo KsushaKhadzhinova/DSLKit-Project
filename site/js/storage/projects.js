@@ -105,7 +105,8 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     const saved = storage.get(removedKey, null);
     return saved?.day === day && Number.isFinite(saved.count) ? saved.count : 0;
   };
-  const dayOf = (at) => new Date(at).toDateString();
+  // The day of the quota is a calendar day in UTC (it renews at 00:00 UTC), the same rule as the server (routes-projects.js).
+  const dayOf = (at) => Math.floor(at / DAY);
   const counted = (item, day) => !item.seed && dayOf(item.created ?? item.updated) === day;
   const remove = (id) => {
     const projects = read();
