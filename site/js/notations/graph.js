@@ -61,6 +61,21 @@ export const defineGraph = (spec) => {
     return [...lines, '}'].join('\n');
   };
 
+  // Mermaid shapes are shared by many kinds of nodes, so the notation, the title, the real ids and the kinds travel in a comment that Mermaid ignores and the importer reads back.
+  const keyword = (table, kind) => Object.keys(table).find((word) => table[word] === kind);
+  const meta = (model, names) =>
+    `  %% dslkit ${JSON.stringify({
+      notation: model.notation,
+      title: model.title,
+      nodes: Object.fromEntries(
+        model.nodes.map((node) => [
+          names.get(node.id),
+          { id: node.id, word: keyword(spec.nodes, node.kind), color: isColor(node.attrs.color) ? normalizeColor(node.attrs.color) : undefined },
+        ]),
+      ),
+      edges: model.edges.map((edge) => keyword(spec.edges, edge.kind)),
+    })}`;
+
   const toMermaid = (model) => {
     const names = nameOf(model);
     const text = (value) => String(value).replace(/"/g, '#quot;').replace(/\n/g, '<br/>');
@@ -79,6 +94,7 @@ export const defineGraph = (spec) => {
       const label = edgeLabel(edge);
       lines.push(`  ${names.get(edge.from)} ${spec.edgeKinds[edge.kind].mermaid}${label ? `|"${text(label)}"|` : ''} ${names.get(edge.to)}`);
     });
+    lines.push(meta(model, names));
     return lines.join('\n');
   };
 
