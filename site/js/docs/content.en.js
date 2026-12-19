@@ -155,10 +155,10 @@ The templates of every account are isolated, like the projects.`,
       title: 'The "5 diagrams a day" quota',
       body: `In the beta version the side menu and the editor panel show the bar "Beta: N of 5 diagrams a day".
 
-- N is the real number of diagrams created today (by the calendar day of your browser).
+- N is the real number of diagrams created today (by the calendar day in UTC: the count restarts at 00:00 UTC, the server counts the same way).
 - New projects count, copies of shared examples among them. Starter diagrams of the first visit and edits of existing projects do not count.
 - A deleted project stays in the count.
-- A sixth new project of a day is not created: the editor says "Beta limit: 5 new diagrams a day", and the copy of a shared example is refused with the same message. Templates are not limited. The limit renews tomorrow.
+- A sixth new project of a day is not created: the editor says "Beta limit: 5 new diagrams a day", and the copy of a shared example is refused with the same message. Templates are not limited. The limit renews at 00:00 UTC.
 - The limit does not apply to the roles "developer" and "admin": instead of "N of 5" the label says "Beta: N created today, no daily limit". The role is turned on with a code on the "Documentation" page.
 
 The bar is refreshed on every page of the application.`,
@@ -274,7 +274,7 @@ The "Diagram generation engine" choice is read at every run:
 
 ## The rest
 
-Font size, line numbers, line wrap, autocomplete, autosave, canvas grid and guides are switches whose values are remembered in the settings; autosave also works from the editor menu.`,
+Code font size, line numbers, autocomplete, the canvas grid (dots, lines, none) and autosave are remembered in the settings and applied when the editor opens; autosave also works from the editor menu.`,
     },
     {
       id: 'offline-pwa',

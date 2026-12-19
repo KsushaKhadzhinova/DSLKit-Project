@@ -16,9 +16,9 @@ const INDEXED = new Set(['index.html', 'pricing.html', 'compare.html', 'privacy.
 const COPY = {
   'index.html': {
     ru: {
-      title: 'DSLKit (DSL Kit App): редактор диаграмм как код – UML, BPMN, IDEF0',
+      title: 'DSLKit (DSL Kit App): диаграммы как код онлайн – UML, BPMN, IDEF0',
       description:
-        'DSLKit, он же DSL Kit App – онлайн-редактор диаграмм как кода: UML, BPMN, ERD, IDEF0, DFD и сети Петри. Опишите схему текстом и сразу получите диаграмму.',
+        'DSLKit, он же DSL Kit App – онлайн-редактор диаграмм как кода: UML, BPMN, ER-диаграммы, IDEF0, DFD, сети Петри и блок-схемы по ГОСТ 19.701-90. Схема пишется текстом.',
     },
     en: {
       title: 'DSLKit (DSL Kit App): diagram as code editor online – UML, BPMN, ERD',
@@ -38,8 +38,9 @@ const COPY = {
   },
   'app/editor.html': {
     ru: {
-      title: 'Онлайн-редактор диаграмм как кода – DSLKit',
-      description: 'Редактор DSLKit: слева текст на DSL, справа диаграмма. UML, BPMN, ERD, DFD, IDEF0 и сети Петри, экспорт в SVG и PNG, работа без сети.',
+      title: 'Онлайн-редактор диаграмм: UML, BPMN, ER, IDEF0 – DSLKit',
+      description:
+        'Онлайн-редактор диаграмм DSLKit: слева текст на DSL, справа диаграмма. UML, BPMN, ER-диаграммы, DFD, IDEF0, сети Петри, экспорт в SVG и PNG, работа без сети.',
     },
     en: {
       title: 'Online UML and BPMN diagram editor, diagram as code – DSLKit',
@@ -49,9 +50,9 @@ const COPY = {
   },
   'compare.html': {
     ru: {
-      title: 'DSLKit, PlantUML, Mermaid и draw.io: сравнение редакторов диаграмм',
+      title: 'DSLKit, PlantUML, Mermaid и draw.io: сравнение редакторов',
       description:
-        'Сравнение редакторов диаграмм: DSLKit, PlantUML, Mermaid и draw.io. Нотации, проверка по правилам нотации, цена. Данные других сервисов взяты с их сайтов.',
+        'Честное сравнение редакторов диаграмм: DSLKit, PlantUML, Mermaid и draw.io. Текст или мышь, нотации (UML, BPMN, IDEF0, DFD), проверка правил, цена и ограничения.',
     },
     en: {
       title: 'DSLKit vs PlantUML vs Mermaid vs draw.io: diagram as code compared',
@@ -61,6 +62,52 @@ const COPY = {
   },
 };
 
+// Russian copy for pages whose own title and description are generic.
+Object.assign(COPY, {
+  'pricing.html': {
+    ru: {
+      title: 'Тарифы DSLKit: бесплатный редактор диаграмм и платные планы',
+      description:
+        'Тарифы DSLKit (DSL Kit App): Free, Pro, Team и Enterprise. В бете редактор диаграмм как кода бесплатен; платные планы пока прототип, купить их нельзя.',
+    },
+  },
+  'app/docs.html': {
+    ru: {
+      title: 'Справка DSLKit: язык DSL, нотации и гайды по диаграммам',
+      description:
+        'Справка DSLKit: синтаксис DSL, правила нотаций (UML, BPMN, ER, IDEF0, DFD, сети Петри, ГОСТ 19.701-90), экспорт и пошаговые гайды по диаграммам как коду.',
+    },
+  },
+});
+
+// Questions answered on the page itself; the FAQPage markup repeats them in the same words.
+export const FAQ = {
+  'compare.html': {
+    ru: [
+      {
+        q: 'Чем DSLKit отличается от PlantUML и Mermaid?',
+        a: 'Все три описывают схему текстом. В DSLKit 34 нотации, среди них IDEF0, DFD, сети Петри и блок-схемы по ГОСТ 19.701-90, а ошибки по правилам нотации показываются с номером строки. На сайте PlantUML IDEF0, DFD и сети Петри не заявлены.',
+      },
+      {
+        q: 'Можно ли рисовать BPMN и UML онлайн без установки?',
+        a: 'Да. Редактор DSLKit работает в браузере: слева текст на DSL, справа диаграмма. Для пробы регистрация не нужна, в бете редактор бесплатен.',
+      },
+      {
+        q: 'Чем DSLKit отличается от draw.io?',
+        a: 'draw.io рисуется мышью, фигура за фигурой, и правил нотации не проверяет. DSLKit строит диаграмму из текста и проверяет её по правилам выбранной нотации. Результат можно сохранить в файл draw.io.',
+      },
+    ],
+  },
+};
+
+const FEATURES_RU = [
+  'Диаграммы как код: схема описывается текстом на DSL',
+  'UML, BPMN, ER-диаграммы, IDEF0, DFD, сети Петри и блок-схемы по ГОСТ 19.701-90',
+  'Проверка схемы по правилам нотации с номером строки',
+  'Экспорт в SVG, PNG, JPEG, draw.io и HTML',
+  'Работа без сети',
+];
+
 const FEATURES = {
   en: [
     'Diagram as code: write DSL text, get the diagram',
@@ -69,13 +116,7 @@ const FEATURES = {
     'Export to SVG, PNG, JPEG and draw.io',
     'Works offline as a web application',
   ],
-  ru: [
-    'Диаграммы как код: текст на DSL превращается в диаграмму',
-    '34 нотации, среди них UML, BPMN, ERD, DFD, IDEF0 и сети Петри',
-    'Проверка по правилам нотации с номерами строк',
-    'Экспорт в SVG, PNG, JPEG и draw.io',
-    'Работа без сети как веб-приложение',
-  ],
+  ru: FEATURES_RU,
 };
 const IMAGE_ALT = { ru: 'DSLKit: диаграммы как код', en: 'DSLKit: diagrams as code' };
 const HOME_NAME = { ru: 'Главная', en: 'Home' };
@@ -125,6 +166,7 @@ const breadcrumbs = (path, lang, name) => ({
 });
 
 const structuredData = ({ path, lang, title, description }) => {
+  const faq = FAQ[path]?.[lang];
   const home = urlOf(lang === 'en' ? 'en/index.html' : 'index.html');
   const graph = [];
   if (path.endsWith('index.html')) {
@@ -149,6 +191,12 @@ const structuredData = ({ path, lang, title, description }) => {
       },
     );
   } else graph.push(breadcrumbs(path, lang, title.split(/ [–—] /)[0]));
+  if (faq)
+    graph.push({
+      '@type': 'FAQPage',
+      inLanguage: lang,
+      mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    });
   if (path.endsWith('app/editor.html') || path.endsWith('index.html')) {
     graph.push({
       '@type': 'SoftwareApplication',

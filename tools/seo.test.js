@@ -23,12 +23,12 @@ test('addresses, languages and pairs follow the layout of the site', () => {
 });
 
 test('an indexed page gets canonical, hreflang, Open Graph, Twitter, robots and JSON-LD, and old copies are replaced', () => {
-  const document = parse(stampPage(head(), 'pricing.html'));
+  const document = parse(stampPage(head(), 'privacy.html'));
   assert.equal(document.title, 'Тест & страница – DSLKit');
   assert.equal(document.querySelectorAll('link[rel="canonical"]').length, 1);
-  assert.equal(document.querySelector('link[rel="canonical"]').href, `${ORIGIN}/pricing.html`);
+  assert.equal(document.querySelector('link[rel="canonical"]').href, `${ORIGIN}/privacy.html`);
   const hreflang = Object.fromEntries([...document.querySelectorAll('link[hreflang]')].map((node) => [node.getAttribute('hreflang'), node.href]));
-  assert.deepEqual(hreflang, { ru: `${ORIGIN}/pricing.html`, en: `${ORIGIN}/en/pricing.html`, 'x-default': `${ORIGIN}/en/pricing.html` });
+  assert.deepEqual(hreflang, { ru: `${ORIGIN}/privacy.html`, en: `${ORIGIN}/en/privacy.html`, 'x-default': `${ORIGIN}/en/privacy.html` });
   assert.equal(document.querySelectorAll('meta[name="robots"]').length, 1);
   assert.match(document.querySelector('meta[name="robots"]').content, /^index/);
   assert.equal(document.querySelector('meta[property="og:title"]').content, 'Тест & страница – DSLKit');
@@ -45,8 +45,8 @@ test('an indexed page gets canonical, hreflang, Open Graph, Twitter, robots and 
     ['BreadcrumbList'],
   );
   assert.equal(data['@graph'][0].itemListElement[1].name, 'Тест & страница');
-  const again = stampPage(stampPage(head(), 'pricing.html'), 'pricing.html');
-  assert.equal(again, stampPage(head(), 'pricing.html'), 'stamping twice gives the same page');
+  const again = stampPage(stampPage(head(), 'privacy.html'), 'privacy.html');
+  assert.equal(again, stampPage(head(), 'privacy.html'), 'stamping twice gives the same page');
 });
 
 test('the home pages get Organization and WebSite, the editor gets SoftwareApplication and its own title, English pages use English values', () => {
@@ -58,7 +58,7 @@ test('the home pages get Organization and WebSite, the editor gets SoftwareAppli
   assert.equal(home['@graph'][1].inLanguage, 'en');
   assert.equal(home['@graph'][1].url, `${ORIGIN}/en/`);
   const editor = parse(stampPage(head('<link rel="manifest" href="../manifest.webmanifest" />'), 'app/editor.html'));
-  assert.equal(editor.title, 'Онлайн-редактор диаграмм как кода – DSLKit');
+  assert.equal(editor.title, 'Онлайн-редактор диаграмм: UML, BPMN, ER, IDEF0 – DSLKit');
   assert.match(editor.querySelector('meta[name="description"]').content, /DSL/);
   assert.equal(editor.querySelectorAll('link[rel="manifest"]').length, 1);
   const types = JSON.parse(editor.querySelector('script[type="application/ld+json"]').textContent)['@graph'].map((item) => item['@type']);
@@ -209,7 +209,7 @@ test('English copy carries the search phrases, Russian copy keeps its own keys, 
   assert.match(en.title, /diagram as code/i);
   assert.match(en.title, /UML/);
   assert.match(en.querySelector('meta[name="description"]').content, /diagram as code editor with 34 notations/);
-  assert.match(ru.title, /редактор диаграмм как код/);
+  assert.match(ru.title, /диаграммы как код/);
   assert.match(ru.querySelector('meta[name="description"]').content, /UML, BPMN/);
   const compare = parse(stampPage(head(), 'en/compare.html'));
   assert.match(compare.title, /PlantUML/);
@@ -219,7 +219,7 @@ test('English copy carries the search phrases, Russian copy keeps its own keys, 
   const ruApp = JSON.parse(ru.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find(
     (item) => item['@type'] === 'SoftwareApplication',
   );
-  assert.ok(ruApp.featureList.some((line) => line.includes('34 нотации')));
+  assert.ok(ruApp.featureList.some((line) => line.includes('Диаграммы как код')));
   for (const path of ['index.html', 'compare.html', 'pricing.html', 'app/editor.html']) {
     const pair = (page) =>
       Object.fromEntries([...parse(stampPage(head(), page)).querySelectorAll('link[hreflang]')].map((node) => [node.getAttribute('hreflang'), node.href]));

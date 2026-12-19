@@ -179,3 +179,63 @@ test('the template pages are indexed in both languages and linked from the llms 
   }
   assert.match(readFileSync(join(dist, 'llms.txt'), 'utf8'), /dslkit\.app\/templates\//);
 });
+
+test('the Russian pages carry search-oriented titles, descriptions and Russian structured data', () => {
+  const keywords = {
+    'index.html': /диаграммы как код/i,
+    'app/editor.html': /редактор диаграмм/i,
+    'compare.html': /сравнение/i,
+    'pricing.html': /тариф/i,
+    'app/docs.html': /справка/i,
+  };
+  for (const [path, pattern] of Object.entries(keywords)) {
+    const document = docOf(path);
+    assert.match(document.title, pattern, path);
+    assert.match(attr(document, 'meta[name="description"]'), /[а-я]/, path);
+  }
+  assert.match(attr(docOf('index.html'), 'meta[name="description"]'), /BPMN.*IDEF0|IDEF0.*BPMN/);
+  assert.match(attr(docOf('index.html'), 'meta[name="description"]'), /ГОСТ 19\.701-90/);
+  assert.match(attr(docOf('app/editor.html'), 'meta[name="description"]'), /ER-диаграммы/);
+  const graph = (path) => JSON.parse(docOf(path).querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+  const app = graph('app/editor.html').find((item) => item['@type'] === 'SoftwareApplication');
+  assert.equal(app.inLanguage, 'ru');
+  assert.ok(app.featureList.length >= 4);
+  assert.ok(
+    graph('en/app/editor.html')
+      .find((item) => item['@type'] === 'SoftwareApplication')
+      .featureList.some((line) => line.includes('34 notations')),
+  );
+  assert.deepEqual(
+    graph('compare.html').map((item) => item['@type']),
+    ['BreadcrumbList', 'FAQPage'],
+  );
+  assert.deepEqual(
+    graph('en/compare.html').map((item) => item['@type']),
+    ['BreadcrumbList'],
+  );
+});
+
+test('the FAQ markup of the Russian comparison repeats questions that are visible on the page', () => {
+  const document = docOf('compare.html');
+  const text = document.querySelector('#compare-faq').closest('section').textContent.replace(/\s+/g, ' ');
+  const faq = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find((item) => item['@type'] === 'FAQPage');
+  assert.equal(faq.mainEntity.length, 3);
+  for (const { name, acceptedAnswer } of faq.mainEntity) {
+    assert.ok(text.includes(name), name);
+    assert.ok(text.includes(acceptedAnswer.text.replace(/\s+/g, ' ')), name);
+  }
+});
+
+test('the Russian comparison and the home page link to the templates, and the llms files have a Russian block with only confirmed facts', () => {
+  const links = (path) => [...docOf(path).querySelectorAll('a[href]')].map((node) => node.getAttribute('href'));
+  for (const slug of ['bpmn/', 'erd/', 'idef0/', 'dfd/', 'petri/', 'gost/', 'uml-class/', ''])
+    assert.ok(links('compare.html').includes(`templates/${slug}`), slug);
+  assert.ok(links('index.html').includes('templates/'));
+  const short = readFileSync(join(dist, 'llms.txt'), 'utf8');
+  const full = readFileSync(join(dist, 'llms-full.txt'), 'utf8');
+  assert.match(short, /## Russian pages/);
+  assert.match(short, /диаграмм как кода/);
+  assert.match(full, /## По-русски/);
+  for (const text of [short, full]) assert.doesNotMatch(text, /\b68\b/);
+  assert.doesNotMatch(full, /More than 35/);
+});

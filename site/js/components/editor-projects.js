@@ -85,6 +85,9 @@ const SAFETY = {
     ru: 'Проект изменён в другой вкладке или окне. Что сделать с вашим текстом?',
     en: 'The project was changed in another tab or window. What should happen to your text?',
   },
+  diffTitle: { ru: 'Отличается название: «{theirs}» вместо «{mine}».', en: 'The title differs: "{theirs}" instead of "{mine}".' },
+  diffSource: { ru: 'Отличается текст диаграммы.', en: 'The diagram text differs.' },
+  diffNotation: { ru: 'Отличается нотация.', en: 'The notation differs.' },
   mine: { ru: 'Оставить мой', en: 'Keep mine' },
   theirs: { ru: 'Взять чужой', en: 'Take theirs' },
   copy: { ru: 'Сохранить копией', en: 'Save a copy' },
@@ -409,13 +412,22 @@ export const initEditorProjects = ({
       if (!done.ok) notify(root, SAFETY.goneFailed[lang], 'error');
     } else server.sync.release(project.id);
   };
+  // What exactly differs between the stored project and this tab: the title, the notation, the text.
+  const differences = (theirs, mine) =>
+    [
+      theirs.title !== mine.title && SAFETY.diffTitle[lang].replace('{theirs}', theirs.title).replace('{mine}', mine.title),
+      theirs.notation !== mine.notation && SAFETY.diffNotation[lang],
+      theirs.source !== mine.source && SAFETY.diffSource[lang],
+    ]
+      .filter(Boolean)
+      .join(' ');
   // Another tab saved the project after this one opened it: the user picks what survives. Nothing is written before the answer.
   let asking = false;
   const resolveConflict = async (theirs, mine, remote = null) => {
     if (asking) return;
     asking = true;
     drafts.set(slotOf(), mine.source, project.rev);
-    const answer = await dialogs.choose(SAFETY.conflict[lang], [
+    const answer = await dialogs.choose(`${SAFETY.conflict[lang]} ${differences(theirs, mine)}`, [
       { label: SAFETY.mine[lang], value: 'mine' },
       { label: SAFETY.theirs[lang], value: 'theirs' },
       { label: SAFETY.copy[lang], value: 'copy' },
@@ -497,8 +509,24 @@ export const initEditorProjects = ({
     if (event.target.closest('[data-action="save-template"]')) saveTemplate();
   });
 
+  // A link ?p=<id> opened in a new profile finds nothing before the first pull: after the pull the project is looked for again,
+  // unless the user has already changed the text of the new diagram.
+  const findAgain = () => {
+    if (project || template || start || !params.has('p') || baseline === null) return;
+    const found = store.get(params.get('p'));
+    if (!found || readCode(codeLines) !== baseline) return;
+    project = found;
+    baseline = null;
+    showCode(root, codeLines, found.source);
+    name(titleOf(found, lang));
+    lastSaved = found.source;
+    setDirty(false);
+    if (note?.textContent === TEXTS.notFound[lang]) note.textContent = '';
+    run();
+  };
   server?.ready(project?.id).then((result) => {
     if (!result.ok) return;
+    findAgain();
     renderTree();
     askAboutServer(result);
   });

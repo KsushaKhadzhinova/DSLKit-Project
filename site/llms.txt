@@ -13,9 +13,16 @@
 - [Privacy policy](https://dslkit.app/privacy.html)
 - [Source code](https://github.com/KsushaKhadzhinova/DSLKit-Project)
 
-## Russian pages
+## Russian pages (Русский)
 
-- [Главная](https://dslkit.app/), [редактор](https://dslkit.app/app/editor.html), [тарифы](https://dslkit.app/pricing.html), [сравнение](https://dslkit.app/compare.html)
+DSLKit (DSL Kit App) – онлайн-редактор диаграмм как кода: схема описывается текстом на DSL, диаграмма рисуется рядом. Нотации: UML, BPMN, ER-диаграммы, IDEF0, DFD, сети Петри, блок-схемы по ГОСТ 19.701-90 и другие, всего 34. Это не футбольная игра Dream League Soccer.
+
+- [Главная](https://dslkit.app/): диаграммы как код онлайн
+- [Редактор](https://dslkit.app/app/editor.html): код слева, диаграмма справа
+- [Справка](https://dslkit.app/app/docs.html): язык DSL, нотации, гайды
+- [Шаблоны диаграмм](https://dslkit.app/templates/): BPMN, UML, ER, IDEF0, DFD, сети Петри, ГОСТ 19.701-90
+- [Тарифы](https://dslkit.app/pricing.html): в бете бесплатно, платные планы пока прототип
+- [Сравнение с PlantUML, Mermaid и draw.io](https://dslkit.app/compare.html)
 
 ## Optional
 

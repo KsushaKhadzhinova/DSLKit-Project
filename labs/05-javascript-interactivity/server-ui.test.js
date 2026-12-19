@@ -487,6 +487,21 @@ test('editor: a conflict found on load is asked about the open project; with the
   await editorFor(server, signed, `?p=${id}`);
 });
 
+test('editor: a link ?p=<id> in a new profile opens the project once the first pull has brought it', async () => {
+  const server = createFakeServer();
+  const signed = await serverUser(server);
+  const other = createServerApi({ storage: memory(), fetchImpl: server.fetchImpl });
+  await other.login({ email: person.email, password: person.password });
+  await other.create({ title: 'Linked', notation: 'idef0', source: 'linked source', clientId: 'plink' });
+  const e = await editorFor(server, signed, '?p=plink');
+  assert.equal(e.code(), 'linked source');
+  assert.equal(e.api.current().id, 'plink');
+  assert.doesNotMatch(e.window.document.querySelector('.editor-status__saved').textContent, /не найден/);
+  const missing = await editorFor(server, signed, '?p=nothing');
+  assert.match(missing.window.document.querySelector('.editor-status__saved').textContent, /не найден/);
+  assert.equal(missing.api.current(), null);
+});
+
 test('copying guest templates tolerates damaged values, a full account and a refused write', async () => {
   const { copyGuestTemplates, guestTemplatesWaiting } = await import('../../site/js/storage/projects.js');
   const store = (data, refuse = false) => ({
