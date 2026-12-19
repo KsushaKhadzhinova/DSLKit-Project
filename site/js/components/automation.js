@@ -6,6 +6,7 @@ import { BUILDABLE } from '../automation/builders.js';
 import { buildFromDescription } from '../automation/build.js';
 import { ACCEPT, MAX_FILE_BYTES, importUpload, pictureType, uploadKind } from '../automation/upload.js';
 import { vsdxToXml } from '../utils/diagram-file-import.js';
+import { describeRequest, findPersonalData } from '../utils/ai-privacy.js';
 import { createRequestHistory } from '../automation/history.js';
 import { expertStore } from '../expert/bases.js';
 import { reviewDiagram, traceLines } from '../expert/review.js';
@@ -95,6 +96,22 @@ const TEXTS = {
     badRequest: 'Запрос отклонён сервером.',
     signIn: 'Войдите в серверный аккаунт, чтобы пользоваться ИИ на этом сервере.',
     line: 'стр. {lines}',
+    sentTitle: 'Что будет отправлено ИИ',
+    sentNone: 'Сейчас ничего: без ИИ или в режиме по правилам всё считается в браузере и не уходит с компьютера.',
+    sentMode: 'Режим: {mode}',
+    sentText: 'Текст или код: {n} симв.',
+    sentImage: 'Картинка: {kb} КБ',
+    sentNotation: 'Нотация: {name}',
+    sentLang: 'Язык ответа: {lang}',
+    sentNot:
+      'Не отправляются: имя и почта аккаунта, другие проекты, история запросов, пароли и ключи. Токен серверного входа идёт служебным заголовком, не в тексте.',
+    sentGuard: 'Личные данные в тексте блокируются: почта, телефон, номер карты, ключи доступа.',
+    personal: 'В запросе есть личные данные ({kinds}), он не отправлен. Уберите их и повторите.',
+    kindEmail: 'почта',
+    kindKey: 'ключ доступа',
+    kindCard: 'номер карты',
+    kindPhone: 'телефон',
+    kindIban: 'номер счёта',
   },
   en: {
     title: 'Automatic build',
@@ -177,6 +194,22 @@ const TEXTS = {
     badRequest: 'The server refused the request.',
     signIn: 'Sign in to a server account to use the AI on this server.',
     line: 'line {lines}',
+    sentTitle: 'What is sent to the AI',
+    sentNone: 'Nothing now: without AI, or in the mode by rules, everything is computed in the browser and stays on the computer.',
+    sentMode: 'Mode: {mode}',
+    sentText: 'Text or code: {n} characters',
+    sentImage: 'Picture: {kb} KB',
+    sentNotation: 'Notation: {name}',
+    sentLang: 'Answer language: {lang}',
+    sentNot:
+      'Not sent: the name and email of the account, other projects, the history of requests, passwords and keys. The server sign-in token goes in a service header, not in the text.',
+    sentGuard: 'Personal data in the text is blocked: email, phone, card number, access keys.',
+    personal: 'The request contains personal data ({kinds}), so it was not sent. Remove it and try again.',
+    kindEmail: 'email',
+    kindKey: 'access key',
+    kindCard: 'card number',
+    kindPhone: 'phone',
+    kindIban: 'account number',
   },
 };
 const MODES = ['idea', 'code', 'image'];
@@ -226,7 +259,10 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   const badge = el('span', 'auto__badge');
   const about = el('details', 'auto__about');
   const note = el('p', 'auto__note');
-  about.append(el('summary', '', t('about')), note);
+  const sentTitle = el('h3', 'auto__subtitle', t('sentTitle'));
+  const sentList = el('ul', 'auto__list auto__sent');
+  const sentNot = el('p', 'auto__sent-not', `${t('sentNot')} ${t('sentGuard')}`);
+  about.append(el('summary', '', t('about')), note, sentTitle, sentList, sentNot);
   const sourceHelp = el('p', 'auto__label', t('sourceHelp'));
   const sources = el('div', 'auto__sources');
   sources.setAttribute('role', 'group');
@@ -331,6 +367,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     fileRow.hidden = name === 'idea';
     fileInput.accept = ACCEPT;
     offlineLabel.hidden = name !== 'idea' || !ai.available;
+    renderSent();
     return name;
   };
   const setNote = () => {
@@ -338,7 +375,24 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     badge.textContent = t(ai.available ? 'aiBadgeOn' : 'aiBadgeOff');
     badge.dataset.ai = String(ai.available);
     offlineLabel.hidden = mode !== 'idea' || !ai.available;
+    renderSent();
     return ai.available;
+  };
+  // The screen "what is sent": the fields of the request as they are now, or the statement that nothing leaves the computer.
+  const renderSent = () => {
+    const leaves = ai.available && (mode !== 'idea' || !offlineBox.checked);
+    const size = (name) =>
+      describeRequest({ mode, text: textBox.value.trim(), notation: notationBox.value, imageBytes: imageData?.bytes ?? 0 }).find((f) => f.name === name);
+    const lines = [t('sentNone')];
+    if (leaves) {
+      lines.length = 0;
+      lines.push(t('sentMode', { mode: t(mode) }), t('sentText', { n: size('text')?.size ?? 0 }));
+      if (mode === 'image') lines.push(t('sentImage', { kb: Math.ceil((imageData?.bytes ?? 0) / 1024) }));
+      const key = notationBox.value;
+      lines.push(t('sentNotation', { name: NOTATIONS[key]?.name[lang] ?? t('auto') }), t('sentLang', { lang }));
+    }
+    listItems(sentList, lines);
+    return lines;
   };
   const refreshStatus = async () => {
     try {
@@ -474,6 +528,8 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
         built = ruled;
       }
       if (built !== null) return show(built, t(built.source === 'rules' ? 'sourceRules' : 'sourceImport'));
+      const found = findPersonalData(text);
+      if (found.length > 0) return fail('personal', { kinds: found.map((kind) => t(`kind${kind[0].toUpperCase()}${kind.slice(1)}`)).join(', ') });
       const body = mode === 'image' ? { mode, text, image: imageData.data, mediaType: imageData.type, notation: wanted } : { mode, text, notation: wanted };
       const answer = await askAi(body);
       if (answer.error) return fail(answer.error);
@@ -512,7 +568,8 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
         const type = pictureType(file);
         if (!IMAGE_TYPES.includes(type)) return fail('imageType');
         if (file.size > ai.maxImageMb * 1024 * 1024) return fail('imageBig', { mb: ai.maxImageMb });
-        imageData = { type, data: await toBase64(file) };
+        imageData = { type, data: await toBase64(file), bytes: file.size };
+        renderSent();
         if (!ai.available) fail('imageNoAi');
         return true;
       }
@@ -543,7 +600,10 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   textBox.addEventListener('input', () => {
     buildButton.className = 'button button--primary';
     insertButton.className = 'button';
+    renderSent();
   });
+  notationBox.addEventListener('change', renderSent);
+  offlineBox.addEventListener('change', renderSent);
   buildButton.addEventListener('click', build);
   insertButton.addEventListener('click', insert);
   clearButton.addEventListener('click', () => {
