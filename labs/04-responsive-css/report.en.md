@@ -219,6 +219,7 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --tracking-display: -0.02em;
 
   --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
   --color-on-primary: #ffffff;
   --color-primary-text: #1d4ed8;
   --color-diagram-paper: #ffffff;
@@ -263,7 +264,7 @@ The styles of the DSLKit project are split into files following the BEM methodol
 
   /* Smallest readable text: never below 14 px (WCAG and the interface rules). */
   --text-small: 0.875rem;
-  --text-label: var(--step--1);
+  --text-label: var(--text-small);
   --line-body: 1.618;
   --line-heading: 1.272;
 
@@ -343,6 +344,7 @@ The styles of the DSLKit project are split into files following the BEM methodol
 :root:has(.theme__input:checked),
 :root[data-theme='dark'] {
   --color-primary: #8bb0ff;
+  --color-primary-hover: #a8c4ff;
   --color-on-primary: #11111b;
   --color-primary-text: #8bb0ff;
   --color-secondary: #27304d;

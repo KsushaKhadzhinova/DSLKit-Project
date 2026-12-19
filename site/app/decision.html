@@ -142,18 +142,13 @@
     </aside>
 
     <main id="main" class="settings decision">
-      <h1 class="visually-hidden">Принятие решений</h1>
-      <p class="decision__intro">
-        Сравните варианты по критериям методами взвешенной суммы, анализа иерархий (AHP) и TOPSIS. Это расчёт по формулам, а не нейросеть.
-      </p>
-      <aside class="which" aria-label="Что выбрать">
-        <p class="which__title">Что выбрать</p>
-        <ul class="which__list">
-          <li><strong>Помощник в редакторе</strong>: команды над открытым кодом: исправить, объяснить, форматировать.</li>
-          <li><strong>Эксперт</strong>: подсказывает нотацию и разбирает диаграмму по правилам, с причиной каждого вывода.</li>
-          <li><strong>Решения</strong>: таблица «варианты и критерии», когда нужно выбрать из нескольких вариантов. Диаграмма для этого не нужна.</li>
-        </ul>
-      </aside>
+      <header class="expert__intro">
+        <h1 class="expert__h1">Принятие решений</h1>
+        <p class="decision__intro">
+          Сравните варианты по критериям: взвешенная сумма, AHP, TOPSIS. Это расчёт по формулам, а не нейросеть.
+          <a href="expert.html#which">Что выбрать: Эксперт или Решения</a>
+        </p>
+      </header>
       <section class="decision__setup" aria-labelledby="decision-setup-title">
         <h2 id="decision-setup-title" class="decision__title">Задача</h2>
         <label class="decision__label" for="decision-template" data-decision-template-label>Шаблон задачи</label>
