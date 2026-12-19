@@ -76,3 +76,15 @@ export const describeRule = (code, lang, registry = RULES) => {
     fix: `${labels.fix}: ${rule.fix[language]}`,
   };
 };
+
+// The strictness of the check: strict keeps the level of every rule (the default), relaxed shows errors as warnings, advice shows everything as a hint.
+export const STRICTNESS = ['strict', 'relaxed', 'advice'];
+export const DEFAULT_STRICTNESS = 'strict';
+const CAP = { relaxed: 'warning', advice: 'info' };
+const ORDER = ['error', 'warning', 'info'];
+
+export const applyStrictness = (problems, mode) => {
+  const cap = CAP[mode];
+  if (!cap) return problems;
+  return problems.map((item) => (ORDER.indexOf(item.severity) < ORDER.indexOf(cap) ? { ...item, severity: cap } : item));
+};
