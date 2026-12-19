@@ -66,11 +66,6 @@ export const TOURS = {
         ['Остальные действия', 'В меню «⋯» отмена и повтор, импорт, автоматическое построение, автосохранение и этот тур.'],
         ['Other actions', 'The "⋯" menu has undo and redo, import, automatic building, autosave and this tour.'],
       ),
-      step(
-        ['.editor-toolbar__projects', '.editor-sidebar__projects', '.editor-menu__summary'],
-        ['Мои проекты', 'Отсюда можно вернуться к списку сохранённых диаграмм.'],
-        ['My projects', 'This leads back to the list of your saved diagrams.'],
-      ),
     ],
   },
   dashboard: {
