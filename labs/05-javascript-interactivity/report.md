@@ -1363,6 +1363,17 @@ const initAutosave = ({ page, settings }) => {
   });
 };
 
+// Settings of the settings page that the editor uses: code font size, line numbers, canvas grid and autocomplete.
+const CODE_SIZES = ['12', '13', '14', '16', '18'];
+const GRIDS = ['dots', 'lines', 'none'];
+const applySettings = ({ page, settings }) => {
+  const saved = settings.read();
+  if (CODE_SIZES.includes(saved['code-font-size'])) page.style.setProperty('--code-size', `${saved['code-font-size']}px`);
+  if (saved['line-numbers'] === false) page.dataset.lineNumbers = 'off';
+  if (GRIDS.includes(saved['canvas-grid'])) page.dataset.grid = saved['canvas-grid'];
+  if (saved.autocomplete === 'off') page.dataset.autocomplete = 'off';
+};
+
 const initViews = ({ page, storage }) => {
   const main = page.querySelector('.editor-main');
   const viewButtons = [...page.querySelectorAll('[data-view]')];
@@ -1526,6 +1537,7 @@ export const initEditor = ({ root = document, storage, ...timing } = {}) => {
   const tabsApi = initTabs({ page, root, storage, tabs });
   const { markSaved } = initCloseDialog({ page, root, tabs, tabsApi });
   initAutosave({ page, settings });
+  applySettings({ page, settings });
   initRun({ page, root });
   const sourceAutosave = initSourceAutosave({ page, root, storage, onSaved: markSaved, ...timing });
   const loadTemplate = initTemplates({ page, root });
