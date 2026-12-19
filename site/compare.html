@@ -151,6 +151,18 @@
           </p>
         </section>
 
+        <section class="policy__section" aria-labelledby="compare-notations">
+          <h2 class="policy__heading" id="compare-notations">Какие диаграммы можно описать текстом в DSLKit</h2>
+          <p class="policy__text">
+            Для основных нотаций есть готовые шаблоны, которые открываются в редакторе одной кнопкой:
+            <a class="form__link" href="templates/bpmn/">BPMN</a>, <a class="form__link" href="templates/uml-class/">UML-диаграмма классов</a>,
+            <a class="form__link" href="templates/erd/">ER-диаграмма</a>, <a class="form__link" href="templates/idef0/">IDEF0</a>,
+            <a class="form__link" href="templates/dfd/">DFD</a>, <a class="form__link" href="templates/petri/">сети Петри</a> и
+            <a class="form__link" href="templates/gost/">блок-схема по ГОСТ 19.701-90</a>. Все шаблоны собраны на странице
+            <a class="form__link" href="templates/">«Шаблоны диаграмм как кода»</a>.
+          </p>
+        </section>
+
         <section class="policy__section" aria-labelledby="compare-choose">
           <h2 class="policy__heading" id="compare-choose">Что выбрать</h2>
           <ul>
@@ -161,7 +173,25 @@
           </ul>
           <p class="policy__text">
             <a class="form__link" href="app/editor.html">Открыть редактор</a> · <a class="form__link" href="app/docs.html">Документация</a> ·
-            <a class="form__link" href="pricing.html">Тарифы</a>
+            <a class="form__link" href="pricing.html">Тарифы</a> · <a class="form__link" href="templates/">Шаблоны</a>
+          </p>
+        </section>
+
+        <section class="policy__section" aria-labelledby="compare-faq">
+          <h2 class="policy__heading" id="compare-faq">Частые вопросы</h2>
+          <h3 class="policy__subheading">Чем DSLKit отличается от PlantUML и Mermaid?</h3>
+          <p class="policy__text">
+            Все три описывают схему текстом. В DSLKit 34 нотации, среди них IDEF0, DFD, сети Петри и блок-схемы по ГОСТ 19.701-90, а ошибки по правилам нотации
+            показываются с номером строки. На сайте PlantUML IDEF0, DFD и сети Петри не заявлены.
+          </p>
+          <h3 class="policy__subheading">Можно ли рисовать BPMN и UML онлайн без установки?</h3>
+          <p class="policy__text">
+            Да. Редактор DSLKit работает в браузере: слева текст на DSL, справа диаграмма. Для пробы регистрация не нужна, в бете редактор бесплатен.
+          </p>
+          <h3 class="policy__subheading">Чем DSLKit отличается от draw.io?</h3>
+          <p class="policy__text">
+            draw.io рисуется мышью, фигура за фигурой, и правил нотации не проверяет. DSLKit строит диаграмму из текста и проверяет её по правилам выбранной
+            нотации. Результат можно сохранить в файл draw.io.
           </p>
         </section>
       </article>
