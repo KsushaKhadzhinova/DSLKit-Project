@@ -10,9 +10,21 @@ const { readRefreshCookie, isCookieClient, setRefreshCookie, clearRefreshCookie 
 
 const ownUser = (u) => ({ id: u.id, email: u.email, displayName: u.displayName, role: u.role });
 
+const MAIL_DOWN_MS = 5 * 60_000;
+
+// Status and reason only: never the address, the link or the key.
+function describeMailError(error) {
+  const status = Number.isInteger(error?.status) ? error.status : 'none';
+  const reason = String(error?.code ?? error?.name ?? 'Error')
+    .replace(/[^\w.-]/g, '')
+    .slice(0, 60);
+  return `status=${status} reason=${reason}`;
+}
+
 function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logger, mailConfigured = true, flushLog = async () => {} }) {
   const { limits } = config;
   const router = express.Router();
+  let mailDownUntil = 0;
   // Compared against when the email is unknown, so timing does not reveal which emails exist.
   const dummyHash = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), config.bcryptRounds);
   const failedLogins = limit.counter({ name: 'login-failed', max: limits.loginFailedPerIpMax, windowMinutes: limits.loginFailedPerIpWindowMinutes });
@@ -125,6 +137,8 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
       const input = validateBody(req.body, 'resetRequest');
       // Answered the same for every address, so it reveals nothing; without mail the letter would never come.
       if (config.production && !mailConfigured) throw new HttpError(503, 'mail_unavailable', 'Password reset by e-mail is not available on this server');
+      // Decided before the account is looked up and the same for every address, so it cannot tell whether one exists.
+      if (now() < mailDownUntil) throw new HttpError(503, 'mail_unavailable', 'The letter could not be sent just now, try again in a few minutes');
       const user = await db.User.findOne({ where: { email: input.email } });
       // One letter per account in the pause, whatever address asks: a victim cannot be flooded and their link stays valid.
       const fresh = new Date(now() + (limits.passwordResetTokenMinutes - limits.passwordResetPauseMinutes) * 60_000);
@@ -132,9 +146,9 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
       if (user && !recent) {
         const token = crypto.randomBytes(32).toString('base64url');
         const expiresAt = new Date(now() + limits.passwordResetTokenMinutes * 60_000);
-        await db.transaction(async (transaction) => {
+        const row = await db.transaction(async (transaction) => {
           await db.PasswordReset.update({ usedAt: new Date(now()) }, { where: { userId: user.id, usedAt: null }, transaction });
-          await db.PasswordReset.create({ userId: user.id, tokenHash: sha256(token), expiresAt }, { transaction });
+          return db.PasswordReset.create({ userId: user.id, tokenHash: sha256(token), expiresAt }, { transaction });
         });
         Promise.resolve()
           .then(() =>
@@ -145,7 +159,17 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
               language: input.language,
             }),
           )
-          .catch(() => logger.error('Password reset mail failed'));
+          .then(() => {
+            mailDownUntil = 0;
+          })
+          .catch(async (error) => {
+            // The link that never left must not stay usable; the provider is marked down for every address alike.
+            mailDownUntil = now() + MAIL_DOWN_MS;
+            logger.error(`Password reset mail failed: ${describeMailError(error)}`);
+            await db.PasswordReset.update({ usedAt: new Date(now()) }, { where: { id: row.id, usedAt: null } }).catch(() =>
+              logger.error('Password reset link could not be revoked'),
+            );
+          });
       }
       res.status(202).json({ status: 'accepted' });
     },
