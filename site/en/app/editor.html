@@ -439,13 +439,14 @@
         </section>
       </div>
 
-      <figure class="canvas" id="canvas-figure">
+      <figure class="canvas" id="canvas-figure" aria-describedby="canvas-state">
         <figcaption>IDEF0 diagram: A0 Process order → Invoice → A1 Ship goods</figcaption>
 
         <div class="canvas__toolbar">
           <nav class="canvas__breadcrumb" aria-label="Diagram path"></nav>
         </div>
 
+        <p class="canvas__state" id="canvas-state" data-canvas-state></p>
         <p class="canvas__status" role="status" aria-live="polite">Press “Run” to redraw the diagram with the selected engine.</p>
         <p class="canvas__service"></p>
         <ul class="canvas__history" aria-label="Recent runs" hidden></ul>
@@ -676,6 +677,7 @@
     <footer class="editor-status">
       <span class="editor-status__type">IDEF0</span>
       <span class="editor-status__engine" title="Selected rendering engine">Own engine (in the browser)</span>
+      <span class="editor-status__canvas" data-canvas-state></span>
       <span class="editor-status__problems">
         <span aria-hidden="true">⊗</span> 2<span class="visually-hidden"> errors</span> <span aria-hidden="true">⚠</span> 1<span class="visually-hidden">
           warning</span
