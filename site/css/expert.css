@@ -214,6 +214,7 @@
 .expert__result {
   overflow-wrap: anywhere;
 }
+.expert__rule-link,
 .expert__rule-text-line,
 .expert__trace {
   font-size: var(--text-small);
@@ -279,6 +280,7 @@
   margin: 0;
   font-weight: 600;
 }
+.expert__criterion,
 .expert__meta,
 .auto__tip-where {
   color: var(--color-muted);

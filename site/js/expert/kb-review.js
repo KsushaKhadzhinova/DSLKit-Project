@@ -27,15 +27,6 @@ export const KB_REVIEW = {
       { ru: 'Диаграмма пуста: добавьте элементы после заголовка.', en: 'The diagram is empty: add elements after the header.' },
     ),
     rule(
-      'r-errors',
-      [over('errors', 0)],
-      0.95,
-      'high',
-      'errorLines',
-      { ru: 'Парсер нашёл ошибки: {errors}.', en: 'The parser found errors: {errors}.' },
-      { ru: 'Сначала исправьте ошибки ({errors}), строки: {lines}.', en: 'Fix the errors first ({errors}), lines: {lines}.' },
-    ),
-    rule(
       'r-no-start',
       [yes('flow'), yes('noStart')],
       0.85,
