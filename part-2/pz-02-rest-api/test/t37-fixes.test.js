@@ -48,11 +48,11 @@ test('the page size limits come from limits.json', async () => {
   await new Promise((resolve) => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
   try {
-    const ok = await (await fetch(`${base}/users?limit=${file.maxPageSize}`)).json();
+    const ok = await (await fetch(`${base}/users?limit=${LIMITS.maxPageSize}`)).json();
     assert.equal(ok.meta.limit, 100);
-    const tooBig = await fetch(`${base}/users?limit=${file.maxPageSize + 1}`);
+    const tooBig = await fetch(`${base}/users?limit=${LIMITS.maxPageSize + 1}`);
     assert.equal(tooBig.status, 400);
-    assert.equal((await (await fetch(`${base}/users`)).json()).meta.limit, file.defaultPageSize);
+    assert.equal((await (await fetch(`${base}/users`)).json()).meta.limit, LIMITS.defaultPageSize);
   } finally {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
