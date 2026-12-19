@@ -155,6 +155,38 @@ test('2: a save over a project changed in another tab asks instead of overwritin
   assert.equal(store.rename(a.id, 'B').rev, 5);
 });
 
+test('T002: a rename in another tab is a conflict for a stale copy with the same text, a notation change too', () => {
+  const store = createProjectStore({ storage: memory(), now: clock() });
+  const a = store.save({ title: 'A', notation: 'idef0', source: 'v1' });
+  assert.equal(store.rename(a.id, 'Renamed').rev, 2);
+  const stale = store.save({ id: a.id, title: 'A', notation: 'idef0', source: 'v1', baseRev: 1 });
+  assert.equal(stale.conflict.title, 'Renamed');
+  assert.equal(store.get(a.id).title, 'Renamed', 'the rename survives');
+  assert.equal(store.save({ id: a.id, title: 'Renamed', notation: 'bpmn', source: 'v1', baseRev: 1 }).conflict.notation, 'idef0');
+  assert.equal(store.save({ id: a.id, title: ' Renamed ', notation: 'idef0', source: 'v1', baseRev: 1 }).rev, 3, 'the same data is no conflict');
+});
+
+test('T002: the conflict window says that the title differs', async () => {
+  const storage = memory();
+  const seed = createProjectStore({ storage, now: clock() }).save({ title: 'A', notation: 'idef0', source: 'v1' });
+  const tab = open({ storage, search: `?p=${seed.id}`, answers: ['theirs'], lang: 'en' });
+  createProjectStore({ storage, now: clock() }).rename(seed.id, 'Renamed');
+  tab.save();
+  await tick();
+  assert.match(tab.asked[0].message, /title differs: "Renamed" instead of/);
+  assert.doesNotMatch(tab.asked[0].message, /text differs/);
+});
+
+test('T002: the conflict window says that the notation differs', async () => {
+  const storage = memory();
+  const seed = createProjectStore({ storage, now: clock() }).save({ title: 'A', notation: 'idef0', source: 'v1' });
+  const tab = open({ storage, search: `?p=${seed.id}`, answers: ['theirs'], lang: 'en' });
+  createProjectStore({ storage, now: clock() }).save({ id: seed.id, title: 'A', notation: 'bpmn', source: 'v1', baseRev: 1 });
+  tab.save();
+  await tick();
+  assert.match(tab.asked[0].message, /notation differs/);
+});
+
 test('2: a project saved by the older version (no revision) is read, counted as revision 0 and updated', () => {
   const storage = memory();
   storage.set('projects', [{ id: 'old', title: 'Old', notation: 'idef0', source: 's', updated: 1 }]);
