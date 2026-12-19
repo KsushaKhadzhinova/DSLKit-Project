@@ -174,6 +174,7 @@ import { initToasts } from './components/toast.js';
 import { initWelcome } from './components/welcome.js';
 import { initServerAdmin } from './components/server-admin.js';
 import { initWaitlistForm } from './components/waitlist-form.js';
+import { initFunnelEvents } from './components/funnel-events.js';
 import { boot as start } from './boot.js';
 
 export const COMPONENTS = [
@@ -225,6 +226,7 @@ export const COMPONENTS = [
   initOrientation,
   initEditorLayout,
   initDiagramRunner,
+  initFunnelEvents,
   initPopups,
 ];
 
