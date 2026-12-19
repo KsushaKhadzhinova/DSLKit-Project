@@ -155,6 +155,7 @@ import { initEditorProjects } from './components/editor-projects.js';
 import { initEditorTools } from './components/editor-tools.js';
 import { initExport } from './components/export-menu.js';
 import { initImport } from './components/import-menu.js';
+import { initLanguageDefault } from './components/language-default.js';
 import { initLangSwitch } from './components/lang-switch.js';
 import { initPricing } from './components/pricing.js';
 import { registerServiceWorker } from './components/pwa.js';
@@ -177,6 +178,7 @@ import { boot as start } from './boot.js';
 
 export const COMPONENTS = [
   initAnalytics,
+  initLanguageDefault,
   initTheme,
   initLangSwitch,
   initToasts,

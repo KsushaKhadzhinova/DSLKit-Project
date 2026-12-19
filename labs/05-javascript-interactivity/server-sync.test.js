@@ -115,7 +115,7 @@ test('"take theirs" writes the server project over the local one', async () => {
   assert.equal(none.accept('new', { id: 'new', title: 't', notation: 'x', source: 's', updated: 1 }, 1), false);
 });
 
-test('a project that the server holds in the trash is restored before the save; one deleted on the server is uploaded again', async () => {
+test('a save never undoes a trash or a delete from another device: it is held, and only the answer of the user restores or recreates', async () => {
   const server = createFakeServer();
   const b = await browser(server);
   const p = save(b, 'Back', 'v1');
@@ -124,7 +124,37 @@ test('a project that the server holds in the trash is restored before the save; 
   await b.api.trash(server.projects[0].id);
   b.store.save({ id: p.id, title: 'Back', notation: 'idef0', source: 'v2' });
   b.sync.changed(p.id);
-  assert.equal((await b.sync.flush()).ok, true);
+  const held = await b.sync.flush();
+  assert.deepEqual(held.conflicts, [{ id: p.id, gone: 'trashed' }]);
+  assert.notEqual(server.projects[0].trashedAt, undefined, 'still in the trash');
+  assert.equal(server.projects[0].source, 'v1');
+  assert.equal((await b.sync.revive(p.id)).ok, true);
+  assert.equal(server.projects[0].trashedAt, undefined);
+  assert.equal(server.projects[0].source, 'v2');
+  assert.equal(b.sync.pending(), 0);
+  await b.api.remove(server.projects[0].id);
+  b.store.save({ id: p.id, title: 'Back', notation: 'idef0', source: 'v3' });
+  b.sync.changed(p.id);
+  assert.deepEqual((await b.sync.flush()).conflicts, [{ id: p.id, gone: 'deleted' }]);
+  assert.equal(server.projects.length, 0, 'not created again by a plain save');
+  b.sync.release(p.id);
+  assert.equal(b.sync.pending(), 0);
+  b.sync.changed(p.id);
+  await b.sync.flush();
+  assert.equal((await b.sync.revive(p.id)).ok, true);
+  assert.equal(server.projects.length, 1);
+  assert.equal(server.projects[0].source, 'v3');
+});
+
+test('a project that the server holds in the trash is restored, one deleted on the server is uploaded again, when the user forces the save', async () => {
+  const server = createFakeServer();
+  const b = await browser(server);
+  const p = save(b, 'Back', 'v1');
+  b.sync.changed(p.id);
+  await b.sync.flush();
+  await b.api.trash(server.projects[0].id);
+  b.store.save({ id: p.id, title: 'Back', notation: 'idef0', source: 'v2' });
+  assert.equal((await b.sync.push(p.id, { force: true })).ok, true);
   assert.equal(server.projects[0].trashedAt, undefined);
   assert.equal(server.projects[0].source, 'v2');
   assert.equal((await b.sync.push(p.id, { force: true })).ok, true);
@@ -133,7 +163,7 @@ test('a project that the server holds in the trash is restored before the save; 
   await b.api.remove(server.projects[0].id);
   assert.equal(server.projects.length, 0);
   b.store.save({ id: p.id, title: 'Back', notation: 'idef0', source: 'v3' });
-  assert.equal((await b.sync.push(p.id)).ok, true);
+  assert.equal((await b.sync.push(p.id, { force: true })).ok, true);
   assert.equal(server.projects[0].source, 'v3');
 });
 
@@ -150,7 +180,8 @@ test('a restore that fails during a save is reported, a rejected project stays q
     storage: b.storage,
     owner: OWNER,
   });
-  assert.equal((await failing.push(p.id)).error, 'internal_error');
+  assert.equal((await failing.push(p.id)).error, 'gone');
+  assert.equal((await failing.push(p.id, { force: true })).error, 'internal_error');
   const huge = save(b, 'Huge', 'x'.repeat(200_001));
   b.sync.changed(huge.id);
   const result = await b.sync.flush();

@@ -44,7 +44,7 @@ test('every public page has a unique title and description, canonical, hreflang,
     descriptions.add(description);
     assert.equal(attr(document, 'link[rel="canonical"]', 'href'), urlOf(path), path);
     assert.equal(document.querySelectorAll('link[rel="canonical"]').length, 1, path);
-    assert.equal(attr(document, 'link[hreflang="x-default"]', 'href'), urlOf(path.replace(/^en\//, '')), path);
+    assert.equal(attr(document, 'link[hreflang="x-default"]', 'href'), urlOf(path.startsWith('en/') ? path : pairOf(path)), path);
     assert.equal(attr(document, `link[hreflang="${lang}"]`, 'href'), urlOf(path), path);
     assert.equal(attr(document, `link[hreflang="${lang === 'en' ? 'ru' : 'en'}"]`, 'href'), urlOf(pairOf(path)), path);
     assert.equal(attr(document, 'meta[property="og:title"]'), title, path);

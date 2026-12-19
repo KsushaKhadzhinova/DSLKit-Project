@@ -153,10 +153,11 @@ test('every problem code used by the notation modules has a Russian and an Engli
   const dir = new URL('../../site/js/notations/', import.meta.url);
   const used = new Set();
   readdirSync(dir)
-    .filter((file) => file.endsWith('.js'))
+    .filter((file) => file.endsWith('.js') && !file.startsWith('rules'))
     .forEach((file) => {
       const text = readFileSync(new URL(file, dir), 'utf8');
       for (const match of text.matchAll(/'(?:error|warning|info)',\s*'([a-z0-9-]+)'/g)) used.add(match[1]);
+      for (const match of text.matchAll(/ruleProblem\(\s*'([a-z0-9-]+)'/g)) used.add(match[1]);
       for (const match of text.matchAll(/'((?:uml|idef\d?x?|dfd|petri|gost|dag|graph|erd|class|seq|state|uc|flow|gateway|bpmn)-[a-z0-9-]+)'\s*\]/g))
         used.add(match[1]);
     });

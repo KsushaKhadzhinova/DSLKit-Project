@@ -28,7 +28,7 @@ test('an indexed page gets canonical, hreflang, Open Graph, Twitter, robots and 
   assert.equal(document.querySelectorAll('link[rel="canonical"]').length, 1);
   assert.equal(document.querySelector('link[rel="canonical"]').href, `${ORIGIN}/pricing.html`);
   const hreflang = Object.fromEntries([...document.querySelectorAll('link[hreflang]')].map((node) => [node.getAttribute('hreflang'), node.href]));
-  assert.deepEqual(hreflang, { ru: `${ORIGIN}/pricing.html`, en: `${ORIGIN}/en/pricing.html`, 'x-default': `${ORIGIN}/pricing.html` });
+  assert.deepEqual(hreflang, { ru: `${ORIGIN}/pricing.html`, en: `${ORIGIN}/en/pricing.html`, 'x-default': `${ORIGIN}/en/pricing.html` });
   assert.equal(document.querySelectorAll('meta[name="robots"]').length, 1);
   assert.match(document.querySelector('meta[name="robots"]').content, /^index/);
   assert.equal(document.querySelector('meta[property="og:title"]').content, 'Тест & страница – DSLKit');
@@ -100,7 +100,7 @@ test('robots.txt points to the sitemap and the sitemap lists only indexed pages 
   const locations = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]);
   assert.deepEqual(locations, [`${ORIGIN}/en/`, `${ORIGIN}/en/privacy.html`, `${ORIGIN}/`, `${ORIGIN}/privacy.html`]);
   assert.equal([...xml.matchAll(/<lastmod>/g)].length, 4);
-  assert.match(xml, /hreflang="x-default" href="https:\/\/dslkit\.app\/"/);
+  assert.match(xml, /hreflang="x-default" href="https:\/\/dslkit\.app\/en\/"/);
 });
 
 test('stampSeo rewrites the pages of a folder and writes robots.txt and sitemap.xml, skipping error pages and other files', () => {

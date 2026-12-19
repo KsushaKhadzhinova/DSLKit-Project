@@ -14,7 +14,7 @@ export const DOCS = {
 
 ## What is supported
 
-More than 35 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), mind maps, organisation charts, C4, network diagrams, decision trees and eEPC.
+34 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), mind maps, organisation charts, C4, network diagrams, decision trees and eEPC.
 
 ## What the code looks like
 
@@ -155,10 +155,10 @@ The templates of every account are isolated, like the projects.`,
       title: 'The "5 diagrams a day" quota',
       body: `In the beta version the side menu and the editor panel show the bar "Beta: N of 5 diagrams a day".
 
-- N is the real number of diagrams created today (by the calendar day of your browser).
+- N is the real number of diagrams created today (by the calendar day in UTC: the count restarts at 00:00 UTC, the server counts the same way).
 - New projects count, copies of shared examples among them. Starter diagrams of the first visit and edits of existing projects do not count.
 - A deleted project stays in the count.
-- A sixth new project of a day is not created: the editor says "Beta limit: 5 new diagrams a day", and the copy of a shared example is refused with the same message. Templates are not limited. The limit renews tomorrow.
+- A sixth new project of a day is not created: the editor says "Beta limit: 5 new diagrams a day", and the copy of a shared example is refused with the same message. Templates are not limited. The limit renews at 00:00 UTC.
 - The limit does not apply to the roles "developer" and "admin": instead of "N of 5" the label says "Beta: N created today, no daily limit". The role is turned on with a code on the "Documentation" page.
 
 The bar is refreshed on every page of the application.`,
