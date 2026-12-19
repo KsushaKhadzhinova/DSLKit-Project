@@ -31,6 +31,15 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
 
   const mailConfigured = mailer.configured !== false;
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', mail: mailConfigured }));
+  // Liveness stays cheap for the host's frequent probe; readiness really asks the database.
+  app.get('/api/ready', async (_req, res) => {
+    try {
+      await db.sequelize.query('SELECT 1');
+      res.json({ status: 'ready', database: 'ok' });
+    } catch {
+      res.status(503).json({ status: 'unavailable', database: 'down' });
+    }
+  });
   app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth, mailer, logger, mailConfigured, flushLog: log.flush }));
   app.use(
     '/api',
