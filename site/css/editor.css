@@ -3158,3 +3158,15 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 .code__input:focus-visible + .code__tab-hint {
   opacity: 1;
 }
+
+.app-page--editor[data-view='code'] [data-mode-only='canvas'],
+.app-page--editor[data-view='canvas'] [data-mode-only='code'] {
+  display: none;
+}
+
+.editor-topbar__kind {
+  padding: 0 var(--space-1, 0.25rem);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-small);
+  font-size: var(--text-small);
+}

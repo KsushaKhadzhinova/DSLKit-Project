@@ -1383,6 +1383,8 @@ const initViews = ({ page, storage }) => {
   const storageKey = () => (wide?.matches ? 'editor-view-wide' : 'editor-view');
   const apply = (view) => {
     if (main) main.dataset.view = view;
+    // The commands of the header menu follow the view: zoom and layout belong to the canvas, formatting to the code.
+    page.dataset.view = view;
     viewButtons.forEach((button) => {
       const on = button.dataset.view === view;
       if (button.getAttribute('role') === 'radio') {

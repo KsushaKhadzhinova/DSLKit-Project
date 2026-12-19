@@ -137,7 +137,7 @@
               ><button type="button" class="button button--ghost" data-proxy="git">Git</button
               ><button type="button" class="button button--ghost" data-proxy="ai">AI assistant</button>
             </div>
-            <div class="editor-menu__group" role="group" aria-label="Zoom">
+            <div class="editor-menu__group" role="group" aria-label="Zoom" data-mode-only="canvas">
               <p class="editor-menu__title" aria-hidden="true">Zoom</p>
               <button type="button" class="button button--ghost" data-action="zoom-in">Zoom in</button
               ><button type="button" class="button button--ghost" data-action="zoom-out">Zoom out</button
@@ -146,8 +146,8 @@
             <div class="editor-menu__group" role="group" aria-label="Diagram">
               <p class="editor-menu__title" aria-hidden="true">Diagram</p>
               <button type="button" class="button button--ghost" data-action="check">Check</button>
-              <button type="button" class="button button--ghost" data-action="format">Format</button>
-              <button type="button" class="button button--ghost" data-action="layout">Auto layout</button>
+              <button type="button" class="button button--ghost" data-mode-only="code" data-action="format">Format</button>
+              <button type="button" class="button button--ghost" data-mode-only="canvas" data-action="layout">Auto layout</button>
               <button type="button" class="button button--ghost" data-notation-label>Diagram: IDEF0</button>
             </div>
             <div class="editor-menu__group" role="group" aria-label="File">
@@ -247,6 +247,7 @@
           </svg>
         </button>
         <span class="editor-topbar__title">order.dsl</span>
+        <span class="editor-topbar__kind" data-file-kind></span>
         <span class="editor-topbar__dot" aria-hidden="true"></span>
         <span class="visually-hidden">unsaved</span>
         <button type="button" class="button button--run" aria-disabled="true" aria-describedby="run-reason">
