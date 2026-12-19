@@ -62,9 +62,10 @@ test('the Mermaid text of a flowchart keeps every node and link, and the importe
       [],
       key,
     );
-    assert.equal(back.vertices.length, model.nodes.length, `${key} nodes`);
+    const items = back.vertices ?? back.nodes;
+    assert.equal(items.length, model.nodes.length, `${key} nodes`);
     assert.equal(back.edges.length, model.edges.length, `${key} edges`);
-    assert.deepEqual(back.vertices.map((vertex) => vertex.label ?? vertex.id).sort(), model.nodes.map((node) => node.label).sort(), `${key} labels`);
+    assert.deepEqual(items.map((vertex) => vertex.label ?? vertex.id).sort(), model.nodes.map((node) => node.label).sort(), `${key} labels`);
   }
 });
 
