@@ -117,24 +117,26 @@ services:
   # - type: web
   #   name: dslkit-app
   #   runtime: node
-  #   plan: free
+  #   plan: starter # as in render-app.yaml; the owner confirms the plan in the dashboard
   #   buildCommand: npm ci --include=dev && npm run build && npm ci --omit=dev --prefix server
   #   startCommand: npm --prefix server run migrate && npm --prefix server start
   #   healthCheckPath: /api/health
   #   envVars:
   #     - key: NODE_VERSION
-  #       value: '22'
+  #       value: '24'
   #     - key: NODE_ENV
   #       value: production
   #     - key: HOST
   #       value: 0.0.0.0
   #     - key: SITE_ROOT # relative to server/
   #       value: ../dist
+  #     - key: CORS_ORIGINS # the static site calls this API from another address
+  #       value: https://dslkit.app,https://www.dslkit.app
   #     - key: SITE_URL
   #       value: https://dslkit.app
   #     - key: DB_DIALECT
   #       value: postgres
-  #     - key: DATABASE_URL # entered in the dashboard: a database of its own, not the one of the course project (the table names clash)
+  #     - key: DATABASE_URL # entered in the dashboard: the Neon connection string (ends with sslmode=require); not the course-project database
   #       sync: false
   #     - key: JWT_SECRET
   #       generateValue: true
