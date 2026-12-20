@@ -374,3 +374,11 @@
     grid-row: 2;
   }
 }
+
+/* The narrowest supported windows (240 to 299 px): the bar of an application page wraps instead of pushing the page wider than the window (D-120-01) */
+@media (max-width: 299.98px) {
+  .app-page:not(.app-page--editor) .app-topbar {
+    flex-wrap: wrap;
+    padding-inline: var(--space-2);
+  }
+}
