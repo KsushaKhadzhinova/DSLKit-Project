@@ -219,3 +219,63 @@ test('the 31st saved task says which task it pushed out (RU and EN)', () => {
     Date.now = realNow;
   }
 });
+
+test('the intro gives three steps, a link to the guide and a hint for every method in both languages', () => {
+  for (const lang of ['ru', 'en']) {
+    const t = open({ lang });
+    assert.equal(t.$$('.decision__steps li').length, 3);
+    assert.match(t.$('.decision__steps ~ .decision__actions a').getAttribute('href'), /docs\.html\?kind=guides&doc=guide-helpers-overview/);
+    const hints = ['wsm', 'ahp', 'topsis'].map((method) => {
+      t.set(t.$('[data-decision-method]'), method, 'change');
+      return t.$('[data-decision-method-hint]').textContent;
+    });
+    assert.equal(new Set(hints).size, 3);
+    assert.ok(hints.every((hint) => hint.length > 40));
+  }
+});
+
+test('the example button restores the ready task and says so', () => {
+  const t = open();
+  t.set(t.$('[data-decision-template]'), 'custom', 'change');
+  t.set(t.$('[data-decision-method]'), 'topsis', 'change');
+  t.click('[data-decision-example]');
+  assert.equal(t.$('[data-decision-template]').value, 'notation');
+  assert.equal(t.$('[data-decision-method]').value, 'wsm');
+  assert.equal(t.$$('.decision__ranking li').length, 5);
+  assert.match(t.status(), /Загружен пример/);
+});
+
+test('in AHP a changed weight changes the result, a name keeps the chosen comparisons', () => {
+  const t = open();
+  t.set(t.$('[data-decision-method]'), 'ahp', 'change');
+  const before = t.$('.decision__ranking').textContent;
+  t.set(t.$('[data-decision-weight="0"]'), '30');
+  assert.notEqual(t.$('.decision__ranking').textContent, before);
+  t.set(t.$('[data-decision-pair="0-1"]'), '9', 'change');
+  t.set(t.$('[data-decision-criterion="0"]'), 'Новое имя');
+  assert.equal(t.$('[data-decision-pair="0-1"]').value, '9');
+  assert.notEqual(t.api.recalc(), null);
+});
+
+test('equal scores are shown as a tie in the ranking and an unsolvable task says what is wrong', () => {
+  const t = open();
+  t.set(t.$('[data-decision-template]'), 'custom', 'change');
+  ['0-0', '0-1', '1-0', '1-1'].forEach((cell) => t.set(t.$(`[data-decision-score="${cell}"]`), '5'));
+  assert.equal(t.$$('.decision__ranking li').filter((li) => li.textContent.includes('(ничья)')).length, 2);
+  t.set(t.$('[data-decision-score="0-0"]'), '');
+  assert.match(t.$('.decision__warning').textContent, /Заполните все оценки числами/);
+  t.set(t.$('[data-decision-score="0-0"]'), '5');
+  t.set(t.$('[data-decision-weight="0"]'), '0');
+  t.set(t.$('[data-decision-weight="1"]'), '0');
+  assert.match(t.$('.decision__warning').textContent, /вес должен быть больше 0/);
+  t.click('[data-decision-remove-alternative="1"]');
+  assert.match(t.$('.decision__warning').textContent, /минимум два варианта/);
+  t.click('[data-decision-remove-criterion="1"]');
+  t.click('[data-decision-remove-criterion="0"]');
+  assert.match(t.$('.decision__warning').textContent, /хотя бы один критерий/);
+  const en = open({ lang: 'en' });
+  en.set(en.$('[data-decision-score="0-0"]'), '');
+  assert.match(en.$('.decision__warning').textContent, /Fill in all the scores/);
+  en.set(en.$('[data-decision-weight="0"]'), '-1');
+  assert.match(en.$('.decision__warning').textContent, /number that is 0 or more/);
+});
