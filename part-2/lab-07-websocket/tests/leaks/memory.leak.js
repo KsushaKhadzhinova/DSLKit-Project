@@ -19,7 +19,7 @@ const SOCKET_LIMIT_BYTES = 600_000;
 const json = { 'Content-Type': 'application/json' };
 
 const boot = async () => {
-  const { httpServer, io } = createServer({ maxPerAddress: 100000, maxUsers: 100000, rateMax: 1000000, eventRateMax: 1000000 });
+  const { httpServer, io } = createServer({ maxPerAddress: 100000, maxUsers: 100000, rateMax: 1000000, eventRateMax: 1000000, rateLimits: { limit: 1_000_000 } });
   await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   return { httpServer, io, port: httpServer.address().port };
 };

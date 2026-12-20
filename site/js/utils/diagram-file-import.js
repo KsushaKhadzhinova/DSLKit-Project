@@ -154,13 +154,19 @@ const kid = (node, name) => node.children.find((child) => child.name === name);
 const textOf = (node) => node.text + node.children.map(textOf).join(' ');
 
 // ---------- the common model ----------
+// One pass can leave a tag behind when tags are nested (<<b>b>), so the pass repeats until the text stops changing.
+const stripTags = (text) => {
+  let out = text;
+  let before;
+  do {
+    before = out;
+    out = out.replace(/<[^<>]*>/g, '');
+  } while (out !== before);
+  return out;
+};
 const HTML_ENTITIES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"' };
 export const cleanLabel = (raw) =>
-  decode(
-    String(raw ?? '')
-      .replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, ' ')
-      .replace(/<[^>]*>/g, ''),
-  )
+  decode(stripTags(String(raw ?? '').replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, ' ')))
     .replace(/&(nbsp|amp|lt|gt|quot);/g, (_, name) => HTML_ENTITIES[name])
     .replace(/[\\"]/g, "'")
     .replace(/\s+/g, ' ')
@@ -751,7 +757,7 @@ const dotFile = (source) => {
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/^\s*#.*$/gm, '')
     .replace(/\/\/.*$/gm, '')
-    .replace(/<(<[\s\S]*?>)>/g, (_, html) => `"${html.replace(/<[^>]*>/g, '')}"`);
+    .replace(/<(<[\s\S]*?>)>/g, (_, html) => `"${stripTags(html)}"`);
   const tokens = [...text.matchAll(DOT_TOKEN)].map((hit) => ({
     value: hit[1] !== undefined ? hit[1].replace(/\\(["\\])/g, '$1').replace(/\\n/g, ' ') : hit[0],
     word: hit[1] === undefined,

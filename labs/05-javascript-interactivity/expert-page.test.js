@@ -242,3 +242,17 @@ test('the page says what the expert is, hides the answers until there are some a
   assert.match(en.$('[data-expert-lead]').textContent, /A notation is a set of rules/);
   assert.equal(en.$('.expert__h1').textContent, 'Expert: a helper for diagrams');
 });
+
+test('a tip shows its criterion and a link to the rule, and the parser errors are only counted', () => {
+  const t = open({ search: '?kb=review' });
+  t.$('.expert__text').value = 'diagram dag "A"' + NL + 'task a "A"' + NL + 'task b "B"' + NL + 'depend a -> b' + NL + 'depend b -> a';
+  t.click('[data-expert-run]');
+  assert.match(t.$('.expert__criterion').textContent, /^Критерий: циклы запрещены и циклов > 0 \(сейчас: 1\)/);
+  const link = t.$('.expert__rule-link');
+  assert.match(link.textContent, /^Правило r-/);
+  t.click(link);
+  assert.ok(t.$(link.getAttribute('href')));
+  t.$('.expert__text').value = 'diagram dfd "A"' + NL + 'flow a -> b';
+  t.click('[data-expert-run]');
+  assert.match(t.$('[data-expert-results]').textContent, /панели «Проблемы»/);
+});

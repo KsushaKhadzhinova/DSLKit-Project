@@ -10,6 +10,10 @@ const TEXTS = {
     ru: 'Аналитика: разрешить Google Analytics измерять посещения сайта?',
     en: 'Analytics: may Google Analytics measure the visits to the site?',
   },
+  editor: {
+    ru: 'В редакторе после согласия передаётся только название шага (редактор открыт, первая правка, сохранение, экспорт). Текст диаграмм, имена проектов и адреса не передаются.',
+    en: 'In the editor, after consent, only the name of a step is sent (editor opened, first edit, save, export). Diagram text, project names and addresses are not sent.',
+  },
   necessary: {
     ru: 'Необходимое хранилище (только информация): после входа сайт ставит cookie сеанса, проекты и настройки лежат в localStorage браузера.',
     en: 'Necessary storage (information only): after sign-in the site sets a session cookie, projects and settings stay in the localStorage of the browser.',
@@ -27,7 +31,9 @@ const CAMPAIGN_KEYS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_
 export function initAnalytics({ root, storage = getStorage(root.defaultView) }) {
   const win = root.defaultView;
   const lang = pageLanguage(root);
-  if (win.location.origin !== 'https://dslkit.app' || win.location.pathname.includes('/app/')) return false;
+  // The pages of the app stay out of scope, except the editor: there the tag may load after consent, and only the four funnel steps are sent (utils/funnel.js).
+  const editorPage = /^\/(en\/)?app\/editor\.html$/.test(win.location.pathname);
+  if (win.location.origin !== 'https://dslkit.app' || (win.location.pathname.includes('/app/') && !editorPage)) return false;
   // The tag never loads while the address or the referrer carries a query or a fragment: they can hold private text.
   // The one exception is a campaign link: a query made only of the five utm_ parameters holds no private text, and the visit must be counted with its source.
   // The notice stays, so the choice can still be given or withdrawn there.
@@ -58,7 +64,13 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
   more.href = pick(TEXTS.privacy, lang);
   const actions = make('div', 'consent__actions');
   actions.append(allow, deny, more);
-  panel.append(title, make('p', 'consent__text', pick(TEXTS.analytics, lang)), make('p', 'consent__text', pick(TEXTS.necessary, lang)), actions);
+  panel.append(
+    title,
+    make('p', 'consent__text', pick(TEXTS.analytics, lang)),
+    ...(editorPage ? [make('p', 'consent__text', pick(TEXTS.editor, lang))] : []),
+    make('p', 'consent__text', pick(TEXTS.necessary, lang)),
+    actions,
+  );
   root.body.append(panel);
 
   let loaded = false;

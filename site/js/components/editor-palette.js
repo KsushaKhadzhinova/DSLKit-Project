@@ -5,6 +5,7 @@ import { pointInDrawing } from './canvas-drag.js';
 import { parseDiagram } from '../notations/index.js';
 import { addElement, connectElements, gate, glyphFor, labelOf, linksFor, paletteFor, removeElement, renameElement } from '../utils/palette.js';
 import { setNodePosition } from '../utils/node-position.js';
+import { copyElement } from '../utils/node-copy.js';
 import { languageIndex, pageLanguage } from '../utils/lang.js';
 
 const TEXTS = {
@@ -33,6 +34,9 @@ const TEXTS = {
   noLabel: { ru: 'У элемента {id} нет подписи: имя меняется в коде.', en: 'Element {id} has no label: change its name in the code.' },
   renamed: { ru: 'Подпись элемента {id} изменена.', en: 'The label of {id} is changed.' },
   label: { ru: 'Новая подпись', en: 'New label' },
+  copied: { ru: 'Скопирован блок {id}. Ctrl+V вставит копию.', en: 'Block {id} is copied. Ctrl+V pastes a copy.' },
+  pasted: { ru: 'Вставлена копия блока {from}: {id}.', en: 'A copy of {from} is pasted: {id}.' },
+  nothingCopied: { ru: 'Сначала скопируйте блок: выберите его и нажмите Ctrl+C.', en: 'Copy a block first: select it and press Ctrl+C.' },
 };
 // The ways to link blocks have short technical names; the list shows a plain phrase and keeps the name as a tooltip.
 const LINK_WORDS = {
@@ -386,6 +390,32 @@ export const initEditorPalette = ({ root = document } = {}) => {
     }
   });
   removeButton.addEventListener('click', () => removeSelected(picked));
+
+  // Copy and paste: Ctrl+C remembers the selected block, Ctrl+V writes a copy of it (without its links) under a new identifier.
+  let copied = null;
+  const paste = () => {
+    if (copied === null) return say(t('nothingCopied'));
+    const before = code();
+    const result = copyElement(before, copied);
+    if (result === null) return say(t('nothingCopied'));
+    const verdict = gate(before, result.code, lang);
+    if (!verdict.ok) return say(t('refused', { reason: verdict.message }));
+    write(result.code);
+    return say(t('pasted', { from: copied, id: result.id }));
+  };
+  remote.addEventListener('keydown', (event) => {
+    const node = event.target.closest?.(NODE);
+    if (connecting() || !(event.ctrlKey || event.metaKey)) return;
+    if (node && event.key.toLowerCase() === 'c') {
+      event.preventDefault();
+      copied = node.dataset.id;
+      say(t('copied', { id: copied }));
+    }
+    if (event.key.toLowerCase() === 'v') {
+      event.preventDefault();
+      paste();
+    }
+  });
 
   // Rename: a field opens over the block; Enter keeps the new label, Escape or a press elsewhere is handled as the keys say.
   const rename = (id) => {

@@ -18,7 +18,7 @@ const startTestServer = async () => {
   const mongod = await MongoMemoryServer.create();
   await mongoose.connect(mongod.getUri('dslkit-test'));
   await models.Diagram.init();
-  const server = createApp(models).listen(0);
+  const server = createApp(models, { rateLimits: { limit: 1_000_000 } }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   return {
     models,

@@ -148,6 +148,18 @@
           Compare options by criteria: weighted sum, AHP, TOPSIS. This is a calculation by formulas, not a neural network.
           <a href="expert.html#which">Which one to use: Expert or Decisions</a>
         </p>
+        <ol class="decision__steps">
+          <li><strong>Choose a task and a method.</strong> A template has ready options and criteria; "Your own task" is an empty table for your data.</li>
+          <li>
+            <strong>Fill in the table.</strong> Give every criterion a weight (the bigger the number, the more important) and say what is better: "more" or
+            "less"; give every option a score on every criterion.
+          </li>
+          <li><strong>Read the result.</strong> The first place, the "why" and the sensitivity analysis: it shows how steady the conclusion is.</li>
+        </ol>
+        <p class="decision__actions">
+          <button type="button" class="button button--primary" data-decision-example>Try the example</button>
+          <a href="docs.html?kind=guides&amp;doc=guide-helpers-overview">How to use: AI assistant, Expert, Decisions</a>
+        </p>
       </header>
       <section class="decision__setup" aria-labelledby="decision-setup-title">
         <h2 id="decision-setup-title" class="decision__title">Task</h2>
@@ -155,6 +167,7 @@
         <select id="decision-template" class="decision__select" data-decision-template></select>
         <label class="decision__label" for="decision-method" data-decision-method-label>Method</label>
         <select id="decision-method" class="decision__select" data-decision-method></select>
+        <p class="decision__hint" data-decision-method-hint></p>
       </section>
       <section class="decision__tablebox" aria-labelledby="decision-table-title">
         <h2 id="decision-table-title" class="decision__title">Criteria and scores</h2>
@@ -165,6 +178,10 @@
           <button type="button" class="button button--ghost" data-decision-add-criterion>Add a criterion</button>
           <button type="button" class="button button--ghost" data-decision-add-alternative>Add an alternative</button>
         </div>
+        <p class="decision__hint">
+          Weight is the importance of a criterion (0 or more). "More" means a higher number is better (quality); "less" means a lower number is better (price,
+          time). Scores are any numbers on one scale per criterion.
+        </p>
       </section>
       <section class="decision__pairs" data-decision-pairs hidden aria-labelledby="decision-pairs-title">
         <h2 id="decision-pairs-title" class="decision__title">Pairwise comparison of criteria (Saaty scale)</h2>

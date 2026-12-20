@@ -36,3 +36,9 @@ test('Tab indents a selection and keeps its text', () => {
   assert.equal(input.value.slice(input.selectionStart, input.selectionEnd), 'ne\n  tw');
   window.close();
 });
+
+test('the canvas state is out of the grid flow so it cannot cover the diagram path', () => {
+  const css = readFileSync('site/css/editor.css', 'utf8');
+  const last = css.lastIndexOf('.canvas__state {');
+  assert.match(css.slice(last, css.indexOf('}', last)), /position: absolute;/);
+});

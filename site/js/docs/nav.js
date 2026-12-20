@@ -9,7 +9,7 @@ const LAYOUT = {
   guides: [
     { id: 'notations', ids: ['first-diagram', 'idef0-context', 'dfd-levels', 'erd-shop', 'uml-class-sequence', 'bpmn-order', 'petri-net', 'gost-flowchart'] },
     { id: 'tools', ids: ['board-tools-guide', 'fix-errors', 'keyboard-only', 'move-projects', 'own-api', 'russian-names'] },
-    { id: 'helpers', ids: ['guide-build-from-description', 'guide-choose-notation', 'guide-ahp'] },
+    { id: 'helpers', ids: ['guide-helpers-overview', 'guide-build-from-description', 'guide-choose-notation', 'guide-ahp'] },
   ],
   code: [
     { id: 'basics', ids: ['architecture', 'boot', 'add-page-language'] },
@@ -69,6 +69,7 @@ const LABELS = {
       'fix-errors': 'Исправить ошибки',
       'keyboard-only': 'Без мыши',
       'own-api': 'Свой API отрисовки',
+      'guide-helpers-overview': 'Три помощника',
       'guide-build-from-description': 'Из описания',
       'guide-choose-notation': 'Выбор нотации',
       'guide-ahp': 'Метод AHP',
@@ -137,6 +138,7 @@ const LABELS = {
       'fix-errors': 'Fix errors',
       'keyboard-only': 'No mouse',
       'own-api': 'Own rendering API',
+      'guide-helpers-overview': 'Three helpers',
       'guide-build-from-description': 'From a description',
       'guide-choose-notation': 'Choose a notation',
       'guide-ahp': 'AHP method',

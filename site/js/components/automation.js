@@ -6,6 +6,7 @@ import { BUILDABLE } from '../automation/builders.js';
 import { buildFromDescription } from '../automation/build.js';
 import { ACCEPT, MAX_FILE_BYTES, importUpload, pictureType, uploadKind } from '../automation/upload.js';
 import { vsdxToXml } from '../utils/diagram-file-import.js';
+import { checkAiCode } from '../utils/ai-check.js';
 import { describeRequest, findPersonalData } from '../utils/ai-privacy.js';
 import { createRequestHistory } from '../automation/history.js';
 import { expertStore } from '../expert/bases.js';
@@ -96,6 +97,8 @@ const TEXTS = {
     badRequest: 'Запрос отклонён сервером.',
     signIn: 'Войдите в серверный аккаунт, чтобы пользоваться ИИ на этом сервере.',
     line: 'стр. {lines}',
+    insertWith: 'Вставить с замечаниями',
+    rejected: 'Ответ ИИ не прошёл проверку нотации (ошибок: {n}), в редактор он не вставлен. Уточните описание или исправьте код вручную.',
     sentTitle: 'Что будет отправлено ИИ',
     sentNone: 'Сейчас ничего: без ИИ или в режиме по правилам всё считается в браузере и не уходит с компьютера.',
     sentMode: 'Режим: {mode}',
@@ -194,6 +197,8 @@ const TEXTS = {
     badRequest: 'The server refused the request.',
     signIn: 'Sign in to a server account to use the AI on this server.',
     line: 'line {lines}',
+    insertWith: 'Insert with the remarks',
+    rejected: 'The AI answer failed the notation check (errors: {n}), so it was not inserted. Make the description clearer or fix the code by hand.',
     sentTitle: 'What is sent to the AI',
     sentNone: 'Nothing now: without AI, or in the mode by rules, everything is computed in the browser and stays on the computer.',
     sentMode: 'Mode: {mode}',
@@ -428,7 +433,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     result = built;
     output.hidden = false;
     preview.textContent = built.dsl;
-    const found = built.problems ?? [];
+    const found = built.problems;
     listItems(problems, found.length > 0 ? found.map((item) => t('problemLine', { line: item.line, message: item.message })) : [t('noProblems')]);
     const ranked = built.ranking?.find((item) => item.key === built.notation);
     chosen.hidden = built.source !== 'rules' || !ranked;
@@ -453,6 +458,9 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     );
     buildButton.className = 'button';
     insertButton.className = 'button button--primary';
+    insertButton.disabled = built.rejected > 0;
+    insertButton.textContent = t(built.source === 'ai' && found.length > 0 && !built.rejected ? 'insertWith' : 'insert');
+    if (built.rejected > 0) return say(t('rejected', { n: built.rejected }), 'error');
     return say(t('done', { source: sourceLabel }), 'success');
   };
 
@@ -476,14 +484,23 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     if (!answer.ok) return { error: STATUS_ERRORS[answer.status] ?? (answer.status >= 500 ? 'failed' : 'badRequest'), data };
     return { data };
   };
-  const fromAi = (data) => ({
-    ok: true,
-    source: 'ai',
-    dsl: data.code,
-    notation: data.notation,
-    problems: data.warnings,
-    attempts: data.attempts,
-  });
+  // The answer of the AI is checked here again: an answer with errors is shown but cannot be inserted.
+  const fromAi = (data) => {
+    const checked = checkAiCode(data.code, lang);
+    const own = new Set(checked.list.map((item) => `${item.line}:${item.code}`));
+    return {
+      ok: true,
+      source: 'ai',
+      dsl: data.code,
+      notation: checked.notation,
+      problems: [
+        ...checked.list.map((item) => ({ ...item, message: [item.message, item.fix].filter(Boolean).join(' ') })),
+        ...(data.warnings ?? []).filter((item) => !own.has(`${item.line}:${item.code}`)),
+      ],
+      attempts: data.attempts,
+      rejected: checked.errors.length,
+    };
+  };
 
   const setBusy = (busy) => {
     buildButton.disabled = busy;
@@ -543,7 +560,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   cancelButton.addEventListener('click', () => controller?.abort());
 
   const insert = () => {
-    if (result === null) return false;
+    if (result === null || result.rejected > 0) return false;
     showCode(root, codeLines, result.dsl);
     page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
     say(t('inserted'), 'success');

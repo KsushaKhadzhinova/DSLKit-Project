@@ -48,9 +48,9 @@ export const requestLogger =
       try {
         log.finish(id, res.statusCode, ms);
       } catch (error) {
-        write(`[log] could not finish row ${id}: ${error.message}`);
+        write(`[log] could not finish row ${id}: ${safeLogText(error.message)}`);
       }
-      write(`[${new Date(startedAt).toISOString()}] ${res.locals?.requestId ?? '-'} ${req.method} ${url} ${res.statusCode} ${ms}ms`);
+      write(`[${new Date(startedAt).toISOString()}] ${safeLogText(res.locals?.requestId ?? '-')} ${safeLogText(req.method)} ${url} ${res.statusCode} ${ms}ms`);
     });
     return next();
   };

@@ -174,6 +174,7 @@ import { initToasts } from './components/toast.js';
 import { initWelcome } from './components/welcome.js';
 import { initServerAdmin } from './components/server-admin.js';
 import { initWaitlistForm } from './components/waitlist-form.js';
+import { initFunnelEvents } from './components/funnel-events.js';
 import { boot as start } from './boot.js';
 
 export const COMPONENTS = [
@@ -225,6 +226,7 @@ export const COMPONENTS = [
   initOrientation,
   initEditorLayout,
   initDiagramRunner,
+  initFunnelEvents,
   initPopups,
 ];
 
@@ -884,7 +886,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       const article = el('article', 'project-card');
       const headingBox = el('h2', 'project-card__title');
       const link = el('a', 'project-card__link', parseDiagram(templateFor(key, exampleLang)).title);
-      link.href = `editor.html?template=${key}&tl=${exampleLang}`;
+      link.href = `editor.html?template=${encodeURIComponent(key)}&tl=${encodeURIComponent(exampleLang)}`;
       headingBox.append(link);
       const tag = el('p', 'project-card__notation');
       tag.append(el('span', 'project-card__tag', NOTATIONS[key].short));
