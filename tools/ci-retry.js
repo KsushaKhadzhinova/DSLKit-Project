@@ -10,7 +10,7 @@ export const FLAKES = {
     message: /ReferenceError: window is not defined/,
     failedTest: /^$/,
     // Vitest marks a failed test with FAIL or a cross; this flake has none.
-    alsoFailed: /^\s*(FAIL|×)\s/m,
+    alsoFailed: /^[ \t]*(FAIL|×) /m,
   },
   'timing-lock-and-equal-time': {
     // Two tests that measure time (equal answer time, end of a lock) on a loaded runner.
@@ -28,14 +28,23 @@ export const FLAKES = {
 
 // Any of these in the output is a real red, even when a flake message is present too.
 const NEVER = /does not meet (the )?(global )?threshold|Coverage for .* does not meet/i;
-const FAILED_TEST = /^\s*(?:\S+Z )?✖ (.*?)(?: \([0-9.]+ms\))?\s*$/;
+const MARK = '✖ ';
+
+// The name of a failed test of one output line (without the time in brackets), or undefined.
+function failedTestName(line) {
+  const at = line.indexOf(MARK);
+  if (at < 0 || line.slice(0, at).trim().split(' ').length > 1) return undefined;
+  const time = line.lastIndexOf(' (');
+  const name = time > at && line.trimEnd().endsWith('ms)') ? line.slice(at + 2, time) : line.slice(at + 2);
+  return name.trim();
+}
 
 /** The id of the allowed flake that explains the whole failed output, or undefined. */
 export function matchFlake(output, allowed) {
   if (NEVER.test(output)) return undefined;
   const failedTests = output
-    .split(/\r?\n/)
-    .map((line) => FAILED_TEST.exec(line)?.[1])
+    .split('\n')
+    .map(failedTestName)
     .filter((name) => name !== undefined && name !== 'failing tests:');
   return allowed.find((id) => {
     const flake = FLAKES[id];
