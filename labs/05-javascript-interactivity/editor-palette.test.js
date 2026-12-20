@@ -476,3 +476,22 @@ test('a pasted copy that the notation refuses is not written', () => {
   assert.equal(t.code(), before);
   assert.match(t.$('.palette__message').textContent, /Не добавлено/);
 });
+
+test('choosing a shape or pressing Escape in the list returns the focus to the Add button (T041.1)', () => {
+  const t = setup();
+  const add = t.$('.board-tools__add');
+  t.fire(add, 'click');
+  const item = t.document.querySelectorAll('.palette__item')[0];
+  item.focus();
+  t.fire(item, 'click');
+  assert.equal(t.document.activeElement, add);
+  t.fire(add, 'click');
+  t.document.querySelectorAll('.palette__item')[0].focus();
+  add.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(t.document.activeElement, add);
+  // With the focus elsewhere the focus stays there.
+  t.fire(add, 'click');
+  t.$('.palette__mode').focus();
+  t.fire(t.document.body, 'pointerdown');
+  assert.equal(t.document.activeElement, t.$('.palette__mode'));
+});
