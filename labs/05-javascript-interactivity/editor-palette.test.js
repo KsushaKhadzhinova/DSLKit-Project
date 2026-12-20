@@ -414,3 +414,35 @@ test('on a phone the tools "Add an element" and "Connect" leave the closed menu 
   initEditorPalette({ root: bare.document });
   assert.notEqual(bare.document.querySelector('[data-board-tools] .board-tools'), null);
 });
+
+test('Ctrl+C remembers a block and Ctrl+V writes a copy of it', () => {
+  const t = setup();
+  const key = (target, init) => target.dispatchEvent(new t.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  const first = t.remote.querySelector('[data-id="2"]');
+  key(t.remote.querySelector('svg'), { key: 'v', ctrlKey: true });
+  assert.match(t.$('.palette__message').textContent, /Сначала скопируйте/);
+  key(t.remote.querySelector('svg'), { key: 'c', ctrlKey: true });
+  key(first, { key: 'x', ctrlKey: true });
+  key(first, { key: 'c' });
+  key(first, { key: 'c', ctrlKey: true });
+  assert.equal(t.$('.palette__message').textContent, 'Скопирован блок 2. Ctrl+V вставит копию.');
+  const before = t.code();
+  key(t.remote.querySelector('svg'), { key: 'V', metaKey: true });
+  assert.notEqual(t.code(), before);
+  assert.match(t.$('.palette__message').textContent, /Вставлена копия блока 2/);
+  showCode(t.document, t.$('.code__lines'), 'diagram dfd');
+  key(first, { key: 'v', ctrlKey: true });
+  assert.match(t.$('.palette__message').textContent, /Сначала скопируйте/);
+});
+
+test('a pasted copy that the notation refuses is not written', () => {
+  const t = setup();
+  const key = (target, init) => target.dispatchEvent(new t.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  showCode(t.document, t.$('.code__lines'), TEMPLATES.gost);
+  t.remote.innerHTML = SVG('<g class="notation__node" data-id="s"></g>');
+  key(t.remote.querySelector('[data-id="s"]'), { key: 'c', ctrlKey: true });
+  const before = t.code();
+  key(t.remote.querySelector('svg'), { key: 'v', ctrlKey: true });
+  assert.equal(t.code(), before);
+  assert.match(t.$('.palette__message').textContent, /Не добавлено/);
+});
