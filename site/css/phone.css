@@ -8,7 +8,7 @@
 
   .app-page:not(.app-page--editor) .app-topbar {
     position: static;
-    flex-wrap: nowrap;
+    flex-wrap: wrap; /* one row from 300 px; below it the bar wraps instead of widening the page (D-120-01) */
     gap: var(--space-2);
     min-height: 0;
     padding: 0.25rem var(--space-3);
@@ -372,13 +372,5 @@
   .editor-main[data-view='canvas'] > .canvas {
     grid-column: 1;
     grid-row: 2;
-  }
-}
-
-/* The narrowest supported windows (240 to 299 px): the bar of an application page wraps instead of pushing the page wider than the window (D-120-01) */
-@media (max-width: 299.98px) {
-  .app-page:not(.app-page--editor) .app-topbar {
-    flex-wrap: wrap;
-    padding-inline: var(--space-2);
   }
 }
