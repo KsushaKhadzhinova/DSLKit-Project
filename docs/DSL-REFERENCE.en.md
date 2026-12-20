@@ -27,31 +27,31 @@ string     = '"' , { char | "\\" , any } , '"' ;
 
 ## API
 
-| Method | Path                       | Body and answer                                                                                   |
-| ------ | -------------------------- | ------------------------------------------------------------------------------------------------- |
-| GET    | `/api/notations`           | { notations: [{ id, short, name, header, formats, nodes, edges }] }                               |
-| GET    | `/api/grammar`             | { grammar, header }                                                                               |
-| GET    | `/api/engines`             | { own, external: [{ id, endpoint }] }                                                             |
-| POST   | `/api/validate`            | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] }            |
-| POST   | `/api/parse`               | { source, lang } -> { notation, valid, problems, model }                                          |
-| POST   | `/api/generate`            | { source, format, lang } -> { notation, format, text }                                            |
-| POST   | `/api/render`              | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
-| POST   | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL)                           |
+| Method | Path | Body and answer |
+| --- | --- | --- |
+| GET | `/api/notations` | { notations: [{ id, short, name, header, formats, nodes, edges }] } |
+| GET | `/api/grammar` | { grammar, header } |
+| GET | `/api/engines` | { own, external: [{ id, endpoint }] } |
+| POST | `/api/validate` | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] } |
+| POST | `/api/parse` | { source, lang } -> { notation, valid, problems, model } |
+| POST | `/api/generate` | { source, format, lang } -> { notation, format, text } |
+| POST | `/api/render` | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
+| POST | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL) |
 
 ## Importing files and pictures
 
 The wizard "Automatic build" takes files up to 10 MB. The format is found by the content first, then by the extension. Structured formats are read by the deterministic importer without an AI key (site/js/utils/diagram-file-import.js); pictures and PDF are read only by the AI of the server.
 
-| Format                                                                                 | Result                                                         |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| draw.io (.drawio, .dio, compressed or not), SVG (export of draw.io, Graphviz, Mermaid) | GOST flowchart, BPMN or graph, positions pos=XxY are kept      |
-| JSON (nodes and edges, Cytoscape, Excalidraw, Lucid)                                   | graph or GOST flowchart                                        |
-| BPMN 2.0 XML (.bpmn)                                                                   | BPMN with the positions of BPMNShape                           |
-| XMI (.xmi, .uml)                                                                       | UML class diagram                                              |
-| GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links                                 | graph                                                          |
-| Visio (.vdx, .vsdx)                                                                    | GOST flowchart or graph                                        |
-| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text       | the existing import of flowcharts, sequence and state diagrams |
-| png, jpeg, webp, gif, pdf                                                              | only the AI with a key on the server; BMP is not accepted      |
+| Format | Result |
+| --- | --- |
+| draw.io (.drawio, .dio, compressed or not), SVG (export of draw.io, Graphviz, Mermaid) | GOST flowchart, BPMN or graph, positions pos=XxY are kept |
+| JSON (nodes and edges, Cytoscape, Excalidraw, Lucid) | graph or GOST flowchart |
+| BPMN 2.0 XML (.bpmn) | BPMN with the positions of BPMNShape |
+| XMI (.xmi, .uml) | UML class diagram |
+| GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links | graph |
+| Visio (.vdx, .vsdx) | GOST flowchart or graph |
+| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text | the existing import of flowcharts, sequence and state diagrams |
+| png, jpeg, webp, gif, pdf | only the AI with a key on the server; BMP is not accepted |
 
 ## Notations
 
@@ -233,13 +233,13 @@ Example:
 
 ```
 diagram idef3 "Order fulfilment"
-uob u1 "Receive order"
-xor j1
-uob u2 "Check stock"
-uob u3 "Reject order"
-xor j2
-uob u4 "Close order"
-referent r1 "Stock policy"
+uob u1 "Receive order" pos=110x180
+xor j1 pos=260x180
+uob u2 "Check stock" pos=440x130
+uob u3 "Reject order" pos=440x240
+xor j2 pos=620x180
+uob u4 "Close order" pos=780x180
+referent r1 "Stock policy" pos=440x50
 precedence u1 -> j1
 precedence j1 -> u2
 precedence j1 -> u3
@@ -253,13 +253,13 @@ The same example in Russian:
 
 ```
 diagram idef3 "Выполнение заказа"
-uob u1 "Принять заказ"
-xor j1
-uob u2 "Проверить склад"
-uob u3 "Отклонить заказ"
-xor j2
-uob u4 "Закрыть заказ"
-referent r1 "Политика склада"
+uob u1 "Принять заказ" pos=110x180
+xor j1 pos=260x180
+uob u2 "Проверить склад" pos=440x130
+uob u3 "Отклонить заказ" pos=440x240
+xor j2 pos=620x180
+uob u4 "Закрыть заказ" pos=780x180
+referent r1 "Политика склада" pos=440x50
 precedence u1 -> j1
 precedence j1 -> u2
 precedence j1 -> u3
@@ -442,7 +442,7 @@ relationship Заказ N:M Товар "содержит"
 ### BPMN — business processes
 
 - Header: `diagram bpmn`
-- Elements: `start`, `end`, `intermediate`, `task`, `exclusive`, `parallel`
+- Elements: `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
 - Links: `flow`
 - Export: graphviz, mermaid, plantuml
 
@@ -497,12 +497,12 @@ Example:
 
 ```
 diagram petri "Producer and consumer"
-place free "Free slots" tokens=2
-place used "Used slots"
-transition put "Produce"
-transition take "Consume"
+place free "Free slots" tokens=2 pos=110x170
+place used "Used slots" pos=430x170
+transition put "Produce" pos=270x80
+transition take "Consume" pos=270x260
 arc free -> put
-arc put -> used weight=2
+arc put -> used
 arc used -> take
 arc take -> free
 ```
@@ -511,20 +511,20 @@ The same example in Russian:
 
 ```
 diagram petri "Производитель и потребитель"
-place free "Свободные места" tokens=2
-place used "Занятые места"
-transition put "Произвести"
-transition take "Потребить"
+place free "Свободные места" tokens=2 pos=110x170
+place used "Занятые места" pos=430x170
+transition put "Произвести" pos=270x80
+transition take "Потребить" pos=270x260
 arc free -> put
-arc put -> used weight=2
+arc put -> used
 arc used -> take
 arc take -> free
 ```
 
-### GOST 19.701-90 flowcharts
+### Flowchart (GOST 19.701-90)
 
 - Header: `diagram gost`
-- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `comment`
+- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `loopstart`, `loopend`, `concurrent`, `comment`
 - Links: `flow`, `note`
 - Export: graphviz, mermaid, plantuml
 
@@ -582,8 +582,8 @@ diagram graph "Roads"
 mode undirected
 vertex A
 vertex B
-vertex C
 vertex D
+vertex C
 edge A -- B weight=4
 edge A -- C weight=2
 edge B -- C weight=1
@@ -599,8 +599,8 @@ diagram graph "Дороги"
 mode undirected
 vertex A
 vertex B
-vertex C
 vertex D
+vertex C
 edge A -- B weight=4
 edge A -- C weight=2
 edge B -- C weight=1
@@ -620,11 +620,11 @@ Example:
 
 ```
 diagram dag "Build pipeline"
-task fetch "Fetch" duration=2
-task compile "Compile" duration=5
-task test "Test" duration=8
-task lint "Lint" duration=3
-task package "Package" duration=2
+task fetch "Fetch" duration=2 pos=110x150
+task compile "Compile" duration=5 pos=310x90
+task test "Test" duration=8 pos=510x90
+task lint "Lint" duration=3 pos=310x230
+task package "Package" duration=2 pos=710x150
 depend fetch -> compile
 depend fetch -> lint
 depend compile -> test
@@ -636,11 +636,11 @@ The same example in Russian:
 
 ```
 diagram dag "Конвейер сборки"
-task fetch "Загрузка" duration=2
-task compile "Компиляция" duration=5
-task test "Тесты" duration=8
-task lint "Линтер" duration=3
-task package "Упаковка" duration=2
+task fetch "Загрузка" duration=2 pos=110x150
+task compile "Компиляция" duration=5 pos=310x90
+task test "Тесты" duration=8 pos=510x90
+task lint "Линтер" duration=3 pos=310x230
+task package "Упаковка" duration=2 pos=710x150
 depend fetch -> compile
 depend fetch -> lint
 depend compile -> test
@@ -659,21 +659,21 @@ Example:
 
 ```
 diagram uml class "Shop"
-interface Payable {
-  + pay(amount: Money): Receipt
-}
-abstract class Person {
+abstract class Person pos=170x120 {
   - name: String
   + getName(): String
 }
-class Customer {
+interface Payable pos=520x120 {
+  + pay(amount: Money): Receipt
+}
+class Customer pos=170x290 {
   - email: String
   + placeOrder(item: Item): Order
 }
-class Order {
+class Order pos=520x290 {
   + total(): Money
 }
-class Item {
+class Item pos=840x290 {
   + price: Money
 }
 Customer --|> Person
@@ -686,21 +686,21 @@ The same example in Russian:
 
 ```
 diagram uml class "Магазин"
-interface Оплачиваемый {
-  + оплатить(сумма: Деньги): Чек
-}
-abstract class Человек {
+abstract class Человек pos=170x120 {
   - имя: String
   + получитьИмя(): String
 }
-class Покупатель {
+interface Оплачиваемый pos=520x120 {
+  + оплатить(сумма: Деньги): Чек
+}
+class Покупатель pos=170x290 {
   - почта: String
   + оформитьЗаказ(товар: Товар): Заказ
 }
-class Заказ {
+class Заказ pos=520x290 {
   + итого(): Деньги
 }
-class Товар {
+class Товар pos=840x290 {
   + цена: Деньги
 }
 Покупатель --|> Человек
@@ -787,11 +787,15 @@ Example:
 ```
 diagram uml composite "Car"
 classifier car "Car"
-part engine "Engine" in=car
-part wheel "Wheel" in=car
-port p1 "drive" of=engine
-port p2 "axle" of=wheel
+part engine "Engine" in=car pos=200x170
+part gearbox "Gearbox" in=car pos=440x170
+part wheel "Wheel" in=car pos=680x170
+port p1 "out" of=engine pos=267x170
+port p2 "in" of=gearbox pos=373x170
+port p3 "out" of=gearbox pos=507x170
+port p4 "axle" of=wheel pos=611x170
 connect p1 -> p2 "torque"
+connect p3 -> p4 "torque"
 ```
 
 The same example in Russian:
@@ -799,11 +803,15 @@ The same example in Russian:
 ```
 diagram uml composite "Автомобиль"
 classifier car "Автомобиль"
-part engine "Двигатель" in=car
-part wheel "Колесо" in=car
-port p1 "привод" of=engine
-port p2 "ось" of=wheel
-connect p1 -> p2 "крутящий момент"
+part engine "Двигатель" in=car pos=200x170
+part gearbox "Коробка" in=car pos=440x170
+part wheel "Колесо" in=car pos=680x170
+port p1 "выход" of=engine pos=267x170
+port p2 "вход" of=gearbox pos=373x170
+port p3 "выход" of=gearbox pos=507x170
+port p4 "ось" of=wheel pos=611x170
+connect p1 -> p2 "момент"
+connect p3 -> p4 "момент"
 ```
 
 ### UML — deployment diagram
@@ -817,11 +825,11 @@ Example:
 
 ```
 diagram uml deployment "Shop deployment"
-node server "Application server"
-environment tomcat "Tomcat"
-device phone "Mobile phone"
-artifact app "shop.war"
-artifact mobile "shop.apk"
+node server "Application server" pos=130x110
+environment tomcat "Tomcat" pos=390x110
+device phone "Mobile phone" pos=650x110
+artifact app "shop.war" pos=390x240
+artifact mobile "shop.apk" pos=650x240
 deploy app -> tomcat
 deploy mobile -> phone
 communicate tomcat -> phone "HTTPS"
@@ -832,11 +840,11 @@ The same example in Russian:
 
 ```
 diagram uml deployment "Развёртывание магазина"
-node server "Сервер приложений"
-environment tomcat "Tomcat"
-device phone "Мобильный телефон"
-artifact app "shop.war"
-artifact mobile "shop.apk"
+node server "Сервер приложений" pos=130x110
+environment tomcat "Tomcat" pos=390x110
+device phone "Мобильный телефон" pos=650x110
+artifact app "shop.war" pos=390x240
+artifact mobile "shop.apk" pos=650x240
 deploy app -> tomcat
 deploy mobile -> phone
 communicate tomcat -> phone "HTTPS"
@@ -854,10 +862,10 @@ Example:
 
 ```
 diagram uml package "Shop modules"
-package shop "shop"
-package ui "ui"
-package domain "domain"
-element order "Order"
+package shop "shop" pos=330x90
+package ui "ui" pos=170x220
+package domain "domain" pos=490x220
+element order "Order" pos=490x340
 contains shop -> ui
 contains shop -> domain
 contains domain -> order
@@ -868,10 +876,10 @@ The same example in Russian:
 
 ```
 diagram uml package "Модули магазина"
-package shop "магазин"
-package ui "интерфейс"
-package domain "предметная область"
-element order "Заказ"
+package shop "магазин" pos=330x90
+package ui "интерфейс" pos=170x220
+package domain "предметная область" pos=490x220
+element order "Заказ" pos=490x340
 contains shop -> ui
 contains shop -> domain
 contains domain -> order
@@ -920,12 +928,12 @@ Example:
 
 ```
 diagram uml usecase "Online shop"
-actor Customer
-actor Clerk
-usecase browse "Browse catalog"
-usecase order "Place order"
-usecase pay "Pay"
-usecase gift "Add gift wrap"
+actor Customer pos=90x150
+actor Clerk pos=90x330
+usecase browse "Browse catalog" pos=340x80
+usecase order "Place order" pos=340x230
+usecase pay "Pay" pos=600x230
+usecase gift "Add gift wrap" pos=340x380
 link Customer -> browse
 link Customer -> order
 link Clerk -> order
@@ -937,12 +945,12 @@ The same example in Russian:
 
 ```
 diagram uml usecase "Интернет-магазин"
-actor Покупатель
-actor Продавец
-usecase browse "Просмотреть каталог"
-usecase order "Оформить заказ"
-usecase pay "Оплатить"
-usecase gift "Добавить подарочную упаковку"
+actor Покупатель pos=90x150
+actor Продавец pos=90x330
+usecase browse "Просмотреть каталог" pos=340x80
+usecase order "Оформить заказ" pos=340x230
+usecase pay "Оплатить" pos=600x230
+usecase gift "Добавить подарочную упаковку" pos=340x380
 link Покупатель -> browse
 link Покупатель -> order
 link Продавец -> order
@@ -1004,7 +1012,7 @@ flow a4 -> e
 ### UML — state machine diagram
 
 - Header: `diagram uml state`
-- Elements: `initial`, `final`, `state`
+- Elements: `initial`, `final`, `state`, `choice`
 - Links: `transition`
 - Export: graphviz, mermaid, plantuml
 
@@ -1283,7 +1291,7 @@ leads qa -> tester
 ### C4 — context and containers
 
 - Header: `diagram c4`
-- Elements: `person`, `system`, `external`, `container`, `database`
+- Elements: `person`, `system`, `external`, `container`, `component`, `database`
 - Links: `uses`
 - Export: graphviz, mermaid, plantuml
 
@@ -1291,30 +1299,26 @@ Example:
 
 ```
 diagram c4 "DSLKit context"
-person user "Diagram author"
-system dslkit "DSLKit"
-external kroki "Kroki rendering service"
-container api "REST API"
-database db "PostgreSQL"
+person user "Diagram author" pos=90x190
+system dslkit "DSLKit" pos=340x190
+external kroki "Kroki rendering service" pos=620x100
+external mail "Mail service" pos=620x280
 uses user -> dslkit "writes diagrams"
 uses dslkit -> kroki "asks to draw"
-uses dslkit -> api "calls"
-uses api -> db "reads and writes"
+uses dslkit -> mail "sends notices"
 ```
 
 The same example in Russian:
 
 ```
 diagram c4 "Контекст DSLKit"
-person user "Автор диаграмм"
-system dslkit "DSLKit"
-external kroki "Сервис отрисовки Kroki"
-container api "REST API"
-database db "PostgreSQL"
+person user "Автор диаграмм" pos=90x190
+system dslkit "DSLKit" pos=340x190
+external kroki "Сервис отрисовки Kroki" pos=620x100
+external mail "Почтовый сервис" pos=620x280
 uses user -> dslkit "пишет диаграммы"
 uses dslkit -> kroki "просит нарисовать"
-uses dslkit -> api "вызывает"
-uses api -> db "читает и пишет"
+uses dslkit -> mail "отправляет письма"
 ```
 
 ### Network diagram
@@ -1365,7 +1369,7 @@ link sw -> c2
 ### Decision tree
 
 - Header: `diagram decision`
-- Elements: `question`, `outcome`
+- Elements: `question`, `chance`, `outcome`
 - Links: `answer`
 - Export: graphviz, mermaid, plantuml
 

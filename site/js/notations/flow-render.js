@@ -8,7 +8,7 @@ const ROW_GAP = 64;
 const COLUMN_GAP = 72;
 const LANE_GAP = 26;
 const LANE_STEP = 12;
-const PAIR_OFFSET = 9;
+const PAIR_OFFSET = 14;
 const LABEL_SIZE = 11;
 const LINE_HEIGHT = 13;
 const round = (value) => Math.round(value * 10) / 10;

@@ -108,7 +108,7 @@ export const GUIDES = [
       hint: 'Замените шаги алгоритма и условия и поправьте переходы.',
     },
     en: {
-      name: 'GOST 19.701-90 flowchart',
+      name: 'Flowchart (GOST 19.701-90)',
       about: 'an algorithm flowchart by GOST 19.701-90',
       hint: 'Replace the steps of the algorithm and the conditions and adjust the transitions.',
     },
