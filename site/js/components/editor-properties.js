@@ -19,7 +19,6 @@ const TEXTS = {
   notColor: { ru: 'Это не цвет: нужен вид #ff8800 или #f80.', en: 'This is not a colour: the form is #ff8800 or #f80.' },
   noColors: { ru: 'У блоков этой нотации нет цвета.', en: 'Blocks of this notation are not coloured.' },
   used: { ru: 'Где используется', en: 'Where used' },
-  usedNone: { ru: 'Блок нигде больше не назван.', en: 'The block is named nowhere else.' },
   usedLine: { ru: 'Строка {n}: {text}', en: 'Line {n}: {text}' },
   hint: { ru: 'Изменение сразу записывается в код; «Отменить» возвращает его.', en: 'A change is written into the code at once; Undo takes it back.' },
   labelChanged: { ru: 'Подпись блока {id} изменена.', en: 'The label of {id} is changed.' },
@@ -125,17 +124,15 @@ export const initEditorProperties = ({ root = document } = {}) => {
         return option;
       }),
     );
-    const uses = whereUsed(code(), id);
+    // The block is declared in the code (the panel is shown only then), so the list is never empty.
     usedList.replaceChildren(
-      ...(uses.length === 0
-        ? [el('li', 'props__hint', t('usedNone'))]
-        : uses.map((use) => {
-            const item = el('li', 'props__used-item');
-            const link = el('a', 'props__used-link', t('usedLine', { n: use.line, text: use.text }));
-            link.href = `#line-${use.line}`;
-            item.append(link);
-            return item;
-          })),
+      ...whereUsed(code(), id).map((use) => {
+        const item = el('li', 'props__used-item');
+        const link = el('a', 'props__used-link', t('usedLine', { n: use.line, text: use.text }));
+        link.href = `#line-${use.line}`;
+        item.append(link);
+        return item;
+      }),
     );
     colorField.hidden = !properties.colorSupported;
     colorNote.hidden = properties.colorSupported;
