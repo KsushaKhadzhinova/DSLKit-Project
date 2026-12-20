@@ -12,7 +12,7 @@ const load = async (name) => {
   const vsdx = name.endsWith('.vsdx');
   return importUpload(vsdx ? await vsdxToXml(new Uint8Array(bytes)) : bytes.toString('utf8'), { fileName: vsdx ? 'page.vdx' : name, lang: 'en' });
 };
-const links = (code) => code.split('\n').filter((line) => /^(flow|edge) |-->|--\|>|\.\.\|>/.test(line)).length;
+const links = (code) => code.split('\n').filter((line) => /^(flow|edge) /.test(line) || ['-->', '--|>', '..|>'].some((arrow) => line.includes(arrow))).length;
 const errors = (result) => result.problems.filter((item) => item.severity === 'error').length;
 
 // file: [format, links]; every one of them has no error of the parser.
