@@ -223,3 +223,22 @@ test('every block gets a transparent hit rectangle once, so a press inside an un
   assert.equal(remote.querySelector('[data-id="gantt"]').getAttribute('role'), 'button', 'blocks without a position can be focused too');
   draw();
 });
+
+test('a second finger turns the drag of a block into a pinch: the block is not moved', () => {
+  const { send, node, code, runs, api, window } = setup({ withCapture: true });
+  const before = code();
+  const touch = (type, init) => {
+    const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, ...init });
+    Object.defineProperty(event, 'pointerType', { value: 'touch' });
+    node().dispatchEvent(event);
+  };
+  touch('pointerdown', { clientX: 50, clientY: 25, button: 0 });
+  assert.equal(api.isDragging(), true);
+  send(node(), 'pointermove', { clientX: 90, clientY: 60 });
+  touch('pointerdown', { clientX: 70, clientY: 25, button: 0 });
+  assert.equal(api.isDragging(), false);
+  assert.equal(node().getAttribute('transform'), null);
+  send(node(), 'pointerup');
+  assert.equal(code(), before);
+  assert.deepEqual(runs, []);
+});
