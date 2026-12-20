@@ -157,7 +157,10 @@ test('the limits of requests apply to the model but not to the rules', async () 
   assert.ok(limited.headers['Retry-After']);
   const daily = createAiHandler({ env: { ANTHROPIC_API_KEY: KEY, AI_DAILY_LIMIT: '1' }, fetchImpl: fakeApi(['[]']).fetchImpl, readReference: () => '' });
   await run(daily, { body: { step: 'questions', code: BPMN } });
-  assert.equal((await run(daily, { body: { step: 'questions', code: BPMN } })).json().error.code, 'daily-limit');
+  const over = (await run(daily, { body: { step: 'questions', code: BPMN } })).json();
+  assert.equal(over.error.code, 'daily-limit');
+  assert.equal(over.limit, 1);
+  assert.match(over.resetAt, /T00:00:00\.000Z$/);
   assert.equal((await run(noKey(), { body: { step: 'questions', code: BPMN } })).status, 200);
 });
 

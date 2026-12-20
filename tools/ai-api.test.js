@@ -222,6 +222,7 @@ test('requests per address are limited in a sliding window', async () => {
   assert.equal(limited.status, 429);
   assert.equal(limited.json().error.code, 'rate-limit');
   assert.ok(Number(limited.headers['Retry-After']) > 0);
+  assert.equal(limited.json().retryAfter, Number(limited.headers['Retry-After']));
   assert.equal((await send('127.0.0.8')).status, 200);
   time += 61_000;
   assert.equal((await send('127.0.0.9')).status, 200);
@@ -235,6 +236,8 @@ test('the daily ceiling is shared by all addresses and resets the next day', asy
   const over = await run(handler, { body: { mode: 'idea', text: 'x' }, ip: '127.0.1.3' });
   assert.equal(over.status, 429);
   assert.equal(over.json().error.code, 'daily-limit');
+  assert.equal(over.json().limit, 2);
+  assert.equal(over.json().resetAt, '2026-01-02T00:00:00.000Z');
   time += 24 * 3600 * 1000;
   assert.equal((await run(handler, { body: { mode: 'idea', text: 'x' }, ip: '127.0.1.3' })).status, 200);
 });
