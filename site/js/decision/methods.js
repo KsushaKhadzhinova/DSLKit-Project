@@ -120,14 +120,46 @@ export const matrixFromWeights = (weights) => weights.map((a) => weights.map((b)
 // Makes a matrix reciprocal from its upper triangle: the diagonal is 1, a(j,i) = 1 / a(i,j).
 export const reciprocal = (matrix) => matrix.map((row, i) => row.map((value, j) => (i === j ? 1 : i < j ? value : 1 / matrix[j][i])));
 
-// AHP over the problem: the weights of the criteria come from the matrix of comparisons; the alternatives are compared by their scores as ratios
-// (the share of the sum; for a criterion where less is better, the share of the inverse values).
+// The local shares of the alternatives for one criterion: the share of the sum (for "less is better", the share of the inverse values).
+// The inverse of 0 is infinite and a negative number has no share, so such a column is scaled between its worst (0) and best (1) value instead.
+// The answer tells whether the fallback was used.
+export const localShares = (values, direction) => {
+  const total = (list) => sum(list);
+  const plain = direction === 'max' ? values.every((value) => value >= 0) : values.every((value) => value > 0);
+  if (plain) {
+    const parts = values.map((value) => (direction === 'max' ? value : 1 / value));
+    const all = total(parts);
+    return { shares: parts.map((value) => (all > 0 ? value / all : 1 / values.length)), fallback: false };
+  }
+  const hi = Math.max(...values);
+  const lo = Math.min(...values);
+  const parts = values.map((value) => (hi === lo ? 1 : direction === 'max' ? (value - lo) / (hi - lo) : (hi - value) / (hi - lo)));
+  const all = total(parts);
+  return { shares: parts.map((value) => value / all), fallback: true };
+};
+
+// The priorities of the criteria from a matrix of comparisons. A criterion with the weight 0 is switched off: it takes no part in the
+// comparisons and gets the priority 0; the matrix is cut to the criteria that stay.
+export const criteriaPriorities = (problem, matrix) => {
+  const active = problem.criteria.map((criterion, index) => (criterion.weight > 0 ? index : -1)).filter((index) => index >= 0);
+  const cut = active.map((i) => active.map((j) => matrix[i][j]));
+  const found = ahpPriorities(cut);
+  const priorities = problem.criteria.map(() => 0);
+  active.forEach((index, at) => {
+    priorities[index] = found.priorities[at];
+  });
+  return { ...found, priorities };
+};
+
+// AHP over the problem: the weights of the criteria come from the matrix of comparisons; the alternatives are compared by their scores as ratios.
+// Notes: "off" lists the criteria switched off by the weight 0, "scaled" lists those where a score of 0 (or below) made the ratios impossible.
 export const ahp = (problem, matrix, weights) => {
-  const criteria = weights ? { priorities: weights, lambda: 0, ci: 0, cr: 0, consistent: true } : ahpPriorities(matrix);
+  const criteria = weights ? { priorities: weights, lambda: 0, ci: 0, cr: 0, consistent: true } : criteriaPriorities(problem, matrix);
+  const scaled = [];
   const local = problem.criteria.map((criterion, index) => {
-    const values = column(problem, index).map((value) => (criterion.direction === 'max' ? Math.max(value, 1e-9) : 1 / Math.max(value, 1e-9)));
-    const total = sum(values);
-    return values.map((value) => value / total);
+    const { shares, fallback } = localShares(column(problem, index), criterion.direction);
+    if (fallback && criteria.priorities[index] > 0) scaled.push(criterion.name);
+    return shares;
   });
   const scores = problem.alternatives.map((_, row) => round(sum(criteria.priorities.map((weight, index) => weight * local[index][row]))));
   return {
@@ -138,6 +170,7 @@ export const ahp = (problem, matrix, weights) => {
     cr: criteria.cr,
     consistent: criteria.consistent,
     warning: !criteria.consistent,
+    notes: { off: problem.criteria.filter((criterion) => !(criterion.weight > 0)).map((criterion) => criterion.name), scaled },
   };
 };
 
@@ -163,7 +196,8 @@ export const solve = (problem, method = 'wsm', matrix = matrixFromWeights(normal
 
 // How the winner changes when the weight of one criterion goes from 0 to 1 and the other weights keep their proportions.
 export const sensitivity = (problem, method = 'wsm', steps = 10, matrix = null) => {
-  const base = method === 'ahp' && matrix ? ahpPriorities(matrix).priorities : normalizeWeights(problem.criteria.map((criterion) => criterion.weight));
+  const base =
+    method === 'ahp' && matrix ? criteriaPriorities(problem, matrix).priorities : normalizeWeights(problem.criteria.map((criterion) => criterion.weight));
   const score = (weights) =>
     method === 'topsis' ? topsis(problem, weights) : method === 'ahp' ? ahp(problem, null, weights).scores : weightedSum(problem, weights);
   // A tie at the top is a tie: all the leaders are named.
