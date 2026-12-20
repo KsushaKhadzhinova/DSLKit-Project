@@ -485,6 +485,7 @@ import { API_CONFIG } from '../api/config.js';
 import { createCache, createHistory } from '../storage/localStorage.js';
 import { engineForFormat, findEngine } from '../engines/engines.js';
 import { notationShort, parseDiagram, pickFormat } from '../notations/index.js';
+import { describeDrawing } from '../utils/node-description.js';
 import { ui } from '../notations/messages.js';
 import { STRICTNESS, DEFAULT_STRICTNESS, applyStrictness } from '../notations/rules.js';
 import { sanitizeSvg, sourceKey } from '../utils/dataParser.js';
@@ -595,6 +596,7 @@ export const initDiagramRunner = ({
 
   // What the drawing is, for a screen reader and for the exported file: the title of the diagram and its type, not the engine that drew it.
   let drawingName = '';
+  let drawingModel = null;
   const show = (svgText, note, engine = currentEngine(), tracked = true) => {
     const svg = sanitizeSvg(svgText, parser);
     if (!svg) return false;
@@ -605,6 +607,7 @@ export const initDiagramRunner = ({
     const drawing = root.importNode(svg, true);
     const settings = storage.get(scopedKey(storage, 'settings'), {});
     applyDiagramFont(drawing, settings?.['diagram-font']);
+    if (drawingModel) describeDrawing(drawing, drawingModel, lang);
     remote.replaceChildren(drawing);
     remote.hidden = false;
     local?.setAttribute('hidden', '');
@@ -681,6 +684,7 @@ export const initDiagramRunner = ({
     const model = parseDiagram(source());
     const short = model.notation ? notationShort(model) : '?';
     drawingName = model.title ? `${model.title} (${short})` : short;
+    drawingModel = model;
     const problems = applyStrictness(model.problems, strictness());
     showProblems({ root, page, problems, lang, file: page.querySelector('.editor-tabs__tab--active span')?.textContent.trim() ?? 'order.dsl' });
     // The A-0 path belongs to IDEF0 only.
