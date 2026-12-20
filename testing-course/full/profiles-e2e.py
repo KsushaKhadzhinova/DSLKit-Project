@@ -31,6 +31,12 @@ def yes(v, msg):
         raise AssertionError(msg)
 
 
+def leave(page):
+    # Leaving the page sends pagehide in every engine; Playwright Firefox sends nothing when a tab is closed with run_before_unload.
+    page.goto("about:blank")
+    page.close()
+
+
 def get(page, key):
     return page.evaluate("(k) => JSON.parse(localStorage.getItem(k) || 'null')", "dslkit." + key)
 
@@ -139,7 +145,7 @@ with sync_playwright() as p:
     def closed():
         pg = window(ctx, url)
         set_code(pg, 'diagram idef0 "Общий"\nbox A1 "Закрыто на лету" {\n  input: In\n  output: Out\n}')
-        pg.close(run_before_unload=True)
+        leave(pg)
         pg2 = window(ctx, url)
         stored = [x for x in projects(pg2) if x["title"] == "Общий"][0]
         draft = (get(pg2, "drafts." + OWNER) or {})
@@ -155,7 +161,7 @@ with sync_playwright() as p:
         pg = window(ctx, "/app/editor.html?template=idef0")
         set_code(pg, 'diagram idef0 "Закрыто при сохранении"\nbox A1 "X" {\n  input: In\n  output: Out\n}')
         pg.evaluate("document.querySelector('[data-action=save]').click()")
-        pg.close(run_before_unload=True)
+        leave(pg)
         pg2 = window(ctx, "/app/dashboard.html")
         titles = [x["title"] for x in projects(pg2)]
         yes(titles.count("Закрыто при сохранении") == 1, "проект сохранён не один раз или потерян: " + str(titles))
