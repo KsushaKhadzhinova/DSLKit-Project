@@ -134,6 +134,12 @@ test('a page without any theme control still gets the saved theme and the defaul
   assert.equal(window.document.documentElement.dataset.theme, 'dark');
 });
 
+test('a window without matchMedia gives the light theme by default', () => {
+  const window = load('index.html');
+  window.matchMedia = undefined;
+  assert.equal(initTheme({ root: window.document, storage: memory() }).current(), 'light');
+});
+
 test('a document without a window falls back to light', () => {
   const { document } = new JSDOM('<!doctype html><html><body></body></html>').window;
   assert.equal(initTheme({ root: document, storage: memory() }).current(), 'light');
