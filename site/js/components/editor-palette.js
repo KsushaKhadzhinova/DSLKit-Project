@@ -338,7 +338,7 @@ export const initEditorPalette = ({ root = document } = {}) => {
     mode.setAttribute('aria-pressed', 'true');
     remote.classList.add('canvas__remote--connect');
     const before = code();
-    const after = connectElements(before, links[Number(linkSelect.value) || 0], start, id);
+    const after = connectElements(before, links[Number(linkSelect.value) || 0], start, id, lang);
     const verdict = gate(before, after, lang);
     if (!verdict.ok) return say(t('refusedLink', { from: start, to: id, reason: verdict.message }));
     write(after);
