@@ -56,6 +56,16 @@ test('file names come from the title in any language', () => {
   assert.equal(fileName('x'.repeat(100), 'svg'), `${'x'.repeat(60)}.svg`);
 });
 
+test('file names keep combining marks, never cut a surrogate pair and avoid Windows device names', () => {
+  assert.equal(fileName('अनुच्छेद', 'png'), 'अनुच्छेद.png');
+  assert.equal(fileName('CON', 'png'), 'diagram-con.png');
+  assert.equal(fileName('com1', 'svg'), 'diagram-com1.svg');
+  assert.equal(fileName(`${'a'.repeat(59)}\u{20BB7}`, 'png'), `${'a'.repeat(59)}\u{20BB7}.png`);
+  assert.equal(fileName(`${'a'.repeat(60)}\u{20BB7}`, 'png'), `${'a'.repeat(60)}.png`);
+  assert.equal(fileName(`${'a'.repeat(59)}-b`, 'png'), `${'a'.repeat(59)}.png`);
+  assert.equal(fileName('a/b\\c:d*e?"<>|', 'png'), 'a-b-c-d-e.png');
+});
+
 test('the size comes from the view box, then from the attributes, then from the default', () => {
   const window = blank();
   assert.deepEqual(sizeOf(svgOf(window, 'viewBox="0 0 300 120"')), { width: 300, height: 120 });

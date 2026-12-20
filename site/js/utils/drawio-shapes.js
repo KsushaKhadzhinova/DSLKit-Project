@@ -1,6 +1,8 @@
 // A diagrams.net file with real shapes: every block of the drawing becomes a shape and every line a connector, so the file can be edited in draw.io.
 // The blocks and lines are read from the SVG that DSLKit drew (g.notation__node and path.notation__edge). A drawing of another kind has none,
 // and the caller then falls back to the picture.
+import { DRAWIO_SIGNATURE_ATTRIBUTE, DRAWIO_SOURCE_ATTRIBUTE, encodeSource, signature } from './embedded-source.js';
+
 const OFFSET = 40;
 const NUMBER = /-?\d+(?:\.\d+)?/g;
 // DSLKit marker -> [draw.io arrow, filled]
@@ -87,7 +89,7 @@ const shapeStyle = (group, first) => {
 const markerName = (value) => /#m-([\w-]+)/.exec(value)?.[1] ?? null;
 
 // An SVG drawn by DSLKit -> the text of a .drawio file, or null when the drawing has no blocks to turn into shapes.
-export const drawioShapesFile = ({ title, svg, width, height }) => {
+export const drawioShapesFile = ({ title, svg, width, height, source }) => {
   const groups = [...svg.querySelectorAll('g.notation__node')];
   if (groups.length === 0) return null;
   const nodes = groups.map((group, index) => {
@@ -108,9 +110,11 @@ export const drawioShapesFile = ({ title, svg, width, height }) => {
     ({ id, box, label, style }) =>
       `<mxCell id="${id}" value="${escapeXml(label)}" style="${escapeXml(style)}" vertex="1" parent="1"><mxGeometry x="${Math.round(box.x + OFFSET)}" y="${Math.round(box.y + OFFSET)}" width="${Math.round(box.w)}" height="${Math.round(box.h)}" as="geometry"/></mxCell>`,
   );
+  let edgeCount = 0;
   [...svg.querySelectorAll('path.notation__edge')].forEach((path, index) => {
     const points = pathPoints(path.getAttribute('d'));
     if (points.length < 2) return;
+    edgeCount += 1;
     const from = points[0];
     const to = points.at(-1);
     const caption = path.nextElementSibling?.localName === 'text' ? path.nextElementSibling.textContent : '';
@@ -132,7 +136,14 @@ export const drawioShapesFile = ({ title, svg, width, height }) => {
   });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<mxfile host="DSLKit">',
+    `<mxfile host="DSLKit"${
+      source
+        ? ` ${DRAWIO_SOURCE_ATTRIBUTE}="${encodeSource(source)}" ${DRAWIO_SIGNATURE_ATTRIBUTE}="${signature(
+            nodes.map((node) => node.label),
+            edgeCount,
+          )}"`
+        : ''
+    }>`,
     `<diagram id="dslkit-1" name="${escapeXml(title || 'Diagram')}">`,
     `<mxGraphModel dx="${Math.round(width + 80)}" dy="${Math.round(height + 80)}" grid="1" gridSize="10" guides="1" page="1" pageWidth="${Math.round(width + 80)}" pageHeight="${Math.round(height + 80)}">`,
     '<root><mxCell id="0"/><mxCell id="1" parent="0"/>',
