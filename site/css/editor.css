@@ -3193,3 +3193,12 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   border-radius: var(--radius-small);
   pointer-events: none;
 }
+
+/* The open template is lit: a tinted row with a bar on the left */
+.templates__item--current,
+.templates__item--current:hover {
+  background: var(--color-secondary);
+  color: var(--color-link);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--color-link);
+}
