@@ -3,6 +3,7 @@ import { normalizeLanguage } from '../utils/lang.js';
 import { generators as classGenerators, parseClassModel, render as renderClass } from './class.js';
 import { parseHeader, problem, sourceLines } from './common.js';
 import { conformanceProblems } from './conformance.js';
+import { applyRegistry } from './rules.js';
 import { erGenerators, erd, idef1, idef1x, renderEr } from './er.js';
 import { dag, graphNotation, parseGraphTheory } from './graphs.js';
 import { parseIdef0 } from './idef0.js';
@@ -116,8 +117,9 @@ export const NOTATION_KEYS = Object.keys(NOTATIONS);
 const UML_KINDS = NOTATION_KEYS.filter((key) => key.startsWith('uml-')).map((key) => key.slice(4));
 const BASE_NAMES = [...new Set(NOTATION_KEYS.map((key) => key.split('-')[0]))];
 
+// The problems come in the order of the lines; the severity of each rule comes from the registry.
 const sortProblems = (model) => {
-  model.problems = model.problems
+  model.problems = applyRegistry(model.problems, keyOf(model))
     .map((item, index) => ({ item, index }))
     .sort((a, b) => a.item.line - b.item.line || a.index - b.index)
     .map(({ item }) => item);
@@ -134,7 +136,7 @@ export const parseDiagram = (source) => {
     // A text that IDEF0 cannot read is most likely another notation without its header: one clear message instead of a page of IDEF0 errors.
     const unread = model.problems.some((item) => item.code === 'syntax-short' || item.code === 'did-you-mean');
     if (unread) return { ...model, problems: [problem(lines[0].n, 'error', 'no-header')] };
-    if (lines.length > 0) model.problems.unshift(problem(lines[0].n, 'warning', 'no-header'));
+    if (lines.length > 0) model.problems.unshift(problem(lines[0].n, 'warning', 'no-header-guess'));
     return sortProblems(model);
   }
   const failed = (code, params) => ({ notation: null, kind: '', title: header.title, empty: true, problems: [problem(lines[0].n, 'error', code, params)] });

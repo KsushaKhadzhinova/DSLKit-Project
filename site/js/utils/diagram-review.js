@@ -204,6 +204,7 @@ const portLine = (word, ru, en) => (c, p) => {
 // ----- the fixes of the problems of the parser and the validator, by the code of the problem
 const FIXERS = {
   'no-header': (c, p) => fix('Добавить заголовок «diagram idef0»', 'Add the header "diagram idef0"', [edit.before(p.line, 'diagram idef0')]),
+  'no-header-guess': (c, p) => FIXERS['no-header'](c, p),
   'header-unknown': (c, p) => {
     const near = nearest(p.params.name, BASES);
     return near
@@ -420,7 +421,7 @@ const PLANS = [
 ];
 
 // The mistakes of the header and of the lines that are not read change which elements exist, so they are fixed before the rest.
-const FIRST = new Set(['no-header', 'header-unknown', 'header-extra', 'syntax']);
+const FIRST = new Set(['no-header', 'no-header-guess', 'header-unknown', 'header-extra', 'syntax']);
 
 const variantOf = (code, first, plan, lang) => {
   let current = code;
