@@ -234,3 +234,70 @@ test('feature detection: the capabilities the site needs exist in this engine', 
   });
   expect(missing).toEqual([]);
 });
+
+// WCAG 1.4.4 and 1.4.12: text at 200% with the spacing the criterion names (line 1.5, letters 0.12, words 0.16) must not push anything out of the window.
+const SPACING = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}';
+const enlarge = async (page) => {
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '200%')));
+  page.on('load', () => page.addStyleTag({ content: SPACING }).catch(() => {}));
+};
+
+test.describe('text 200% with wider spacing on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  for (const path of ['/app/docs.html', '/app/expert.html', '/app/decision.html', '/app/settings.html']) {
+    test(`${path} stays inside the window`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+      await seed(context);
+      const page = await context.newPage();
+      await enlarge(page);
+      await page.goto(path);
+      await expect(page.locator('h1').first()).toBeAttached();
+      await page.addStyleTag({ content: SPACING });
+      expect(await overflowX(page), path).toBeLessThanOrEqual(1);
+      await context.close();
+    });
+  }
+
+  test('the registration title keeps whole words', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const page = await context.newPage();
+    await enlarge(page);
+    await page.goto('/app/register.html');
+    await page.addStyleTag({ content: SPACING });
+    const style = await page.locator('#auth-title').evaluate((n) => getComputedStyle(n).overflowWrap);
+    expect(style).toBe('normal');
+    const lines = await page.locator('#auth-title').evaluate((n) => {
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      return range.getClientRects().length;
+    });
+    expect(lines, 'the single word "Регистрация" is on one line').toBe(1);
+    await context.close();
+  });
+
+  test('the steps of the decision page are folded, so the first working section is near', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await seed(context);
+    const page = await context.newPage();
+    await enlarge(page);
+    await page.goto('/app/decision.html');
+    await expect(page.locator('details.decision__how')).not.toHaveAttribute('open', '');
+    await expect(page.locator('.decision__steps')).toBeHidden();
+  });
+});
+
+test('forced colors: the chosen editor mode differs from the others by more than a thin border', async ({ browser }) => {
+  const context = await browser.newContext({ forcedColors: 'active', viewport: { width: 375, height: 812 } });
+  await seed(context);
+  const page = await context.newPage();
+  await page.goto(PAGES.editor);
+  const pressed = page.locator('.editor-bottom-nav__item[aria-pressed="true"]').first();
+  const other = page.locator('.editor-bottom-nav__item[aria-pressed="false"]').first();
+  await expect(pressed).toBeVisible();
+  const read = (l) => l.evaluate((n) => ({ bg: getComputedStyle(n).backgroundColor, border: getComputedStyle(n).borderTopWidth }));
+  const a = await read(pressed);
+  const b = await read(other);
+  expect(a.bg, 'filled with the selection color').not.toBe(b.bg);
+  expect(b.border, 'the others keep an outline').not.toBe('0px');
+  await context.close();
+});
