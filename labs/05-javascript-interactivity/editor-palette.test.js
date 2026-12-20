@@ -348,15 +348,15 @@ test('a double click on a block opens a field; Enter writes the new label, Escap
   assert.match(t.code(), /"By blur"/);
 });
 
-test('rename says so when there is nothing to rename, no label, or a press in the connect mode', () => {
+test('rename says so when there is nothing to rename, or a press in the connect mode', () => {
   const t = setup();
   t.fire(t.$('.palette__edit'), 'click');
   assert.equal(t.$('.palette__message').textContent, 'Сначала нажмите на блок на доске.');
   assert.equal(t.api.rename('missing'), t.$('.palette__message').textContent === '' ? null : t.api.rename('missing'));
   showCode(t.document, t.$('.code__lines'), 'diagram dfd\nentity Customer');
   t.fire(t.remote.querySelector('[data-id="Customer"]'), 'dblclick');
-  assert.equal(t.$('.palette__message').textContent, 'У элемента Customer нет подписи: имя меняется в коде.');
-  assert.equal(t.document.querySelector('.board-edit'), null);
+  assert.ok(t.document.querySelector('.board-edit'), 'an element without a label is renamed by its identifier');
+  t.document.querySelector('.board-edit').dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Escape' }));
   t.fire(t.$('.palette__mode'), 'click');
   t.fire(t.remote.querySelector('[data-id="Customer"]'), 'dblclick');
   t.fire(t.remote, 'dblclick');
@@ -510,4 +510,22 @@ test('a root with topics and a parent of an identifying relationship are kept, w
   assert.equal(press(idef, 'Order'), 'The entity Order is kept: other entities depend on it (OrderLine). Delete them first.');
   assert.match(idef.code(), /entity Order /);
   assert.equal(idef.api.picked(), 'Order');
+});
+
+test('an element without a label is renamed by its identifier everywhere, a bad or used name is refused', () => {
+  const t = setup({ template: 'uml-sequence' });
+  const field = () => t.document.querySelector('.board-edit');
+  const rename = (id, value) => {
+    t.fire(t.remote, 'click');
+    t.api.rename(id);
+    field().value = value;
+    field().dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter' }));
+    return t.$('.palette__message').textContent;
+  };
+  showCode(t.document, t.$('.code__lines'), 'diagram uml sequence\nactor user\nparticipant service\nuser -> service : user logs in');
+  t.remote.innerHTML = '<svg viewBox="0 0 600 400"><g class="notation__node" data-id="user"></g></svg>';
+  assert.equal(rename('user', 'service'), 'Имя «service» не принято: нужен идентификатор без пробелов, которого ещё нет в коде.');
+  assert.equal(rename('user', 'two words'), 'Имя «two words» не принято: нужен идентификатор без пробелов, которого ещё нет в коде.');
+  assert.equal(rename('user', 'client'), 'Подпись элемента user изменена.');
+  assert.equal(t.code(), 'diagram uml sequence\nactor client\nparticipant service\nclient -> service : user logs in');
 });
