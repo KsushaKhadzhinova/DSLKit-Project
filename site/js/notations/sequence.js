@@ -78,7 +78,7 @@ const STYLE = {
 
 const render = (model) => {
   const x = new Map(model.participants.map((item, index) => [item.id, 60 + index * COLUMN]));
-  const width = 120 + Math.max(model.participants.length - 1, 0) * COLUMN;
+  const width = 140 + Math.max(model.participants.length - 1, 0) * COLUMN;
   const height = TOP + 40 + model.messages.length * ROW;
   const heads = model.participants
     .map((item) => {

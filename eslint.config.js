@@ -38,5 +38,17 @@ export default [
       'no-return-await': 'error',
     },
   },
+  {
+    // Advisory limits of size and complexity: warnings only, they do not fail the lint.
+    files: ['site/js/**/*.js', 'tools/**/*.js', 'ci/**/*.mjs'],
+    ignores: ['**/*.test.js'],
+    rules: {
+      complexity: ['warn', 15],
+      'max-depth': ['warn', 4],
+      'max-params': ['warn', 5],
+      'max-lines-per-function': ['warn', { max: 100, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 600, skipBlankLines: true, skipComments: true }],
+    },
+  },
   { files: ['**/*.cjs'], languageOptions: { sourceType: 'commonjs' } },
 ];

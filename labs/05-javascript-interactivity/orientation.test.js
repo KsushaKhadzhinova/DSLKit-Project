@@ -37,6 +37,8 @@ const setup = ({ viewport = true, lang = 'ru', matchMedia = true, html = PAGE } 
       },
       addEventListener: (type, fn) => listeners.push(fn),
     });
+  } else {
+    window.matchMedia = undefined;
   }
   const vv = new window.EventTarget();
   vv.height = 800;
@@ -130,6 +132,7 @@ describe('the splitter', () => {
 
   it('follows the pointer along the axis, with and without pointer capture', () => {
     const { api, main, panel, window } = setup();
+    api.splitter.setPointerCapture = undefined;
     size(main, { clientWidth: 1000, clientHeight: 600 });
     panel.getBoundingClientRect = () => ({ left: 50, top: 100 });
     const fire = (type, init = {}) => {

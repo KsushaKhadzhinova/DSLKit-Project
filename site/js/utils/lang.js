@@ -12,8 +12,20 @@ export const pageLanguage = (root = document) => normalizeLanguage(root.document
 // The position of a language in LANGUAGES: the index of a text kept in a list [ru, en].
 export const languageIndex = (code) => LANGUAGES.indexOf(normalizeLanguage(code));
 
+// The form of a noun for a number: forms are listed as one, few, many in Russian (1 блок, 2 блока, 5 блоков) and one, other in English.
+export const pluralForm = (count, forms, code) => {
+  const category = new Intl.PluralRules(normalizeLanguage(code)).select(Math.abs(count));
+  return forms[category === 'one' ? 0 : category === 'few' && forms.length > 2 ? 1 : forms.length - 1];
+};
+
+// Fills the {name} marks of a text; {n:блок|блока|блоков} writes the number with the word in the right form (5 блоков).
+export const fillText = (text, params, code) =>
+  text.replace(/\{(\w+)(?::([^}]*))?\}/g, (_, name, forms) =>
+    forms === undefined ? params[name] : `${params[name]} ${pluralForm(Number(params[name]), forms.split('|'), code)}`,
+  );
+
 // The text of a dictionary { ru, en } in a language; a messages table with {name} marks gets its values from params.
-export const pick = (texts, code, params = {}) => texts[normalizeLanguage(code)].replace(/\{(\w+)\}/g, (_, name) => params[name]);
+export const pick = (texts, code, params = {}) => fillText(texts[normalizeLanguage(code)], params, code);
 
 // Dates and numbers for the user go through Intl with the language of the page, in the time zone of the user.
 export const formatDateTime = (ms, code) => new Intl.DateTimeFormat(normalizeLanguage(code), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));

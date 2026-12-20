@@ -2,6 +2,7 @@
 import { scopedKey } from '../storage/scope.js';
 import { readCode, revealLine, showCode } from './code-lines.js';
 import { createExpertPanel } from './expert-panel.js';
+import { createModelPanel } from './model-panel.js';
 import { notify } from './toast.js';
 import { createDiffView } from './diff-view.js';
 import { countChanges, diffLines, diffText } from '../utils/diff.js';
@@ -392,7 +393,8 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   aiView.hidden = true;
   panel?.append(aiView);
   const expert = createExpertPanel({ root, lang, storage, getCode: code, showLine: (line) => revealLine(codeLines, line) });
-  const extra = { output: outputList, versions: versionsList, ai: aiView, expert: expert.node };
+  const model = createModelPanel({ root, lang, getCode: code, getVersions: commits });
+  const extra = { output: outputList, versions: versionsList, ai: aiView, expert: expert.node, model: model.node };
   let currentTab = 'problems';
   Object.values(extra).forEach((node) => {
     node.hidden = true;
@@ -421,6 +423,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     if (name === 'output') showOutput();
     if (name === 'versions') showVersions();
     if (name === 'expert') expert.refresh();
+    if (name === 'model') model.refresh();
     if (name === 'ai' && current !== 'ai') {
       current = 'ai';
       askBox.focus();
