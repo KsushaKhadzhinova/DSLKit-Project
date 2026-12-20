@@ -3181,6 +3181,17 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   opacity: 1;
 }
 
+.app-page--editor[data-view='code'] [data-mode-only='canvas'] {
+  display: none;
+}
+
+.editor-topbar__kind {
+  padding: 0 var(--space-1, 0.25rem);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-small);
+  font-size: var(--text-small);
+}
+
 /* The canvas state sits in the top corner, out of the grid: in the flow it took a whole row, covered the path of the diagram and pushed the picture down */
 .canvas__state {
   position: absolute;
