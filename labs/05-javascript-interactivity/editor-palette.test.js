@@ -495,3 +495,19 @@ test('choosing a shape or pressing Escape in the list returns the focus to the A
   t.fire(t.document.body, 'pointerdown');
   assert.equal(t.document.activeElement, t.$('.palette__mode'));
 });
+
+test('a root with topics and a parent of an identifying relationship are kept, with the reason', () => {
+  const press = (t, id) => {
+    t.remote.innerHTML = `<svg viewBox="0 0 600 400"><g class="notation__node" data-id="${id}"></g></svg>`;
+    t.remote.querySelector(`[data-id="${id}"]`).dispatchEvent(new t.window.MouseEvent('click', { bubbles: true }));
+    t.fire(t.$('.palette__remove'), 'click');
+    return t.$('.palette__message').textContent;
+  };
+  const mind = setup({ template: 'mindmap' });
+  assert.match(press(mind, 'r'), /^Корень r не удалён: сначала удалите темы \(server, client/);
+  assert.match(mind.code(), /root r /);
+  const idef = setup({ lang: 'en', template: 'idef1x' });
+  assert.equal(press(idef, 'Order'), 'The entity Order is kept: other entities depend on it (OrderLine). Delete them first.');
+  assert.match(idef.code(), /entity Order /);
+  assert.equal(idef.api.picked(), 'Order');
+});

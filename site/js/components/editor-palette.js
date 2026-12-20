@@ -28,6 +28,14 @@ const TEXTS = {
     en: 'Block {id} is selected. Delete or the button removes it with its links.',
   },
   removed: { ru: 'Удалено: {id}, связей: {links}.', en: 'Removed: {id}, links: {links}.' },
+  blockedRoot: {
+    ru: 'Корень {id} не удалён: сначала удалите темы ({ids}) или оставьте корень.',
+    en: 'The root {id} is kept: delete the topics ({ids}) first or keep the root.',
+  },
+  blockedParent: {
+    ru: 'Сущность {id} не удалена: от неё зависят другие сущности ({ids}). Сначала удалите их.',
+    en: 'The entity {id} is kept: other entities depend on it ({ids}). Delete them first.',
+  },
   nothingPicked: { ru: 'Сначала нажмите на блок на доске.', en: 'Press a block on the board first.' },
   add: { ru: 'Добавить элемент', en: 'Add an element' },
   addShort: { ru: 'Элемент', en: 'Element' },
@@ -389,10 +397,14 @@ export const initEditorPalette = ({ root = document } = {}) => {
   const removeSelected = (id) => {
     if (id === null) return say(t('nothingPicked'));
     const result = removeElement(code(), id);
+    if (result === null) {
+      picked = null;
+      return say(t('nothingPicked'));
+    }
+    if (result.blocked) return say(t(result.blocked === 'root' ? 'blockedRoot' : 'blockedParent', { id, ids: result.ids.join(', ') }));
     picked = null;
-    if (result === null) return say(t('nothingPicked'));
     write(result.code);
-    return say(t('removed', { id, links: result.links }));
+    return say(t('removed', { id: result.removed.join(', '), links: result.links }));
   };
   // Shift+click adds blocks to a group; the group is aligned or spread by the buttons of the toolbar.
   const chosen = new Set();

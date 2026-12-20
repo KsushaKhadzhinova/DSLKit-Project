@@ -212,3 +212,52 @@ test('a new identifier never differs from a used one only in case', () => {
     }),
   );
 });
+
+const errorCodes = (code) => parseDiagram(code).problems.filter((problem) => problem.severity === 'error').map((problem) => problem.code);
+
+test('removing an element takes along what hangs on it, or is refused with the reason', () => {
+  // UML composite: the parts and ports inside a classifier go with it, no unknown-ref is left.
+  const composite = removeElement(TEMPLATES['uml-composite'], 'car');
+  assert.deepEqual(composite.removed.slice(0, 2), ['car', 'engine']);
+  assert.ok(['gearbox', 'wheel', 'p1', 'p4'].every((id) => composite.removed.includes(id)));
+  assert.ok(!errorCodes(composite.code).includes('unknown-ref'));
+  assert.equal(removeElement(TEMPLATES['uml-composite'], 'engine').removed.join(), 'engine,p1');
+  // UML timing: the events of a lifeline go with it.
+  const timing = removeElement(TEMPLATES['uml-timing'], 'light');
+  assert.ok(!/^at \S+ light /m.test(timing.code));
+  assert.equal(timing.links, 4);
+  assert.deepEqual(errorCodes(timing.code), []);
+  // Gantt: the tasks of a removed group stay, only the group mark goes.
+  const gantt = removeElement(TEMPLATES.gantt, 'prep');
+  assert.match(gantt.code, /task design "Design" days=5 done=100$/m);
+  assert.ok(!errorCodes(gantt.code).includes('gantt-unknown-group'));
+  // Mind map: a root with topics is refused, a lone root goes.
+  const mind = removeElement(TEMPLATES.mindmap, 'r');
+  assert.equal(mind.blocked, 'root');
+  assert.ok(mind.ids.includes('server'));
+  assert.equal(removeElement('diagram mindmap "x"\nroot r "R"', 'r').removed.join(), 'r');
+  // IDEF1X: the parent of an identifying relationship is refused, the child and a free parent go.
+  const parent = removeElement(TEMPLATES.idef1x, 'Order');
+  assert.deepEqual([parent.blocked, parent.ids], ['parent', ['OrderLine']]);
+  assert.ok(!errorCodes(removeElement(TEMPLATES.idef1x, 'OrderLine').code).includes('idef1x-dependent-orphan'));
+  assert.equal(removeElement(TEMPLATES.idef1x, 'Customer').blocked, undefined);
+  assert.equal(removeElement(TEMPLATES.idef1x, 'nobody'), null);
+});
+
+test('no template gets a dangling reference after the removal of any of its elements', () => {
+  const dangling = /unknown|orphan|root|group|ref/;
+  Object.keys(NOTATIONS).forEach((key) => {
+    const base = errorCodes(TEMPLATES[key]);
+    const seen = new Set();
+    TEMPLATES[key].split('\n').forEach((line) => {
+      const words = line.trim().split(/\s+/);
+      const id = words[0] === 'abstract' ? words[2] : words[1];
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      const result = removeElement(TEMPLATES[key], id);
+      if (!result || result.blocked) return;
+      const added = errorCodes(result.code).filter((code) => dangling.test(code) && !base.includes(code));
+      assert.deepEqual(added, [], `${key} ${id}`);
+    });
+  });
+});
