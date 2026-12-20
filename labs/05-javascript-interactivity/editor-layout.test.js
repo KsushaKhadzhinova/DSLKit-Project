@@ -20,6 +20,9 @@ const setup = ({ lang = 'ru', storage = memory(), sizes = {} } = {}) => {
   problems.getBoundingClientRect = () => ({ bottom: 760, height: sizes.problems ?? 144 });
   const api = initEditorLayout({ root: document, storage });
   const [bySidebar, byProblems] = api.separators;
+  // jsdom has a native setPointerCapture that rejects the ids of synthetic events; these tests start without capture.
+  bySidebar.setPointerCapture = undefined;
+  byProblems.setPointerCapture = undefined;
   const fire = (target, type, init = {}) => {
     const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, ...init });
     target.dispatchEvent(event);
