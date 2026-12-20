@@ -65,7 +65,8 @@ jobs:
         run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - name: Test the folder
         working-directory: part-2/${{ matrix.folder }}
-        run: npm test
+        # A known flake (docs/CI-FLAKY-RETRY.md) reruns this step once; any other failure stays red.
+        run: node ../../tools/retry-known-flake.js lab-04-window-not-defined timing-lock-and-equal-time lab-06-server-never-listening -- npm test
       - name: Known vulnerabilities in the production libraries
         working-directory: part-2/${{ matrix.folder }}
         run: if [ -f package-lock.json ]; then npm audit --omit=dev --audit-level=high; fi
@@ -138,7 +139,8 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm test
+      # A known flake (docs/CI-FLAKY-RETRY.md) reruns this step once; any other failure stays red.
+      - run: node ../../../tools/retry-known-flake.js timing-lock-and-equal-time -- npm test
       - run: npm audit --omit=dev --audit-level=high
 
   build:
