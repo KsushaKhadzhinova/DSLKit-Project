@@ -1,3 +1,4 @@
+import { SVG_SOURCE_ATTRIBUTE, DRAWIO_SOURCE_ATTRIBUTE, encodeSource } from './embedded-source.js';
 import { normalizeLanguage, pick } from './lang.js';
 
 const CODE_TITLE = { ru: 'Код диаграммы', en: 'Diagram code' };
@@ -46,13 +47,14 @@ export const sizeOf = (svg) => {
 };
 
 // The text of a stand-alone SVG file: the namespace and a size are always present, so any viewer can open it.
-export const serializeSvg = (svg, window) => {
+export const serializeSvg = (svg, window, source) => {
   const copy = svg.cloneNode(true);
   const { width, height } = sizeOf(svg);
   copy.setAttribute('xmlns', SVG_NAMESPACE);
   copy.setAttribute('width', String(width));
   copy.setAttribute('height', String(height));
   if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  if (source) copy.setAttribute(SVG_SOURCE_ATTRIBUTE, encodeSource(source));
   return `<?xml version="1.0" encoding="UTF-8"?>\n${new window.XMLSerializer().serializeToString(copy)}`;
 };
 
@@ -91,11 +93,11 @@ const toBase64 = (text) => {
 };
 
 // A diagrams.net (draw.io) file: the drawing is placed on the page as one SVG image that can be moved, scaled and annotated.
-export const drawioFile = ({ title, svgText, width, height }) => {
+export const drawioFile = ({ title, svgText, width, height, source }) => {
   const style = `shape=image;imageAspect=0;aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;image=data:image/svg+xml,${toBase64(svgText)};`;
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<mxfile host="DSLKit">',
+    `<mxfile host="DSLKit"${source ? ` ${DRAWIO_SOURCE_ATTRIBUTE}="${encodeSource(source)}"` : ''}>`,
     `<diagram id="dslkit-1" name="${escapeXml(title || 'Diagram')}">`,
     `<mxGraphModel dx="${Math.round(width + 80)}" dy="${Math.round(height + 80)}" grid="1" gridSize="10" guides="1" page="1" pageWidth="${Math.round(width + 80)}" pageHeight="${Math.round(height + 80)}">`,
     '<root><mxCell id="0"/><mxCell id="1" parent="0"/>',
