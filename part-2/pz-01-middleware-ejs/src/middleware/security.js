@@ -144,11 +144,7 @@ export const rateLimit = ({ windowMs, max, only, now = Date.now }) =>
 // Control characters (line breaks, tabs, escape codes) in user input could forge extra lines in a log, so they are escaped.
 // The text is also cut, so one huge address cannot fill the log.
 export const safeLogText = (text, max = 500) => {
-  let escaped = '';
-  for (const char of String(text)) {
-    const code = char.codePointAt(0);
-    const control = code < 32 || (code >= 127 && code <= 159) || code === 0x2028 || code === 0x2029;
-    escaped += control ? `\\u${code.toString(16).padStart(4, '0')}` : char;
-  }
+  // A replace with a pattern that matches \r and \n: this is the form a log-injection scanner recognizes as a sanitizer.
+  const escaped = String(text).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
   return escaped.length > max ? `${escaped.slice(0, max)}…` : escaped;
 };

@@ -361,6 +361,15 @@ const { LIMITS } = require('../models/diagram.constants');
 const missing = (id) => notFound(`Diagram ${id} not found`);
 const missingComment = (id) => notFound(`Comment ${id} not found`);
 
+// The sort keys the validator accepts, each with its ready sort object. A lookup, not a key built from the query text,
+// so the request can never choose the property name (remote property injection).
+const SORTS = new Map(
+  ['title', 'priority', 'createdAt'].flatMap((field) => [
+    [field, { [field]: 1, _id: 1 }],
+    [`-${field}`, { [field]: -1, _id: 1 }],
+  ]),
+);
+
 // ?owner=anna&tag=shop narrows the list; tag matches when the tags array contains the value.
 // commentAuthor looks inside the nested comments array with the dotted path comments.author.
 const listFilter = ({ owner, tag, commentAuthor, q }) => ({
@@ -377,8 +386,7 @@ const createDiagramsController = ({ Diagram }) => ({
   list: async (req, res) => {
     const limit = Number(req.query.limit ?? LIMITS.listLimitMax);
     const skip = Number(req.query.skip ?? 0);
-    const sortKey = req.query.sort;
-    const sort = sortKey ? { [sortKey.replace('-', '')]: sortKey.startsWith('-') ? -1 : 1, _id: 1 } : { _id: 1 };
+    const sort = SORTS.get(req.query.sort) ?? { _id: 1 };
     const filter = listFilter(req.query);
     res.set('X-Total-Count', String(await Diagram.countDocuments(filter)));
     res.json(await Diagram.find(filter).sort(sort).skip(skip).limit(limit));
@@ -461,6 +469,7 @@ module.exports = { createDiagramsController };
 
 ```js
 const { Router } = require('express');
+const { rateLimit } = require('express-rate-limit');
 const { HttpError } = require('../errors');
 const { validatePatch, validateListQuery, parseId, parseCommentId, validateDiagram, validateComment, validateCommentText } = require('../middleware/validate');
 
@@ -469,8 +478,10 @@ const methodNotAllowed = (allow) => (_req, res, next) => {
   next(new HttpError(405, `Method not allowed, use ${allow}`));
 };
 
-const createDiagramsRouter = (controller) => {
+const createDiagramsRouter = (controller, rateLimits) => {
   const router = Router();
+  // One limit for every diagram route, so a flood from one address cannot keep the database busy.
+  router.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many requests, try again later' }, ...rateLimits }));
   router.route('/').get(validateListQuery, controller.list).post(validateDiagram, controller.create).all(methodNotAllowed('GET, POST'));
   router.route('/count').get(validateListQuery, controller.count).all(methodNotAllowed('GET'));
   router.route('/stats').get(controller.stats).all(methodNotAllowed('GET'));

@@ -21,7 +21,7 @@ test('2000 requests leave no growing heap and no open handles behind', async () 
   db.cli('db:migrate');
   const before = activeResources();
   const models = createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
-  const server = createApp(models).listen(0);
+  const server = createApp(models, { limit: 1_000_000 }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const send = async (path, init) => {

@@ -8,7 +8,7 @@ const { LIMITS } = require('./models/diagram.constants');
 
 const connected = () => mongoose.connection.readyState === 1;
 
-const createApp = (models, { isReady = connected } = {}) => {
+const createApp = (models, { isReady = connected, rateLimits } = {}) => {
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
@@ -17,7 +17,7 @@ const createApp = (models, { isReady = connected } = {}) => {
   app.use(requireDatabase(isReady));
   app.use(logRequests(models, LIMITS.pathLog));
   app.use(express.json({ limit: '100kb' }));
-  app.use('/diagrams', createDiagramsRouter(createDiagramsController(models)));
+  app.use('/diagrams', createDiagramsRouter(createDiagramsController(models), rateLimits));
   app.use(routeNotFound);
   app.use(errorHandler);
   return app;

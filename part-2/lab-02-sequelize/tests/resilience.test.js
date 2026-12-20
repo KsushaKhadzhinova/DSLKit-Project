@@ -13,7 +13,7 @@ const boot = async () => {
   const models = createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
   // A temporary file: fsync on every write would measure the disk of the computer, not the server.
   await models.sequelize.query('PRAGMA synchronous = OFF');
-  const server = createApp(models).listen(0);
+  const server = createApp(models, { limit: 1_000_000 }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   const port = server.address().port;
   const call = async (method, path, body, raw) => {
