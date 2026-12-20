@@ -46,6 +46,7 @@ const strokeOf = (width) => `fill="#ffffff" stroke="${INK}" stroke-width="${widt
 // The block of lines is centred on its y, so a label of several lines is moved down by half of the extra lines to start below the symbol and not over it.
 const caption = ({ cx, y, h, lines }) => text(cx, y + h + 12 + ((lines.length - 1) * 15) / 2, lines, 12, 400, INK);
 const inside = ({ cx, cy, lines }) => text(cx, cy, lines, 12, 400, INK);
+const underlined = ({ cx, cy, lines }) => text(cx, cy, lines, 12, 400, INK).replaceAll('<text ', '<text text-decoration="underline" ');
 const dots = (cx, cy, count) =>
   count > 3
     ? text(cx, cy, [String(count)], 13, 700, INK)
@@ -58,6 +59,8 @@ export const SHAPES = {
   circle: (p) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2}" ${strokeOf(1.5)}/>${inside(p)}`,
   ellipse: (p) => `<ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.w / 2}" ry="${p.h / 2}" ${strokeOf(1.5)}/>${inside(p)}`,
   diamond: (p) => `${rhombus(p)}${inside(p)}`,
+  'diamond-o': (p) => `${rhombus(p)}<circle cx="${p.cx}" cy="${p.cy}" r="10" fill="none" stroke="${INK}" stroke-width="2.5"/>${caption(p)}`,
+  'rect-underline': (p) => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" ${strokeOf(1.5)}/>${underlined(p)}`,
   'diamond-x': (p) =>
     `${rhombus(p)}<path d="M${p.cx - 8} ${p.cy - 8}L${p.cx + 8} ${p.cy + 8}M${p.cx + 8} ${p.cy - 8}L${p.cx - 8} ${p.cy + 8}" stroke="${INK}" stroke-width="2.5"/>${caption(p)}`,
   'diamond-plus': (p) =>

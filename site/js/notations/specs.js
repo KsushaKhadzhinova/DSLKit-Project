@@ -120,7 +120,7 @@ export const bpmn = defineGraph({
     task: { shape: 'rounded', size: sizer(110, 50, 'box', 16), text: plain, dot: 'shape=box, style=rounded', mermaid: ['(', ')'], plantuml: 'rectangle' },
     exclusive: { shape: 'diamond-x', size: fixed(44, 44, 'diamond', 14), text: plain, dot: 'shape=diamond', mermaid: ['{', '}'], plantuml: 'diamond' },
     inclusive: {
-      shape: 'diamond',
+      shape: 'diamond-o',
       size: fixed(44, 44, 'diamond', 14),
       text: plain,
       dot: 'shape=diamond, style=dashed',
