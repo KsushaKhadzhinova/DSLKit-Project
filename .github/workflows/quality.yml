@@ -111,6 +111,8 @@ jobs:
           exit 1
       - name: axe-core on index, editor, dashboard and sign-in, light and dark theme
         run: python testing-course/full/axe-e2e.py
+      - name: Click targets of at least 24 px on every public page, desktop and 200% zoom
+        run: python testing-course/full/target-size-e2e.py
       - name: Build the site and serve dist for Lighthouse
         run: |
           npm run build

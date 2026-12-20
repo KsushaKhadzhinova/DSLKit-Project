@@ -51,3 +51,9 @@ test('rare shapes of the inputs are read without a crash', async () => {
   assert.equal((await run('', { fileName: 'a.csv' })).reason, 'no-structure');
   assert.equal((await run('digraph { a [x= ', { format: 'dot' })).ok, true);
 });
+
+test('nested tags in a label leave no tag behind after the clean-up', async () => {
+  const { cleanLabel } = await import('../../site/js/utils/diagram-file-import.js');
+  assert.equal(cleanLabel('a<scr<b>ipt>b'), 'ab');
+  assert.equal(cleanLabel('plain'), 'plain');
+});

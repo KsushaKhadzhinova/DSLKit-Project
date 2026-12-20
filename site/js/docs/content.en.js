@@ -1023,6 +1023,41 @@ The status line of the editor names the chosen engine and the diagram is drawn.
 - The CSP blocks a foreign address unless you add it to \`connect-src\`.`,
     },
     {
+      id: 'guide-helpers-overview',
+      title: 'How to use: AI assistant, Expert, Decisions',
+      body: `The three helpers solve different tasks. If you are not sure where to start, read this list.
+
+- **AI assistant** (the wizard "Automatic build" and the hints in the editor): turns your description, somebody else's code or a picture into DSLKit code. Use it when there is no diagram yet.
+- **Expert**: advises a notation by "if - then" rules and finds the weak places of a finished diagram. It is not a neural network; every conclusion has a reason.
+- **Decisions**: calculates by formulas which of several options is best by your criteria. No diagram is needed.
+
+## AI assistant: from a description to a diagram
+
+1. Open "Templates" and press "Automatic build" (or the "⋯" menu in the editor).
+2. Choose the source "Description" and write the idea: "First the customer places an order, then the manager checks the stock. If the item is in stock, send the order, otherwise tell the customer."
+3. Press "Build", check the code and the remarks, then "Insert into the editor".
+
+What is sent: when the AI is connected, the text, code or picture you enter goes to the AI provider (a third-party service), so do not enter personal or secret data. Without the AI a simplified rules mode works, and the wizard says so. If the request limit is used up, the wizard tells you: wait or use the rules mode.
+
+## Expert: advice on a finished model
+
+1. Open "Expert" and choose "Diagram review".
+2. Paste the DSLKit code of the diagram and press "Check the diagram".
+3. Read the advice by importance: "Important", "Medium", "Minor". The button "Why this conclusion" shows the rules that fired, and the line number leads to the place in the code.
+
+To choose a kind of diagram, press "Which notation to choose", describe the task and answer the questions.
+
+## Decisions: choose among options
+
+Example. We choose among A, B and C by two equally important criteria, "Quality" (more is better) and "Speed" (more is better). Scores: A: 10 and 2, B: 5 and 8, C: 1 and 5.
+
+1. Open "Decisions", press "Try the example" to see a ready result, then choose "Your own task".
+2. Enter the criteria, the weights (here 1 and 1) and the options with scores.
+3. The "Weighted sum" method gives: B 72.2 %, A 50 %, C 25 %. B wins: it is strong on both criteria. If two options score the same, the result says "tie".
+
+Which method to take: the **Weighted sum** for a simple case; **AHP** if it is easier to set weights by pairwise comparisons (keep the consistency CR at 0.1 or less); **TOPSIS** if closeness to the ideal option matters. The percentages of different methods cannot be compared with each other; compare the places.`,
+    },
+    {
       id: 'guide-build-from-description',
       title: 'Build a diagram from a description',
       body: `1. Open "Templates" and press "Automatic build" (or the "⋯" menu of the editor, group "Automation").

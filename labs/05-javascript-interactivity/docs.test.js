@@ -124,6 +124,11 @@ test('the page lists the sections of a kind, shows one, and a kind comes from th
   assert.equal(t.$('[data-docs-kind="code"]').getAttribute('aria-pressed'), 'true');
   assert.equal(open({ search: '?kind=code' }).api.kind(), 'code');
   assert.equal(open({ search: '?kind=nope' }).api.kind(), 'project');
+  // A link from a page opens the guide about the three helpers; an unknown guide falls back to the first section.
+  const guide = open({ search: '?kind=guides&doc=guide-helpers-overview' });
+  assert.equal(guide.api.current(), 'guide-helpers-overview');
+  assert.match(guide.$('.docs__article h2').textContent, /ИИ-помощник, Эксперт, Решения/);
+  assert.equal(open({ search: '?kind=guides&doc=nope' }).api.current(), RU.guides[0].id);
   const en = open({ lang: 'en' });
   assert.equal(en.$('.docs__article h2').textContent, EN.project[0].title);
   assert.equal(initDocs({ root: new JSDOM('<!doctype html><p>x</p>').window.document, storage: createStorage(createMemoryBackend()) }), null);

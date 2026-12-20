@@ -32,6 +32,9 @@ const TEXTS = {
     rulesLead: 'Эксперт опирается на эти правила. Читать их может каждый, менять – только разработчик.',
     rulesShow: 'Как эксперт принимает решения',
     reviewClean: 'Замечаний нет.',
+    criterion: 'Критерий: {text}',
+    ruleLink: 'Правило {id}',
+    parserErrors: 'Ошибки разбора кода ({n}) смотрите в панели «Проблемы» редактора. Здесь только советы по качеству диаграммы.',
     reviewEmpty: 'Вставьте код диаграммы: поле пустое.',
     rules: 'Правила',
     when: 'если',
@@ -83,6 +86,9 @@ const TEXTS = {
     rulesLead: 'The expert relies on these rules. Anyone can read them, only a developer can change them.',
     rulesShow: 'How the expert decides',
     reviewClean: 'No remarks.',
+    criterion: 'Criterion: {text}',
+    ruleLink: 'Rule {id}',
+    parserErrors: 'Code errors ({n}) are listed in the "Problems" panel of the editor. Here are only quality tips for the diagram.',
     reviewEmpty: 'Paste the code of a diagram: the field is empty.',
     rules: 'Rules',
     when: 'if',
@@ -157,6 +163,7 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
   let facts = createFacts({});
   let answers = [];
   let editing = null;
+  let reviewed = false;
 
   const say = (text, kind) => {
     status.textContent = text;
@@ -207,30 +214,48 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
     textBox.setSelectionRange(from, from + rows[number - 1].length);
   };
 
+  // Opens the list of rules and moves the focus to the rule that gave a tip.
+  const openRule = (id) => {
+    const row = root.getElementById(`rule-${id}`);
+    const box = row?.closest('details');
+    if (box) box.open = true;
+    row?.focus();
+    return row;
+  };
+
   const renderResults = (items) => {
     const none = t(kb === 'review' ? 'noneReview' : 'noneNotation');
     resultsList.replaceChildren(
-      ...(items.length > 0 ? items : [{ title: none, empty: true }]).map(({ title: text, cf = null, why = [], lines = [], priority, best, empty }) => {
-        const row = el('li', `expert__result${empty ? ' expert__result--empty' : ''}${priority ? ` expert__result--${priority}` : ''}`);
-        if (priority) row.append(el('span', 'expert__badge', t(priority)));
-        else if (best) row.append(el('span', 'expert__badge expert__badge--best', t('best')));
-        row.append(el('strong', 'expert__result-title', text));
-        if (cf !== null) row.append(el('span', 'expert__meta', t('certainty', { cf: percent(cf) })));
-        if (lines.length > 0) {
-          const joined = lines.join(', ');
-          const go = el('button', 'button button--ghost expert__where', t('where', { lines: joined }));
-          go.type = 'button';
-          go.setAttribute('aria-label', t('goto', { lines: joined }));
-          go.addEventListener('click', () => selectLine(lines[0]));
-          row.append(go);
-        }
-        if (why.length > 0) {
-          const details = el('details', 'expert__why');
-          details.append(el('summary', '', t('why')), ...why.map((line) => el('p', 'expert__trace', line)));
-          row.append(details);
-        }
-        return row;
-      }),
+      ...(items.length > 0 ? items : [{ title: none, empty: true }]).map(
+        ({ title: text, cf = null, why = [], lines = [], priority, best, empty, criterion, rule }) => {
+          const row = el('li', `expert__result${empty ? ' expert__result--empty' : ''}${priority ? ` expert__result--${priority}` : ''}`);
+          if (priority) row.append(el('span', 'expert__badge', t(priority)));
+          else if (best) row.append(el('span', 'expert__badge expert__badge--best', t('best')));
+          row.append(el('strong', 'expert__result-title', text));
+          if (cf !== null) row.append(el('span', 'expert__meta', t('certainty', { cf: percent(cf) })));
+          if (lines.length > 0) {
+            const joined = lines.join(', ');
+            const go = el('button', 'button button--ghost expert__where', t('where', { lines: joined }));
+            go.type = 'button';
+            go.setAttribute('aria-label', t('goto', { lines: joined }));
+            go.addEventListener('click', () => selectLine(lines[0]));
+            row.append(go);
+          }
+          if (criterion) row.append(el('span', 'expert__criterion', t('criterion', { text: criterion })));
+          if (rule) {
+            const link = el('a', 'expert__rule-link', t('ruleLink', { id: rule }));
+            link.href = `#rule-${rule}`;
+            link.addEventListener('click', () => openRule(rule));
+            row.append(link);
+          }
+          if (why.length > 0) {
+            const details = el('details', 'expert__why');
+            details.append(el('summary', '', t('why')), ...why.map((line) => el('p', 'expert__trace', line)));
+            row.append(details);
+          }
+          return row;
+        },
+      ),
     );
   };
 
@@ -278,14 +303,19 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
             lines: item.lines,
             cf: item.cf,
             why: [item.reason],
+            criterion: item.criterion,
+            rule: item.id,
           }))
         : [{ title: t('reviewClean'), cf: null, why: [] }],
     );
+    if (review.parserErrors > 0) resultsList.prepend(el('li', 'expert__result expert__result--empty', t('parserErrors', { n: review.parserErrors })));
+    reviewed = true;
     return say('');
   };
 
   function update() {
     if (kb === 'notation') updateNotation();
+    else if (reviewed) runReview();
   }
 
   // ----- the list of rules
@@ -294,6 +324,8 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
     ruleList.replaceChildren(
       ...rules().map((rule) => {
         const row = el('li', 'expert__rule');
+        row.id = `rule-${rule.id}`;
+        row.tabIndex = -1;
         const text = `${rule.id}: ${t('when')} ${rule.if.map(premiseText).join(t('and'))} ${t('then')} ${rule.then.fact} (${rule.then.cf})`;
         row.append(el('span', 'expert__rule-reason', rule.reason[lang]), el('code', 'expert__rule-text-line', text));
         if (store.edited(kb, rule.id)) row.append(el('em', 'expert__edited', ` ${t('edited')}`));
@@ -377,6 +409,7 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
   // ----- the choice of the base
   const showKb = (name) => {
     kb = name;
+    reviewed = false;
     facts = createFacts({});
     answers = [];
     editor.hidden = true;

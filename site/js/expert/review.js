@@ -94,7 +94,38 @@ export const extractFacts = (model) => {
 
 const fill = (text, facts, lines) => text.replace(/\{(\w+)\}/g, (_, name) => (name === 'lines' ? lines.join(', ') : String(facts[name])));
 
+const NAMES = {
+  empty: { ru: 'диаграмма пуста', en: 'the diagram is empty' },
+  flow: { ru: 'это процесс', en: 'it is a process' },
+  noStart: { ru: 'нет начала', en: 'no start' },
+  noEnd: { ru: 'нет конца', en: 'no end' },
+  acyclic: { ru: 'циклы запрещены', en: 'cycles are forbidden' },
+  mixed: { ru: 'два языка подписей', en: 'two label languages' },
+  single: { ru: 'один элемент', en: 'one element' },
+  cycles: { ru: 'циклов', en: 'cycles' },
+  dangling: { ru: 'элементов без связей', en: 'elements without links' },
+  nodes: { ru: 'элементов', en: 'elements' },
+  caseIds: { ru: 'id, различных только регистром', en: 'ids that differ only in case' },
+  duplicates: { ru: 'одинаковых подписей', en: 'equal labels' },
+  longLabels: { ru: 'длинных подписей', en: 'long labels' },
+  depth: { ru: 'шагов в цепочке', en: 'steps in a chain' },
+};
+const WORDS = { now: { ru: 'сейчас', en: 'now' }, and: { ru: ' и ', en: ' and ' } };
+const OP_WORDS = { '>': '>', '>=': '≥', '<': '<', '<=': '≤', '=': '=', '!=': '≠' };
+
+// The criterion of a rule in plain words, with the value found now: "elements > 25 (now: 31)". It is built from the rule as it works now, so an edit changes it.
+export const criterion = (rule, facts, lang = 'ru') =>
+  rule.if
+    .map((premise) => {
+      const name = (NAMES[premise.fact] ?? { ru: premise.fact, en: premise.fact })[lang];
+      if (premise.op === undefined) return name;
+      const now = WORDS.now[lang];
+      return `${name} ${OP_WORDS[premise.op]} ${premise.value} (${now}: ${facts[premise.fact]})`;
+    })
+    .join(WORDS.and[lang]);
+
 // The review of a code: facts, the fired rules and the recommendations (the important first, each with its lines).
+// The errors of the parser are not advice: the panel "Problems" lists them, so only their number is returned.
 export const reviewDiagram = (code, lang = 'ru', rules = KB_REVIEW.rules) => {
   const model = parseDiagram(code);
   const facts = extractFacts(model);
@@ -107,6 +138,7 @@ export const reviewDiagram = (code, lang = 'ru', rules = KB_REVIEW.rules) => {
       const lines = item.lines ? facts[item.lines] : [];
       return {
         id: item.id,
+        criterion: criterion(item, facts, lang),
         priority: item.priority,
         cf: step.result,
         lines,
@@ -115,7 +147,7 @@ export const reviewDiagram = (code, lang = 'ru', rules = KB_REVIEW.rules) => {
       };
     })
     .sort((a, b) => PRIORITY[a.priority] - PRIORITY[b.priority] || b.cf - a.cf || a.id.localeCompare(b.id));
-  return { facts, trace, recommendations };
+  return { facts, trace, recommendations, parserErrors: facts.errors };
 };
 
 // The facts of a free description: every task whose words occur in the text gets a certainty that grows with the number of words.

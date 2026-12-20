@@ -1,3 +1,6 @@
+import { COLOR } from '../notations/common.js';
+import { NOTATIONS } from '../notations/index.js';
+
 // Turns PlantUML and Mermaid text into DSLKit code. Three kinds of diagram are understood:
 // flowcharts (Mermaid), sequence diagrams and state diagrams (both languages). Anything else is reported, never guessed.
 
@@ -18,6 +21,7 @@ const sanitizeId = (raw) => {
 const cleanText = (raw) =>
   String(raw ?? '')
     .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/#quot;/g, "'")
     .replace(/\\/g, '')
     .replace(/"/g, "'")
     .replace(/\s+/g, ' ')
@@ -41,8 +45,46 @@ const addUnique = (list, value) => {
   if (!list.includes(value)) list.push(value);
 };
 
+// The comment `%% dslkit {...}` of a DSLKit export tells the notation, the title, the real ids and the kinds of nodes: a Mermaid shape alone cannot.
+// It is trusted only as far as every word is a keyword of that notation, every id and colour is well formed.
+const metaOf = (text) => {
+  const PREFIX = '%% dslkit ';
+  const line = text
+    .split(/\r?\n/)
+    .map((item) => item.trim())
+    .find((item) => item.startsWith(PREFIX));
+  if (!line) return null;
+  let data;
+  try {
+    data = JSON.parse(line.slice(PREFIX.length));
+  } catch {
+    return null;
+  }
+  const key = String(data?.notation);
+  const spec = Object.hasOwn(NOTATIONS, key) ? NOTATIONS[key] : null;
+  if (!spec?.nodes || !spec.edges || typeof data.nodes !== 'object' || data.nodes === null || !Array.isArray(data.edges)) return null;
+  const good = (word, table) => typeof word === 'string' && Object.hasOwn(table, word);
+  const nodes = Object.entries(data.nodes);
+  if (!nodes.every(([, item]) => good(item?.word, spec.nodes) && typeof item.id === 'string' && sanitizeId(item.id) === item.id)) return null;
+  if (!data.edges.every((word) => good(word, spec.edges))) return null;
+  return { key, spec, title: typeof data.title === 'string' ? data.title : '', nodes: new Map(nodes), edges: data.edges };
+};
+
+// The DSL of a flowchart that came from a DSLKit export: the notation, the title and the kinds are the ones that were exported.
+const withMeta = (meta, nodes, edges) => {
+  if (![...nodes.keys()].every((name) => meta.nodes.has(name)) || edges.length !== meta.edges.length) return null;
+  const head = meta.key.startsWith('uml-') ? `uml ${meta.key.slice(4)}` : meta.key;
+  const out = [`diagram ${head} "${cleanText(meta.title) || 'Imported flowchart'}"`];
+  nodes.forEach((label, name) => {
+    const { id, word, color } = meta.nodes.get(name);
+    out.push(`${word} ${id} "${label || id}"${COLOR.test(String(color)) ? ` color=${color}` : ''}`);
+  });
+  edges.forEach(({ from, to, label }, at) => out.push(`${meta.edges[at]} ${meta.nodes.get(from).id} -> ${meta.nodes.get(to).id}${label ? ` "${label}"` : ''}`));
+  return out.join('\n');
+};
+
 // Mermaid flowchart: nodes with a shape and a label, links with an optional label.
-const importFlowchart = (lines) => {
+const importFlowchart = (lines, text = '') => {
   const nodes = new Map();
   const edges = [];
   const skipped = [];
@@ -71,11 +113,14 @@ const importFlowchart = (lines) => {
           .filter(Boolean),
       );
     for (let at = 0; at + 1 < groups.length; at += 1) {
-      const label = cleanText(parts[at * 3 + 2]);
+      const label = cleanText(unquoted(parts[at * 3 + 2] ?? ''));
       groups[at].forEach((from) => groups[at + 1].forEach((to) => edges.push({ from, to, label })));
     }
     if (parts.length === 1 && groups[0].length === 0) addUnique(skipped, line.split(/\s+/)[0]);
   });
+  const meta = metaOf(text);
+  const exact = meta ? withMeta(meta, nodes, edges) : null;
+  if (exact) return { kind: 'flowchart', dsl: exact, skipped, empty: nodes.size === 0 };
   const out = ['diagram graph "Imported flowchart"', 'mode directed'];
   nodes.forEach((label, id) => out.push(label && label !== id ? `vertex ${id} "${label}"` : `vertex ${id}`));
   edges.forEach(({ from, to, label }) => out.push(`edge ${from} -> ${to}${label ? ` "${label}"` : ''}`));
@@ -216,7 +261,7 @@ export const importDiagram = (source, { lang = 'en' } = {}) => {
   if (unsupported) return { ok: false, reason: 'unsupported', name: unsupported[1] };
   const plantuml = /@startuml/i.test(text);
   let result;
-  if (/^(graph|flowchart)\b/.test(first)) result = importFlowchart(lines);
+  if (/^(graph|flowchart)\b/.test(first)) result = importFlowchart(lines, text);
   else if (/^sequenceDiagram\b/.test(first)) result = importSequence(lines, 'mermaid');
   else if (/^stateDiagram/.test(first) || (plantuml && (lines.some((line) => line.includes('[*]')) || lines.some((line) => /^state\s/i.test(line)))))
     result = importState(lines);
