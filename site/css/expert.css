@@ -630,3 +630,59 @@
   align-items: center;
   gap: var(--space-3, 0.75rem);
 }
+
+/* The tab "Model" under the code: the metrics, the DDL and the comparison of versions */
+.model-panel {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-small);
+}
+.model-panel[hidden] {
+  display: none;
+}
+.model-panel__heading,
+.model-panel__subheading,
+.model-panel__summary,
+.model-panel__note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.model-panel__heading,
+.model-panel__subheading {
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+.model-panel__summary {
+  font-weight: 600;
+}
+.model-panel__note {
+  color: var(--color-muted);
+}
+.model-panel__section {
+  display: grid;
+  gap: var(--space-2);
+}
+.model-panel__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.model-panel__metric {
+  display: grid;
+  gap: 0.125rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small, 0.375rem);
+  background: var(--color-surface, transparent);
+}
+.model-panel__name {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.model-panel__value {
+  margin: 0;
+  font-size: var(--step-1);
+  font-weight: 700;
+}
