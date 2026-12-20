@@ -56,10 +56,9 @@ test.describe('no JavaScript', () => {
     expect((await page.locator('body').innerText()).length).toBeGreaterThan(200);
     await expect(page.locator('h1').first()).toBeVisible();
   });
-  // Confirmed defect D-120-02: the editor has no noscript message. Remove fixme when fixed.
-  test.fixme('the editor tells what is needed', async ({ page }) => {
+  test('the editor tells what is needed', async ({ page }) => {
     await page.goto('/app/editor.html');
-    expect(await page.locator('noscript').count(), 'a noscript message').toBeGreaterThan(0);
+    await expect(page.locator('.editor-noscript')).toBeVisible();
   });
 });
 
