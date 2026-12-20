@@ -3217,3 +3217,18 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   font-weight: 600;
   box-shadow: inset 3px 0 0 var(--color-link);
 }
+
+.editor-noscript {
+  margin: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+  font-size: 1rem;
+  line-height: 1.618;
+}
+
+.editor-noscript p {
+  margin: var(--space-1) 0 0;
+}
