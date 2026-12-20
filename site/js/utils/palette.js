@@ -197,9 +197,10 @@ export const linksFor = (notation) => {
   return Object.keys(edges).map((keyword) => ({ id: keyword, make: (a, b) => `${keyword} ${a} -> ${b}` }));
 };
 
-const taken = (code, id) => new RegExp(`(^|[\\s.>])${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s.:{"]|$)`, 'm').test(code);
+const taken = (code, id) => new RegExp(`(^|[\\s.>])${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s.:{"]|$)`, 'mi').test(code);
 
 // A new identifier that no line of the code uses yet: A4, E2, user3 ...
+// The case is ignored, because strict mode reports two identifiers that differ only in case (o1 and O1).
 export const nextId = (code, prefix) => {
   let n = 1;
   while (taken(code, `${prefix}${n}`)) n += 1;
