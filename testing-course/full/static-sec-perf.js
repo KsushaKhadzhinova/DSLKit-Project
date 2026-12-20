@@ -34,7 +34,9 @@ const a6 = pages.flatMap((p) => {
 });
 add(sid(), 'static', 'На страницах нет повторяющихся id', !a6.length, a6);
 const a7 = pages
-  .filter((p) => [...read(p).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/g)].some((m) => !/\bsrc=/.test(m[1]) && !/ld\+json/.test(m[1]) && m[2].trim()))
+  .filter((p) =>
+    [...read(p).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/g)].some((m) => !/\bsrc=/.test(m[1]) && !/ld\+json/.test(m[1]) && m[2].trim()),
+  )
   .map(rel);
 add(sid(), 'static', 'Нет встроенных скриптов (кроме JSON-LD), как требует CSP', !a7.length, a7);
 
@@ -59,14 +61,21 @@ const missingEn = pages
   .filter((p) => !existsSync(join(ROOT, 'en', rel(p).replace(/^\//, ''))))
   .map(rel);
 add(sid(), 'static', 'Для каждой русской страницы есть английская копия', !missingEn.length, missingEn);
+// Repeat a removal until the text stops changing, so overlapping fragments cannot reassemble.
+const removeAll = (text, re) => {
+  let cur = text;
+  let prev;
+  do {
+    prev = cur;
+    cur = cur.replace(re, '');
+  } while (cur !== prev);
+  return cur;
+};
 const cyr = pages
   .filter((p) => rel(p).startsWith('/en/'))
   .filter((p) =>
     /[А-Яа-яЁё]{4,}/.test(
-      read(p)
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/<script[\s\S]*?<\/script\s*>/g, '')
-        .replace(/<a[^>]*lang="ru"[^>]*>[\s\S]*?<\/a>/g, ''),
+      removeAll(removeAll(removeAll(read(p), /<!--[\s\S]*?-->/g), /<script[\s\S]*?<\/script[^>]*>/g), /<a[^>]*lang="ru"[^>]*>[\s\S]*?<\/a>/g),
     ),
   )
   .map(rel);
