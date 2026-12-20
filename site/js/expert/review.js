@@ -131,23 +131,27 @@ export const reviewDiagram = (code, lang = 'ru', rules = KB_REVIEW.rules) => {
   const facts = extractFacts(model);
   const { trace } = infer(rules, createFacts(facts));
   const byId = new Map(rules.map((item) => [item.id, item]));
-  const recommendations = trace
-    .filter((step) => byId.get(step.rule).priority !== undefined)
-    .map((step) => {
-      const item = byId.get(step.rule);
-      const lines = item.lines ? facts[item.lines] : [];
-      return {
-        id: item.id,
-        criterion: criterion(item, facts, lang),
-        priority: item.priority,
-        cf: step.result,
-        lines,
-        text: fill(item.text[lang], facts, lines),
-        reason: fill(item.reason[lang], facts, lines),
-      };
-    })
-    .sort((a, b) => PRIORITY[a.priority] - PRIORITY[b.priority] || b.cf - a.cf || a.id.localeCompare(b.id));
-  return { facts, trace, recommendations, parserErrors: facts.errors };
+  // A wrong first line is not an empty diagram: the parser skipped every line, so the person is told about the header instead.
+  const badHeader = model.problems.some((problem) => problem.code === 'no-header');
+  const recommendations = badHeader
+    ? []
+    : trace
+        .filter((step) => byId.get(step.rule).priority !== undefined)
+        .map((step) => {
+          const item = byId.get(step.rule);
+          const lines = item.lines ? facts[item.lines] : [];
+          return {
+            id: item.id,
+            criterion: criterion(item, facts, lang),
+            priority: item.priority,
+            cf: step.result,
+            lines,
+            text: fill(item.text[lang], facts, lines),
+            reason: fill(item.reason[lang], facts, lines),
+          };
+        })
+        .sort((a, b) => PRIORITY[a.priority] - PRIORITY[b.priority] || b.cf - a.cf || a.id.localeCompare(b.id));
+  return { facts, trace, recommendations, parserErrors: facts.errors, badHeader };
 };
 
 // The facts of a free description: every task whose words occur in the text gets a certainty that grows with the number of words.

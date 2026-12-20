@@ -2,7 +2,7 @@
 import { BASES, expertStore } from '../expert/bases.js';
 import { answerQuestion, conclusions, createFacts, infer, nextQuestion } from '../expert/engine.js';
 import { factsFromDescription, reviewDiagram, traceLines } from '../expert/review.js';
-import { NOTATIONS } from '../notations/index.js';
+import { NOTATIONS, templateFor } from '../notations/index.js';
 import { createAccountStore } from '../storage/accounts.js';
 import { can } from '../auth/permissions.js';
 import { notify } from './toast.js';
@@ -36,6 +36,10 @@ const TEXTS = {
     ruleLink: 'Правило {id}',
     parserErrors: 'Ошибки разбора кода ({n}) смотрите в панели «Проблемы» редактора. Здесь только советы по качеству диаграммы.',
     reviewEmpty: 'Вставьте код диаграммы: поле пустое.',
+    notationEmpty: 'Поле описания пустое. Опишите задачу своими словами или ответьте на вопросы ниже. Можно нажать «Вставить пример».',
+    badHeader:
+      'Первая строка кода неверная: диаграмма должна начинаться с заголовка вида diagram вид "Название", например diagram idef0 "Заказ". Строки ниже поэтому не прочитаны. Нажмите «Вставить пример», чтобы увидеть верный заголовок.',
+    sampleNotation: 'Нужно нарисовать бизнес-процесс заказа: шаги, решения, начало и конец.',
     rules: 'Правила',
     when: 'если',
     and: ' и ',
@@ -90,6 +94,10 @@ const TEXTS = {
     ruleLink: 'Rule {id}',
     parserErrors: 'Code errors ({n}) are listed in the "Problems" panel of the editor. Here are only quality tips for the diagram.',
     reviewEmpty: 'Paste the code of a diagram: the field is empty.',
+    notationEmpty: 'The description is empty. Describe the task in your own words or answer the questions below. You can press "Insert an example".',
+    badHeader:
+      'The first line of the code is wrong: a diagram must start with a header like diagram kind "Title", for example diagram idef0 "Order". The lines below were not read for that reason. Press "Insert an example" to see a correct header.',
+    sampleNotation: 'We need to draw a business process of an order: steps, decisions, a start and an end.',
     rules: 'Rules',
     when: 'if',
     and: ' and ',
@@ -295,6 +303,14 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
       return say(t('reviewEmpty'), 'error');
     }
     const review = reviewDiagram(code, lang, rules());
+    if (review.badHeader) {
+      renderResults([]);
+      errorBox.textContent = t('badHeader');
+      errorBox.hidden = false;
+      textBox.setAttribute('aria-invalid', 'true');
+      reviewed = true;
+      return say(t('badHeader'), 'error');
+    }
     renderResults(
       review.recommendations.length > 0
         ? review.recommendations.map((item) => ({
@@ -433,9 +449,20 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
   textBox.addEventListener('input', clearError);
   runButton.addEventListener('click', () => {
     if (kb === 'review') return runReview();
+    if (textBox.value.trim() === '') {
+      errorBox.textContent = t('notationEmpty');
+      errorBox.hidden = false;
+      textBox.setAttribute('aria-invalid', 'true');
+      say(t('notationEmpty'), 'error');
+    }
     facts = createFacts(factsFromDescription(textBox.value));
     answers = [];
     return update();
+  });
+  q('[data-expert-example]').addEventListener('click', () => {
+    textBox.value = kb === 'review' ? templateFor('idef0', lang) : t('sampleNotation');
+    clearError();
+    textBox.focus();
   });
   restartButton.addEventListener('click', () => {
     facts = createFacts({});
