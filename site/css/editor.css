@@ -7,7 +7,7 @@
   --problems-height: calc(var(--space-2) * 18);
   --bottom-nav-height: calc(var(--space-2) * 9);
   grid-template-columns: var(--activity-width) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) var(--problems-height) var(--status-height);
+  grid-template-rows: auto minmax(0, 1fr) var(--problems-height) minmax(var(--status-height), auto);
   grid-template-areas:
     'toolbar toolbar'
     'activity main'
@@ -812,8 +812,9 @@
 .editor-status {
   grid-area: status;
   display: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: 0 var(--space-4);
   min-height: var(--status-height);
   padding: 0 var(--space-3);
   overflow: hidden;
@@ -821,6 +822,9 @@
   background: var(--color-surface);
   color: var(--color-text-light);
   font-size: var(--text-small);
+}
+
+.editor-status > * {
   white-space: nowrap;
 }
 
