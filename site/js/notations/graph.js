@@ -41,7 +41,11 @@ export const defineGraph = (spec) => {
     pending.forEach((edge) => {
       const missing = [edge.from, edge.to].filter((id) => !byId.has(id));
       missing.forEach((id) => model.problems.push(problem(edge.line, 'error', 'unknown-ref', { id })));
-      if (missing.length === 0) model.edges.push(edge);
+      if (missing.length > 0) return;
+      model.edges.push(edge);
+      // A kind of link with a fixed text («include», «import» ...) draws that text only: a label written by hand would be accepted and never shown.
+      if (edge.label !== '' && !edgeLabel(edge).includes(edge.label))
+        model.problems.push(problem(edge.line, 'warning', 'edge-label-ignored', { kind: edge.kind }));
     });
     model.problems.push(...spec.validate(model));
     model.empty = model.nodes.length === 0;

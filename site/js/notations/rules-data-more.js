@@ -895,6 +895,31 @@ export const MORE_RULES = [
     fix: { ru: 'Свяжите индивид с видом через instanceof', en: 'Link the individual to a kind with instanceof' },
   },
   {
+    id: 'edge-label-ignored',
+    notations: ['idef5', 'uml-deployment', 'uml-package', 'uml-usecase', 'gantt'],
+    level: 'warning',
+    source: { doc: 'UML 2.5.1 stereotypes; IDEF5 KBSI 1994', clause: null, verified: false },
+    message: {
+      ru: 'У связи «{kind}» текст задан нотацией, своя подпись не рисуется',
+      en: 'The text of a "{kind}" link is fixed by the notation, a label of your own is not drawn',
+    },
+    fix: { ru: 'Уберите подпись из связи или выберите вид связи со свободным текстом', en: 'Remove the label or use a kind of link with a free text' },
+  },
+  {
+    id: 'pos-ignored',
+    notations: ['gantt', 'uml-timing'],
+    level: 'warning',
+    source: { doc: 'DSLKit drawing', clause: null, verified: false },
+    message: {
+      ru: 'Положение pos= у «{id}» не используется: схема этой нотации расставляется по времени',
+      en: 'The place pos= of "{id}" is not used: this notation is laid out by time',
+    },
+    fix: {
+      ru: 'Уберите pos= из строки; для порядка меняйте даты, сроки и связи',
+      en: 'Remove pos= from the line; change dates, durations and links to reorder',
+    },
+  },
+  {
     id: 'graph-arrow-mode',
     notations: ['graph'],
     level: 'error',

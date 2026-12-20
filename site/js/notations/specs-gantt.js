@@ -64,6 +64,7 @@ const parseGraph = defineGraph({
   edges: { depends: 'depends' },
   kinds: {},
   edgeKinds: {},
+  edgeLabel: () => '',
   init: (node) => ({ ...node, done: Math.min(numberOf(node.attrs.done) ?? 0, 100) }),
   validate: (model) => {
     const out = [];
@@ -71,6 +72,7 @@ const parseGraph = defineGraph({
     const { dated, base } = calendarOf(model.nodes);
     model.dated = dated;
     model.base = base;
+    model.nodes.forEach((node) => node.attrs.pos !== undefined && out.push(problem(node.line, 'warning', 'pos-ignored', { id: node.id })));
     model.nodes.filter(isTask).forEach((node) => {
       out.push(...checkValues(node));
       node.start = momentOf(node.attrs.start, base, false);

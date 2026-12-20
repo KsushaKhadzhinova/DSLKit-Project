@@ -205,7 +205,7 @@ export const nextId = (code, prefix) => {
 };
 
 // The drawings of these notations have no blocks that stand where the code says, so a place is not written for them.
-const NO_PLACE = new Set(['uml-sequence', 'uml-timing', 'graph']);
+const NO_PLACE = new Set(['uml-sequence', 'uml-timing', 'graph', 'gantt']);
 
 // The new element goes to the end of the code; a place on the board is written as pos=XxY.
 
