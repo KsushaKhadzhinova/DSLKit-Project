@@ -956,6 +956,7 @@ const BUILDERS_XML = {
   visio: (root) => visioFile(root),
 };
 
+/** @param {string} source @param {{ fileName?: string, lang?: string, format?: string, inflate?: (bytes: any, limit?: number) => Promise<Uint8Array> }} [options] */
 // The importer. `format` may be passed (from sniffFormat); `inflate` can be replaced (tests, other runtimes).
 export const importDiagramFile = async (source, { fileName = '', lang = 'ru', format, inflate = inflateRaw } = {}) => {
   const text = String(source ?? '').replace(/^\uFEFF/, '');
