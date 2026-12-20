@@ -1,5 +1,6 @@
 import { escapeXml, textWidth, wrap } from './common.js';
 import { inkOn, isColor, normalizeColor } from '../utils/color.js';
+import { BAND_GAP, wrapRanks } from './wrap.js';
 
 export const INK = '#1e293b';
 export const MUTED = '#475569';
@@ -162,19 +163,33 @@ export const layout = (nodes, edges, size, labelOf) => {
   const filled = columns.filter(Boolean);
   const heights = filled.map((column) => column.reduce((sum, item) => sum + item.h + ROW_GAP + (item.captionHeight ?? 0), -ROW_GAP));
   const tallest = Math.max(...heights, 0);
+  const widths = filled.map((column) => Math.max(...column.map((item) => Math.max(item.w, item.captionWidth ?? 0))));
+  const starts = [];
+  let cursor = MARGIN;
+  widths.forEach((columnWidth) => {
+    starts.push(cursor);
+    cursor += columnWidth + gap;
+  });
+  // A long chain is cut into bands laid one under another, see wrap.js.
+  const snake = wrapRanks(
+    widths.map((columnWidth, index) => ({ at: starts[index] + columnWidth / 2, span: columnWidth })),
+    tallest,
+  );
+  const origin = MARGIN;
+  const band = (index) => (snake.bands > 1 ? snake.place[index].band : 0);
   const placed = new Map();
-  let x = MARGIN;
   filled.forEach((column, index) => {
-    const columnWidth = Math.max(...column.map((item) => Math.max(item.w, item.captionWidth ?? 0)));
-    let y = MARGIN + TITLE_HEIGHT + (tallest - heights[index]) / 2;
+    const columnWidth = widths[index];
+    const centre = snake.bands > 1 ? origin + snake.place[index].main : starts[index] + columnWidth / 2;
+    let y = MARGIN + TITLE_HEIGHT + band(index) * (tallest + BAND_GAP) + (tallest - heights[index]) / 2;
     column.forEach((item) => {
-      const left = x + (columnWidth - item.w) / 2;
+      const left = centre - item.w / 2;
       placed.set(item.node.id, { ...item, x: left, y, cx: left + item.w / 2, cy: y + item.h / 2 });
       y += item.h + ROW_GAP + (item.captionHeight ?? 0);
     });
-    x += columnWidth + gap;
   });
-  return { placed, width: Math.max(x - gap + MARGIN, MARGIN * 2), height: MARGIN * 2 + TITLE_HEIGHT + tallest };
+  const across = snake.bands > 1 ? snake.length + origin + MARGIN : Math.max(cursor - gap + MARGIN, MARGIN * 2);
+  return { placed, width: across, height: MARGIN * 2 + TITLE_HEIGHT + tallest * snake.bands + BAND_GAP * (snake.bands - 1) };
 };
 
 const CLIP = {
