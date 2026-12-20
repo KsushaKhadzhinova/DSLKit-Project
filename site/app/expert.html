@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <script src="../js/early.js"></script>
     <meta name="robots" content="noindex" />
-    <meta name="description" content="Экспертная система DSLKit: какую нотацию выбрать и рецензия диаграммы" />
-    <title>Экспертная система – DSLKit</title>
+    <meta name="description" content="Эксперт DSLKit: какую нотацию выбрать и рецензия диаграммы" />
+    <title>Эксперт – DSLKit</title>
     <link rel="icon" href="../images/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="../manifest.webmanifest" />
     <meta name="theme-color" content="#2563eb" />
@@ -143,7 +143,7 @@
 
     <main id="main" class="settings expert">
       <header class="expert__intro">
-        <h1 class="expert__h1">Эксперт: помощник по диаграммам</h1>
+        <h1 class="expert__h1">Эксперт</h1>
         <p class="expert__honest">
           Эксперт помогает выбрать вид диаграммы и находит слабые места в готовой. Это не нейросеть: он работает по понятным правилам «если – то», и для каждого
           вывода можно посмотреть причину.
@@ -170,6 +170,8 @@
         <div class="expert__actions">
           <button type="button" class="button button--primary" data-expert-run>Определить по описанию</button>
           <button type="button" class="button" data-expert-restart>Начать заново</button>
+          <button type="button" class="button button--ghost" data-expert-example>Вставить пример</button>
+          <a class="button button--ghost" data-expert-help href="docs.html?doc=expert-system">Справка</a>
         </div>
         <div class="expert__question" data-expert-question></div>
         <div class="expert__answers" data-expert-answers-box hidden>

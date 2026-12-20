@@ -383,7 +383,7 @@ Put the settings in the .env file on the server (the names of the variables are 
     },
     {
       id: 'expert-system',
-      title: 'Expert system',
+      title: 'Expert',
       body: `The expert system works on "if — then" rules with certainty factors (as in MYCIN): when several rules support one conclusion, the certainty grows. It is not a neural network: every conclusion can be opened to see which facts and rules led to it.
 
 ## Two knowledge bases

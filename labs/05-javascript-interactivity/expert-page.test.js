@@ -240,7 +240,7 @@ test('the page says what the expert is, hides the answers until there are some a
   assert.match(t.$('.expert__badge--best').textContent, /Лучший вариант/);
   const en = open({ lang: 'en' });
   assert.match(en.$('[data-expert-lead]').textContent, /A notation is a set of rules/);
-  assert.equal(en.$('.expert__h1').textContent, 'Expert: a helper for diagrams');
+  assert.equal(en.$('.expert__h1').textContent, 'Expert');
 });
 
 test('a tip shows its criterion and a link to the rule, and the parser errors are only counted', () => {
@@ -255,4 +255,31 @@ test('a tip shows its criterion and a link to the rule, and the parser errors ar
   t.$('.expert__text').value = 'diagram dfd "A"' + NL + 'flow a -> b';
   t.click('[data-expert-run]');
   assert.match(t.$('[data-expert-results]').textContent, /панели «Проблемы»/);
+});
+
+test('an empty description says what to do, a wrong header is not "the diagram is empty", the example and the help link work', () => {
+  for (const [lang, empty, header] of [
+    ['ru', /Поле описания пустое/, /Первая строка кода неверная/],
+    ['en', /The description is empty/, /The first line of the code is wrong/],
+  ]) {
+    const t = open({ lang });
+    t.click('[data-expert-run]');
+    assert.match(t.$('[data-expert-error]').textContent, empty);
+    assert.equal(t.$('[data-expert-error]').hidden, false);
+    t.click('[data-expert-example]');
+    assert.notEqual(t.$('#expert-text').value, '');
+    assert.equal(t.$('[data-expert-error]').hidden, true);
+    t.click('[data-expert-run]');
+    assert.equal(t.$('[data-expert-error]').hidden, true);
+    assert.equal(t.$('[data-expert-help]').getAttribute('href'), 'docs.html?doc=expert-system');
+    t.click('[data-expert-kb="review"]');
+    t.$('#expert-text').value = 'flowchart\nstart: A\nprocess: B';
+    t.click('[data-expert-run]');
+    assert.match(t.$('[data-expert-error]').textContent, header);
+    assert.doesNotMatch(t.$('[data-expert-results]').textContent, /пуста|is empty/);
+    t.click('[data-expert-example]');
+    assert.match(t.$('#expert-text').value, /^diagram /);
+    t.click('[data-expert-run]');
+    assert.equal(t.$('[data-expert-error]').hidden, true);
+  }
 });
