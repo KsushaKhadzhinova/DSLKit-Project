@@ -10,18 +10,23 @@ const escapeXml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&
 // Combining marks stay (Devanagari and Arabic words are not split), the cut never lands inside a surrogate pair,
 // and a name that Windows reserves for a device (con, nul, com1) gets a prefix.
 const RESERVED_NAME = /^(con|prn|aux|nul|com\d|lpt\d)$/;
+// Hyphens at both ends are cut with a loop, so no expression can backtrack.
+const trimHyphens = (parts) => {
+  let start = 0;
+  let end = parts.length;
+  while (start < end && parts[start] === '-') start += 1;
+  while (end > start && parts[end - 1] === '-') end -= 1;
+  return parts.slice(start, end);
+};
+
 export const fileName = (title, extension) => {
-  const cut = Array.from(
+  const parts = Array.from(
     String(title ?? '')
       .normalize('NFC')
       .toLowerCase()
-      .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
-      .replace(/^-+|-+$/g, ''),
-  )
-    .slice(0, 60)
-    .join('')
-    .replace(/^-+|-+$/g, '');
-  const base = cut || 'diagram';
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-'),
+  );
+  const base = trimHyphens(trimHyphens(parts).slice(0, 60)).join('') || 'diagram';
   return `${RESERVED_NAME.test(base) ? `diagram-${base}` : base}.${extension}`;
 };
 
