@@ -59,7 +59,7 @@ export async function exportAs(page, format) {
   const direct = page.locator('.editor-export__summary:visible');
   if (await direct.count()) await direct.first().click();
   else {
-    await page.locator('.editor-menu__summary:visible').first().click();
+    await page.locator('.editor-menu__summary:not(.editor-export__summary):visible').first().click();
     await page.locator('.editor-menu__subsummary').first().click();
   }
   return Promise.all([page.waitForEvent('download'), page.locator(`[data-export="${format}"]:visible`).first().click()]).then(([d]) => d);

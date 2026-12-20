@@ -39,7 +39,7 @@ for (const [format, check] of [
 test('editor: templates panel lists templates and one opens', async ({ page }) => {
   await page.goto('/app/editor.html');
   const opener = page.locator('[data-panel="templates"]:visible, [data-proxy="templates"]:visible').first();
-  if (!(await opener.count())) await page.locator('.editor-menu__summary:visible').click();
+  if (!(await opener.count())) await page.locator('.editor-menu__summary:not(.editor-export__summary):visible').click();
   await page.locator('[data-panel="templates"]:visible, [data-proxy="templates"]:visible').first().click();
   const items = page.locator('.templates__item:visible');
   await expect(items.first()).toBeVisible();
