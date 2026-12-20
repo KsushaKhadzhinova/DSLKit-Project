@@ -17,7 +17,11 @@ export const initWhatsNew = ({ root = document, storage, notes = WHATS_NEW } = {
   const lang = pageLanguage(root);
   const newest = notes[0].id;
   const unseen = () => storage?.get(SEEN_KEY, null) !== newest;
-  const mark = () => buttons.forEach((button) => (/** @type {HTMLElement} */ (button).dataset.unseen = String(unseen())));
+  const mark = () =>
+    buttons.forEach((button) => {
+      const target = /** @type {HTMLElement} */ (button);
+      target.dataset.unseen = String(unseen());
+    });
   const text = () => [pick(TEXTS.title, lang), ...notes.flatMap((entry) => [`${entry.date}`, ...entry[lang].map((line) => `• ${line}`)])].join('\n');
   const show = async () => {
     storage?.set(SEEN_KEY, newest);
