@@ -352,12 +352,12 @@ test('a resized canvas is fitted again unless the user chose a scale', () => {
   const remote = document.querySelector('.canvas__remote');
   Object.defineProperty(remote, 'clientWidth', { value: 400 });
   Object.defineProperty(remote, 'clientHeight', { value: 300 });
-  remote.innerHTML = '<svg viewBox="0 0 1600 300"></svg>';
+  remote.innerHTML = '<svg viewBox="0 0 800 300"></svg>';
   resize();
-  assert.equal(api.zoom(), 0.25);
+  assert.equal(api.zoom(), 0.5);
   press('[data-action="zoom-in"]');
   resize();
-  assert.equal(api.zoom(), 0.25 * ZOOM_STEP);
+  assert.equal(api.zoom(), 0.5 * ZOOM_STEP);
 });
 
 test('zoom works without the drawing area and unknown buttons are ignored', () => {
@@ -638,4 +638,15 @@ test('a pinch with both fingers on one point or without a drawing changes nothin
   svg.remove();
   touch('pointermove', 2, 150, 100);
   assert.equal(api.zoom(), start);
+});
+
+test('a drawing too large to fit readably is fitted at the readable scale and the Fit button says to zoom in', async () => {
+  const { api, press, remote, document } = await drawn('0 0 20000 20000');
+  assert.equal(api.zoom(), 0.5);
+  assert.equal(remote.dataset.fitLimited, 'true');
+  press('[data-action="zoom-fit"]');
+  assert.match(document.querySelector('.editor-status__saved')?.textContent ?? '', /too large|слишком велика/);
+  const small = await drawn();
+  small.press('[data-action="zoom-fit"]');
+  assert.equal('fitLimited' in small.remote.dataset, false);
 });
