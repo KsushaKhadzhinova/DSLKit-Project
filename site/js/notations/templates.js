@@ -130,7 +130,7 @@ task t1 "Check order"
 exclusive g1 "In stock?"
 task t2 "Ship goods"
 task t3 "Notify customer"
-exclusive g2
+exclusive g2 "Merge"
 end e "Done"
 flow s -> t1
 flow t1 -> g1
@@ -291,11 +291,11 @@ flow a3 -> m
 flow m -> a4
 flow a4 -> e`,
   'uml-state': `diagram uml state "Player"
-initial i
-state idle "Idle"
-state running "Running"
-state paused "Paused"
-final f
+initial i pos=60x170
+state idle "Idle" pos=190x170
+state running "Running" pos=430x170
+state paused "Paused" pos=680x90
+final f pos=680x250
 transition i -> idle
 transition idle -> running "start"
 transition running -> paused "pause"

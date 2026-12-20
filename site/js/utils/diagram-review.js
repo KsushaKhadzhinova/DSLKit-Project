@@ -2,7 +2,7 @@ import { normalize } from '../expert/review.js';
 import { ID, parseHeader, sourceLines } from '../notations/common.js';
 import { KEYWORDS, NOTATIONS, NOTATION_KEYS, formatProblem, parseDiagram } from '../notations/index.js';
 import { formatCode } from './format-code.js';
-import { normalizeLanguage } from './lang.js';
+import { fillText, normalizeLanguage } from './lang.js';
 
 // The review of a user's diagram: what is wrong with the code and the corrected variants of it.
 // Everything here is deterministic and works without a network: the problems come from the parser and the validator of the notation
@@ -10,7 +10,7 @@ import { normalizeLanguage } from './lang.js';
 // A variant is the code after the fixes of one level. It is parsed again and offered only when it has fewer problems than the original.
 
 const both = (ru, en) => ({ ru, en });
-const fill = (text, params) => text.replace(/\{(\w+)\}/g, (_, name) => params[name]);
+const fill = (text, params, lang) => fillText(text, params, lang);
 const MAX_PASSES = 4;
 const LONG_LABEL = 40;
 const START = ['start', 'initial'];
@@ -327,8 +327,14 @@ const OWN = {
     'У элемента «{id}» нет понятной подписи: имя {id} ничего не говорит читателю',
     'The element "{id}" has no readable label: the name {id} says nothing to a reader',
   ),
-  'naming-long-label': both('Подпись элемента «{id}» длиннее {n} знаков', 'The label of the element "{id}" is longer than {n} characters'),
-  'disconnected-parts': both('Диаграмма распалась на {n} не связанных части', 'The diagram falls into {n} parts that are not connected'),
+  'naming-long-label': both(
+    'Подпись элемента «{id}» длиннее {n:знака|знаков|знаков}',
+    'The label of the element "{id}" is longer than {n:character|characters}',
+  ),
+  'disconnected-parts': both(
+    'Диаграмма распалась на {n:не связанные части|не связанные части|не связанных частей}',
+    'The diagram falls into {n:part|parts} that are not connected',
+  ),
   'idef0-no-input': both(
     'У блока {id} нет входа (input): ICOM описывает, что функция преобразует',
     'The box {id} has no input: ICOM says what the function transforms',
@@ -338,7 +344,7 @@ const issue = (severity, line, rule, params, repair = null) => ({
   severity,
   line,
   rule,
-  message: both(fill(OWN[rule].ru, params), fill(OWN[rule].en, params)),
+  message: both(fill(OWN[rule].ru, params, 'ru'), fill(OWN[rule].en, params, 'en')),
   fix: repair,
 });
 

@@ -370,6 +370,7 @@ PGADMIN_PORT=5050
 
 ```js
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
 const { createAuthenticate } = require('./middleware/auth');
 const { createTokenService, refreshSettings } = require('./services/tokens');
 const { createSecondFactor } = require('./services/second-factor');
@@ -441,12 +442,15 @@ const createApp = (models, settings) => {
     // One console line per address and window, nothing is written to the database.
     onLimited: (req, key) => console.warn(`Rate limit reached by ${String(key).replace(/[^ -~]/g, '?').slice(0, 64)}: further requests in this window are refused and not logged`),
   });
+  // A coarse ceiling in the standard library on top of the in-house limiters: ten times the general limit, same window.
+  const authCeiling = { limit: config.generalRateMax * 10, windowMs: config.generalRateWindowMs };
   const app = express();
   app.disable('x-powered-by');
   app.use(createCors(config.corsOrigin));
   // Behind a reverse proxy req.ip is the proxy unless this is set (TRUST_PROXY), and the limits would count everyone as one client.
   if (config.trustProxy !== undefined) app.set('trust proxy', config.trustProxy);
   app.use(securityHeaders);
+  app.use(rateLimit({ standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many requests, try again later' }, ...authCeiling }));
   // Liveness and database check for the Docker healthcheck, placed before the request log so probes do not fill it.
   app.get('/health', async (req, res) => {
     try {
@@ -463,7 +467,7 @@ const createApp = (models, settings) => {
   app.use(express.json({ limit: LIMITS.bodyBytes }));
   app.use(requireJson);
   const services = { tokens, secondFactor, audit, mailer, atomic };
-  app.use('/auth', createAuthRouter(createAuthController(models, config, loginGuard, services), createTwoFactorController(models, loginGuard, services), limiters, authenticate));
+  app.use('/auth', createAuthRouter(createAuthController(models, config, loginGuard, services), createTwoFactorController(models, loginGuard, services), limiters, authenticate, authCeiling));
   app.use('/diagrams', createDiagramsRouter(createDiagramsController(models), authenticate));
   app.use(createUsersRouter(createUsersController(models, loginGuard, audit, atomic), authenticate, createRolesController(models, audit, atomic)));
   app.use(routeNotFound);
