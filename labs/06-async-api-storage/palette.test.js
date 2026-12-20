@@ -213,7 +213,10 @@ test('a new identifier never differs from a used one only in case', () => {
   );
 });
 
-const errorCodes = (code) => parseDiagram(code).problems.filter((problem) => problem.severity === 'error').map((problem) => problem.code);
+const errorCodes = (code) =>
+  parseDiagram(code)
+    .problems.filter((problem) => problem.severity === 'error')
+    .map((problem) => problem.code);
 
 test('removing an element takes along what hangs on it, or is refused with the reason', () => {
   // UML composite: the parts and ports inside a classifier go with it, no unknown-ref is left.
