@@ -33,6 +33,8 @@
 - [ ] Вопросы владельцу по пунктам стандартов (в реестре номера пунктов `verified:false`)
 - [ ] T040.4, T041, T042 доступность и справка
 - [ ] T102.2–T102.3, T103.2–T103.5 ИИ-помощник: проверка ответа, лимиты, вопросы с вариантами
+- [ ] T103.7 Чат ИИ-помощника (требование владельца): пользователь пишет фразу «сделай такую-то диаграмму»; ИИ сразу строит черновик в редакторе и параллельно задаёт уточняющие вопросы в чате (кнопки: одиночный и множественный выбор, «другое», «пропустить»; не больше пяти за раунд (решение владельца)); ответы уточняют и перестраивают диаграмму с отменой. Переключатель режима: «С уточняющими вопросами» (по умолчанию) и «Без вопросов» (строит сразу и ничего не спрашивает); выбор запоминается. RU и EN, клавиатура и скринридер, лимиты, проверка ответа по реестру нотаций (как T102.2), тесты на заглушке модели.
+- [ ] T103.8 Из аудита: предупреждение об отправке данных рядом с кнопкой отправки; единое название «ИИ-помощник» везде; сообщение о лимите называет число запросов в сутки и время сброса
 
 Волна 3
 
@@ -53,3 +55,9 @@
 Владелец / Owner only
 
 - [ ] Dependency graph и CodeQL; коды Search Console, Bing, Yandex; канал участников исследования (отложено); проверки Neon (миграция 006, резервные копии) и UptimeRobot на `/api/health`
+
+## Owner request 2026-12-19: polish the templates
+
+Words of the owner: templates show text over text, arrows merge into one, elements and arrows lie on each other (DFD "Online order", IDEF0 "Order process", UML class "Shop", composite "Car", UML deployment "Shop deployment"); the name "GOST 19.701-90 flowcharts" is not liked; the open template must be lit in the list; every template needs its own file name instead of order-process.dsl; all other templates are to be checked too.
+
+- Done: hand-laid positions (pos=) for the templates that crossed, a frame for the parts of a composite structure, labels of lines no longer enlarged beyond 14 px on a small canvas, wider offset of opposite flows, "Flowchart (GOST 19.701-90)" / "Блок-схема по ГОСТ 19.701-90", geometry test of every template in both languages (labs/08-frontend-testing/templates-layout.test.js), lit template and own file names (separate PR).

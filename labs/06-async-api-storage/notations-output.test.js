@@ -233,6 +233,14 @@ const page = (html = ruHtml, engine = 'local') => {
   };
 };
 
+test('the template that was open last time is lit again after a reload', () => {
+  const window = new JSDOM(ruHtml, { url: 'http://localhost/' }).window;
+  const storage = memory();
+  storage.set('editor-template', 'petri');
+  initEditor({ root: window.document, storage });
+  assert.equal(window.document.querySelector('.templates__item[aria-current="true"]').dataset.template, 'petri');
+});
+
 test('loading a template replaces the code, highlights keywords and draws the diagram', async () => {
   const { window, $, $$, editor, document } = page();
   assert.equal(editor.loadTemplate('dfd'), true);
@@ -248,6 +256,10 @@ test('loading a template replaces the code, highlights keywords and draws the di
   assert.equal($('.editor-banner').hidden, true);
   assert.equal($('.button--run').getAttribute('aria-disabled'), 'false');
   assert.equal(editor.loadTemplate('nope'), false);
+  // The open template is lit in the list and the file of the tab is named after it.
+  assert.equal($('.templates__item[aria-current="true"]').dataset.template, 'dfd');
+  assert.equal($$('.templates__item--current').length, 1);
+  assert.equal($('.editor-tabs__tab--active span').textContent, 'dfd.dsl');
   $$('.templates__item')[2].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   await flush();
   assert.equal($('.editor-status__type').textContent, 'ERD');

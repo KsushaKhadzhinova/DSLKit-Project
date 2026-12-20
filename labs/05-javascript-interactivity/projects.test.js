@@ -759,3 +759,23 @@ test('a new file is named after the diagram and shows the unsaved dot only after
   await t.flush();
   assert.equal(dot().hidden, false);
 });
+
+test('the file status says sample, draft or project, and a page without the status node still works', async () => {
+  const t = open({ search: '?template=erd' });
+  const kind = () => t.document.querySelector('[data-file-kind]');
+  assert.equal(kind().textContent, 'Пример');
+  assert.equal(kind().dataset.kind, 'sample');
+  showCode(t.document, t.document.querySelector('.code__lines'), 'diagram idef0 "A"');
+  await t.flush();
+  assert.equal(kind().dataset.kind, 'draft');
+  t.save();
+  assert.equal(kind().dataset.kind, 'project');
+  assert.equal(kind().textContent, 'Проект');
+  const english = open({ lang: 'en' });
+  assert.equal(english.document.querySelector('[data-file-kind]').textContent, 'Sample');
+  english.document.querySelector('[data-file-kind]').remove();
+  showCode(english.document, english.document.querySelector('.code__lines'), 'diagram idef0 "B"');
+  await english.flush();
+  english.save();
+  assert.equal(english.document.querySelector('[data-file-kind]'), null);
+});

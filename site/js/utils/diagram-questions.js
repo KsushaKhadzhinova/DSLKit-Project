@@ -62,7 +62,7 @@ const question = (id, kind, text, extra) => ({ id, kind, text, options: [], prio
 // ---------- the header ----------
 const headerQuestions = ({ lines, model, notation }) => {
   const bad = model.problems.some((item) => HEADER_PROBLEMS.includes(item.code));
-  const missing = model.problems.some((item) => item.code === 'no-header');
+  const missing = model.problems.some((item) => item.code === 'no-header' || item.code === 'no-header-guess');
   if (!bad && !missing) return [];
   const keys = NOTATION_KEYS.includes(notation) ? [notation, ...NOTATION_KEYS.filter((key) => key !== notation)] : NOTATION_KEYS;
   const at = headerAt(lines);

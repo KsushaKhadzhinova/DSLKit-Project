@@ -46,7 +46,7 @@ test('the dialog asks, takes the answers, shows the ranking and the trace of the
   assert.match(t.$('[data-expert-answers]').textContent, /Что вы описываете\? — Процесс или алгоритм по шагам/);
   assert.match(t.$('.expert__ask').textContent, /алгоритм программы/);
   t.click(t.$$('.expert__choices button')[0]);
-  assert.match(t.$('[data-expert-results]').textContent, /Блок-схемы по ГОСТ 19\.701-90.*уверенность \d+ %/);
+  assert.match(t.$('[data-expert-results]').textContent, /Блок-схема по ГОСТ 19\.701-90.*уверенность \d+ %/);
   assert.match(t.$('.expert__why').textContent, /n-algorithm: Алгоритм программы принято рисовать/);
   let guard = 0;
   while (t.$('.expert__choices') && guard < 10) {

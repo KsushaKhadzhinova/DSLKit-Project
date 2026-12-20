@@ -1923,6 +1923,28 @@
   margin: 0;
   font-size: var(--step-0);
 }
+.props__subheading {
+  margin: 0;
+  font-size: var(--text-label);
+}
+.props__used {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-block-size: 8rem;
+  overflow: auto;
+}
+.props__used-link {
+  display: block;
+  padding: 0.25rem 0.25rem;
+  min-block-size: 1.5rem;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-label);
+  color: var(--color-text);
+}
 .props__field {
   display: grid;
   gap: 0.25rem;
@@ -3159,6 +3181,17 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   opacity: 1;
 }
 
+.app-page--editor[data-view='code'] [data-mode-only='canvas'] {
+  display: none;
+}
+
+.editor-topbar__kind {
+  padding: 0 var(--space-1, 0.25rem);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-small);
+  font-size: var(--text-small);
+}
+
 /* The canvas state sits in the top corner, out of the grid: in the flow it took a whole row, covered the path of the diagram and pushed the picture down */
 .canvas__state {
   position: absolute;
@@ -3170,4 +3203,13 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   background: var(--color-surface);
   border-radius: var(--radius-small);
   pointer-events: none;
+}
+
+/* The open template is lit: a tinted row with a bar on the left */
+.templates__item--current,
+.templates__item--current:hover {
+  background: var(--color-secondary);
+  color: var(--color-link);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--color-link);
 }
