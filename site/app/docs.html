@@ -135,11 +135,6 @@
         </li>
       </ul>
     </nav>
-    <aside class="app-nav__quota" aria-label="Лимит диаграмм">
-      <p class="app-nav__quota-text" id="quota-text">Бета: 3 из 5 диаграмм в день</p>
-      <progress class="app-nav__progress" aria-labelledby="quota-text" max="5" value="3">3 из 5</progress>
-      <p class="app-nav__quota-plan">Pro – без лимитов</p>
-    </aside>
 
     <main id="main" class="settings docs">
       <h1 class="visually-hidden">Документация</h1>
@@ -173,14 +168,17 @@
         <button type="button" class="button" data-docs-download-all>Скачать всё</button>
       </div>
       <button type="button" class="button docs__edit" data-docs-edit hidden>Править</button>
-      <form class="docs__role" data-docs-role>
-        <h2 class="docs__role-title">Роль «разработчик»</h2>
-        <p class="docs__role-hint">Только разработчик может менять документацию. Читать её могут все.</p>
-        <label class="docs__role-label" for="docs-role-code">Код разработчика</label>
-        <input id="docs-role-code" class="docs__role-input" type="password" autocomplete="off" />
-        <button type="submit" class="button" data-docs-role-on>Включить роль</button>
-        <button type="button" class="button" data-docs-role-off hidden>Выйти из роли</button>
-      </form>
+      <details class="docs__role-fold">
+        <summary>Для разработчика</summary>
+        <form class="docs__role" data-docs-role>
+          <h2 class="docs__role-title">Роль «разработчик»</h2>
+          <p class="docs__role-hint">Только разработчик может менять документацию. Читать её могут все.</p>
+          <label class="docs__role-label" for="docs-role-code">Код разработчика</label>
+          <input id="docs-role-code" class="docs__role-input" type="password" autocomplete="off" />
+          <button type="submit" class="button" data-docs-role-on>Включить роль</button>
+          <button type="button" class="button" data-docs-role-off hidden>Выйти из роли</button>
+        </form>
+      </details>
       <p class="docs__status" role="status" aria-live="polite"></p>
     </main>
     <script type="module" src="../js/script.js"></script>

@@ -1,6 +1,6 @@
 # Deploying the editor server
 
-Today `render.yaml` and `pages.yml` publish static files only. There is no service for `server/`, so on a site built from these files the request form ends with an error, and sign-in and password reset through the server do not work. If `/api` is proxied by a setting outside the repository, this does not apply: check `https://dslkit.app/api/health`, the expected answer is `{"status":"ok","mail":true}`; `mail:false` means `RESEND_API_KEY` is not set.
+Today `render.yaml` and `pages.yml` publish static files only. There is no service for `server/`, so on a site built from these files the request form ends with an error, and sign-in and password reset through the server do not work. If `/api` is proxied by a setting outside the repository, this does not apply: check `https://api.dslkit.app/api/health` (`dslkit.app/api/health` is a static file and does not count), the expected answer is `{"status":"ok","mail":true}`; `mail:false` means `RESEND_API_KEY` is not set.
 
 Prepared: a commented-out `dslkit-app` service at the end of `render.yaml`. It serves the site and the API from one address, so the CSP `connect-src 'self'` needs no change. Nothing is deployed.
 
@@ -17,3 +17,50 @@ Prepared: a commented-out `dslkit-app` service at the end of `render.yaml`. It s
 9. Restrict access to the GTM container and use no custom HTML tags: the refresh token is in the `localStorage` of the same origin (SA-04). Moving it to an HttpOnly cookie needs client changes and is deferred; meanwhile the risk is reduced: the refresh retry window is 30 s, at most 10 sessions, and the CSP allows only the listed Google hosts.
 
 Not verified: building and running this block on Render, migrations on the hosted PostgreSQL, a TLS connection to an external database.
+
+## Neon backup
+
+Checked on 19.12.2026 with GET requests: `https://api.dslkit.app/api/health` returns `{"status":"ok","mail":true}`, so the server runs and mail is configured.
+
+1. Automatic protection: Neon keeps change history (point-in-time restore); the depth depends on the plan and is shown in Neon Console, Project settings, Storage. The owner checks it and extends it if needed (a paid feature: not enabled without asking).
+2. Manual copy before a risky migration, weekly and before a release, from the owner's machine (the connection string comes from the Neon panel and never goes to the repository or chat):
+
+```powershell
+pg_dump --format=custom --no-owner --file dslkit-$(Get-Date -Format yyyy-MM-dd).dump "$env:DSLKIT_DATABASE_URL"
+```
+
+3. Keep the file outside the repository (a private disk or encrypted cloud storage). Dumps never go to the repository: they hold password hashes and e-mails.
+4. Before a migration that drops or renames columns, create a Neon branch from the current state (Branches, Create branch): an instant copy without moving data.
+
+## Restore
+
+Option A, point in time (faster): Neon Console, Branches, Restore, pick a moment before the failure. Neon keeps the previous state in a backup branch, so the action is reversible. The connection string of the main branch does not change.
+
+Option B, from a dump into a new empty database: create a branch or project, then
+
+```powershell
+pg_restore --no-owner --clean --if-exists --dbname "$env:DSLKIT_NEW_DATABASE_URL" dslkit-2026-12-19.dump
+```
+
+and put the new string into `DATABASE_URL` of the service in the Render panel (owner), then restart the service.
+
+After any restore check: `/api/health`, sign-in, the project list, the user count in `/api/admin`.
+
+## Render release rollback
+
+1. Render Dashboard, the service, Events (or Deploys): find the last good deploy.
+2. Press Rollback on it: Render starts the old build without rebuilding. Auto-deploy is paused until a new deploy is made or it is turned on again.
+3. If a migration already changed the schema, rolling back the code without the database may break the service: Neon first (section above), then code. Write migrations in `server/migrations` so that the old code works with the new schema (add, do not drop).
+4. After the rollback check `/api/health` and sign-in; then fix the cause in a new small PR instead of reverting `main` by hand.
+
+## What the owner does in the panels
+
+- Neon: check the history depth, extend it if wanted (paid), keep the connection string only in panels.
+- Render: Rollback and Manual Deploy, variable values (`DATABASE_URL`, `JWT_SECRET`, `RESEND_API_KEY`, `ADMIN_*`). The agent neither reads nor changes them.
+- Cloudflare: header rules for `dslkit.app`, DNS, cache (see `docs/audit/SERVER-HEADERS-2026-12-19.md`, a local document).
+- GitHub: ruleset and Actions secrets.
+
+## Plans, no paid feature enabled
+
+- T024.2, rate limit at the edge: a Cloudflare rate-limiting rule on `/api/auth/*` and `/api/waitlist` (one rule on the free plan). The server limit already exists (`server/src/rate-limit.js`); the edge rule only adds protection. The owner enables it.
+- T024.3, monitoring: an external ping of `https://api.dslkit.app/api/health` every 5 minutes (free UptimeRobot or Better Stack) with e-mail to the owner. Treat `mail:false` as an alarm. Do not use `dslkit.app/api/health`: it is a static file.

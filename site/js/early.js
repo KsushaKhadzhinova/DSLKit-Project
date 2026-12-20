@@ -25,7 +25,8 @@
         accounts.some(function (account) {
           return account && account.id === session.userId;
         });
-      if (!known) location.replace('login.html');
+      // A guest who opens the installed app without a network lands in the editor, which works offline; the login page needs the server.
+      if (!known) location.replace(typeof navigator !== 'undefined' && navigator.onLine === false ? 'editor.html' : 'login.html');
     }
   } catch (error) {
     /* the page still works without this script */

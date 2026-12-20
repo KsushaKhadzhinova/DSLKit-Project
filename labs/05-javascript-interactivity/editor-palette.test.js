@@ -414,3 +414,65 @@ test('Shift+click gathers blocks and the arrange buttons align and spread them',
   t.fire(t.$('.app-page--editor'), 'dslkit:run');
   assert.equal(button('align-x').getAttribute('aria-disabled'), 'true');
 });
+
+test('on a phone the tools "Add an element" and "Connect" leave the closed menu in the Canvas view and return to it in the others (T012.2)', async () => {
+  const window = new JSDOM(pages.ru, { url: 'http://localhost/', pretendToBeVisual: true }).window;
+  const { document } = window;
+  const listeners = [];
+  const query = { matches: true, addEventListener: (type, fn) => listeners.push(fn) };
+  window.matchMedia = () => query;
+  const board = document.querySelector('.editor-main');
+  board.dataset.view = 'canvas';
+  initEditorPalette({ root: document });
+  const group = document.querySelector('.board-tools');
+  const inToolbar = () => group.parentElement === document.querySelector('.editor-toolbar__row');
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(inToolbar(), true, 'the tools are in the toolbar, not in the closed menu');
+  board.dataset.view = 'code';
+  await settle();
+  assert.equal(inToolbar(), false);
+  assert.equal(group.closest('[data-board-tools]') !== null, true);
+  board.dataset.view = 'canvas';
+  await settle();
+  assert.equal(inToolbar(), true);
+  query.matches = false;
+  listeners.forEach((fn) => fn());
+  assert.equal(inToolbar(), false, 'a wide screen keeps them in the menu');
+  const bare = new JSDOM(pages.ru, { url: 'http://localhost/', pretendToBeVisual: true }).window;
+  bare.matchMedia = () => query;
+  bare.document.querySelector('.editor-main').className = 'plain';
+  initEditorPalette({ root: bare.document });
+  assert.notEqual(bare.document.querySelector('[data-board-tools] .board-tools'), null);
+});
+
+test('Ctrl+C remembers a block and Ctrl+V writes a copy of it', () => {
+  const t = setup();
+  const key = (target, init) => target.dispatchEvent(new t.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  const first = t.remote.querySelector('[data-id="2"]');
+  key(t.remote.querySelector('svg'), { key: 'v', ctrlKey: true });
+  assert.match(t.$('.palette__message').textContent, /Сначала скопируйте/);
+  key(t.remote.querySelector('svg'), { key: 'c', ctrlKey: true });
+  key(first, { key: 'x', ctrlKey: true });
+  key(first, { key: 'c' });
+  key(first, { key: 'c', ctrlKey: true });
+  assert.equal(t.$('.palette__message').textContent, 'Скопирован блок 2. Ctrl+V вставит копию.');
+  const before = t.code();
+  key(t.remote.querySelector('svg'), { key: 'V', metaKey: true });
+  assert.notEqual(t.code(), before);
+  assert.match(t.$('.palette__message').textContent, /Вставлена копия блока 2/);
+  showCode(t.document, t.$('.code__lines'), 'diagram dfd');
+  key(first, { key: 'v', ctrlKey: true });
+  assert.match(t.$('.palette__message').textContent, /Сначала скопируйте/);
+});
+
+test('a pasted copy that the notation refuses is not written', () => {
+  const t = setup();
+  const key = (target, init) => target.dispatchEvent(new t.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  showCode(t.document, t.$('.code__lines'), TEMPLATES.gost);
+  t.remote.innerHTML = SVG('<g class="notation__node" data-id="s"></g>');
+  key(t.remote.querySelector('[data-id="s"]'), { key: 'c', ctrlKey: true });
+  const before = t.code();
+  key(t.remote.querySelector('svg'), { key: 'v', ctrlKey: true });
+  assert.equal(t.code(), before);
+  assert.match(t.$('.palette__message').textContent, /Не добавлено/);
+});

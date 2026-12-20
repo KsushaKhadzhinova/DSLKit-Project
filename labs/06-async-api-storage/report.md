@@ -485,7 +485,9 @@ import { API_CONFIG } from '../api/config.js';
 import { createCache, createHistory } from '../storage/localStorage.js';
 import { engineForFormat, findEngine } from '../engines/engines.js';
 import { notationShort, parseDiagram, pickFormat } from '../notations/index.js';
+import { describeDrawing } from '../utils/node-description.js';
 import { ui } from '../notations/messages.js';
+import { STRICTNESS, DEFAULT_STRICTNESS, applyStrictness } from '../notations/rules.js';
 import { sanitizeSvg, sourceKey } from '../utils/dataParser.js';
 import { applyDiagramFont } from '../utils/fonts.js';
 import { createTranslator } from '../utils/i18n.js';
@@ -594,6 +596,7 @@ export const initDiagramRunner = ({
 
   // What the drawing is, for a screen reader and for the exported file: the title of the diagram and its type, not the engine that drew it.
   let drawingName = '';
+  let drawingModel = null;
   const show = (svgText, note, engine = currentEngine(), tracked = true) => {
     const svg = sanitizeSvg(svgText, parser);
     if (!svg) return false;
@@ -604,6 +607,7 @@ export const initDiagramRunner = ({
     const drawing = root.importNode(svg, true);
     const settings = storage.get(scopedKey(storage, 'settings'), {});
     applyDiagramFont(drawing, settings?.['diagram-font']);
+    if (drawingModel) describeDrawing(drawing, drawingModel, lang);
     remote.replaceChildren(drawing);
     remote.hidden = false;
     local?.setAttribute('hidden', '');
@@ -656,18 +660,39 @@ export const initDiagramRunner = ({
       });
   };
 
+  const MODE_KEY = 'dslkit.strictness';
+  const strictness = () => {
+    const mode = storage.get(MODE_KEY, null);
+    return STRICTNESS.includes(mode) ? mode : DEFAULT_STRICTNESS;
+  };
+  const problemsStatus = page.querySelector('.problems__status');
+  if (problemsStatus) {
+    const select = root.createElement('select');
+    select.className = 'problems__strictness';
+    select.setAttribute('aria-label', ui('strictness', {}, lang));
+    STRICTNESS.forEach((mode) => select.append(new root.defaultView.Option(ui(mode, {}, lang), mode)));
+    select.value = strictness();
+    select.addEventListener('change', () => {
+      storage.set(MODE_KEY, select.value);
+      run();
+    });
+    problemsStatus.before(select);
+  }
+
   const runUnsafe = async ({ refresh = false } = {}) => {
     showAction();
     const model = parseDiagram(source());
     const short = model.notation ? notationShort(model) : '?';
     drawingName = model.title ? `${model.title} (${short})` : short;
-    showProblems({ root, page, problems: model.problems, lang, file: page.querySelector('.editor-tabs__tab--active span')?.textContent.trim() ?? 'order.dsl' });
+    drawingModel = model;
+    const problems = applyStrictness(model.problems, strictness());
+    showProblems({ root, page, problems, lang, file: page.querySelector('.editor-tabs__tab--active span')?.textContent.trim() ?? 'order.dsl' });
     // The A-0 path belongs to IDEF0 only.
     page.querySelectorAll('.canvas__breadcrumb').forEach((node) => (node.hidden = short !== 'IDEF0'));
     page.querySelectorAll('.editor-status__type').forEach((node) => (node.textContent = short));
     page.querySelectorAll('[data-notation-label]').forEach((node) => (node.textContent = ui('notation', { name: short }, lang)));
     showPath(model, short);
-    hasErrors = model.problems.some((item) => item.severity === 'error');
+    hasErrors = problems.some((item) => item.severity === 'error');
     if (model.empty) {
       // The drawing of the code that is gone must not stay on the canvas.
       controller?.abort();

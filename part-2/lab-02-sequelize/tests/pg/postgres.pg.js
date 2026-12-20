@@ -26,7 +26,7 @@ test('PostgreSQL: migrations, seeds, CRUD, relation, conflicts and a broken requ
   cli('db:seed:all');
   process.env.DATABASE_URL = url;
   const models = createModels({ use_env_variable: 'DATABASE_URL', dialect: 'postgres', logging: false });
-  const server = createApp(models).listen(0);
+  const server = createApp(models, { limit: 1_000_000 }).listen(0);
   await new Promise((done) => server.once('listening', done));
   const send = async (method, path, body) => {
     const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, {

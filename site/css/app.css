@@ -393,6 +393,12 @@
   text-align: center;
 }
 
+/* The skip link is a click target of at least 24 px (WCAG 2.5.8). */
+.welcome__skip a {
+  display: inline-block;
+  min-block-size: 1.5rem;
+}
+
 /* Dashboard */
 .dashboard__count {
   margin-bottom: var(--space-3);

@@ -104,6 +104,19 @@ test('the first paint uses the theme of the signed-in account, then the plain on
   assert.equal(runEarly({}).theme, 'light');
 });
 
+test('an offline guest of the installed app lands in the editor, not on the login page', () => {
+  const root = { dataset: {}, classList: { add() {} } };
+  const location = { pathname: '/app/dashboard.html', replace: (to) => (location.moved = to) };
+  vm.runInNewContext(readFileSync('site/js/early.js', 'utf8'), {
+    document: { documentElement: root },
+    window: { matchMedia: () => ({ matches: false }) },
+    localStorage: { getItem: () => null },
+    navigator: { onLine: false },
+    location,
+  });
+  assert.equal(location.moved, 'editor.html');
+});
+
 test('a guest is still sent away from the dashboard, a known account is not', () => {
   assert.equal(runEarly({}, 'http://localhost/app/dashboard.html').moved, 'login.html');
   const known = { 'dslkit.session': { userId: 'u1' }, 'dslkit.accounts': [{ id: 'u1' }] };

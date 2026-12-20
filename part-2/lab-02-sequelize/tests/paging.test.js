@@ -20,7 +20,7 @@ before(async () => {
     ['echo', 'low', 'dina'],
   ];
   for (const [title, priority, owner] of rows) await models.Diagram.create({ title, notation: 'UML', sourceCode: 'a -> b', priority, owner });
-  server = createApp(models).listen(0);
+  server = createApp(models, { limit: 1_000_000 }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://localhost:${server.address().port}`;
 });

@@ -1,4 +1,5 @@
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
 const { createAuthenticate } = require('./middleware/auth');
 const { createAuthController } = require('./controllers/auth.controller');
 const { createUsersController } = require('./controllers/users.controller');
@@ -32,6 +33,9 @@ const DEFAULTS = {
   loginRateWindowMs: LIMITS.loginRateWindowMinutes * MINUTE,
   registerRateMax: LIMITS.registerRateMax,
   registerRateWindowMs: LIMITS.registerRateWindowMinutes * MINUTE,
+  // One ceiling for every route (the health probe included), so a flood from one address cannot keep the database busy.
+  generalRateMax: 600,
+  generalRateWindowMs: MINUTE,
 };
 
 // settings: { jwtSecret, jwtExpiresIn?, bcryptRounds?, login*/register* limits?, trustProxy?, corsOrigin? }
@@ -50,6 +54,7 @@ const createApp = (models, settings) => {
   // Behind a reverse proxy req.ip is the proxy unless this is set (TRUST_PROXY), and the limits would count everyone as one client.
   if (config.trustProxy !== undefined) app.set('trust proxy', config.trustProxy);
   app.use(securityHeaders);
+  app.use(rateLimit({ windowMs: config.generalRateWindowMs, limit: config.generalRateMax, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many requests, try again later' } }));
   // Liveness and database check for the Docker healthcheck, placed before the request log so probes do not fill it.
   app.get('/health', async (req, res) => {
     try {

@@ -16,7 +16,7 @@ const firstId = async () => (await models.Diagram.findOne()).id;
 before(async () => {
   db.cli('db:migrate');
   models = createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
-  server = createApp(models).listen(0);
+  server = createApp(models, { limit: 1_000_000 }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://localhost:${server.address().port}`;
 });

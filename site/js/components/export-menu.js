@@ -204,7 +204,7 @@ export const initExport = ({
     return true;
   };
 
-  const exportAs = async (format) => {
+  const exportOne = async (format) => {
     if (FORMATS[format]?.text) return exportTextFile(format);
     const svg = page.querySelector('.canvas__remote:not([hidden]) svg');
     if (!svg || !(format in FORMATS)) {
@@ -240,6 +240,11 @@ export const initExport = ({
       say(TEXT[lang].failed);
       return false;
     }
+  };
+  const exportAs = async (format) => {
+    const done = await exportOne(format);
+    if (done) page.dispatchEvent(new root.defaultView.CustomEvent('dslkit:exported', { bubbles: true }));
+    return done;
   };
   buttons.forEach((button) => button.addEventListener('click', () => exportAs(button.dataset.export)));
   let pending = null;

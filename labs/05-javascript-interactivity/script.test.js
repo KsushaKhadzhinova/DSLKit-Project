@@ -73,6 +73,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initCanvasDrag',
     'initEditorLayout',
     'initDiagramRunner',
+    'initFunnelEvents',
     'initPopups',
   ]);
 });

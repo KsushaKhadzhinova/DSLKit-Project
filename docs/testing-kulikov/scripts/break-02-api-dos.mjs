@@ -21,7 +21,6 @@ for (const n of [100, 500, 1000, 2000]) {
 }
 // effect on a concurrent trivial request
 const src = graph(1500);
-const t0 = Date.now();
 const heavy = post('/api/render', src);
 await new Promise((r) => setTimeout(r, 20));
 const t1 = Date.now();

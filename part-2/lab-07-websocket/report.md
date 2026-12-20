@@ -258,6 +258,7 @@ start()
 const http = require('node:http');
 const path = require('node:path');
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
 const { Server } = require('socket.io');
 const { attachSocket } = require('./socket');
 const { limits, cleanName } = require('./validate');
@@ -296,6 +297,7 @@ const createServer = ({
   requireToken = process.env.REQUIRE_TOKEN === '1',
   trustProxy = process.env.TRUST_PROXY === '1',
   setup,
+  rateLimits,
   ...options
 } = {}) => {
   // The built-in secret is public, so a production server must get its own.
@@ -305,6 +307,8 @@ const createServer = ({
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
+  // One limit for every route (static files, login, pages), so a flood from one address cannot keep the disk and the signer busy.
+  app.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many requests, try again later' }, ...rateLimits }));
   app.use(express.static(publicDir));
   app.get('/limits.json', (req, res) => res.json(limits));
   app.get('/health', (req, res) => res.json({ status: 'ok' }));

@@ -17,7 +17,6 @@ const diff = (d) => {
   const keys = Object.keys(BASE).filter((k) => JSON.stringify(d[k]) !== JSON.stringify(BASE[k]));
   return keys.length ? keys.map((k) => `${k}=${val(d[k])}`).join('; ') : 'все поля корректны';
 };
-const short = (v) => JSON.stringify(v, (k, x) => (typeof x === 'string' && x.length > 20 ? `${x.slice(0, 6)}…[${x.length} симв.]` : x));
 
 const write = (lab, meta, sections) => {
   const dir = join(root, 'reports', lab);
@@ -64,8 +63,6 @@ const useCase = JSON.parse(readFileSync(join(root, 'use-case.json'), 'utf8'))
   )
   .join('\n');
 
-const fields = JSON.parse(readFileSync(join(root, 'fields.json'), 'utf8'));
-const fieldsMd = table('Данные формы: типы и допустимые значения', ['Поле', 'Тип', 'Обяз.', 'По умолч.', 'Допустимо', 'Недопустимо'], fields);
 const figs = [
   ['flow', 'Блок-схема сценария UC-01'],
   ['shot-errors', 'Форма: ошибки при пустой отправке'],

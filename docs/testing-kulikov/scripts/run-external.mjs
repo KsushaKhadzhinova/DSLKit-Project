@@ -6,7 +6,7 @@ import http from 'node:http';
 import { writeFileSync } from 'node:fs';
 
 process.env.PORT = '5296';
-const { request, post, raw, record, results, svgIssues, short } = await import('./lib.mjs');
+const { request, record, svgIssues, short } = await import('./lib.mjs');
 const { EXTERNAL_TYPES } = await import('../../../tools/render-api.js');
 
 const seen = [];

@@ -7,7 +7,7 @@ const feats = (h) => ({
   ids: [...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]),
   data: [...h.matchAll(/\s(data-[a-z-]+)/g)].map((m) => m[1]),
   tags: Object.fromEntries(
-    ['button', 'a', 'input', 'img', 'li', 'section', 'h2', 'h3', 'svg'].map((t) => [t, (h.match(new RegExp('<' + t + '[\s>]', 'g')) ?? []).length]),
+    ['button', 'a', 'input', 'img', 'li', 'section', 'h2', 'h3', 'svg'].map((t) => [t, (h.match(new RegExp('<' + t + '[\\s>]', 'g')) ?? []).length]),
   ),
 });
 for (const p of pages) {

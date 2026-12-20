@@ -1,6 +1,6 @@
 // G. concurrency and slow clients; H. security headers; I. static server and paths
 import net from 'node:net';
-import { request, post, raw, R, st, alive, J, short, TEMPLATES, SECURITY } from './ctx.mjs';
+import { request, raw, R, st, alive, J, short, TEMPLATES, SECURITY } from './ctx.mjs';
 import { PORT, HOST } from './lib.mjs';
 
 {

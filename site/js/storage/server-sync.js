@@ -152,8 +152,18 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
         changed += 1;
       }
     }
+    // Known to this device but on the server neither alive nor in the trash: deleted on another device. The save is queued, the server answers
+    // "not found" and the user is asked (revive or leave); the local text is never dropped here.
+    const present = new Set([...live.items, ...trashed.items].map((remote) => remote.id));
+    let gone = 0;
+    for (const [localId, entry] of Object.entries(known)) {
+      const project = store.raw(localId);
+      if (present.has(entry.id) || waiting.has(localId) || !project || project.seed) continue;
+      enqueue('save', localId);
+      gone += 1;
+    }
     for (const project of store.list()) if (!project.seed && !entries()[project.id] && !waiting.has(project.id)) enqueue('save', project.id);
-    return { ok: true, changed };
+    return { ok: true, changed, gone };
   };
 
   return {
@@ -210,7 +220,8 @@ export const createMigration = ({ guest, store, sync, storage, owner }) => {
       const result = await sync.push(project.id);
       if (result.error === 'conflict') sync.changed(project.id);
       if (!result.ok && result.error !== 'conflict') return { ok: false, error: result.error, sent, left: pending().length };
-      storage.set(doneKey, [...done(), project.id]);
+      // The mark is written after the project is stored and sent; when it cannot be written the next run sends the same id again (the server knows it).
+      if (!storage.set(doneKey, [...done(), project.id])) return { ok: false, error: 'full', sent, left: pending().length };
       sent += 1;
     }
     return { ok: true, sent, left: 0 };

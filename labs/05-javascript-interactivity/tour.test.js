@@ -19,7 +19,7 @@ const buttons = (document) => [...card(document).querySelectorAll('button')].map
 const press = (document, label) => [...card(document).querySelectorAll('button')].find((button) => button.textContent === label).click();
 
 test('the editor tour has twelve steps', () => {
-  assert.equal(TOUR_STEPS, 12);
+  assert.equal(TOUR_STEPS, 11);
 });
 
 test('a page without the editor or without the parts of the tour has no tour', () => {
@@ -34,7 +34,7 @@ test('a new visitor sees the first step and the part it talks about is outlined'
   assert.equal(api.isOpen(), true);
   assert.equal(card(document).getAttribute('role'), 'dialog');
   assert.equal(card(document).querySelector('.tour__title').textContent, 'Код диаграммы');
-  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 12');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 11');
   assert.deepEqual(buttons(document), ['Пропустить', 'Далее']);
   assert.equal(document.querySelectorAll('.tour__target').length, 1);
   assert.ok(document.querySelector('.code').classList.contains('tour__target'));
@@ -44,17 +44,17 @@ test('a new visitor sees the first step and the part it talks about is outlined'
 test('Next and Back walk through all the steps, the last one says Done and remembers it', () => {
   const { document, storage, api } = setup();
   const titles = [];
-  for (let step = 0; step < 11; step += 1) {
+  for (let step = 0; step < 10; step += 1) {
     titles.push(card(document).querySelector('.tour__title').textContent);
     press(document, 'Далее');
   }
   titles.push(card(document).querySelector('.tour__title').textContent);
   assert.deepEqual(titles.slice(0, 4), ['Код диаграммы', 'Шаблоны', 'Запуск', 'Холст']);
-  assert.equal(titles.at(-1), 'Мои проекты');
+  assert.equal(titles.at(-1), 'Остальные действия');
   assert.deepEqual(buttons(document), ['Назад', 'Пропустить', 'Готово']);
-  assert.equal(api.step(), 11);
-  press(document, 'Назад');
   assert.equal(api.step(), 10);
+  press(document, 'Назад');
+  assert.equal(api.step(), 9);
   assert.equal(document.querySelectorAll('.tour__target').length, 1);
   press(document, 'Далее');
   press(document, 'Готово');
@@ -86,7 +86,7 @@ test('a visitor who has seen the tour is not interrupted, the menu opens it agai
   assert.equal(api.isOpen(), false);
   document.querySelector('[data-tour-start]').click();
   assert.equal(api.isOpen(), true);
-  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 12');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 11');
   press(document, 'Далее');
   document.querySelector('[data-tour-start]').click();
   assert.equal(document.querySelectorAll('.tour').length, 1, 'there is never more than one card');
@@ -102,8 +102,8 @@ test('the API can go on and close the tour', () => {
   api.next();
   assert.equal(api.isOpen(), false, 'there is nothing to go on with');
   api.start();
-  for (let step = 0; step < 11; step += 1) api.next();
-  assert.equal(api.step(), 11);
+  for (let step = 0; step < 10; step += 1) api.next();
+  assert.equal(api.step(), 10);
   api.next();
   assert.equal(api.isOpen(), false, 'after the last step the tour ends');
   assert.equal(document.querySelector('.tour'), null);
@@ -112,7 +112,7 @@ test('the API can go on and close the tour', () => {
 test('the English page has the tour in English', () => {
   const { document } = setup({ page: htmlEn });
   assert.equal(card(document).querySelector('.tour__title').textContent, 'Diagram code');
-  assert.equal(card(document).querySelector('.tour__count').textContent, 'Step 1 of 12');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Step 1 of 11');
   assert.deepEqual(buttons(document), ['Skip', 'Next']);
   press(document, 'Next');
   assert.deepEqual(buttons(document), ['Back', 'Skip', 'Next']);
