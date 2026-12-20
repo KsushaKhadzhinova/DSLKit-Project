@@ -98,7 +98,7 @@ test('scenario 1: the real server answers 503 (not a bare 500 or a stack trace) 
   const { createApp } = require('../src/app');
   const { createModels } = require('../src/models');
   const models = createModels({ dialect: 'postgres', host: '127.0.0.1', port: 1, username: 'u', password: 'p', database: 'd', logging: false, dialectOptions: { connectTimeout: 2000 } });
-  const app = createApp(models).listen(0);
+  const app = createApp(models, { limit: 1_000_000 }).listen(0);
   await new Promise((r) => app.once('listening', r));
   const base = `http://127.0.0.1:${app.address().port}`;
   try {
@@ -122,7 +122,7 @@ test('scenario 2: huge numbers in revision and projectId answer 400, never an ov
   db.cli('db:migrate');
   const models = createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
   await models.sequelize.query('PRAGMA synchronous = OFF');
-  const app = createApp(models).listen(0);
+  const app = createApp(models, { limit: 1_000_000 }).listen(0);
   await new Promise((r) => app.once('listening', r));
   const base = `http://127.0.0.1:${app.address().port}`;
   const valid = { title: 'Huge values', notation: 'UML', sourceCode: 'a -> b', priority: 'low', owner: 'tester' };
@@ -156,7 +156,7 @@ test('scenario 2: a huge list-query offset/limit, a megabyte-long search text an
   db.cli('db:migrate');
   const models = createModels({ dialect: 'sqlite', storage: db.storage, logging: false });
   await models.sequelize.query('PRAGMA synchronous = OFF');
-  const app = createApp(models).listen(0);
+  const app = createApp(models, { limit: 1_000_000 }).listen(0);
   await new Promise((r) => app.once('listening', r));
   const base = `http://127.0.0.1:${app.address().port}`;
   try {
