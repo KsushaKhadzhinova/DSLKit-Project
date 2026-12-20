@@ -34,7 +34,7 @@ const a6 = pages.flatMap((p) => {
 });
 add(sid(), 'static', 'На страницах нет повторяющихся id', !a6.length, a6);
 const a7 = pages
-  .filter((p) => [...read(p).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].some((m) => !/\bsrc=/.test(m[1]) && !/ld\+json/.test(m[1]) && m[2].trim()))
+  .filter((p) => [...read(p).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/g)].some((m) => !/\bsrc=/.test(m[1]) && !/ld\+json/.test(m[1]) && m[2].trim()))
   .map(rel);
 add(sid(), 'static', 'Нет встроенных скриптов (кроме JSON-LD), как требует CSP', !a7.length, a7);
 
@@ -65,7 +65,7 @@ const cyr = pages
     /[А-Яа-яЁё]{4,}/.test(
       read(p)
         .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/<script[\s\S]*?<\/script>/g, '')
+        .replace(/<script[\s\S]*?<\/script\s*>/g, '')
         .replace(/<a[^>]*lang="ru"[^>]*>[\s\S]*?<\/a>/g, ''),
     ),
   )
