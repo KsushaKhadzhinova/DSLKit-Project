@@ -149,7 +149,10 @@ export const initEditorPalette = ({ root = document } = {}) => {
   remote.parentElement.append(message);
 
   const closePop = () => {
+    // A keyboard user who chose a shape (or pressed Escape) in the list keeps the focus: it goes back to the Add button, not to the page.
+    const inside = pop.contains(root.activeElement);
     pop.hidden = true;
+    if (inside) addButton.focus();
     addButton.setAttribute('aria-expanded', 'false');
   };
   addButton.addEventListener('click', () => {

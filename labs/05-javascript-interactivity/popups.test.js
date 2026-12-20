@@ -79,3 +79,46 @@ test('pressing a board tool inside the open More menu keeps that menu open', () 
   down(window, add);
   assert.equal(menu.open, true);
 });
+
+test('Escape and a closing action return the keyboard focus to the button that opened the menu (T041.1)', () => {
+  const window = page();
+  const { document } = window;
+  initPopups({ root: document });
+  const menu = document.querySelector('details.editor-menu');
+  const summary = menu.querySelector('summary');
+  const key = (name) => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true }));
+  menu.open = true;
+  const inside = menu.querySelector('.editor-menu__panel button');
+  inside.focus();
+  key('Escape');
+  assert.equal(menu.open, false);
+  assert.equal(document.activeElement, summary);
+  // A menu closed by an action: with the keyboard the focus comes back, with a pointer it is left alone.
+  menu.open = true;
+  key('Enter');
+  menu.open = false;
+  document.activeElement.blur();
+  menu.dispatchEvent(new window.Event('toggle'));
+  assert.equal(document.activeElement, summary);
+  menu.open = true;
+  down(window, document.body);
+  menu.open = false;
+  document.activeElement.blur();
+  menu.dispatchEvent(new window.Event('toggle'));
+  assert.notEqual(document.activeElement, summary);
+  // Focus that is somewhere else stays there.
+  key('Enter');
+  const other = document.querySelector('.editor-toolbar__projects');
+  other.focus();
+  menu.dispatchEvent(new window.Event('toggle'));
+  assert.equal(document.activeElement, other);
+});
+
+test('Escape outside any menu moves no focus', () => {
+  const window = page();
+  const { document } = window;
+  initPopups({ root: document });
+  document.querySelector('.editor-toolbar__projects').focus();
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(document.activeElement, document.querySelector('.editor-toolbar__projects'));
+});

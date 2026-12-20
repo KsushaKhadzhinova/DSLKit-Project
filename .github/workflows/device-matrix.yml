@@ -1,0 +1,59 @@
+name: Device matrix
+# Browsers, devices, sizes, zoom and strange conditions. A separate workflow on purpose: the main checks stay small.
+# The full matrix runs on every pull request that touches the site, daily and by hand, split into parallel shards to keep the time down.
+# The nightly run opens one GitHub issue per failed test (label device-matrix, no duplicates).
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'testing-course/e2e-pw/**'
+      - '.github/workflows/device-matrix.yml'
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: device-matrix-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  matrix:
+    name: Device matrix (shard ${{ matrix.shard }} of 8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: testing-course/e2e-pw/package-lock.json
+      - run: npm ci
+        working-directory: testing-course/e2e-pw
+      - run: npx playwright install --with-deps chromium firefox webkit msedge
+        working-directory: testing-course/e2e-pw
+      - name: Run the matrix
+        run: npx playwright test --config device-matrix.config.js --shard=${{ matrix.shard }}/8
+        working-directory: testing-course/e2e-pw
+        env:
+          MATRIX: full
+      - name: Open issues for failures (nightly only)
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        run: node ci/device-matrix-issues.mjs reports/device-matrix/results.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: device-matrix-results-${{ matrix.shard }}
+          path: reports/device-matrix
+          if-no-files-found: ignore

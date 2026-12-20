@@ -50,7 +50,7 @@ export const requestLogger =
       } catch (error) {
         write(`[log] could not finish row ${id}: ${safeLogText(error.message)}`);
       }
-      write(`[${new Date(startedAt).toISOString()}] ${safeLogText(res.locals?.requestId ?? '-')} ${safeLogText(req.method)} ${url} ${res.statusCode} ${ms}ms`);
+      write(`[${new Date(startedAt).toISOString()}] ${safeLogText(res.locals?.requestId ?? '-')} ${safeLogText(req.method)} ${url} ${res.statusCode} ${ms}ms`.replace(/[\r\n]/g, ' '));
     });
     return next();
   };

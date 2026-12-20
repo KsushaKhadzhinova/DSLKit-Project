@@ -178,7 +178,10 @@ export const MORE_RULES = [
     notations: ['idef0'],
     level: 'warning',
     source: { doc: 'IDEF0: FIPS PUB 183', clause: null, verified: false },
-    message: { ru: 'На диаграмме декомпозиции {n} блоков, должно быть от 3 до 6', en: 'The decomposition diagram has {n} boxes, it should have 3 to 6' },
+    message: {
+      ru: 'На диаграмме декомпозиции {n:блок|блока|блоков}, должно быть от 3 до 6',
+      en: 'The decomposition diagram has {n:box|boxes}, it should have 3 to 6',
+    },
     fix: { ru: 'Разбейте функцию на 3–6 блоков', en: 'Decompose the function into 3 to 6 boxes' },
   },
   {
@@ -541,8 +544,8 @@ export const MORE_RULES = [
     level: 'error',
     source: { doc: 'UML 2.5.1 (ISO/IEC 19505-2)', clause: null, verified: false },
     message: {
-      ru: 'Из начального состояния «{id}» выходит {n} переходов, а должен выходить один',
-      en: 'The initial state "{id}" has {n} outgoing transitions, it must have exactly one',
+      ru: 'Из начального состояния «{id}» выходит {n:переход|перехода|переходов}, а должен выходить один',
+      en: 'The initial state "{id}" has {n:outgoing transition|outgoing transitions}, it must have exactly one',
     },
     fix: { ru: 'Оставьте у начального состояния один переход', en: 'Keep one transition on the initial state' },
   },
@@ -1098,7 +1101,10 @@ export const MORE_RULES = [
     notations: ['orgchart'],
     level: 'warning',
     source: { doc: 'DSLKit typical model mistakes', clause: null, verified: false },
-    message: { ru: 'Вверху структуры {n} элементов без руководителя', en: 'The top of the structure has {n} elements without a manager' },
+    message: {
+      ru: 'Вверху структуры {n:элемент|элемента|элементов} без руководителя',
+      en: 'The top of the structure has {n:element|elements} without a manager',
+    },
     fix: { ru: 'Оставьте одну вершину структуры', en: 'Keep one top of the structure' },
   },
   {
@@ -1190,7 +1196,10 @@ export const MORE_RULES = [
     notations: ['decision'],
     level: 'warning',
     source: { doc: 'Decision tree: Quinlan 1986', clause: null, verified: false },
-    message: { ru: 'У дерева {n} начал: оставьте один вопрос без входящих ответов', en: 'The tree has {n} starts: keep one question without incoming answers' },
+    message: {
+      ru: 'У дерева {n:начало|начала|начал}: оставьте один вопрос без входящих ответов',
+      en: 'The tree has {n:start|starts}: keep one question without incoming answers',
+    },
     fix: { ru: 'Оставьте один вопрос без входящих ответов', en: 'Keep one question without incoming answers' },
   },
   {
