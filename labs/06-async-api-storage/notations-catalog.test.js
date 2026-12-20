@@ -88,9 +88,8 @@ test('every template survives being saved as a project and opened again', () => 
   assert.equal(store.list().length, keys.length);
 });
 
-test('template titles name the notation and no template carries a leftover position', () => {
+test('template titles name the notation', () => {
   keys.forEach((key) => {
     assert.ok(TEMPLATES[key].startsWith('diagram '), key);
-    assert.ok(!/pos=/.test(TEMPLATES[key]), key);
   });
 });

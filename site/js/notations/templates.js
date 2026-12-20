@@ -59,13 +59,13 @@ nonidentifying Customer -> Order "places"
 identifying Order -> OrderLine "contains" P
 category Account complete kind: Savings, Checking`,
   idef3: `diagram idef3 "Order fulfilment"
-uob u1 "Receive order"
-xor j1
-uob u2 "Check stock"
-uob u3 "Reject order"
-xor j2
-uob u4 "Close order"
-referent r1 "Stock policy"
+uob u1 "Receive order" pos=110x180
+xor j1 pos=260x180
+uob u2 "Check stock" pos=440x130
+uob u3 "Reject order" pos=440x240
+xor j2 pos=620x180
+uob u4 "Close order" pos=780x180
+referent r1 "Stock policy" pos=440x50
 precedence u1 -> j1
 precedence j1 -> u2
 precedence j1 -> u3
@@ -140,10 +140,10 @@ flow t2 -> g2
 flow t3 -> g2
 flow g2 -> e`,
   petri: `diagram petri "Producer and consumer"
-place free "Free slots" tokens=2
-place used "Used slots"
-transition put "Produce"
-transition take "Consume"
+place free "Free slots" tokens=2 pos=110x170
+place used "Used slots" pos=430x170
+transition put "Produce" pos=270x80
+transition take "Consume" pos=270x260
 arc free -> put
 arc put -> used
 arc used -> take
@@ -167,8 +167,8 @@ flow out -> e`,
 mode undirected
 vertex A
 vertex B
-vertex C
 vertex D
+vertex C
 edge A -- B weight=4
 edge A -- C weight=2
 edge B -- C weight=1
@@ -176,32 +176,32 @@ edge B -- D weight=5
 edge C -- D weight=8
 path A -> D`,
   dag: `diagram dag "Build pipeline"
-task fetch "Fetch" duration=2
-task compile "Compile" duration=5
-task test "Test" duration=8
-task lint "Lint" duration=3
-task package "Package" duration=2
+task fetch "Fetch" duration=2 pos=110x150
+task compile "Compile" duration=5 pos=310x90
+task test "Test" duration=8 pos=510x90
+task lint "Lint" duration=3 pos=310x230
+task package "Package" duration=2 pos=710x150
 depend fetch -> compile
 depend fetch -> lint
 depend compile -> test
 depend lint -> package
 depend test -> package`,
   'uml-class': `diagram uml class "Shop"
-interface Payable {
-  + pay(amount: Money): Receipt
-}
-abstract class Person {
+abstract class Person pos=170x120 {
   - name: String
   + getName(): String
 }
-class Customer {
+interface Payable pos=520x120 {
+  + pay(amount: Money): Receipt
+}
+class Customer pos=170x290 {
   - email: String
   + placeOrder(item: Item): Order
 }
-class Order {
+class Order pos=520x290 {
   + total(): Money
 }
-class Item {
+class Item pos=840x290 {
   + price: Money
 }
 Customer --|> Person
@@ -226,26 +226,30 @@ require api -> ISql
 provide db -> ISql`,
   'uml-composite': `diagram uml composite "Car"
 classifier car "Car"
-part engine "Engine" in=car
-part wheel "Wheel" in=car
-port p1 "drive" of=engine
-port p2 "axle" of=wheel
-connect p1 -> p2 "torque"`,
+part engine "Engine" in=car pos=200x170
+part gearbox "Gearbox" in=car pos=440x170
+part wheel "Wheel" in=car pos=680x170
+port p1 "drive" of=engine pos=267x170
+port p2 "input" of=gearbox pos=369x170
+port p3 "output" of=gearbox pos=511x170
+port p4 "axle" of=wheel pos=611x170
+connect p1 -> p2 "torque"
+connect p3 -> p4 "torque"`,
   'uml-deployment': `diagram uml deployment "Shop deployment"
-node server "Application server"
-environment tomcat "Tomcat"
-device phone "Mobile phone"
-artifact app "shop.war"
-artifact mobile "shop.apk"
+node server "Application server" pos=130x110
+environment tomcat "Tomcat" pos=390x110
+device phone "Mobile phone" pos=650x110
+artifact app "shop.war" pos=390x240
+artifact mobile "shop.apk" pos=650x240
 deploy app -> tomcat
 deploy mobile -> phone
 communicate tomcat -> phone "HTTPS"
 communicate server -> tomcat`,
   'uml-package': `diagram uml package "Shop modules"
-package shop "shop"
-package ui "ui"
-package domain "domain"
-element order "Order"
+package shop "shop" pos=330x90
+package ui "ui" pos=170x220
+package domain "domain" pos=490x220
+element order "Order" pos=490x340
 contains shop -> ui
 contains shop -> domain
 contains domain -> order
@@ -258,12 +262,12 @@ stereotype Service
 extend Entity -> Class
 extend Service -> Class`,
   'uml-usecase': `diagram uml usecase "Online shop"
-actor Customer
-actor Clerk
-usecase browse "Browse catalog"
-usecase order "Place order"
-usecase pay "Pay"
-usecase gift "Add gift wrap"
+actor Customer pos=90x150
+actor Clerk pos=90x330
+usecase browse "Browse catalog" pos=340x80
+usecase order "Place order" pos=340x230
+usecase pay "Pay" pos=600x230
+usecase gift "Add gift wrap" pos=340x380
 link Customer -> browse
 link Customer -> order
 link Clerk -> order
@@ -367,10 +371,10 @@ leads dev -> lead
 leads lead -> dev1
 leads qa -> tester`,
   c4: `diagram c4 "DSLKit context"
-person user "Diagram author"
-system dslkit "DSLKit"
-external kroki "Kroki rendering service"
-external mail "Mail service"
+person user "Diagram author" pos=90x190
+system dslkit "DSLKit" pos=340x190
+external kroki "Kroki rendering service" pos=620x100
+external mail "Mail service" pos=620x280
 uses user -> dslkit "writes diagrams"
 uses dslkit -> kroki "asks to draw"
 uses dslkit -> mail "sends notices"`,

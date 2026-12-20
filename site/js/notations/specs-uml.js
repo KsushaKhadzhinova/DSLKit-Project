@@ -70,6 +70,8 @@ export const composite = defineGraph({
   notation: 'uml-composite',
   nodes: { classifier: 'classifier', part: 'part', port: 'port' },
   edges: { connect: 'connect' },
+  // The parts of a classifier are drawn inside its outline, the ports on the edges of the parts.
+  frame: { host: 'classifier', by: 'in' },
   kinds: {
     classifier: { shape: 'rect', size: sizer(130, 54, 'box', 18), text: plain, dot: 'shape=box, style=bold', mermaid: ['[[', ']]'], plantuml: 'rectangle' },
     part: { shape: 'rect', size: sizer(110, 44, 'box', 18), text: plain, dot: 'shape=box', mermaid: ['[', ']'], plantuml: 'rectangle' },
