@@ -20,7 +20,7 @@ export const copyElement = (code, id) => {
   const fresh = nextId(code, prefix);
   const head = lines[at].replace(new RegExp(`^(\\s*(?:abstract\\s+)?[\\w-]+\\s+)${escapeRegExp(id)}`), (_, lead) => `${lead}${fresh}`);
   const copy = [head, ...lines.slice(at + 1, end + 1)];
-  const text = `${code.replace(/\s+$/, '')}\n${copy.join('\n')}`;
+  const text = `${code.trimEnd()}\n${copy.join('\n')}`;
   const place = POSITION.exec(lines[at]);
   if (!place) return { code: text, id: fresh };
   return { code: setNodePosition(text, fresh, Number(place[1]) + SHIFT, Number(place[2]) + SHIFT), id: fresh };
