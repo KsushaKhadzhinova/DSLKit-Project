@@ -3217,18 +3217,24 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   font-weight: 600;
   box-shadow: inset 3px 0 0 var(--color-link);
 }
-
-.editor-noscript {
-  margin: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 2px solid currentColor;
-  border-radius: 8px;
-  background: Canvas;
-  color: CanvasText;
-  font-size: 1rem;
-  line-height: 1.618;
+.props__links {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-block-size: 10rem;
+  overflow: auto;
 }
-
-.editor-noscript p {
-  margin: var(--space-1) 0 0;
+.props__links[hidden] {
+  display: none;
+}
+.props__link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem;
+  align-items: center;
+}
+.props__link .props__input {
+  min-inline-size: 0;
 }

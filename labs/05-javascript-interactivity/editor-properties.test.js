@@ -25,7 +25,8 @@ const setup = ({ lang = 'ru', template = 'dfd' } = {}) => {
     input.value = value;
     input.dispatchEvent(new window.Event('change', { bubbles: true }));
   };
-  return { window, document, api, $, page, code, pick, run, runs, type };
+  const $$ = (selector) => [...document.querySelectorAll(selector)];
+  return { window, document, api, $, $$, page, code, pick, run, runs, type };
 };
 
 test('a page without the board returns null', () => {
@@ -275,4 +276,52 @@ test('the colour is refused when the gate refuses the change', () => {
   showCode(t.document, t.$('.code__lines'), TEMPLATES.dfd);
   t.pick('2');
   assert.equal(t.api.changeColor('#102030'), true);
+});
+
+test('the links of the picked block are fields: a label is rewritten in its own line and a direction is turned round', () => {
+  const t = setup({ lang: 'en' });
+  t.pick('2');
+  const fields = [...t.$('.props__links').querySelectorAll('input')];
+  assert.ok(fields.length >= 2);
+  assert.equal(t.$('#props-links-heading').hidden, false);
+  assert.match(fields[0].getAttribute('aria-label'), /^Label of the link /);
+  const before = t.code();
+  t.type(fields[0], 'LINKLABEL');
+  assert.match(t.code(), /LINKLABEL/);
+  assert.equal(t.code().split('\n').length, before.split('\n').length);
+  assert.match(t.$('.props__message').textContent, /label of the link .* is changed/);
+  const turn = t.$('.props__reverse');
+  const first = t.$('.props__link input').getAttribute('aria-label');
+  turn.click();
+  assert.match(t.$('.props__message').textContent, /is reversed/);
+  assert.notEqual(t.$('.props__link input').getAttribute('aria-label'), first);
+  assert.match(turn.getAttribute('aria-label'), /^Reverse the link /);
+});
+
+test('a link that the strict gate refuses is not changed, and a block with no link hides the section', () => {
+  const t = setup({ lang: 'en', template: 'decision' });
+  t.pick('q1');
+  const before = t.code();
+  const field = t.$('.props__links input');
+  t.type(field, '');
+  assert.equal(t.code(), before);
+  assert.match(t.$('.props__message').textContent, /^Not changed/);
+  const lone = setup({ template: 'dfd' });
+  showCode(lone.document, lone.document.querySelector('.code__lines'), 'diagram dfd "T"\nprocess P1 "Only"');
+  lone.pick('P1');
+  assert.equal(lone.$('#props-links-heading').hidden, true);
+  assert.equal(lone.$('.props__links').hidden, true);
+  const plain = setup({ lang: 'en', template: 'dag' });
+  showCode(plain.document, plain.document.querySelector('.code__lines'), 'diagram graph "G"\nvertex a "Alpha"\nvertex b "Beta"\nedge a -- b');
+  plain.pick('a');
+  assert.equal(plain.$$('.props__link').length, 1);
+  assert.equal(plain.$('.props__reverse'), null);
+  assert.match(plain.$('.props__link input').title, /^Line 4, edge$/);
+  const talk = setup({ lang: 'en', template: 'uml-sequence' });
+  talk.pick('Shop');
+  assert.match(talk.$('.props__link input').title, /^Line \d+, →$/);
+  const ru = setup();
+  ru.pick('2');
+  assert.equal(ru.$('#props-links-heading').textContent, 'Связи блока');
+  showCode(ru.document, ru.document.querySelector('.code__lines'), 'diagram x "T"\nedge a -- b');
 });
