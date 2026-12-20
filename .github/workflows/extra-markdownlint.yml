@@ -1,0 +1,46 @@
+name: Extra markdownlint
+# Advisory check: it reports findings in the job summary and never fails the run.
+# It is not in the required checks of main (the ruleset is not touched).
+on:
+  pull_request:
+    paths:
+      - '**/*.md'
+      - '.markdownlint-cli2.jsonc'
+      - '.github/workflows/extra-markdownlint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: extra-markdownlint-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  markdownlint:
+    name: markdownlint (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Run markdownlint (findings do not fail the job)
+        continue-on-error: true
+        run: npm run lint:md 2>&1 | tee markdownlint-report.txt
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "## markdownlint (advisory)"
+            echo
+            echo '```'
+            tail -c 60000 markdownlint-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: markdownlint-report
+          path: markdownlint-report.txt
+          retention-days: 14
