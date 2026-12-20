@@ -1,7 +1,7 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { aiFetch } from '../storage/ai-fetch.js';
 import { NOTATIONS } from '../notations/index.js';
-import { formatDateTime, pageLanguage } from '../utils/lang.js';
+import { fillText, formatDateTime, pageLanguage } from '../utils/lang.js';
 import { BUILDABLE } from '../automation/builders.js';
 import { buildFromDescription } from '../automation/build.js';
 import { ACCEPT, MAX_FILE_BYTES, importUpload, pictureType, uploadKind } from '../automation/upload.js';
@@ -88,7 +88,7 @@ const TEXTS = {
     sourceImport: 'импорт',
     noKey: 'ИИ не подключён: настройте ИИ-провайдера в .env сервера (AI_PROVIDER и ключ).',
     limit: 'Лимит запросов к ИИ исчерпан, попробуйте позже.',
-    limitDay: 'Лимит ИИ-помощника исчерпан: {n} запросов в сутки. Счёт начнётся заново в {time}.',
+    limitDay: 'Лимит ИИ-помощника исчерпан: {n:запрос|запроса|запросов} в сутки. Счёт начнётся заново в {time}.',
     limitRate: 'Слишком много запросов подряд. Повторите через {s} с.',
     invalidWhy: 'Что не так: {list}',
     undo: 'Отменить вставку',
@@ -193,7 +193,7 @@ const TEXTS = {
     sourceImport: 'import',
     noKey: 'AI is not connected: set up the AI provider in the .env of the server (AI_PROVIDER and the key).',
     limit: 'The limit of AI requests is used up, try later.',
-    limitDay: 'The AI assistant limit is used up: {n} requests a day. The count starts again at {time}.',
+    limitDay: 'The AI assistant limit is used up: {n:request|requests} a day. The count starts again at {time}.',
     limitRate: 'Too many requests in a row. Try again in {s} s.',
     invalidWhy: 'What is wrong: {list}',
     undo: 'Undo the insertion',
@@ -239,7 +239,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   if (!codeLines) return null;
   const view = root.defaultView;
   const lang = pageLanguage(root);
-  const t = (key, params = {}) => TEXTS[lang][key].replace(/\{(\w+)\}/g, (_, name) => params[name]);
+  const t = (key, params = {}) => fillText(TEXTS[lang][key], params, lang);
   const call = fetchImpl ?? aiFetch(view);
   const store = expertStore(storage);
   const history = createRequestHistory({ storage });
