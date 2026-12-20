@@ -14,7 +14,7 @@ export const TOKENS = {
     muted: '#566074',
     link: '#1d4ed8',
     error: '#c81e1e',
-    warning: '#b45309',
+    warning: '#a64b08',
   },
   dark: {
     primary: '#2563eb',
