@@ -27,31 +27,31 @@ string     = '"' , { char | "\\" , any } , '"' ;
 
 ## API
 
-| Method | Path | Body and answer |
-| --- | --- | --- |
-| GET | `/api/notations` | { notations: [{ id, short, name, header, formats, nodes, edges }] } |
-| GET | `/api/grammar` | { grammar, header } |
-| GET | `/api/engines` | { own, external: [{ id, endpoint }] } |
-| POST | `/api/validate` | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] } |
-| POST | `/api/parse` | { source, lang } -> { notation, valid, problems, model } |
-| POST | `/api/generate` | { source, format, lang } -> { notation, format, text } |
-| POST | `/api/render` | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
-| POST | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL) |
+| Method | Path                       | Body and answer                                                                                   |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------------------- |
+| GET    | `/api/notations`           | { notations: [{ id, short, name, header, formats, nodes, edges }] }                               |
+| GET    | `/api/grammar`             | { grammar, header }                                                                               |
+| GET    | `/api/engines`             | { own, external: [{ id, endpoint }] }                                                             |
+| POST   | `/api/validate`            | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] }            |
+| POST   | `/api/parse`               | { source, lang } -> { notation, valid, problems, model }                                          |
+| POST   | `/api/generate`            | { source, format, lang } -> { notation, format, text }                                            |
+| POST   | `/api/render`              | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
+| POST   | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL)                           |
 
 ## Importing files and pictures
 
 The wizard "Automatic build" takes files up to 10 MB. The format is found by the content first, then by the extension. Structured formats are read by the deterministic importer without an AI key (site/js/utils/diagram-file-import.js); pictures and PDF are read only by the AI of the server.
 
-| Format | Result |
-| --- | --- |
-| draw.io (.drawio, .dio, compressed or not), SVG (export of draw.io, Graphviz, Mermaid) | GOST flowchart, BPMN or graph, positions pos=XxY are kept |
-| JSON (nodes and edges, Cytoscape, Excalidraw, Lucid) | graph or GOST flowchart |
-| BPMN 2.0 XML (.bpmn) | BPMN with the positions of BPMNShape |
-| XMI (.xmi, .uml) | UML class diagram |
-| GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links | graph |
-| Visio (.vdx, .vsdx) | GOST flowchart or graph |
-| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text | the existing import of flowcharts, sequence and state diagrams |
-| png, jpeg, webp, gif, pdf | only the AI with a key on the server; BMP is not accepted |
+| Format                                                                                 | Result                                                         |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| draw.io (.drawio, .dio, compressed or not), SVG (export of draw.io, Graphviz, Mermaid) | GOST flowchart, BPMN or graph, positions pos=XxY are kept      |
+| JSON (nodes and edges, Cytoscape, Excalidraw, Lucid)                                   | graph or GOST flowchart                                        |
+| BPMN 2.0 XML (.bpmn)                                                                   | BPMN with the positions of BPMNShape                           |
+| XMI (.xmi, .uml)                                                                       | UML class diagram                                              |
+| GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links                                 | graph                                                          |
+| Visio (.vdx, .vsdx)                                                                    | GOST flowchart or graph                                        |
+| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text       | the existing import of flowcharts, sequence and state diagrams |
+| png, jpeg, webp, gif, pdf                                                              | only the AI with a key on the server; BMP is not accepted      |
 
 ## Notations
 
@@ -790,9 +790,9 @@ classifier car "Car"
 part engine "Engine" in=car pos=200x170
 part gearbox "Gearbox" in=car pos=440x170
 part wheel "Wheel" in=car pos=680x170
-port p1 "out" of=engine pos=267x170
-port p2 "in" of=gearbox pos=373x170
-port p3 "out" of=gearbox pos=507x170
+port p1 "drive" of=engine pos=267x170
+port p2 "input" of=gearbox pos=369x170
+port p3 "output" of=gearbox pos=511x170
 port p4 "axle" of=wheel pos=611x170
 connect p1 -> p2 "torque"
 connect p3 -> p4 "torque"
@@ -806,9 +806,9 @@ classifier car "Автомобиль"
 part engine "Двигатель" in=car pos=200x170
 part gearbox "Коробка" in=car pos=440x170
 part wheel "Колесо" in=car pos=680x170
-port p1 "выход" of=engine pos=267x170
-port p2 "вход" of=gearbox pos=373x170
-port p3 "выход" of=gearbox pos=507x170
+port p1 "привод" of=engine pos=267x170
+port p2 "вход" of=gearbox pos=369x170
+port p3 "выход" of=gearbox pos=511x170
 port p4 "ось" of=wheel pos=611x170
 connect p1 -> p2 "момент"
 connect p3 -> p4 "момент"
