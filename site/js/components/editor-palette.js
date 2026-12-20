@@ -5,6 +5,7 @@ import { pointInDrawing } from './canvas-drag.js';
 import { parseDiagram } from '../notations/index.js';
 import { addElement, connectElements, gate, glyphFor, labelOf, linksFor, paletteFor, removeElement, renameElement } from '../utils/palette.js';
 import { setNodePosition } from '../utils/node-position.js';
+import { arrangeCode } from '../utils/node-align.js';
 import { copyElement } from '../utils/node-copy.js';
 import { languageIndex, pageLanguage } from '../utils/lang.js';
 
@@ -34,6 +35,13 @@ const TEXTS = {
   noLabel: { ru: 'У элемента {id} нет подписи: имя меняется в коде.', en: 'Element {id} has no label: change its name in the code.' },
   renamed: { ru: 'Подпись элемента {id} изменена.', en: 'The label of {id} is changed.' },
   label: { ru: 'Новая подпись', en: 'New label' },
+  multi: { ru: 'Выбрано блоков: {count}. Выравнивание доступно при двух и более.', en: 'Blocks selected: {count}. Align works with two or more.' },
+  arranged: { ru: 'Блоки выровнены: {count}.', en: 'Blocks arranged: {count}.' },
+  notArranged: { ru: 'Выберите блоки с Shift (для распределения нужно три).', en: 'Shift-click blocks first (spreading needs three).' },
+  'align-x': { ru: 'Выровнять по вертикали', en: 'Align on a vertical line' },
+  'align-y': { ru: 'Выровнять по горизонтали', en: 'Align on a horizontal line' },
+  'spread-x': { ru: 'Распределить по горизонтали', en: 'Spread horizontally' },
+  'spread-y': { ru: 'Распределить по вертикали', en: 'Spread vertically' },
   copied: { ru: 'Скопирован блок {id}. Ctrl+V вставит копию.', en: 'Block {id} is copied. Ctrl+V pastes a copy.' },
   pasted: { ru: 'Вставлена копия блока {from}: {id}.', en: 'A copy of {from} is pasted: {id}.' },
   nothingCopied: { ru: 'Сначала скопируйте блок: выберите его и нажмите Ctrl+C.', en: 'Copy a block first: select it and press Ctrl+C.' },
@@ -108,7 +116,19 @@ export const initEditorPalette = ({ root = document } = {}) => {
   const message = el('p', 'palette__message');
   message.setAttribute('role', 'status');
   message.setAttribute('aria-live', 'polite');
-  group.append(addButton, pop, connectRow, editButton, removeButton);
+  const ARRANGE = {
+    'align-x': '<path d="M10 3v14M5 6h10M7 12h6"/>',
+    'align-y': '<path d="M3 10h14M6 5v10M12 7v6"/>',
+    'spread-x': '<path d="M3 4v12M17 4v12M10 7v6"/>',
+    'spread-y': '<path d="M4 3h12M4 17h12M7 10h6"/>',
+  };
+  const arrangeButtons = Object.keys(ARRANGE).map((name) => {
+    const button = tool(`palette__arrange palette__arrange--${name}`, t(name), ARRANGE[name]);
+    button.dataset.mode = name;
+    button.setAttribute('aria-disabled', 'true');
+    return button;
+  });
+  group.append(addButton, pop, connectRow, editButton, removeButton, ...arrangeButtons);
   const host = page.querySelector('[data-board-tools]');
   const saveButton = toolbar.querySelector('[data-action="save"]');
   if (host) host.append(group);
@@ -371,9 +391,38 @@ export const initEditorPalette = ({ root = document } = {}) => {
     write(result.code);
     return say(t('removed', { id, links: result.links }));
   };
+  // Shift+click adds blocks to a group; the group is aligned or spread by the buttons of the toolbar.
+  const chosen = new Set();
+  const markGroup = () => {
+    remote.querySelectorAll(NODE).forEach((node) => node.classList.toggle('notation__node--picked', chosen.has(node.dataset.id)));
+    arrangeButtons.forEach((button) => button.setAttribute('aria-disabled', String(chosen.size < (button.dataset.mode.startsWith('spread') ? 3 : 2))));
+  };
+  const arrange = (mode) => {
+    const nodes = [...remote.querySelectorAll(NODE)]
+      .filter((node) => chosen.has(node.dataset.id) && node.dataset.cx !== undefined)
+      .map((node) => ({ id: node.dataset.id, cx: Number(node.dataset.cx), cy: Number(node.dataset.cy) }));
+    const before = freeze(code());
+    const after = arrangeCode(before, nodes, mode);
+    if (after === null) return say(t('notArranged'));
+    write(after);
+    return say(t('arranged', { count: nodes.length }));
+  };
+  arrangeButtons.forEach((button) => button.addEventListener('click', () => arrange(button.dataset.mode)));
   remote.addEventListener('click', (event) => {
     if (connecting()) return;
     const node = event.target.closest(NODE);
+    if (node && event.shiftKey) {
+      const id = node.dataset.id;
+      if (picked !== null) chosen.add(picked);
+      if (chosen.has(id)) chosen.delete(id);
+      else chosen.add(id);
+      picked = null;
+      markPicked();
+      markGroup();
+      return say(t('multi', { count: chosen.size }));
+    }
+    chosen.clear();
+    arrangeButtons.forEach((button) => button.setAttribute('aria-disabled', 'true'));
     picked = node ? node.dataset.id : null;
     markPicked();
     if (node) {
@@ -459,6 +508,7 @@ export const initEditorPalette = ({ root = document } = {}) => {
   });
 
   page.addEventListener('dslkit:run', () => {
+    chosen.clear();
     clearSelection();
     refresh();
     markPicked();

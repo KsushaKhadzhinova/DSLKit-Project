@@ -298,18 +298,26 @@ export const paint = (markup, color) => {
   return shapes.map((part, index) => part + (texts[index] ? texts[index].replace(INK_FILL, `fill="${ink}"`) : '')).join('');
 };
 
-export const renderLayout = ({ title, nodes, edges, size, draw, style, labelOf }) => {
+// A frame is the outline of a classifier that holds other nodes: frames(placed) -> [{ id, label, x, y, w, h }], drawn under everything else.
+const frameMarkup = ({ id, label, x, y, w, h, color }) =>
+  `<g class="notation__frame" data-id="${escapeXml(id)}"><rect x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}" ${color ? `fill="${color}" fill-opacity="0.25"` : 'fill="none"'} stroke="${INK}" stroke-width="1.5"/>` +
+  `<text x="${round(x + 10)}" y="${round(y + 17)}" font-size="12" font-weight="700" fill="${INK}">${escapeXml(label)}</text></g>`;
+
+export const renderLayout = ({ title, nodes, edges, size, draw, style, labelOf, frames }) => {
   const known = edges.filter(({ from, to }) => nodes.some((n) => n.id === from) && nodes.some((n) => n.id === to));
   const laid = layout(nodes, known, size, labelOf);
   const { placed } = laid;
-  const { width, height } = applyPositions(placed, laid);
+  const moved = applyPositions(placed, laid);
+  const outlines = frames ? frames(placed) : [];
+  const width = Math.max(moved.width, ...outlines.map((frame) => frame.x + frame.w + MARGIN));
+  const height = Math.max(moved.height, ...outlines.map((frame) => frame.y + frame.h + MARGIN));
   const shapes = [...placed.values()]
     .map(
       (item) =>
         `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}">${paint(draw(item), item.node.attrs?.color)}</g>`,
     )
     .join('');
-  return svgDocument(width, height, title, edgeMarkup(placed, known, style, labelOf) + shapes);
+  return svgDocument(width, height, title, outlines.map(frameMarkup).join('') + edgeMarkup(placed, known, style, labelOf) + shapes);
 };
 
 // Standard node sizing: label lines drive the width, minimums keep symbols recognisable.

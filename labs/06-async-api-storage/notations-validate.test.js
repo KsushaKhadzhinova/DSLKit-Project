@@ -176,7 +176,8 @@ test('UML use case: links join actors and cases, include and extend join cases',
 });
 
 test('UML activity and overview: start, end, decisions, forks and joins', () => {
-  has('diagram uml activity\naction a', 'flow-no-start', 'flow-no-end');
+  has('diagram uml activity\naction a', 'flow-no-start');
+  assert.ok(!parseDiagram('diagram uml activity\nstart s\naction a\nflow s -> a').problems.some((item) => item.code === 'flow-no-end'));
   has(
     'diagram uml activity\nstart s\ndecision d\naction a\naction b\nend e\nflow s -> d\nflow d -> a\nflow d -> b "x"\nflow a -> e\nflow b -> e',
     'flow-unlabelled-branch',

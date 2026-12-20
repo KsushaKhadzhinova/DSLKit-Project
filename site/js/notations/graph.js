@@ -9,6 +9,8 @@ const identity = (node) => node;
 
 // A graph notation is described by data: node keywords, edge keywords, symbol tables and a validator.
 // parse() reads the statements, the generators and the SVG renderer work from the same tables.
+const FRAME_PAD = 28;
+const FRAME_HEAD = 20;
 export const defineGraph = (spec) => {
   const nodeRe = new RegExp(`^(${Object.keys(spec.nodes).join('|')})\\s+(${ID})(?:\\s+${STR})?${ATTRS}\\s*$`);
   const edgeRe = new RegExp(`^(${Object.keys(spec.edges).join('|')})\\s+(${ID})\\s*->\\s*(${ID})(?:\\s+${STR})?${ATTRS}\\s*$`);
@@ -115,11 +117,37 @@ export const defineGraph = (spec) => {
     return [...lines, '@enduml'].join('\n');
   };
 
+  // A node of the kind spec.frame.host that holds other nodes (they name it in the attribute spec.frame.by) is drawn as the outline round them, not as a block.
+  const framed = (model) => {
+    const hosts = spec.frame
+      ? model.nodes.filter((node) => node.kind === spec.frame.host && model.nodes.some((other) => other.attrs[spec.frame.by] === node.id))
+      : [];
+    const frames = (placed) =>
+      hosts.map((host) => {
+        const members = model.nodes.filter(
+          (node) => node.attrs[spec.frame.by] === host.id || model.nodes.some((owner) => owner.attrs[spec.frame.by] === host.id && node.attrs.of === owner.id),
+        );
+        const items = members.map((node) => placed.get(node.id));
+        const x = Math.min(...items.map((item) => item.x)) - FRAME_PAD;
+        const y = Math.min(...items.map((item) => item.y)) - FRAME_PAD - FRAME_HEAD;
+        return {
+          id: host.id,
+          label: kindOf(host).text(host),
+          color: isColor(host.attrs.color) ? normalizeColor(host.attrs.color) : null,
+          x,
+          y,
+          w: Math.max(...items.map((item) => item.x + item.w)) + FRAME_PAD - x,
+          h: Math.max(...items.map((item) => item.y + item.h)) + FRAME_PAD - y,
+        };
+      });
+    return { nodes: model.nodes.filter((node) => !hosts.includes(node)), frames };
+  };
+
   const render = (model) =>
     (spec.flow ? renderFlow : renderLayout)({
       ...(spec.flow ?? {}),
       title: model.title,
-      nodes: model.nodes,
+      ...(({ nodes, frames }) => ({ nodes, ...(spec.flow ? {} : { frames }) }))(framed(model)),
       edges: model.edges,
       size: (node) => kindOf(node).size(node),
       draw: (item) => SHAPES[kindOf(item.node).shape](item),

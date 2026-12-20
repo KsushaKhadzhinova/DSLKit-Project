@@ -353,7 +353,7 @@ test('the edited rules of a developer are used by the wizard', async () => {
   const { $, text, api } = setup({ storage });
   text('Сначала принять заказ, затем проверить его. Если товара нет, то отказать.');
   await api.build();
-  assert.match($('.auto__chosen').textContent, /Нотация: Блок-схемы/);
+  assert.match($('.auto__chosen').textContent, /Нотация: Блок-схема/);
 });
 
 test('the expert tab under the code reviews the diagram and the assistant builds from a description', async () => {

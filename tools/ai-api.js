@@ -154,6 +154,11 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
     hits.set(ip, [...recent, time]);
     return 0;
   };
+  // What the user needs to know about the daily limit: how many requests a day and when the count starts again (00:00 UTC).
+  const dayInfo = (limit) => {
+    const time = new Date(now());
+    return { limit, resetAt: new Date(Date.UTC(time.getUTCFullYear(), time.getUTCMonth(), time.getUTCDate() + 1)).toISOString() };
+  };
   const dayExhausted = (limit) => {
     const key = new Date(now()).toISOString().slice(0, 10);
     if (day.key !== key) Object.assign(day, { key, count: 0 });
@@ -247,7 +252,7 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       }
       if (pathname === '/api/ai/clarify') {
         const system = (lang) => buildSystemPrompt(safeReference(), lang);
-        return handleClarify({ req, res, config, ask, system, readBody, json, fail, rateLimited: () => rateLimited(client), dayExhausted });
+        return handleClarify({ req, res, config, ask, system, readBody, json, fail, rateLimited: () => rateLimited(client), dayExhausted, dayInfo });
       }
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
@@ -262,8 +267,8 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       const checked = check(body, config);
       if (checked.input === undefined) return fail(res, checked.status, checked.code, checked.message);
       const wait = rateLimited(client);
-      if (wait > 0) return fail(res, 429, 'rate-limit', 'Too many requests, try again later', {}, { 'Retry-After': String(wait) });
-      if (dayExhausted(config.daily)) return fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up');
+      if (wait > 0) return fail(res, 429, 'rate-limit', 'Too many requests, try again later', { retryAfter: wait }, { 'Retry-After': String(wait) });
+      if (dayExhausted(config.daily)) return fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up', dayInfo(config.daily));
       let result;
       try {
         if (checked.input.mode === 'review') {

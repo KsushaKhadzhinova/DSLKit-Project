@@ -12,6 +12,11 @@ import { openServer } from './server-session.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = {
+  kind: {
+    sample: { ru: 'Пример', en: 'Sample' },
+    draft: { ru: 'Черновик', en: 'Draft' },
+    project: { ru: 'Проект', en: 'Project' },
+  },
   editor: { ru: 'Редактор', en: 'Editor' },
   closeFile: { ru: 'Закрыть файл', en: 'Close the file' },
   examples: { ru: 'Примеры', en: 'Examples' },
@@ -173,9 +178,19 @@ export const initEditorProjects = ({
       close.dataset.tip = text;
     }
   };
+  // The status of the open file: a sample that nobody has changed, a draft with changes that are not in a project yet, or a saved project.
+  let dirty = false;
+  const kindNode = page.querySelector('[data-file-kind]');
+  const showKind = () => {
+    if (!kindNode) return;
+    const kind = project || template ? 'project' : dirty ? 'draft' : 'sample';
+    kindNode.dataset.kind = kind;
+    kindNode.textContent = pick(TEXTS.kind[kind], lang);
+  };
   const name = (title) => {
     label(fileName(title));
     tabName(title);
+    showKind();
   };
 
   // The dot "unsaved" on the tab shows only after an edit: a file that has just been opened is what it was.
@@ -183,7 +198,11 @@ export const initEditorProjects = ({
     ...page.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot'),
     ...[...page.querySelectorAll('.visually-hidden')].filter((note) => ['не сохранено', 'unsaved'].includes(note.textContent.trim())),
   ];
-  const setDirty = (dirty) => markers().forEach((node) => (node.hidden = !dirty));
+  const setDirty = (value) => {
+    dirty = value;
+    markers().forEach((node) => (node.hidden = !value));
+    showKind();
+  };
   setDirty(false);
   if (project) {
     showCode(root, codeLines, project.source);
