@@ -225,18 +225,18 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --color-diagram-paper: #ffffff;
   --color-secondary: #e8efff;
   --color-accent: #15803d;
-  --color-accent-text: #15803d;
+  --color-accent-text: #13763a;
   --color-background: #f8f9fc;
   --color-surface: #ffffff;
   --color-border: #dde1e9;
-  --color-border-strong: #868ea3;
+  --color-border-strong: #7b839a;
   --color-text: #1c1f2e;
   --color-text-light: #4a5068;
   --color-muted: #566074;
   --color-link: #1d4ed8;
   --color-error: #c81e1e;
-  --color-diff-add: #1a7f37;
-  --color-warning: #b45309;
+  --color-diff-add: #177232;
+  --color-warning: #a64b08;
   --color-code-background: #eef1f8;
   --color-code-text: #1c1f2e;
   --color-glow: rgb(37 99 235 / 0.16);
@@ -353,7 +353,7 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --color-background: #1e1e2e;
   --color-surface: #181825;
   --color-border: #313244;
-  --color-border-strong: #6c7086;
+  --color-border-strong: #7f849c;
   --color-text: #cdd6f4;
   --color-text-light: #a6adc8;
   --color-muted: #9399b2;
@@ -367,6 +367,16 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --shadow-small: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-large: 0 8px 24px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.4);
   color-scheme: dark;
+}
+
+/* More contrast requested by the system (prefers-contrast: more): text and borders go to the strongest steps, the soft borders and the glow become solid. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-text-light: var(--color-text);
+    --color-muted: var(--color-text);
+    --color-border: var(--color-border-strong);
+    --color-glow: transparent;
+  }
 }
 ```
 
