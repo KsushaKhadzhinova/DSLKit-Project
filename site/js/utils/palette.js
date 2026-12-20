@@ -323,7 +323,7 @@ export const removeElement = (code, id) => {
     if (joins) links += 1;
     return !joins;
   });
-  let result = { code: kept.map((line) => (GROUP(id).test(line) ? line.replace(GROUP(id), '').replace(/\s+$/, '') : line)).join('\n'), links, removed: [id] };
+  let result = { code: kept.map((line) => (GROUP(id).test(line) ? line.replace(GROUP(id), '').trimEnd() : line)).join('\n'), links, removed: [id] };
   members.forEach((member) => {
     const inner = removeElement(result.code, member);
     if (inner && inner.code !== undefined) result = { code: inner.code, links: result.links + inner.links, removed: [...result.removed, ...inner.removed] };
