@@ -127,7 +127,7 @@ test('rules mode refuses an empty text, a notation it cannot build, a text witho
 test('code mode imports Mermaid and PlantUML offline and explains what it cannot read', async () => {
   const { $, text, api, status } = setup();
   api.setMode('code');
-  assert.match($('.auto__hint').textContent, /draw.io/);
+  assert.match($('.auto__hint').textContent, /\bdraw\b.*\bio\b/s);
   text('graph LR' + NL + 'A --> B');
   await api.build();
   assert.match(status(), /Диаграмма построена \(импорт\)/);

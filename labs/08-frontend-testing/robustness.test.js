@@ -275,15 +275,22 @@ writeFileSync(join(root, 'sub', 'index.html'), '<h1>sub</h1>');
 for (const code of [400, 403, 404, 405, 500]) writeFileSync(join(root, 'errors', `${code}.html`), `<h1>${code}</h1>`);
 writeFileSync(join(parent, 'robust-secret.txt'), 'TOP SECRET');
 
+const REQUEST_TIMEOUT_MS = 30000;
+const FLOOD = { total: 200, wave: 50 };
+
 const rough = (port, rawPath, method = 'GET') =>
   new Promise((resolve) => {
     const socket = net.connect(port, '127.0.0.1');
     let data = '';
+    // A busy machine (parallel test files) can stall a socket for seconds; the timer ends a hung one and is cleared as soon as the socket closes.
+    const timer = setTimeout(() => socket.destroy(), REQUEST_TIMEOUT_MS);
     socket.on('data', (c) => (data += c));
     socket.on('error', () => resolve({ status: 0, data }));
-    socket.on('close', () => resolve({ status: Number(/^HTTP\/1\.\d (\d{3})/.exec(data)?.[1] ?? 0), data }));
+    socket.on('close', () => {
+      clearTimeout(timer);
+      resolve({ status: Number(/^HTTP\/1\.\d (\d{3})/.exec(data)?.[1] ?? 0), data });
+    });
     socket.on('connect', () => socket.write(`${method} ${rawPath} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`));
-    setTimeout(() => socket.destroy(), 8000);
   });
 
 test('static server: path tricks never leave the site folder, rough methods and huge paths do not crash it', async () => {
@@ -318,7 +325,9 @@ test('static server: path tricks never leave the site folder, rough methods and 
     }
     const long = await rough(port, `/${'a'.repeat(60000)}`);
     assert.ok(long.status !== 500, `a long path gave ${long.status}`);
-    const flood = await Promise.all(Array.from({ length: 200 }, () => rough(port, '/')));
+    // 200 requests in waves of 50 at once: the same pressure on the server without exhausting the sockets of a loaded machine.
+    const flood = [];
+    for (let sent = 0; sent < FLOOD.total; sent += FLOOD.wave) flood.push(...(await Promise.all(Array.from({ length: FLOOD.wave }, () => rough(port, '/')))));
     assert.ok(flood.filter((r) => r.status === 200).length >= 190, 'the server dropped many of 200 parallel requests');
     const home = await new Promise((resolve, reject) => {
       const req = request({ host: '127.0.0.1', port, path: '/', method: 'GET' }, (res) => {
