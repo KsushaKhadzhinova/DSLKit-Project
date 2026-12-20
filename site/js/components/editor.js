@@ -239,6 +239,22 @@ const initTemplates = ({ page, root, storage }) => {
   // Every starter has a file name of its own, taken from the notation key.
   const fileOf = (key) => {
     page.querySelectorAll('.editor-topbar__title, .editor-tabs__tab--active span').forEach((node) => (node.textContent = `${key}.dsl`));
+    // The button that closes the tab is named after the file it closes, so it follows the name.
+    const close = page.querySelector('.editor-tabs__close');
+    const text = `${pick(TEXTS.closeFile, lang)} ${key}.dsl`;
+    close?.setAttribute('aria-label', text);
+    if (close) close.dataset.tip = text;
+  };
+  // The address and the list of notations show the starter that is open, so a reload or a shared link brings the same one.
+  const showOpen = (key) => {
+    const picker = page.querySelector('[data-notation-select]');
+    if (picker) picker.value = key;
+    const { location, history } = root.defaultView;
+    const url = new URL(location.href);
+    if (['p', 'tpl', 'my'].some((name) => url.searchParams.has(name))) return;
+    url.searchParams.set('template', key);
+    if (url.hash.startsWith('#s=')) url.hash = '';
+    history.replaceState(null, '', url);
   };
   const loadTemplate = (key) => {
     const source = templateFor(key, templateLang);
@@ -247,6 +263,7 @@ const initTemplates = ({ page, root, storage }) => {
     loaded = { key, source };
     mark(key);
     fileOf(key);
+    showOpen(key);
     storage.set('editor-template', key);
     // A diagram of the user keeps the name of its file; a starter is named by its notation.
     if (!new root.defaultView.URLSearchParams(root.defaultView.location.search).has('p')) {
