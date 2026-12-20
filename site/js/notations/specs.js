@@ -243,12 +243,13 @@ export const usecase = defineGraph({
 });
 
 // ---------- UML activity ----------
+// Owner decision of 20.12.2026: the final node of an activity is not required, so a flow that stops on an action is a warning only.
 const ACTIVITY_FLOW = {
   multiStart: true,
   start: ['start'],
   end: ['end'],
-  requireEnd: true,
-  deadEnd: 'error',
+  requireEnd: false,
+  deadEnd: 'warning',
   gateways: ['decision', 'merge', 'fork', 'join'],
   labelled: ['decision'],
 };

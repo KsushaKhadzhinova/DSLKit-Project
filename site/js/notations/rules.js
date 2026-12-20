@@ -1,10 +1,12 @@
 import { normalizeLanguage } from '../utils/lang.js';
 import { RULE_LIST } from './rules-data.js';
+import { MORE_RULES } from './rules-data-more.js';
 
 // The registry of notation rules. A rule has one shape everywhere:
 //   id         the code of the problem, also the key of its message
 //   notations  the notations it applies to ('*' = every notation)
 //   level      'error' | 'warning' | 'hint'  (the default strictness of the rule)
+//   levels     optional { notation: level }: the level of the rule in one notation when it differs
 //   source     { doc, clause, verified }: the standard or source it comes from; clause is null until confirmed against the original
 //   message    { ru, en }: the text of the problem, {name} is filled from the parameters
 //   fix        { ru, en }: how to fix it
@@ -22,6 +24,7 @@ export const ruleFaults = (rule) => {
   if (typeof rule.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(rule.id)) faults.push('id');
   if (!Array.isArray(rule.notations) || rule.notations.length === 0) faults.push('notations');
   if (!LEVELS.includes(rule.level)) faults.push('level');
+  if (rule.levels !== undefined && !Object.values(rule.levels).every((level) => LEVELS.includes(level))) faults.push('levels');
   if (!text(rule.source?.doc) || typeof rule.source?.verified !== 'boolean') faults.push('source');
   LANGS.forEach((lang) => {
     if (!text(rule.message?.[lang])) faults.push(`message.${lang}`);
@@ -41,12 +44,23 @@ export const buildRegistry = (list) => {
   return registry;
 };
 
-export const RULES = buildRegistry(RULE_LIST);
+export const RULES = buildRegistry([...RULE_LIST, ...MORE_RULES]);
 
 export const ruleOf = (id) => RULES.get(id);
 
 // The messages of the rules in the shape of the message table.
 export const RULE_MESSAGES = Object.fromEntries([...RULES.values()].map((rule) => [rule.id, rule.message]));
+
+// The level of a rule in a notation: the override of the notation if there is one, else the level of the rule.
+export const levelOf = (rule, notation) => rule.levels?.[notation] ?? rule.level;
+
+// Sets the severity of every problem of a registered rule from the registry, so a rule has one level in one place.
+// A code that is not a rule (the analysis notes of a graph, say) keeps its own severity.
+export const applyRegistry = (problems, notation) =>
+  problems.map((item) => {
+    const rule = RULES.get(item.code);
+    return rule ? { ...item, severity: SEVERITY[levelOf(rule, notation)] } : item;
+  });
 
 // A problem of a registered rule: the severity comes from the registry, so a rule has one level in one place.
 export const ruleProblem = (id, line, params = {}) => {
