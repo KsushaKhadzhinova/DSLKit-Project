@@ -136,7 +136,7 @@ test('a repeated identifier is renamed', () => {
 
 test('an unknown element is replaced by the nearest, declared, or its line is removed', () => {
   const base = ['diagram bpmn "T"', 'start s', 'task Alpha', 'end e', 'flow s -> Alpha', 'flow Alpha -> e'];
-  assert.match(variant(src(...base, 'flow alpha -> e'), 'minimal').code, /flow Alpha -> e\nflow Alpha -> e|flow Alpha -> e$/m);
+  assert.match(variant(src(...base, 'flow alpha -> e'), 'minimal').code, /^(?:flow Alpha -> e\nflow Alpha -> e|flow Alpha -> e)$/m);
   assert.match(variant(src(...base, 'flow Alpha -> Gamma'), 'minimal').code, /task Gamma/);
   const er = src('diagram erd "S"', 'entity A {', '  id : int pk', '}', 'relationship A 1:N Ghost');
   const removed = variant(er, 'minimal');

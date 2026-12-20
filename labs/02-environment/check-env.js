@@ -13,6 +13,18 @@ export const EXTENSIONS = [
 ];
 const MIN_NODE = 20;
 
+// The host of a link is read with the URL parser, so a name inside a path or a query does not count.
+const hostOf = (link) => {
+  try {
+    return new URL(link).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+};
+const linksTo = (text, host) => (text.match(/https?:\/\/[^\s)>\]"']+/g) ?? []).some((link) => hostOf(link) === host || hostOf(link).endsWith(`.${host}`));
+// https://github.com/x/y, git@github.com:x/y.git and ssh://git@github.com/x/y.git all name the host github.com.
+const remoteHost = (remote) => hostOf(/^[\w.-]+@[\w.-]+:/.test(remote) ? `ssh://${remote.replace(':', '/')}` : remote);
+
 const attempt = (fn, fallback) => {
   try {
     return fn();
@@ -66,9 +78,9 @@ export const checkEnv = ({ run, exists, read }, site = 'site') => {
       EXTENSIONS.every((e) => recommended.map((r) => r.toLowerCase()).includes(e)),
       EXTENSIONS.filter((e) => !recommended.map((r) => r.toLowerCase()).includes(e)).join(', '),
     ),
-    result('readme', /figma\.com/.test(readme) && /github\.com/.test(readme) && /^## (Технологии|Technologies)/m.test(readme)),
+    result('readme', linksTo(readme, 'figma.com') && linksTo(readme, 'github.com') && /^## (Технологии|Technologies)/m.test(readme)),
     result('figma', /^https:\/\/www\.figma\.com\/\S+$/.test(attempt(() => read(at('design/figma-link.txt')).trim(), ''))),
-    result('remote', /github\.com/.test(out('git', ['remote', 'get-url', 'origin'])), out('git', ['remote', 'get-url', 'origin'])),
+    result('remote', remoteHost(out('git', ['remote', 'get-url', 'origin'])) === 'github.com', out('git', ['remote', 'get-url', 'origin'])),
     result('commits', commits >= 3, String(commits || 0)),
   ];
 };
