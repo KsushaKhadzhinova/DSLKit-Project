@@ -53,3 +53,9 @@
 Владелец / Owner only
 
 - [ ] Dependency graph и CodeQL; коды Search Console, Bing, Yandex; канал участников исследования (отложено); проверки Neon (миграция 006, резервные копии) и UptimeRobot на `/api/health`
+
+## Owner request 2026-12-19: polish the templates
+
+Words of the owner: templates show text over text, arrows merge into one, elements and arrows lie on each other (DFD "Online order", IDEF0 "Order process", UML class "Shop", composite "Car", UML deployment "Shop deployment"); the name "GOST 19.701-90 flowcharts" is not liked; the open template must be lit in the list; every template needs its own file name instead of order-process.dsl; all other templates are to be checked too.
+
+- Done: hand-laid positions (pos=) for the templates that crossed, a frame for the parts of a composite structure, labels of lines no longer enlarged beyond 14 px on a small canvas, wider offset of opposite flows, "Flowchart (GOST 19.701-90)" / "Блок-схема по ГОСТ 19.701-90", geometry test of every template in both languages (labs/08-frontend-testing/templates-layout.test.js), lit template and own file names (separate PR).

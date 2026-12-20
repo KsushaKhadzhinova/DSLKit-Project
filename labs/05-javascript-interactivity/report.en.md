@@ -1439,33 +1439,18 @@ const initRun = ({ page, root }) => {
 };
 
 // Templates: the buttons and the notation list replace the code with a starter example and ask the runner to draw it.
-const initTemplates = ({ page, root, storage }) => {
+const initTemplates = ({ page, root }) => {
   const lang = pageLanguage(root);
   const codeLines = page.querySelector('.code__lines');
   // The template comes in two languages: the language of the page is the first choice, the select next to the list changes it.
   const asked = new root.defaultView.URLSearchParams(root.defaultView.location.search).get('tl');
   let templateLang = TEMPLATE_LANGS.includes(asked) ? asked : lang;
   let loaded = null;
-  // The template that is open is lit in the list (a bar on the left, aria-current) and remembered for the next visit.
-  const mark = (key) =>
-    page.querySelectorAll('.templates__item').forEach((button) => {
-      const current = button.dataset.template === key;
-      button.classList.toggle('templates__item--current', current);
-      if (current) button.setAttribute('aria-current', 'true');
-      else button.removeAttribute('aria-current');
-    });
-  // Every starter has a file name of its own, taken from the notation key.
-  const fileOf = (key) => {
-    page.querySelectorAll('.editor-topbar__title, .editor-tabs__tab--active span').forEach((node) => (node.textContent = `${key}.dsl`));
-  };
   const loadTemplate = (key) => {
     const source = templateFor(key, templateLang);
     if (!codeLines || source === undefined) return false;
     showCode(root, codeLines, source);
     loaded = { key, source };
-    mark(key);
-    fileOf(key);
-    storage.set('editor-template', key);
     // A diagram of the user keeps the name of its file; a starter is named by its notation.
     if (!new root.defaultView.URLSearchParams(root.defaultView.location.search).has('p')) {
       root.title = `${root.title.split(' ')[0]} ${NOTATIONS[key].name[lang]} – DSLKit`;
@@ -1507,8 +1492,6 @@ const initTemplates = ({ page, root, storage }) => {
       });
     });
     list.before(search);
-    const saved = storage.get('editor-template', null);
-    if (typeof saved === 'string') mark(saved);
   }
   page.querySelectorAll('[data-template]').forEach((button) => button.addEventListener('click', () => loadTemplate(button.dataset.template)));
   const picker = page.querySelector('[data-notation-select]');
@@ -1559,7 +1542,7 @@ export const initEditor = ({ root = document, storage, ...timing } = {}) => {
   applySettings({ page, settings });
   initRun({ page, root });
   const sourceAutosave = initSourceAutosave({ page, root, storage, onSaved: markSaved, ...timing });
-  const loadTemplate = initTemplates({ page, root, storage });
+  const loadTemplate = initTemplates({ page, root });
   const { showView, view } = initViews({ page, storage });
 
   return { select: tabsApi.select, showView, loadTemplate, view, sourceAutosave };
