@@ -4,6 +4,7 @@ import { gate, kindName } from '../utils/palette.js';
 import { isColor, normalizeColor } from '../utils/color.js';
 import { propertiesOf, setColor, setKind, setLabel } from '../utils/node-properties.js';
 import { pageLanguage } from '../utils/lang.js';
+import { whereUsed } from '../utils/where-used.js';
 
 const TEXTS = {
   heading: { ru: 'Свойства блока', en: 'Block properties' },
@@ -17,6 +18,8 @@ const TEXTS = {
   colorCleared: { ru: 'Цвет блока {id} сброшен.', en: 'The colour of {id} is cleared.' },
   notColor: { ru: 'Это не цвет: нужен вид #ff8800 или #f80.', en: 'This is not a colour: the form is #ff8800 or #f80.' },
   noColors: { ru: 'У блоков этой нотации нет цвета.', en: 'Blocks of this notation are not coloured.' },
+  used: { ru: 'Где используется', en: 'Where used' },
+  usedLine: { ru: 'Строка {n}: {text}', en: 'Line {n}: {text}' },
   hint: { ru: 'Изменение сразу записывается в код; «Отменить» возвращает его.', en: 'A change is written into the code at once; Undo takes it back.' },
   labelChanged: { ru: 'Подпись блока {id} изменена.', en: 'The label of {id} is changed.' },
   kindChanged: { ru: 'Вид блока {id} изменён: {kind}.', en: 'The kind of {id} is changed: {kind}.' },
@@ -82,7 +85,11 @@ export const initEditorProperties = ({ root = document } = {}) => {
   const message = el('p', 'props__message');
   message.setAttribute('role', 'status');
   message.setAttribute('aria-live', 'polite');
-  panel.append(heading, idRow, positionField, labelField, kindField, colorField, colorNote, hint, message);
+  const usedHeading = el('h3', 'props__subheading', t('used'));
+  usedHeading.id = 'props-used-heading';
+  const usedList = el('ul', 'props__used');
+  usedList.setAttribute('aria-labelledby', 'props-used-heading');
+  panel.append(heading, idRow, positionField, labelField, kindField, colorField, colorNote, usedHeading, usedList, hint, message);
   canvas.append(panel);
 
   let current = null;
@@ -115,6 +122,16 @@ export const initEditorProperties = ({ root = document } = {}) => {
         option.value = keyword;
         option.selected = keyword === properties.keyword;
         return option;
+      }),
+    );
+    // The block is declared in the code (the panel is shown only then), so the list is never empty.
+    usedList.replaceChildren(
+      ...whereUsed(code(), id).map((use) => {
+        const item = el('li', 'props__used-item');
+        const link = el('a', 'props__used-link', t('usedLine', { n: use.line, text: use.text }));
+        link.href = `#line-${use.line}`;
+        item.append(link);
+        return item;
       }),
     );
     colorField.hidden = !properties.colorSupported;
