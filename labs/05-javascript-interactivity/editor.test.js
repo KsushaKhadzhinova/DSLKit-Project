@@ -180,17 +180,16 @@ test('the view switch shows one view, marks the pressed buttons and is saved', (
   assert.equal(storage.get('editor-view'), 'code');
 });
 
-test('the view is written on the page and the header commands of the other view are marked for hiding', () => {
+test('the view is written on the page and the canvas-only header commands are marked for hiding in the code view', () => {
   const { window, document } = setup();
   const page = document.querySelector('.app-page--editor');
   assert.equal(page.dataset.view, 'canvas');
   click(window, document.querySelector('.editor-bottom-nav__item[data-view="code"]'));
   assert.equal(page.dataset.view, 'code');
   assert.ok(document.querySelector('[data-mode-only="canvas"][data-action="layout"]'));
-  assert.ok(document.querySelector('[data-mode-only="code"][data-action="format"]'));
+  assert.equal(document.querySelector('[data-action="format"]').dataset.modeOnly, undefined);
   const css = readFileSync('site/css/editor.css', 'utf8');
   assert.match(css, /\[data-view='code'\] \[data-mode-only='canvas'\]/);
-  assert.match(css, /\[data-view='canvas'\] \[data-mode-only='code'\]/);
 });
 
 test('a saved view is restored and an unknown one falls back to the canvas', () => {

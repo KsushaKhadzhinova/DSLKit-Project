@@ -3159,8 +3159,7 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   opacity: 1;
 }
 
-.app-page--editor[data-view='code'] [data-mode-only='canvas'],
-.app-page--editor[data-view='canvas'] [data-mode-only='code'] {
+.app-page--editor[data-view='code'] [data-mode-only='canvas'] {
   display: none;
 }
 
