@@ -1,43 +1,63 @@
-// Known flaky steps of the CI workflow and the decision to rerun them once.
-// A failed run is rerun only when EVERY failed job matches an entry of FLAKES (job name, failed step and a line of its log).
-// A coverage threshold, a lint or format error, a failing assertion of the code or an unknown failure never match, so a real red stays red.
+// Known flaky tests of the CI workflow and the single rerun of the step that failed with one of them.
+// A step is rerun once only when its output contains the message of an allowed flake and EVERY failed test is that flake.
+// A coverage threshold, a lint or format error, another failing test or an unknown failure never match, so a real red stays red.
 // The list and the evidence are in docs/CI-FLAKY-RETRY.md.
+import { spawnSync } from 'node:child_process';
 
-export const FLAKES = [
-  {
-    id: 'lab-04-window-not-defined',
-    job: /^Work folder lab-04-react-state$/,
-    step: /^Test the folder$/,
-    log: /ReferenceError: window is not defined/,
+export const FLAKES = {
+  'lab-04-window-not-defined': {
+    // Vitest: an unhandled timer error of React after the jsdom window was torn down (every test itself passed).
+    message: /ReferenceError: window is not defined/,
+    failedTest: /^$/,
+    // Vitest marks a failed test with FAIL or a cross; this flake has none.
+    alsoFailed: /^\s*(FAIL|×)\s/m,
   },
-  {
-    id: 'timing-lock-and-equal-time',
-    job: /^(Work folder lab-03-auth|Course app server)$/,
-    step: /^(Test the folder|Run npm test)$/,
-    log: /✖ (a wrong password for a known and for an unknown email take about the same time|a successful login resets the failed attempts and a lock ends after its time)/,
+  'timing-lock-and-equal-time': {
+    // Two tests that measure time (equal answer time, end of a lock) on a loaded runner.
+    message:
+      /✖ (a wrong password for a known and for an unknown email take about the same time|a successful login resets the failed attempts and a lock ends after its time)/,
+    failedTest:
+      /^(a wrong password for a known and for an unknown email take about the same time|a successful login resets the failed attempts and a lock ends after its time)$/,
   },
-  {
-    id: 'lab-06-server-never-listening',
-    job: /^Work folder lab-06-mongodb$/,
-    step: /^Test the folder$/,
-    log: /Error: server never started listening/,
+  'lab-06-server-never-listening': {
+    // The test starts server.js and it did not answer health within the wait on a slow runner.
+    message: /Error: server never started listening/,
+    failedTest: /^server\.js survives an unreachable MongoDB/,
   },
-  {
-    id: 'runner-or-network',
-    job: /.*/,
-    step: /^(Set up job|Initialize containers|Run actions\/checkout@.*|Run actions\/setup-node@.*|Install the folder|Install the server|Run npm ci)$/,
-    log: /(ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|TLS handshake timeout|503 Service Unavailable|toomanyrequests|Unable to find image)/,
-  },
-];
+};
 
-/** The flake that explains one failed job, or undefined. job = { name, failedSteps: string[], log: string }. */
-export function matchFlake(job) {
-  return FLAKES.find((flake) => flake.job.test(job.name) && job.failedSteps.some((step) => flake.step.test(step)) && flake.log.test(job.log));
+// Any of these in the output is a real red, even when a flake message is present too.
+const NEVER = /does not meet (the )?(global )?threshold|Coverage for .* does not meet/i;
+const FAILED_TEST = /^\s*(?:\S+Z )?✖ (.*?)(?: \([0-9.]+ms\))?\s*$/;
+
+/** The id of the allowed flake that explains the whole failed output, or undefined. */
+export function matchFlake(output, allowed) {
+  if (NEVER.test(output)) return undefined;
+  const failedTests = output
+    .split(/\r?\n/)
+    .map((line) => FAILED_TEST.exec(line)?.[1])
+    .filter((name) => name !== undefined && name !== 'failing tests:');
+  return allowed.find((id) => {
+    const flake = FLAKES[id];
+    if (!flake || !flake.message.test(output)) return false;
+    if (flake.alsoFailed?.test(output)) return false;
+    return failedTests.every((name) => flake.failedTest.test(name));
+  });
 }
 
-/** retry is true only when there is a failed job and every failed job is a known flake. */
-export function decide(jobs) {
-  const verdicts = jobs.map((job) => ({ job: job.name, flake: matchFlake(job)?.id }));
-  const retry = verdicts.length > 0 && verdicts.every((verdict) => verdict.flake !== undefined);
-  return { retry, verdicts };
+/** Runs the command; on a failure explained by an allowed flake runs it once more. Returns the exit code. */
+export function runWithRetry(command, args, allowed, run = defaultRun, log = console.log) {
+  const first = run(command, args);
+  if (first.status === 0) return 0;
+  const id = matchFlake(first.output, allowed);
+  if (!id) return first.status ?? 1;
+  log(`Known flake "${id}" (docs/CI-FLAKY-RETRY.md): rerunning the step once.`);
+  return run(command, args).status ?? 1;
+}
+
+function defaultRun(command, args) {
+  const r = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const output = `${r.stdout}\n${r.stderr}`;
+  process.stdout.write(output);
+  return { status: r.status, output };
 }

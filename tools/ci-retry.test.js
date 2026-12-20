@@ -1,47 +1,89 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FLAKES, decide, matchFlake } from './ci-retry.js';
+import { FLAKES, matchFlake, runWithRetry } from './ci-retry.js';
 
-const job = (name, failedSteps, log) => ({ name, failedSteps, log });
-const WINDOW = job('Work folder lab-04-react-state', ['Test the folder'], 'ReferenceError: window is not defined');
+const ALL = Object.keys(FLAKES);
+const WINDOW = ['Vitest caught 1 unhandled error', 'ReferenceError: window is not defined', 'Tests 40 passed'].join('\n');
+const TIMING = [
+  '✖ a wrong password for a known and for an unknown email take about the same time (5991.489694ms)',
+  '2026-12-20T09:07:52Z ✖ failing tests:',
+  'test at tests/security.test.js:304:1',
+  '✖ a successful login resets the failed attempts and a lock ends after its time (3195.09ms)',
+].join('\n');
+const LISTEN = [
+  '✖ failing tests:',
+  '✖ server.js survives an unreachable MongoDB: health and API routes answer 503 cleanly (15152.7ms)',
+  '  Error: server never started listening',
+].join('\n');
 
-test('every known flake is matched by its job, step and log line', () => {
-  assert.equal(matchFlake(WINDOW).id, 'lab-04-window-not-defined');
-  const timing = '✖ a wrong password for a known and for an unknown email take about the same time (5991ms)';
-  assert.equal(matchFlake(job('Work folder lab-03-auth', ['Test the folder'], timing)).id, 'timing-lock-and-equal-time');
-  const lock = '✖ a successful login resets the failed attempts and a lock ends after its time (3195ms)';
-  assert.equal(matchFlake(job('Course app server', ['Run npm test'], lock)).id, 'timing-lock-and-equal-time');
-  assert.equal(matchFlake(job('Work folder lab-06-mongodb', ['Test the folder'], 'Error: server never started listening')).id, 'lab-06-server-never-listening');
-  assert.equal(matchFlake(job('Editor server', ['Initialize containers'], 'toomanyrequests: rate limit')).id, 'runner-or-network');
-  assert.equal(FLAKES.length, 4);
+test('each known flake is recognised by its message and its failed tests', () => {
+  assert.equal(matchFlake(WINDOW, ALL), 'lab-04-window-not-defined');
+  assert.equal(matchFlake(TIMING, ALL), 'timing-lock-and-equal-time');
+  assert.equal(matchFlake(LISTEN, ALL), 'lab-06-server-never-listening');
 });
 
-test('the same message in another job or step is not a flake', () => {
-  assert.equal(matchFlake(job('Work folder lab-05-react-api', ['Test the folder'], 'ReferenceError: window is not defined')), undefined);
-  assert.equal(matchFlake(job('Work folder lab-04-react-state', ['Install the folder'], 'ReferenceError: window is not defined')), undefined);
-  assert.equal(matchFlake(job('Work folder lab-04-react-state', ['Test the folder'], 'AssertionError: expected 1 to be 2')), undefined);
+test('only the allowed flakes of the step count', () => {
+  assert.equal(matchFlake(WINDOW, ['lab-06-server-never-listening']), undefined);
+  assert.equal(matchFlake(WINDOW, ['no-such-flake']), undefined);
+  assert.equal(matchFlake('anything', []), undefined);
 });
 
-test('real reds are never retried: coverage, lint, tests of the code, format, audit', () => {
-  const reds = [
-    job('Site tests, format, audit', ['Run npm test'], 'ℹ Error: 99.99% branch coverage does not meet threshold of 100%.'),
-    job('Work folder lab-03-auth', ['Test the folder'], 'ℹ Error: 99.89% branch coverage does not meet threshold of 100%.'),
-    job('Site tests, format, audit', ['Run npm run lint'], '12:5 error no-unused-vars'),
-    job('Site tests, format, audit', ['Run npm run format:check'], 'Code style issues found'),
-    job('Work folder lab-02-sequelize', ['Test the folder'], '✖ a regex is vulnerable to ReDoS'),
-    job('Work folder lab-02-sequelize', ['Known vulnerabilities in the production libraries'], 'high severity ECONNRESET'),
-  ];
-  for (const red of reds) assert.equal(decide([red]).retry, false, red.name);
+test('a real red next to a flake message is never retried', () => {
+  const coverage = `${TIMING}\nℹ Error: 99.89% branch coverage does not meet threshold of 100%.`;
+  assert.equal(matchFlake(coverage, ALL), undefined);
+  assert.equal(matchFlake(`${WINDOW}\nERROR: Coverage for lines (99%) does not meet global threshold (100%)`, ALL), undefined);
+  assert.equal(matchFlake(`${LISTEN}\n✖ a real feature test (3ms)`, ALL), undefined);
+  assert.equal(matchFlake(`${WINDOW}\n FAIL  src/App.test.jsx > renders`, ALL), undefined);
+  assert.equal(matchFlake(`${WINDOW}\n × renders 3ms`, ALL), undefined);
+  assert.equal(matchFlake('AssertionError: expected 1 to be 2', ALL), undefined);
 });
 
-test('one real red among flakes blocks the retry; no failed job means no retry', () => {
-  const lint = job('Site tests, format, audit', ['Run npm run lint'], 'error');
-  const mixed = decide([WINDOW, lint]);
-  assert.equal(mixed.retry, false);
-  assert.deepEqual(mixed.verdicts, [
-    { job: WINDOW.name, flake: 'lab-04-window-not-defined' },
-    { job: lint.name, flake: undefined },
-  ]);
-  assert.equal(decide([]).retry, false);
-  assert.equal(decide([WINDOW, WINDOW]).retry, true);
+test('the step is rerun exactly once and only for a known flake', () => {
+  const logs = [];
+  const make = (...results) => {
+    const calls = [];
+    const run = () => (calls.push(1), results[calls.length - 1]);
+    return { run, calls };
+  };
+  const ok = { status: 0, output: '' };
+  let c = make(ok);
+  assert.equal(
+    runWithRetry('npm', ['test'], ALL, c.run, (m) => logs.push(m)),
+    0,
+  );
+  assert.equal(c.calls.length, 1);
+  c = make({ status: 1, output: WINDOW }, ok);
+  assert.equal(
+    runWithRetry('npm', ['test'], ALL, c.run, (m) => logs.push(m)),
+    0,
+  );
+  assert.equal(c.calls.length, 2);
+  assert.match(logs[0], /lab-04-window-not-defined/);
+  c = make({ status: 1, output: WINDOW }, { status: 1, output: WINDOW }, ok);
+  assert.equal(
+    runWithRetry('npm', ['test'], ALL, c.run, () => {}),
+    1,
+  );
+  assert.equal(c.calls.length, 2);
+  c = make({ status: 3, output: 'lint error' });
+  assert.equal(
+    runWithRetry('npm', ['test'], ALL, c.run, () => {}),
+    3,
+  );
+  assert.equal(c.calls.length, 1);
+  c = make({ status: null, output: 'killed' });
+  assert.equal(
+    runWithRetry('npm', ['test'], ALL, c.run, () => {}),
+    1,
+  );
+  c = make({ status: 1, output: WINDOW }, { status: null, output: '' });
+  assert.equal(
+    runWithRetry('npm', ['test'], ALL, c.run, () => {}),
+    1,
+  );
+});
+
+test('the default runner runs a real command and passes its output on', () => {
+  assert.equal(runWithRetry(process.execPath, ['-e', 'process.exit(0)'], ALL), 0);
+  assert.equal(runWithRetry(process.execPath, ['-e', 'process.exit(5)'], ALL), 5);
 });
