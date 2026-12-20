@@ -2048,7 +2048,7 @@
 }
 
 /* The panel under the code is small while the code has no problems, and tall again for the assistant, the output and the versions */
-.app-page--editor[data-clean='true']:not([data-tab='ai'], [data-tab='output'], [data-tab='versions'], [data-tab='expert']) {
+.app-page--editor[data-clean='true']:not([data-tab='ai'], [data-tab='output'], [data-tab='versions'], [data-tab='expert'], [data-tab='model']) {
   --problems-height: 7rem;
 }
 .problems > .editor-tools__view {
