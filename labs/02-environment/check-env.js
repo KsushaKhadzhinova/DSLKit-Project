@@ -66,9 +66,13 @@ export const checkEnv = ({ run, exists, read }, site = 'site') => {
       EXTENSIONS.every((e) => recommended.map((r) => r.toLowerCase()).includes(e)),
       EXTENSIONS.filter((e) => !recommended.map((r) => r.toLowerCase()).includes(e)).join(', '),
     ),
-    result('readme', /figma\.com/.test(readme) && /github\.com/.test(readme) && /^## (Технологии|Technologies)/m.test(readme)),
+    result('readme', readme.includes('figma.com') && readme.includes('github.com') && /^## (Технологии|Technologies)/m.test(readme)),
     result('figma', /^https:\/\/www\.figma\.com\/\S+$/.test(attempt(() => read(at('design/figma-link.txt')).trim(), ''))),
-    result('remote', /github\.com/.test(out('git', ['remote', 'get-url', 'origin'])), out('git', ['remote', 'get-url', 'origin'])),
+    result(
+      'remote',
+      /^(?:https:\/\/|git@|ssh:\/\/git@)github\.com[/:]/.test(out('git', ['remote', 'get-url', 'origin'])),
+      out('git', ['remote', 'get-url', 'origin']),
+    ),
     result('commits', commits >= 3, String(commits || 0)),
   ];
 };

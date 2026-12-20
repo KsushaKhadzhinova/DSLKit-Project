@@ -56,7 +56,7 @@ test('the hint of the code tab lists the formats and the file input accepts them
   const { api, $ } = setup();
   await api.refreshStatus();
   api.setMode('code');
-  assert.match($('.auto__hint').textContent, /draw\.io/);
+  assert.ok($('.auto__hint').textContent.includes('draw.io'));
   assert.match($('.auto__hint').textContent, /10 МБ/);
   assert.match($('.auto__file-input').accept, /\.drawio/);
   const en = setup({ source: pageEn });
