@@ -14,7 +14,7 @@
   "site/js/notations/timing.js": 1,
   "site/js/storage/server-api.js": 2,
   "site/js/utils/dataParser.js": 1,
-  "site/js/utils/diagram-file-import.js": 12,
+  "site/js/utils/diagram-file-import.js": 10,
   "site/js/utils/diagram-questions.js": 2,
   "site/js/utils/diagram-review.js": 1,
   "site/js/utils/editor-tools.js": 1,
