@@ -1,7 +1,7 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { aiFetch } from '../storage/ai-fetch.js';
 import { NOTATIONS } from '../notations/index.js';
-import { pageLanguage } from '../utils/lang.js';
+import { formatDateTime, pageLanguage } from '../utils/lang.js';
 import { BUILDABLE } from '../automation/builders.js';
 import { buildFromDescription } from '../automation/build.js';
 import { ACCEPT, MAX_FILE_BYTES, importUpload, pictureType, uploadKind } from '../automation/upload.js';
@@ -88,6 +88,11 @@ const TEXTS = {
     sourceImport: 'импорт',
     noKey: 'ИИ не подключён: настройте ИИ-провайдера в .env сервера (AI_PROVIDER и ключ).',
     limit: 'Лимит запросов к ИИ исчерпан, попробуйте позже.',
+    limitDay: 'Лимит ИИ-помощника исчерпан: {n} запросов в сутки. Счёт начнётся заново в {time}.',
+    limitRate: 'Слишком много запросов подряд. Повторите через {s} с.',
+    invalidWhy: 'Что не так: {list}',
+    undo: 'Отменить вставку',
+    undone: 'Вставка отменена, прежний код возвращён.',
     invalid: 'ИИ не смог получить корректный код. Уточните описание.',
     failed: 'Сбой ИИ-сервиса, попробуйте позже.',
     network: 'Нет связи с сервером.',
@@ -188,6 +193,11 @@ const TEXTS = {
     sourceImport: 'import',
     noKey: 'AI is not connected: set up the AI provider in the .env of the server (AI_PROVIDER and the key).',
     limit: 'The limit of AI requests is used up, try later.',
+    limitDay: 'The AI assistant limit is used up: {n} requests a day. The count starts again at {time}.',
+    limitRate: 'Too many requests in a row. Try again in {s} s.',
+    invalidWhy: 'What is wrong: {list}',
+    undo: 'Undo the insertion',
+    undone: 'The insertion is undone, the previous code is back.',
     invalid: 'The AI could not get correct code. Make the description clearer.',
     failed: 'The AI service failed, try later.',
     network: 'The server is not reachable.',
@@ -325,7 +335,9 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   const outputActions = el('div', 'auto__actions');
   const insertButton = button(t('insert'), 'button');
   const ready = el('p', 'auto__ready', t('ready'));
-  outputActions.append(insertButton);
+  const undoButton = button(t('undo'), 'button');
+  undoButton.hidden = true;
+  outputActions.append(insertButton, undoButton);
   const reviewTitle = el('h3', 'auto__subtitle', t('review'));
   const reviewList = el('ul', 'auto__list auto__tips');
   output.append(ready, previewTitle, preview, chosen, why, el('h3', 'auto__subtitle', t('problems')), problems, outputActions, reviewTitle, reviewList);
@@ -459,12 +471,26 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
     buildButton.className = 'button';
     insertButton.className = 'button button--primary';
     insertButton.disabled = built.rejected > 0;
+    previous = null;
+    undoButton.hidden = true;
     insertButton.textContent = t(built.source === 'ai' && found.length > 0 && !built.rejected ? 'insertWith' : 'insert');
     if (built.rejected > 0) return say(t('rejected', { n: built.rejected }), 'error');
     return say(t('done', { source: sourceLabel }), 'success');
   };
 
   const fail = (key, params) => say(t(key, params), 'error');
+  // The words of a refusal: the daily limit names the number and the time of the reset, a fast repeat the seconds to wait, a bad answer the problems.
+  const errorKey = (status, data) => {
+    if (status === 429 && data.error?.code === 'daily-limit' && data.limit > 0) return 'limitDay';
+    if (status === 429 && data.error?.code === 'rate-limit' && data.retryAfter > 0) return 'limitRate';
+    return STATUS_ERRORS[status] ?? (status >= 500 ? 'failed' : 'badRequest');
+  };
+  const refusal = ({ error, data }) => {
+    const params = { n: data.limit, s: data.retryAfter, time: data.resetAt ? formatDateTime(Date.parse(data.resetAt), lang) : '' };
+    const why = (data.problems ?? []).slice(0, 3).map((item) => item.message);
+    const base = t(error, params);
+    return say(error === 'invalid' && why.length > 0 ? `${base} ${t('invalidWhy', { list: why.join('; ') })}` : base, 'error');
+  };
 
   // ----- calls to the server with the AI
   const askAi = async (body) => {
@@ -478,10 +504,10 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
         signal: controller.signal,
       });
     } catch (error) {
-      return { error: error.name === 'AbortError' ? 'cancelled' : 'network' };
+      return { error: error.name === 'AbortError' ? 'cancelled' : 'network', data: {} };
     }
     const data = await answer.json().catch(() => ({}));
-    if (!answer.ok) return { error: STATUS_ERRORS[answer.status] ?? (answer.status >= 500 ? 'failed' : 'badRequest'), data };
+    if (!answer.ok) return { error: errorKey(answer.status, data), data };
     return { data };
   };
   // The answer of the AI is checked here again: an answer with errors is shown but cannot be inserted.
@@ -549,7 +575,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
       if (found.length > 0) return fail('personal', { kinds: found.map((kind) => t(`kind${kind[0].toUpperCase()}${kind.slice(1)}`)).join(', ') });
       const body = mode === 'image' ? { mode, text, image: imageData.data, mediaType: imageData.type, notation: wanted } : { mode, text, notation: wanted };
       const answer = await askAi(body);
-      if (answer.error) return fail(answer.error);
+      if (answer.error) return refusal(answer);
       return show(fromAi(answer.data), t('sourceAi', { n: answer.data.attempts }));
     } finally {
       controller = null;
@@ -559,11 +585,24 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
 
   cancelButton.addEventListener('click', () => controller?.abort());
 
+  let previous = null;
   const insert = () => {
     if (result === null || result.rejected > 0) return false;
+    previous = readCode(codeLines);
+    undoButton.hidden = false;
     showCode(root, codeLines, result.dsl);
     page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
     say(t('inserted'), 'success');
+    return true;
+  };
+
+  const undo = () => {
+    if (previous === null) return false;
+    showCode(root, codeLines, previous);
+    page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
+    previous = null;
+    undoButton.hidden = true;
+    say(t('undone'), 'success');
     return true;
   };
 
@@ -623,6 +662,7 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   offlineBox.addEventListener('change', renderSent);
   buildButton.addEventListener('click', build);
   insertButton.addEventListener('click', insert);
+  undoButton.addEventListener('click', undo);
   clearButton.addEventListener('click', () => {
     history.clear(currentUser(storage));
     renderHistory();
@@ -647,5 +687,5 @@ export const initAutomation = ({ root = document, storage, fetchImpl } = {}) => 
   setNote();
   renderHistory();
   if (new view.URLSearchParams(view.location.search).get('auto') === '1') open();
-  return { open, close, build, insert, setMode, refreshStatus, takeFile, code: () => readCode(codeLines), result: () => result };
+  return { open, close, build, insert, undo, setMode, refreshStatus, takeFile, code: () => readCode(codeLines), result: () => result };
 };
