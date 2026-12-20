@@ -1,4 +1,4 @@
-import { normalizeLanguage } from '../utils/lang.js';
+import { fillText, normalizeLanguage } from '../utils/lang.js';
 import { RULE_MESSAGES } from './rules.js';
 
 // Problem texts in Russian (the source language of the site) and English. {name} is replaced from the problem parameters.
@@ -29,7 +29,7 @@ export const UI = {
   drawFailed: { ru: 'Не удалось построить изображение диаграммы.', en: 'The diagram image could not be built.' },
 };
 
-const fill = (template, params) => template.replace(/\{(\w+)\}/g, (_, key) => String(params[key]));
+const fill = (template, params, lang) => fillText(template, params, lang);
 
 // The graph analysis hands over "yes" and "no"; each language has its own words for them.
 const FLAGS = { ru: { yes: 'да', no: 'нет' }, en: { yes: 'yes', no: 'no' } };
@@ -39,7 +39,7 @@ const localizeFlags = (item, language) =>
 
 export const formatProblem = (item, lang) => {
   const language = normalizeLanguage(lang);
-  return fill(MESSAGES[item.code][language], localizeFlags(item, language));
+  return fill(MESSAGES[item.code][language], localizeFlags(item, language), language);
 };
 
-export const ui = (key, params, lang) => fill(UI[key][normalizeLanguage(lang)], params);
+export const ui = (key, params, lang) => fill(UI[key][normalizeLanguage(lang)], params, lang);
