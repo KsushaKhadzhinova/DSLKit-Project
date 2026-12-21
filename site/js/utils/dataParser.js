@@ -1,5 +1,6 @@
 const PORTS = ['input', 'control', 'output', 'mechanism'];
-const BOX_PATTERN = /^box\s+(\S+)\s+"([^"]*)"((?:\s+pos=[^\s{]+|\s*\{)*)\s*$/;
+// The label may hold escaped characters (\" \\ \n), the way the canvas writes a label with a quote or a backslash.
+const BOX_PATTERN = /^box\s+(\S+)\s+"((?:[^"\\]|\\.)*)"((?:\s+pos=[^\s{]+|\s*\{)*)\s*$/;
 const PORT_PATTERN = /^(input|control|output|mechanism)\s*:\s*(.+)$/;
 const ARROW_PATTERN = /^arrow\s+(\S+?)(?:\.(\w+))?\s*->\s*(\S+?)(?:\.(\w+))?$/;
 // The title runs to the last quote of the line, so quotes inside it do not break the header.
@@ -20,7 +21,12 @@ export const parseDsl = (source) => {
         model.title = match[2] ?? '';
       } else if ((match = BOX_PATTERN.exec(line))) {
         const pos = /pos=(\S+)/.exec(match[3])?.[1];
-        box = { id: match[1], name: match[2], ports: Object.fromEntries(PORTS.map((port) => [port, []])), ...(pos === undefined ? {} : { pos }) };
+        box = {
+          id: match[1],
+          name: match[2].replace(/\\(.)/g, (_, char) => (char === 'n' ? '\n' : char)),
+          ports: Object.fromEntries(PORTS.map((port) => [port, []])),
+          ...(pos === undefined ? {} : { pos }),
+        };
         model.boxes.push(box);
         model.boxLines.push(index + 1);
       } else if ((match = PORT_PATTERN.exec(line)) && box) {
