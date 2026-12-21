@@ -35,6 +35,7 @@
     "start:prod": "node tools/serve.js dist 5173",
     "dsl:reference": "node tools/dsl-reference-cli.js docs",
     "lint": "eslint .",
+    "lint:css": "npx --yes stylelint@18.2.0 \"site/**/*.css\"",
     "lint:spell": "npx --yes cspell@10.7.0 --no-progress \"site/js/**\" \"tools/**\" \"ci/**\" \"*.md\" \"docs/**/*.md\"",
     "lint:dup": "npx --yes jscpd@5.4.4",
     "lint:size": "eslint site/js tools ci",
