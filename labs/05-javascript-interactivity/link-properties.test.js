@@ -43,3 +43,18 @@ test('a label written to a link of a template is read by the notation', () => {
   const code = setLinkLabel(TEMPLATES.dfd, linksOf(TEMPLATES.dfd, 'Customer')[0].line, 'NEWLABEL');
   assert.ok(parseDiagram(code).edges.some((edge) => edge.label === 'NEWLABEL'));
 });
+
+test('lines that only look like links are not listed', () => {
+  const lines = ['-> a', 'x y z a -> b', 'a ->', 'Bad a -> b', '"q" -> b', 'a -> "q"', 'a -> :x', 'plain text'];
+  lines.forEach((line) => assert.deepEqual(linksOf(`diagram x "T"\n${line}`, 'a'), [], line));
+  assert.equal(setLinkLabel('diagram x "T"\nBad a -> b', 2, 'x'), null);
+});
+
+test('a label with an open quote or a colon next to the target is read as the notation writes it', () => {
+  const open = linksOf('diagram x "T"\nflow a -> b "open', 'a');
+  assert.equal(open[0].label, '');
+  assert.equal(linksOf('diagram x "T"\nA -> B: call', 'A')[0].label, 'call');
+  assert.equal(linksOf('diagram x "T"\nflow a -> b weight=2', 'a')[0].label, '');
+  assert.equal(setLinkLabel('diagram x "T"\nA -> B: call', 2, 'ok').split('\n')[1], 'A -> B : ok');
+  assert.equal(linksOf('diagram x "T"\n  flow a -> b "q\\"x"', 'a')[0].label, 'q"x');
+});

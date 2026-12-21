@@ -1,21 +1,65 @@
 // The links of one block as fields: label and direction. The code stays the only source of truth: a link is a line of the code,
 // and a change rewrites that line only. A line that does not look like `<word> A -> B "label"` or `A -> B : text` is not listed.
-const ARROW = '(?:--\\|>|\\.\\.\\|>|-->|->>|\\.\\.>|->|--)';
-const WORDED = new RegExp(`^(\\s*)([a-z][\\w-]*)(\\s+)([^\\s"]+)(\\s*)(${ARROW})(\\s*)([^\\s":]+)(.*)$`);
-const SHORT = new RegExp(`^(\\s*)()()([^\\s"]+)(\\s+)(${ARROW})(\\s+)([^\\s":]+)(.*)$`);
-const QUOTED = /^\s+"((?:[^"\\]|\\.)*)"(.*)$/;
-const COLON = /^\s*:\s*(.*)$/;
+const ARROWS = new Set(['--|>', '..|>', '-->', '->>', '..>', '->', '--']);
 const DIRECTED = />/;
+const BLANK = /\s/;
+const WORD = /^[a-z][\w-]*$/;
+
+// The words of a line with the blanks before each: [{ gap, text }]; a word ends at a blank.
+const words = (text) => {
+  const out = [];
+  let at = 0;
+  while (at < text.length) {
+    let end = at;
+    while (end < text.length && BLANK.test(text[end])) end += 1;
+    const start = end;
+    while (end < text.length && !BLANK.test(text[end])) end += 1;
+    if (end > start) out.push({ gap: text.slice(at, start), text: text.slice(start, end), end });
+    at = end;
+  }
+  return out;
+};
+
+// The label of what follows the target: `"label" attrs`, or `: text`, or only attributes.
+const tail = (rest) => {
+  const lead = rest.trimStart();
+  if (lead.startsWith(':')) return { label: lead.slice(1).trim(), attrs: '', style: 'colon' };
+  const close = lead.startsWith('"') && rest.startsWith(' ') ? quoteEnd(lead) : -1;
+  if (close < 0) return { label: '', attrs: rest, style: 'quoted' };
+  return { label: lead.slice(1, close).replace(/\\(["\\])/g, '$1'), attrs: lead.slice(close + 1), style: 'quoted' };
+};
+const quoteEnd = (text) => {
+  for (let at = 1; at < text.length; at += 1) {
+    if (text[at] === '\\') at += 1;
+    else if (text[at] === '"') return at;
+  }
+  return -1;
+};
 
 const read = (text) => {
-  const match = WORDED.exec(text) ?? SHORT.exec(text);
-  if (!match) return null;
-  const [, indent, word, gap, from, space, arrow, space2, to, rest] = match;
-  const quoted = QUOTED.exec(rest);
-  const colon = COLON.exec(rest);
-  const label = quoted ? quoted[1].replace(/\\(["\\])/g, '$1') : colon ? colon[1] : '';
-  const attrs = quoted ? quoted[2] : colon ? '' : rest;
-  return { indent, word, gap, from, space, arrow, space2, to, label, attrs, style: colon ? 'colon' : 'quoted' };
+  const found = words(text);
+  const at = found.findIndex((item) => ARROWS.has(item.text));
+  if (at < 1 || at > 2 || at + 1 >= found.length) return null;
+  const word = at === 2 ? found[0].text : '';
+  if (at === 2 && !WORD.test(word)) return null;
+  const from = found[at - 1];
+  const target = found[at + 1];
+  if (from.text.startsWith('"') || target.text.startsWith('"')) return null;
+  const stop = target.text.indexOf(':');
+  const to = stop < 0 ? target.text : target.text.slice(0, stop);
+  if (to === '') return null;
+  const rest = text.slice(target.end - target.text.length + to.length);
+  return {
+    indent: at === 2 ? found[0].gap : from.gap,
+    word,
+    gap: at === 2 ? from.gap : '',
+    from: from.text,
+    space: found[at].gap,
+    arrow: found[at].text,
+    space2: target.gap,
+    to,
+    ...tail(rest),
+  };
 };
 
 // [{ line, from, to, kind, label, directed }] for every line that links the block, in the order of the code.
