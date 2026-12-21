@@ -86,7 +86,7 @@ export const SHAPES = {
   loopend: (p) =>
     `<polygon points="${p.x},${p.y} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h - 12} ${p.x + p.w - 12},${p.y + p.h} ${p.x + 12},${p.y + p.h} ${p.x},${p.y + p.h - 12}" ${strokeOf(1.5)}/>${inside(p)}`,
   concurrent: (p) =>
-    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01"/><path d="M${p.x} ${p.y}H${p.x + p.w}M${p.x} ${p.y + 4}H${p.x + p.w}M${p.x} ${p.y + p.h - 4}H${p.x + p.w}M${p.x} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="1.5"/>`,
+    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01" data-paint="1"/><path d="M${p.x} ${p.y}H${p.x + p.w}M${p.x} ${p.y + 4}H${p.x + p.w}M${p.x} ${p.y + p.h - 4}H${p.x + p.w}M${p.x} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="1.5"/>`,
   document: (p) =>
     `<path d="M${p.x} ${p.y}H${p.x + p.w}V${p.y + p.h - 10}Q${p.x + p.w * 0.75} ${p.y + p.h + 8} ${p.cx} ${p.y + p.h - 10}T${p.x} ${p.y + p.h - 10}Z" ${strokeOf(1.5)}/>${inside(p)}`,
   offpage: (p) =>
@@ -105,8 +105,8 @@ export const SHAPES = {
     `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" ${strokeOf(1.5)}/><path d="M${p.x} ${p.y + 14}H${p.x + 24}L${p.x + 30} ${p.y + 8}V${p.y}" fill="none" stroke="${INK}" stroke-width="1"/>${text(p.x + 12, p.y + 7, ['ref'], 10, 700, MUTED)}${inside(p)}`,
   bar: (p) => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${INK}"/>${caption(p)}`,
   store: (p) =>
+    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01" data-paint="1"/>` +
     `<path d="M${p.x} ${p.y}H${p.x + p.w}M${p.x} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="2"/>` +
-    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01"/>` +
     `<text x="${p.x + 10}" y="${p.cy}" dy="0.35em" font-size="12" font-weight="700" fill="${INK}">${escapeXml(p.node.id)}</text>${text(p.cx + 14, p.cy, p.lines, 12, 400, INK)}`,
   bubble: (p) => {
     const gap = (p.lines.length * 15) / 2;
@@ -149,7 +149,7 @@ const gapFor = (edges, labelOf) => {
       .filter(Boolean)
       .map((label) => textWidth(label, 11)),
   );
-  return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 28));
+  return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 76));
 };
 
 export const layout = (nodes, edges, size, labelOf) => {
@@ -196,13 +196,17 @@ const CLIP = {
   box: (dx, dy, hw, hh) => Math.min(hw / Math.abs(dx), hh / Math.abs(dy)),
   ellipse: (dx, dy, hw, hh) => 1 / Math.sqrt((dx / hw) ** 2 + (dy / hh) ** 2),
   diamond: (dx, dy, hw, hh) => 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh),
+  // The stick figure is 28 wide and 52 high and sits in the upper part of its block (the caption is below), so lines end on the figure itself.
+  actor: (dx, dy) => Math.min(ACTOR.hw / Math.abs(dx), ACTOR.hh / Math.abs(dy)),
 };
+const ACTOR = { hw: 14, hh: 26, lift: 16 };
 
 const clip = (item, toward) => {
+  const lift = item.outline === 'actor' ? ACTOR.lift : 0;
   const dx = toward.x - item.cx;
-  const dy = toward.y - item.cy;
+  const dy = toward.y - (item.cy - lift);
   const t = CLIP[item.outline](dx, dy, item.w / 2, item.h / 2);
-  return { x: item.cx + dx * t, y: item.cy + dy * t };
+  return { x: item.cx + dx * t, y: item.cy - lift + dy * t };
 };
 
 const LABEL_SPOTS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
@@ -303,6 +307,7 @@ export const applyPositions = (placed, size) => {
 // size(node) -> {w, h, outline, lines}; draw(placedItem) -> SVG; style(edge) -> {start, end, dash}.
 const TEXT = /<text\b[^>]*>[\s\S]*?<\/text>/g;
 const WHITE_FILL = /fill="#ffffff"(?! fill-opacity)/g;
+const HIT_AREA = / fill="#ffffff" fill-opacity="0.01" data-paint="1"/g;
 const INK_FILL = new RegExp(`fill="(?:${INK}|${MUTED})"`, 'g');
 
 // Paints the block with its colour: white and dark fills become the colour, the text gets black or white, whichever reads better.
@@ -312,7 +317,9 @@ export const paint = (markup, color) => {
   const fill = normalizeColor(color);
   const ink = inkOn(fill);
   const texts = markup.match(TEXT) ?? [];
-  const shapes = markup.split(TEXT).map((part) => part.replace(WHITE_FILL, `fill="${fill}"`).replace(INK_FILL, `fill="${fill}"`));
+  const shapes = markup
+    .split(TEXT)
+    .map((part) => part.replace(HIT_AREA, `fill="${fill}"`).replace(WHITE_FILL, `fill="${fill}"`).replace(INK_FILL, `fill="${fill}"`));
   return shapes.map((part, index) => part + (texts[index] ? texts[index].replace(INK_FILL, `fill="${ink}"`) : '')).join('');
 };
 

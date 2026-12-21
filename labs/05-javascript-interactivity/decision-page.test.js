@@ -224,7 +224,7 @@ test('the intro gives three steps, a link to the guide and a hint for every meth
   for (const lang of ['ru', 'en']) {
     const t = open({ lang });
     assert.equal(t.$$('.decision__steps li').length, 3);
-    assert.match(t.$('.decision__steps ~ .decision__actions a').getAttribute('href'), /docs\.html\?kind=guides&doc=guide-helpers-overview/);
+    assert.match(t.$('.decision__how ~ .decision__actions a').getAttribute('href'), /docs\.html\?kind=guides&doc=guide-helpers-overview/);
     const hints = ['wsm', 'ahp', 'topsis'].map((method) => {
       t.set(t.$('[data-decision-method]'), method, 'change');
       return t.$('[data-decision-method-hint]').textContent;

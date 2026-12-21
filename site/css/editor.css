@@ -2376,8 +2376,10 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   display: none;
 }
 .docs__filter {
+  box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: var(--target-size-small);
+  max-inline-size: 100%;
+  min-block-size: 44px;
   padding: 0 var(--space-3);
   color: var(--color-text);
   background: var(--color-background);
@@ -3229,6 +3231,37 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   box-shadow: inset 3px 0 0 var(--color-link);
 }
 
+/* Mode switch (Code, Canvas, Both) under forced colors and more contrast: the chosen mode is filled with the system selection color and the others keep an outline,
+   so the choice does not depend on a background that the system removes. */
+@media (forced-colors: active), (prefers-contrast: more) {
+  .editor-segmented__button {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  .editor-segmented__button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .editor-bottom-nav__item {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  .editor-bottom-nav__item[aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+
 .editor-noscript {
   margin: var(--space-3);
   padding: var(--space-3) var(--space-4);
@@ -3242,4 +3275,25 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 
 .editor-noscript p {
   margin: var(--space-1) 0 0;
+}
+.props__links {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-block-size: 10rem;
+  overflow: auto;
+}
+.props__links[hidden] {
+  display: none;
+}
+.props__link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem;
+  align-items: center;
+}
+.props__link .props__input {
+  min-inline-size: 0;
 }

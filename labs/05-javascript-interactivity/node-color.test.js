@@ -183,3 +183,14 @@ test('a notation whose text format has no colour exports without it and says so'
     assert.equal(result.text.includes('#ff8800'), false);
   }
 });
+
+test('a colour reaches the drawing of every kind of block of DFD and GOST that has an area', () => {
+  ['dfd', 'gost'].forEach((key) => {
+    Object.keys(NOTATIONS[key].nodes)
+      .filter((kind) => kind !== 'comment')
+      .forEach((kind) => {
+        const svg = NOTATIONS[key].render(parseDiagram(`diagram ${key} "T"\n${kind} X1 "Lbl" color=#ff0001\n`));
+        assert.match(svg, /#ff0001/i, `${key} ${kind}`);
+      });
+  });
+});

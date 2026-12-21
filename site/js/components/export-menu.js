@@ -80,16 +80,20 @@ const FORMATS = {
       return new window.Blob([pdfFromJpeg({ jpeg, ...sizeOf(svg) })], { type: 'application/pdf' });
     },
   },
-  // The whole diagram in one archive: the code, the drawing in three forms and the text formats that are exact for this notation.
+  // The whole diagram in one archive: the code, the drawing as SVG, PNG, JPEG, PDF, draw.io and HTML, and the text formats that are exact for this notation.
   zip: {
     extension: 'zip',
     make: async ({ svg, window, title, source, lang }) => {
       const base = fileName(title, 'x').slice(0, -2);
+      const jpeg = await bytesOf(await rasterize({ svg, window, type: 'image/jpeg' }));
       const svgText = serializeSvg(svg, window, source);
       const files = [
         { name: `${base}.dsl`, data: source },
         { name: `${base}.svg`, data: svgText },
         { name: `${base}.png`, data: await bytesOf(await rasterize({ svg, window, type: 'image/png' })) },
+        { name: `${base}.jpg`, data: jpeg },
+        { name: `${base}.pdf`, data: pdfFromJpeg({ jpeg, ...sizeOf(svg) }) },
+        { name: `${base}.drawio`, data: await FORMATS.drawio.make({ svg, window, title, source }).text() },
         { name: `${base}.html`, data: htmlFile({ title, svgText, source, lang }) },
       ];
       for (const format of ['plantuml', 'mermaid']) {
