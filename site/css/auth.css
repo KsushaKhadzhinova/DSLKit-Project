@@ -146,6 +146,7 @@
 
 .security {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
@@ -247,4 +248,10 @@ section[aria-labelledby='forgot-title'] {
 .section:has(> #waitlist-form) {
   max-width: calc(var(--measure) + var(--space-6));
   margin-inline: auto;
+}
+
+/* The title of the sign-in and registration pages stays whole words when the text is enlarged to 200% (WCAG 1.4.4, 1.4.12): its size follows the width of the window. */
+#auth-title {
+  font-size: min(var(--display-2), 9vw);
+  overflow-wrap: normal;
 }
