@@ -1,0 +1,4 @@
+{
+  "*.{js,mjs,cjs}": ["eslint", "prettier --check"],
+  "*.{css,html,json,md,yml,yaml}": ["prettier --check"]
+}

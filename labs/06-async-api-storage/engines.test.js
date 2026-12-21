@@ -113,7 +113,7 @@ test('cycles between boxes do not loop forever and the SVG stays valid', () => {
 test('text from the model is escaped so it cannot add markup', () => {
   const hostile = parseDsl('box A "<script>alert(1)</script>"');
   const svgText = renderLocal(hostile);
-  assert.doesNotMatch(svgText, /<script>/);
+  assert.ok(!svgText.toLowerCase().includes('<script'));
   assert.ok(sanitizeSvg(svgText, parser));
   const quoted = renderLocal({
     title: 'a & b',

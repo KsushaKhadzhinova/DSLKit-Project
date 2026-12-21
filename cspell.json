@@ -1,0 +1,25 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "dictionaries": ["softwareTerms", "node", "npm", "html", "css", "typescript"],
+  "ignorePaths": [
+    "node_modules",
+    "dist",
+    "coverage",
+    "package-lock.json",
+    "**/generated/**",
+    "part-2",
+    "course-project",
+    "react-app",
+    "testing-course",
+    "materials",
+    "labs",
+    "docs/audit",
+    "docs/research",
+    "**/*.svg",
+    "**/*.har",
+    "**/*.json"
+  ],
+  "ignoreRegExpList": ["/[а-яА-ЯёЁ]+/", "/https?:\\/\\/\\S+/", "/[0-9a-f]{7,}/i", "/\\b[A-Za-z0-9+\\/]{40,}={0,2}/"],
+  "words": ["DSLKit", "Mermaid", "PlantUML", "Graphviz", "esbuild", "Stryker", "Lighthouse", "Resend"]
+}

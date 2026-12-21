@@ -2,6 +2,17 @@
 import http from 'node:http';
 import net from 'node:net';
 
+// Repeat a removal until the text no longer changes, so overlapping fragments cannot reassemble.
+const removeAll = (text, re) => {
+  let prev;
+  let cur = text;
+  do {
+    prev = cur;
+    cur = cur.replace(re, '');
+  } while (cur !== prev);
+  return cur;
+};
+
 export const HOST = process.env.HOST ?? 'localhost';
 export const PORT = Number(process.env.PORT ?? 5190);
 
@@ -83,7 +94,7 @@ export const svgIssues = (svg) => {
   const stack = [];
   const re = /<(\/?)([A-Za-z][\w:.-]*)((?:"[^"]*"|'[^']*'|[^>"'])*?)(\/?)>/g;
   let m;
-  const stripped = svg.replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+  const stripped = removeAll(removeAll(svg, /<!--[\s\S]*?-->/g), /<!\[CDATA\[[\s\S]*?\]\]>/g);
   while ((m = re.exec(stripped))) {
     if (m[4] === '/') continue;
     if (m[1] === '/') {
@@ -96,7 +107,7 @@ export const svgIssues = (svg) => {
   }
   if (stack.length) issues.push(`unclosed <${stack[stack.length - 1]}>`);
   // raw '<' or '&' outside tags
-  const text = stripped.replace(/<[^>]*>/g, '');
+  const text = removeAll(stripped, /<[^>]*>/g);
   if (/&(?!#?\w+;)/.test(text)) issues.push('bare & in text');
   return issues;
 };

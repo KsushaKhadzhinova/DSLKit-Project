@@ -75,7 +75,7 @@ test('a revision below 0, above the limit, fractional or not a number is refused
 
 test('a number too large for JSON to hold (1e999) and the limits themselves are handled', async () => {
   const id = (await makeDiagram()).id;
-  const raw = JSON.stringify({ ...valid }).replace('}', ',"revision":1e999}');
+  const raw = `${JSON.stringify(valid).slice(0, -1)},"revision":1e999}`;
   assert.equal((await call('PATCH', `/diagrams/${id}`, {}, raw)).res.status, 400);
   assert.equal((await call('PATCH', `/diagrams/${id}`, { revision: 0 })).res.status, 200);
   const top = await call('PATCH', `/diagrams/${id}`, { revision: limits.revisionMax });
