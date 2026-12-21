@@ -19,8 +19,8 @@ test('every notation gets a palette from its own statements, and an unknown one 
 test('links of a notation: its own statements or the edges of its spec', () => {
   assert.equal(linksFor('idef0')[0].make('A1', 'A2'), 'arrow A1.output -> A2.input');
   assert.equal(linksFor('erd')[0].make('A', 'B'), 'relationship A 1:N B');
-  assert.equal(linksFor('graph')[0].make('A', 'B'), 'edge A -- B');
-  assert.equal(linksFor('dfd')[0].make('a', 'b'), 'flow a -> b');
+  assert.equal(linksFor('graph')[0].make('A', 'B', ''), 'edge A -- B');
+  assert.equal(linksFor('dfd')[0].make('a', 'b', '', 'en'), 'flow a -> b');
   assert.deepEqual(linksFor('unknown'), []);
   assert.equal(linksFor('uml-class').length, 6);
   assert.equal(linksFor('uml-sequence')[0].make('A', 'B'), 'A -> B : message');
@@ -90,7 +90,7 @@ test('an element of every notation can be added without a new hard error', () =>
 test('every link of every notation writes one statement that names both ends', () => {
   Object.keys(NOTATIONS).forEach((key) => {
     linksFor(key).forEach((link) => {
-      const line = link.make('a1', 'b2');
+      const line = link.make('a1', 'b2', '', 'en');
       assert.ok(line.includes('a1') && line.includes('b2'), `${key} ${link.id}`);
     });
   });
@@ -199,6 +199,39 @@ test('every card writes valid DSL in both languages that the canvas draws', () =
       });
     });
   });
+});
+
+test('a decision branch made on the board always carries an answer and passes the gate', () => {
+  const tree = TEMPLATES.decision;
+  const fresh = addElement(
+    tree,
+    'decision',
+    paletteFor('decision').find((item) => item.keyword === 'outcome'),
+    null,
+  );
+  const answer = linksFor('decision')[0];
+  const linked = connectElements(fresh.code, answer, 'q1', fresh.id, 'en');
+  assert.match(linked, new RegExp(`answer q1 -> ${fresh.id} "Answer 3"`));
+  assert.equal(gate(fresh.code, linked, 'en').ok, true);
+  assert.match(connectElements('question q "Q?"\noutcome a "A"', answer, 'q', 'a', 'ru'), /answer q -> a "Да"/);
+  assert.match(connectElements('question q "Q?"\nanswer q -> a "Да"\noutcome b "B"', answer, 'q', 'b', 'ru'), /answer q -> b "Нет"/);
+
+  const flow = linksFor('gost')[0];
+  const chart = 'start s "Start"\ndecision d "Ok?"\nprocess p "Do"\nprocess r "Redo"\nend e "End"';
+  const first = connectElements(chart, flow, 'd', 'p', 'en');
+  assert.match(first, /flow d -> p "Yes"$/);
+  assert.match(connectElements(first, flow, 'd', 'r', 'en'), /flow d -> r "No"$/);
+  assert.match(connectElements(chart, flow, 'p', 'r', 'en'), /flow p -> r$/);
+});
+
+test('a link of a graph follows its direction', () => {
+  const edge = linksFor('graph')[0];
+  assert.equal(edge.make('A', 'B', 'mode directed\nvertex A'), 'edge A -> B');
+  assert.equal(edge.make('A', 'B', 'mode undirected\nvertex A'), 'edge A -- B');
+  assert.equal(edge.make('A', 'B', 'vertex A\nedge A -> B'), 'edge A -> B');
+  assert.equal(edge.make('A', 'B', 'vertex A'), 'edge A -- B');
+  const directed = 'mode directed\nvertex A\nvertex B';
+  assert.equal(gate(directed, connectElements(directed, edge, 'A', 'B')).ok, true);
 });
 
 test('a new identifier never differs from a used one only in case', () => {

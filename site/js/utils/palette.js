@@ -136,6 +136,23 @@ const OWN = {
 // A port belongs to a part or a classifier, so it is made for the first one of the code.
 const OWNERS = /^(?:classifier|part)\s+(\S+)/m;
 
+// A graph is directed when the code says `mode directed`, or, without a mode line, when an edge already uses an arrow.
+const isDirectedGraph = (code) => {
+  const lines = code.split('\n').map((line) => line.trim());
+  const mode = lines.map((line) => /^mode\s+(directed|undirected)$/.exec(line)).find(Boolean);
+  return mode ? mode[1] === 'directed' : lines.some((line) => /^edge\s+\S+\s+->/.test(line));
+};
+
+// A branch of a decision must carry an answer: the first branch of a block is "Yes", the second "No", the next ones are numbered.
+const BRANCH = { yes: ['Да', 'Yes'], no: ['Нет', 'No'], other: ['Ответ', 'Answer'] };
+const branchLabel = (code, from, lang) => {
+  const count = code.split('\n').filter((line) => new RegExp(`^\\s*(?:answer|flow)\\s+${escapeId(from)}\\s*->`).test(line)).length;
+  const at = languageIndex(lang);
+  if (count === 0) return BRANCH.yes[at];
+  return count === 1 ? BRANCH.no[at] : `${BRANCH.other[at]} ${count + 1}`;
+};
+const escapeId = (id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // The ways to connect two elements, written the way the notation expects them.
 const OWN_LINKS = {
   // The output of a box can feed the input, the control or the mechanism of another box.
@@ -147,7 +164,7 @@ const OWN_LINKS = {
   idef1: [{ id: 'relationship', make: (a, b) => `relationship ${a} 1:N ${b}` }],
   idef1x: [{ id: 'nonidentifying', make: (a, b) => `nonidentifying ${a} -> ${b}` }],
   erd: [{ id: 'relationship', make: (a, b) => `relationship ${a} 1:N ${b}` }],
-  graph: [{ id: 'edge', make: (a, b) => `edge ${a} -- ${b}` }],
+  graph: [{ id: 'edge', make: (a, b, code) => `edge ${a} ${isDirectedGraph(code) ? '->' : '--'} ${b}` }],
   'uml-class': [
     { id: 'association', make: (a, b) => `${a} --> ${b}` },
     { id: 'inheritance', make: (a, b) => `${a} --|> ${b}` },
@@ -192,10 +209,21 @@ export const paletteFor = (notation, lang = 'en') => {
 };
 
 // The kinds of links between two elements; an empty list means the links of the notation are written in the code.
+// An answer of a decision tree and a branch out of a flowchart decision are not valid without a label.
+const needsAnswer = (notation, keyword, code, from) =>
+  (notation === 'decision' && keyword === 'answer') ||
+  (notation === 'gost' && keyword === 'flow' && new RegExp(`^\\s*decision\\s+${escapeId(from)}(\\s|$)`, 'm').test(code));
+
 export const linksFor = (notation) => {
   if (OWN_LINKS[notation]) return OWN_LINKS[notation];
   const edges = NOTATIONS[notation]?.edges ?? {};
-  return Object.keys(edges).map((keyword) => ({ id: keyword, make: (a, b) => `${keyword} ${a} -> ${b}` }));
+  return Object.keys(edges).map((keyword) => ({
+    id: keyword,
+    make: (a, b, code, lang) => {
+      const label = needsAnswer(notation, keyword, code, a) ? ` "${branchLabel(code, a, lang)}"` : '';
+      return `${keyword} ${a} -> ${b}${label}`;
+    },
+  }));
 };
 
 const taken = (code, id) => new RegExp(`(^|[\\s.>])${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s.:{"]|$)`, 'mi').test(code);
@@ -220,7 +248,7 @@ export const addElement = (code, notation, item, at) => {
   return { code: placed ?? text, id };
 };
 
-export const connectElements = (code, link, from, to) => `${code.replace(/\s+$/, '')}\n${link.make(from, to)}`;
+export const connectElements = (code, link, from, to, lang = 'en') => `${code.replace(/\s+$/, '')}\n${link.make(from, to, code, lang)}`;
 
 const signature = (item) => `${item.code}${JSON.stringify(item.params)}`;
 
