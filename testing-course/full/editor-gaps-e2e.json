@@ -1,0 +1,46 @@
+{
+  "results": [
+    {
+      "id": "ED-02",
+      "kind": "editor-gaps",
+      "title": "BPMN по ссылке открывается сразу: IDEF0 не показан ни на кадр",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "ED-09",
+      "kind": "editor-gaps",
+      "title": "Удаление любого элемента любого из 68 шаблонов не оставляет ссылок на него (или отказ с причиной)",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "ED-09b",
+      "kind": "editor-gaps",
+      "title": "Удаление в UML Timing, UML Composite, Gantt и Mind Map: ссылок на удалённое нет",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "EXP-05",
+      "kind": "editor-gaps",
+      "title": "Круговой тест DSL → Mermaid/PlantUML → DSL на всех шаблонах: состав сохраняется, остальное отклоняется с причиной",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "SE-03",
+      "kind": "editor-gaps",
+      "title": "HTML и script в подписи показаны как текст и не выполняются",
+      "status": "Passed",
+      "note": ""
+    },
+    {
+      "id": "SE-03b",
+      "kind": "editor-gaps",
+      "title": "HTML и script в импортируемом файле показаны как текст и не выполняются",
+      "status": "Passed",
+      "note": ""
+    }
+  ]
+}
