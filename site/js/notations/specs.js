@@ -218,7 +218,7 @@ export const usecase = defineGraph({
   edges: { link: 'link', include: 'include', extend: 'extend', generalize: 'generalize' },
   edgeLabel: (edge) => UC_LABEL[edge.kind] ?? edge.label,
   kinds: {
-    actor: { shape: 'actor', size: fixed(70, 84, 'box', 12), text: plain, dot: 'shape=box', mermaid: ['[', ']'], plantuml: 'actor' },
+    actor: { shape: 'actor', size: fixed(70, 84, 'actor', 12), text: plain, dot: 'shape=box', mermaid: ['[', ']'], plantuml: 'actor' },
     usecase: { shape: 'ellipse', size: sizer(120, 56, 'ellipse', 16), text: plain, dot: 'shape=ellipse', mermaid: ['([', '])'], plantuml: 'usecase' },
   },
   edgeKinds: {
