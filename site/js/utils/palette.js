@@ -1,4 +1,5 @@
 import { NOTATIONS, formatProblem, parseDiagram } from '../notations/index.js';
+import { ID } from '../notations/common.js';
 import { declares, setNodePosition } from './node-position.js';
 import { languageIndex, pick } from './lang.js';
 
@@ -275,26 +276,61 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const unquoted = (line) => line.replace(/"(?:[^"\\]|\\.)*"/g, '""');
 
 // Removes an element from the code with its whole block and every statement that joins it to another element.
-// Returns null when the code has no such element.
+// What hangs on the element goes with it: the parts and ports that stand in it, the timing events of a lifeline;
+// a task of a group stays and only loses the group. Two removals leave the diagram without a base and are refused:
+// the root of a mind map that still has topics, and the parent of an identifying relationship of IDEF1X.
+// Returns null when the code has no such element, { blocked, ids } when the removal is refused,
+// otherwise { code, links, removed } with the identifiers that went away.
+const EVENT_OF = (id) => new RegExp(`^at\\s+\\S+\\s+${escapeRegExp(id)}(?=\\s)`);
+const HOLDER = (id) => new RegExp(`\\s(?:in|of)=${escapeRegExp(id)}(?=\\s|$)`);
+const GROUP = (id) => new RegExp(`(\\s)group=${escapeRegExp(id)}(?=\\s|$)`, 'g');
+const declaredId = (line) => /^\s*(?:abstract\s+)?[\w-]+\s+([^\s"{]+)/.exec(unquoted(line))?.[1];
+
+const blockedBy = (lines, id) => {
+  const root = lines.some((line) => new RegExp(`^\\s*root\\s+${escapeRegExp(id)}(?=[\\s"{]|$)`).test(line));
+  if (root) {
+    const others = lines.filter((line) => /^\s*topic\s/.test(line)).map(declaredId);
+    if (others.length > 0) return { blocked: 'root', ids: others };
+  }
+  const children = lines
+    .map((line) => new RegExp(`^\\s*identifying\\s+${escapeRegExp(id)}\\s*->\\s*(\\S+)`).exec(unquoted(line))?.[1])
+    .filter((child) => child !== undefined && child !== id);
+  return children.length > 0 ? { blocked: 'parent', ids: children } : null;
+};
+
 export const removeElement = (code, id) => {
   const lines = code.split('\n');
   const at = lines.findIndex((line) => declares(line, id));
   if (at < 0) return null;
+  const refused = blockedBy(lines, id);
+  if (refused) return refused;
   let end = at;
   if (unquoted(lines[at]).trimEnd().endsWith('{')) {
     const close = lines.findIndex((line, index) => index > at && line.trim() === '}');
     end = close < 0 ? lines.length - 1 : close;
   }
   const word = new RegExp(`(?<![\\w.\\u00C0-\\u024F\\u0400-\\u04FF-])${escapeRegExp(id)}(?![\\w\\u00C0-\\u024F\\u0400-\\u04FF-])`);
+  const holder = HOLDER(id);
+  const event = EVENT_OF(id);
+  const members = [];
   let links = 0;
   const kept = lines.filter((line, index) => {
     if (index >= at && index <= end) return false;
+    if (holder.test(line) && declaredId(line) !== undefined) {
+      members.push(declaredId(line));
+      return true;
+    }
     const text = unquoted(line).trim();
-    const joins = (LINK_MARKS.test(text) || LINK_WORDS.test(text)) && !text.startsWith('//') && word.test(text);
+    const joins = (LINK_MARKS.test(text) || LINK_WORDS.test(text) || event.test(text)) && !text.startsWith('//') && word.test(text);
     if (joins) links += 1;
     return !joins;
   });
-  return { code: kept.join('\n'), links };
+  let result = { code: kept.map((line) => (GROUP(id).test(line) ? line.replace(GROUP(id), '').trimEnd() : line)).join('\n'), links, removed: [id] };
+  members.forEach((member) => {
+    const inner = removeElement(result.code, member);
+    if (inner && inner.code !== undefined) result = { code: inner.code, links: result.links + inner.links, removed: [...result.removed, ...inner.removed] };
+  });
+  return result;
 };
 
 const LABEL = /"((?:[^"\\]|\\.)*)"/;
@@ -314,6 +350,30 @@ export const renameElement = (code, id, label) => {
   if (at < 0 || !LABEL.test(lines[at])) return null;
   lines[at] = lines[at].replace(LABEL, () => quoteLabel(label));
   return lines.join('\n');
+};
+
+// An element that has no label is named by its identifier (class Order, actor user): the name changes everywhere it is written.
+// Quoted text and the text of a message after the colon stay as they are.
+// Returns null when the element does not exist, the new name is not an identifier or another element already has it (case ignored).
+const IDENTIFIER = new RegExp(`^${ID}$`);
+export const renameId = (code, id, name) => {
+  if (!IDENTIFIER.test(name) || !code.split('\n').some((line) => declares(line, id))) return null;
+  if (name.toLowerCase() !== id.toLowerCase() && taken(code, name)) return null;
+  const word = new RegExp(`(?<![\\w.\\u00C0-\\u024F\\u0400-\\u04FF-])${escapeRegExp(id)}(?![\\w\\u00C0-\\u024F\\u0400-\\u04FF-])`, 'g');
+  const swap = (part) => part.replace(word, () => name);
+  const quoted = (text) =>
+    text
+      .split(/("(?:[^"\\]|\\.)*")/)
+      .map((piece, index) => (index % 2 === 1 ? piece : swap(piece)))
+      .join('');
+  return code
+    .split('\n')
+    .map((line) => {
+      if (line.trim().startsWith('//')) return line;
+      const message = /^(.*?->.*?)(\s:\s.*)$/.exec(line);
+      return message ? quoted(message[1]) + message[2] : quoted(line);
+    })
+    .join('\n');
 };
 
 // The picture of an element on its button: one of a few shapes, as in a shape library of a drawing tool.
