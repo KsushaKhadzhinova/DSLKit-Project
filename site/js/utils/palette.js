@@ -129,6 +129,8 @@ const OWN = {
   ],
   'uml-timing': [{ keyword: 'lifeline', prefix: 'line', make: (id) => `lifeline ${id} "${id}" states Low, High` }],
   graph: [{ keyword: 'vertex', prefix: 'V', make: (id) => `vertex ${id}` }],
+  // An instance is named "name : Classifier" (UML 2.5.1, 9.8.4); the prefix differs from the ids of the samples (o1, c1) in more than the case.
+  'uml-object': [{ keyword: 'object', prefix: 'obj', make: (id, code, lang) => `object ${id} "${id} : ${pick({ ru: 'Класс', en: 'Class' }, lang)}"` }],
 };
 
 // A port belongs to a part or a classifier, so it is made for the first one of the code.

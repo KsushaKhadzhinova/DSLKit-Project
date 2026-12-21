@@ -1,6 +1,7 @@
 import { escapeXml, textWidth } from './common.js';
 import { INK, MUTED, applyPositions, paint, svgDocument } from './svg.js';
 import { crosses, placeLabels, polyline, segmentsOf } from './routing.js';
+import { BAND_GAP, wrapRanks } from './wrap.js';
 
 const MARGIN = 40;
 const TITLE_BAND = 32;
@@ -207,12 +208,21 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
   const rowGap = direction === 'LR' ? Math.max(ROW_GAP, Math.ceil(widest) + 40) : ROW_GAP;
   const rowAt = centres(rank, along, rowGap);
   const colAt = centres(column, across, COLUMN_GAP);
+  // A long chain is cut into bands laid side by side (or one under another), see wrap.js.
+  const rankValues = level(rank);
+  const breadth = Math.max(0, ...grid.map((n) => colAt.get(column.get(n.id)) + across(sizes.get(n.id)) / 2));
+  const wrap = wrapRanks(
+    rankValues.map((value) => ({ at: rowAt.get(value), span: Math.max(...grid.filter((n) => rank.get(n.id) === value).map((n) => along(sizes.get(n.id)))) })),
+    breadth,
+  );
+  const wrapped = new Map(rankValues.map((value, index) => [value, wrap.place[index]]));
 
   const placed = new Map();
   grid.forEach((node) => {
     const item = sizes.get(node.id);
-    const main = rowAt.get(rank.get(node.id));
-    const cross = colAt.get(column.get(node.id));
+    const slot = wrapped.get(rank.get(node.id));
+    const main = wrap.bands > 1 ? slot.main : rowAt.get(rank.get(node.id));
+    const cross = colAt.get(column.get(node.id)) + (wrap.bands > 1 ? slot.band * (breadth + BAND_GAP) : 0);
     const cx = MARGIN + pad.x + (direction === 'TB' ? cross : main);
     const cy = MARGIN + TITLE_BAND + pad.y + (direction === 'TB' ? main : cross);
     placed.set(node.id, { ...item, x: cx - item.w / 2, y: cy - item.h / 2, cx, cy });

@@ -1,0 +1,9 @@
+{
+  "path": ["site/js", "tools", "ci"],
+  "format": ["javascript"],
+  "minLines": 8,
+  "minTokens": 80,
+  "ignore": ["**/*.test.js", "**/generated/**", "tools/evidence/**"],
+  "reporters": ["console"],
+  "gitignore": true
+}

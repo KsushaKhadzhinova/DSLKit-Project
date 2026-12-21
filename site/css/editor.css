@@ -651,6 +651,13 @@
   box-shadow: var(--shadow-small);
 }
 
+/* The sample in the markup is never shown: the code of the address replaces it before the first drawing (see early.js). */
+.editor-booting .code__lines,
+.editor-booting .canvas__diagram,
+.editor-booting .problems {
+  visibility: hidden;
+}
+
 /* Problems panel */
 .problems {
   grid-area: problems;
@@ -2550,6 +2557,10 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   body.app-page.app-page--editor .toasts {
     inset-block-end: calc(var(--status-height) + var(--space-3));
   }
+  /* The notice of a new version also stays above the problems panel, so it never hides the diagnostics. */
+  body.app-page.app-page--editor .update-notice {
+    inset-block-end: calc(var(--status-height) + var(--problems-height) + var(--space-3));
+  }
 }
 .toast {
   display: flex;
@@ -3216,4 +3227,19 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   color: var(--color-link);
   font-weight: 600;
   box-shadow: inset 3px 0 0 var(--color-link);
+}
+
+.editor-noscript {
+  margin: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+  font-size: 1rem;
+  line-height: 1.618;
+}
+
+.editor-noscript p {
+  margin: var(--space-1) 0 0;
 }
