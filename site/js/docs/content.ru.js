@@ -824,17 +824,18 @@ arc take -> free
 diagram gost "Сумма чисел"
 start s "Начало"
 io in "Ввод n"
-preparation p "i = 1, sum = 0"
-decision d "i <= n?"
+preparation p "sum = 0"
+loopstart ls "i = 1..n"
 process a "sum = sum + i, i = i + 1"
+loopend le "i = 1..n"
 io out "Вывод sum"
 end e "Конец"
 flow s -> in
 flow in -> p
-flow p -> d
-flow d -> a "Да"
-flow a -> d
-flow d -> out "Нет"
+flow p -> ls
+flow ls -> a
+flow a -> le
+flow le -> out
 flow out -> e
 \`\`\`
 

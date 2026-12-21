@@ -31,7 +31,7 @@ export const object = defineGraph({
   notation: 'uml-object',
   nodes: { object: 'object' },
   edges: { link: 'link' },
-  kinds: { object: { shape: 'rect', size: sizer(110, 44, 'box', 20), text: plain, dot: 'shape=box', mermaid: ['[', ']'], plantuml: 'object' } },
+  kinds: { object: { shape: 'rect-underline', size: sizer(110, 44, 'box', 20), text: plain, dot: 'shape=box', mermaid: ['[', ']'], plantuml: 'object' } },
   edgeKinds: { link: edgeKind(LINE, 'arrowhead=none', '---', '--') },
   validate: (model) => [
     ...model.nodes.filter((node) => !node.label.includes(':')).map((node) => problem(node.line, 'warning', 'uml-object-label', { id: node.id })),

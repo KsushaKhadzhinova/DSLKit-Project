@@ -824,17 +824,18 @@ Draw the algorithm of the sum of numbers 1…n by GOST 19.701-90.
 diagram gost "Sum of numbers"
 start s "Start"
 io in "Input n"
-preparation p "i = 1, sum = 0"
-decision d "i <= n?"
+preparation p "sum = 0"
+loopstart ls "i = 1..n"
 process a "sum = sum + i, i = i + 1"
+loopend le "i = 1..n"
 io out "Output sum"
 end e "End"
 flow s -> in
 flow in -> p
-flow p -> d
-flow d -> a "Yes"
-flow a -> d
-flow d -> out "No"
+flow p -> ls
+flow ls -> a
+flow a -> le
+flow le -> out
 flow out -> e
 \`\`\`
 
