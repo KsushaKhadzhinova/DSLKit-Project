@@ -42,3 +42,18 @@ export const stampCspMeta = (dir) => {
   });
   return pages.length;
 };
+
+// The header for the Render panel. upgrade-insecure-requests is ignored (and reported as a warning) in Report-Only, so only the enforcing one carries it.
+export const panelHeader = ({ reportOnly = true } = {}) => ({
+  name: reportOnly ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy',
+  value: reportOnly ? buildCsp() : `${buildCsp()}; upgrade-insecure-requests`,
+});
+
+// Every host that the policy lets through, whatever the directive: a new outside host must be added to DIRECTIVES on purpose.
+export const policyHosts = () =>
+  new Set(
+    Object.values(DIRECTIVES)
+      .flat()
+      .filter((source) => source.startsWith('https://'))
+      .map((source) => new URL(source).hostname),
+  );

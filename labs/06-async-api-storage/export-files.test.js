@@ -47,3 +47,14 @@ test('a PDF holds one page with the picture and a table of the objects', () => {
   assert.equal(pdf.slice(start, start + 4), 'xref');
   assert.throws(() => pdfFromJpeg({ jpeg: Uint8Array.from([1, 2, 3, 4]), width: 1, height: 1 }), /not a JPEG/);
 });
+
+test('the page stream is valid: cm has exactly six numbers and the matrix fills the page', () => {
+  const pdf = text(pdfFromJpeg({ jpeg: JPEG, width: 400.4, height: 300 }));
+  const stream = /stream\n(q [^\n]*Q)\nendstream/.exec(pdf)[1];
+  const tokens = stream.split(' ');
+  const at = tokens.indexOf('cm');
+  const numbers = tokens.slice(tokens.lastIndexOf('q', at) + 1, at);
+  assert.equal(numbers.length, 6);
+  assert.deepEqual(numbers.map(Number), [400, 0, 0, 300, 0, 0]);
+  assert.deepEqual(tokens.slice(at + 1), ['/Im0', 'Do', 'Q']);
+});

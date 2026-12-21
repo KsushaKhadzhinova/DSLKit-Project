@@ -19,8 +19,8 @@ test('every notation gets a palette from its own statements, and an unknown one 
 test('links of a notation: its own statements or the edges of its spec', () => {
   assert.equal(linksFor('idef0')[0].make('A1', 'A2'), 'arrow A1.output -> A2.input');
   assert.equal(linksFor('erd')[0].make('A', 'B'), 'relationship A 1:N B');
-  assert.equal(linksFor('graph')[0].make('A', 'B'), 'edge A -- B');
-  assert.equal(linksFor('dfd')[0].make('a', 'b'), 'flow a -> b');
+  assert.equal(linksFor('graph')[0].make('A', 'B', ''), 'edge A -- B');
+  assert.equal(linksFor('dfd')[0].make('a', 'b', '', 'en'), 'flow a -> b');
   assert.deepEqual(linksFor('unknown'), []);
   assert.equal(linksFor('uml-class').length, 6);
   assert.equal(linksFor('uml-sequence')[0].make('A', 'B'), 'A -> B : message');
@@ -49,7 +49,7 @@ test('an element is added to the end, with a place when the drawing can keep one
 
 test('a port is made for the first part or classifier of the code', () => {
   const port = paletteFor('uml-composite').find((item) => item.keyword === 'port');
-  assert.match(addElement(TEMPLATES['uml-composite'], 'uml-composite', port, null).code, /port P1 "Port" of=\S+/);
+  assert.match(addElement(TEMPLATES['uml-composite'], 'uml-composite', port, null).code, /port P5 "Port" of=\S+/);
   assert.match(addElement('diagram uml composite "T"', 'uml-composite', port, null).code, /of=P1$/);
 });
 
@@ -232,4 +232,16 @@ test('a link of a graph follows its direction', () => {
   assert.equal(edge.make('A', 'B', 'vertex A'), 'edge A -- B');
   const directed = 'mode directed\nvertex A\nvertex B';
   assert.equal(gate(directed, connectElements(directed, edge, 'A', 'B')).ok, true);
+});
+
+test('a new identifier never differs from a used one only in case', () => {
+  assert.equal(nextId('object o1 "x"', 'O'), 'O2');
+  assert.equal(nextId('task T1 "x"\ntask t2 "y"', 't'), 't3');
+  Object.keys(NOTATIONS).forEach((key) =>
+    paletteFor(key).forEach((item) => {
+      const { code } = addElement(TEMPLATES[key], key, item);
+      const clash = parseDiagram(code).problems.filter((problem) => problem.code === 'strict-id-case');
+      assert.deepEqual(clash, [], `${key} ${item.keyword}`);
+    }),
+  );
 });

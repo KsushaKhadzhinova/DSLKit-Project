@@ -18,7 +18,6 @@
   "site/js/utils/diagram-questions.js": 2,
   "site/js/utils/diagram-review.js": 1,
   "site/js/utils/editor-tools.js": 1,
-  "site/js/utils/exporters.js": 1,
   "site/js/utils/format-code.js": 1,
   "site/js/utils/import-diagram.js": 19,
   "site/js/utils/markdown.js": 3,

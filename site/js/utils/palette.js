@@ -128,6 +128,8 @@ const OWN = {
   ],
   'uml-timing': [{ keyword: 'lifeline', prefix: 'line', make: (id) => `lifeline ${id} "${id}" states Low, High` }],
   graph: [{ keyword: 'vertex', prefix: 'V', make: (id) => `vertex ${id}` }],
+  // An instance is named "name : Classifier" (UML 2.5.1, 9.8.4); the prefix differs from the ids of the samples (o1, c1) in more than the case.
+  'uml-object': [{ keyword: 'object', prefix: 'obj', make: (id, code, lang) => `object ${id} "${id} : ${pick({ ru: 'Класс', en: 'Class' }, lang)}"` }],
 };
 
 // A port belongs to a part or a classifier, so it is made for the first one of the code.
@@ -135,8 +137,9 @@ const OWNERS = /^(?:classifier|part)\s+(\S+)/m;
 
 // A graph is directed when the code says `mode directed`, or, without a mode line, when an edge already uses an arrow.
 const isDirectedGraph = (code) => {
-  const mode = /^\s*mode\s+(directed|undirected)\s*$/m.exec(code);
-  return mode ? mode[1] === 'directed' : /^\s*edge\s+\S+\s+->/m.test(code);
+  const lines = code.split('\n').map((line) => line.trim());
+  const mode = lines.map((line) => /^mode\s+(directed|undirected)$/.exec(line)).find(Boolean);
+  return mode ? mode[1] === 'directed' : lines.some((line) => /^edge\s+\S+\s+->/.test(line));
 };
 
 // A branch of a decision must carry an answer: the first branch of a block is "Yes", the second "No", the next ones are numbered.
@@ -222,9 +225,10 @@ export const linksFor = (notation) => {
   }));
 };
 
-const taken = (code, id) => new RegExp(`(^|[\\s.>])${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s.:{"]|$)`, 'm').test(code);
+const taken = (code, id) => new RegExp(`(^|[\\s.>])${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s.:{"]|$)`, 'mi').test(code);
 
 // A new identifier that no line of the code uses yet: A4, E2, user3 ...
+// The case is ignored, because strict mode reports two identifiers that differ only in case (o1 and O1).
 export const nextId = (code, prefix) => {
   let n = 1;
   while (taken(code, `${prefix}${n}`)) n += 1;
