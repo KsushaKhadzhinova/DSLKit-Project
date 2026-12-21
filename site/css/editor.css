@@ -3276,3 +3276,24 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 .editor-noscript p {
   margin: var(--space-1) 0 0;
 }
+.props__links {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-block-size: 10rem;
+  overflow: auto;
+}
+.props__links[hidden] {
+  display: none;
+}
+.props__link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem;
+  align-items: center;
+}
+.props__link .props__input {
+  min-inline-size: 0;
+}

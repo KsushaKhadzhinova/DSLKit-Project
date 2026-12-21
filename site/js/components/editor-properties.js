@@ -5,6 +5,7 @@ import { isColor, normalizeColor } from '../utils/color.js';
 import { propertiesOf, setColor, setKind, setLabel } from '../utils/node-properties.js';
 import { pageLanguage } from '../utils/lang.js';
 import { whereUsed } from '../utils/where-used.js';
+import { linksOf, reverseLink, setLinkLabel } from '../utils/link-properties.js';
 
 const TEXTS = {
   heading: { ru: 'Свойства блока', en: 'Block properties' },
@@ -20,6 +21,13 @@ const TEXTS = {
   noColors: { ru: 'У блоков этой нотации нет цвета.', en: 'Blocks of this notation are not coloured.' },
   used: { ru: 'Где используется', en: 'Where used' },
   usedLine: { ru: 'Строка {n}: {text}', en: 'Line {n}: {text}' },
+  links: { ru: 'Связи блока', en: 'Links of the block' },
+  linkLabel: { ru: 'Подпись связи {from} → {to}', en: 'Label of the link {from} → {to}' },
+  linkLine: { ru: 'Строка {n}, {kind}', en: 'Line {n}, {kind}' },
+  reverse: { ru: 'Развернуть', en: 'Reverse' },
+  reverseTitle: { ru: 'Развернуть связь {from} → {to}', en: 'Reverse the link {from} → {to}' },
+  linkChanged: { ru: 'Подпись связи {from} → {to} изменена.', en: 'The label of the link {from} → {to} is changed.' },
+  linkReversed: { ru: 'Связь {from} → {to} развёрнута.', en: 'The link {from} → {to} is reversed.' },
   hint: { ru: 'Изменение сразу записывается в код; «Отменить» возвращает его.', en: 'A change is written into the code at once; Undo takes it back.' },
   labelChanged: { ru: 'Подпись блока {id} изменена.', en: 'The label of {id} is changed.' },
   kindChanged: { ru: 'Вид блока {id} изменён: {kind}.', en: 'The kind of {id} is changed: {kind}.' },
@@ -89,7 +97,11 @@ export const initEditorProperties = ({ root = document } = {}) => {
   usedHeading.id = 'props-used-heading';
   const usedList = el('ul', 'props__used');
   usedList.setAttribute('aria-labelledby', 'props-used-heading');
-  panel.append(heading, idRow, positionField, labelField, kindField, colorField, colorNote, usedHeading, usedList, hint, message);
+  const linksHeading = el('h3', 'props__subheading', t('links'));
+  linksHeading.id = 'props-links-heading';
+  const linksList = el('ul', 'props__links');
+  linksList.setAttribute('aria-labelledby', 'props-links-heading');
+  panel.append(heading, idRow, positionField, labelField, kindField, colorField, colorNote, linksHeading, linksList, usedHeading, usedList, hint, message);
   canvas.append(panel);
 
   let current = null;
@@ -131,6 +143,32 @@ export const initEditorProperties = ({ root = document } = {}) => {
         const link = el('a', 'props__used-link', t('usedLine', { n: use.line, text: use.text }));
         link.href = `#line-${use.line}`;
         item.append(link);
+        return item;
+      }),
+    );
+    // Every link of the block: a label field and, for a link with a direction, a button that turns it round. Each one rewrites its own line.
+    const links = linksOf(code(), id);
+    linksHeading.hidden = links.length === 0;
+    linksList.hidden = links.length === 0;
+    linksList.replaceChildren(
+      ...links.map((link) => {
+        const names = { from: link.from, to: link.to };
+        const item = el('li', 'props__link');
+        const input = el('input', 'props__input');
+        input.type = 'text';
+        input.autocomplete = 'off';
+        input.value = link.label;
+        input.setAttribute('aria-label', t('linkLabel', names));
+        input.title = t('linkLine', { n: link.line, kind: link.kind || '→' });
+        input.addEventListener('change', () => apply(setLinkLabel(code(), link.line, input.value), t('linkChanged', names)));
+        item.append(input);
+        if (link.directed) {
+          const turn = el('button', 'button button--ghost props__reverse', t('reverse'));
+          turn.type = 'button';
+          turn.setAttribute('aria-label', t('reverseTitle', names));
+          turn.addEventListener('click', () => apply(reverseLink(code(), link.line), t('linkReversed', names)));
+          item.append(turn);
+        }
         return item;
       }),
     );
