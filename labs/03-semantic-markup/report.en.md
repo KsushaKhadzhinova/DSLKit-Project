@@ -148,6 +148,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#2563eb" />
+    <script src="js/lang-early.js"></script>
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body class="page">
