@@ -21,7 +21,7 @@
 
 Волна 1
 
-- [ ] T001.4 тест двух профилей Chrome
+- [~] T001.4 тест двух профилей Chrome (testing-course/full/profiles-e2e.py)
 - [ ] T003, T020, T023, T024 серверные операции, безопасность, документы
 - [ ] `render.yaml` по факту развёртывания, `healthCheckPath` `/api/health`
 - [ ] `override` для `glob` в `testing-course/e2e-pw`

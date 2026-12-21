@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { pageLanguage, pick } from '../utils/lang.js';
 
 // The browser words its own validation bubble in the language of the browser, not of the page: a Russian form says "Please fill out this field".
@@ -24,18 +23,19 @@ export const validationMessage = (validity, lang) => {
   return key ? pick(TEXTS[key], lang) : '';
 };
 
+/** @param {{ root?: Document }} [options] */
 export const initNativeValidation = ({ root = document } = {}) => {
   if (!root.querySelector('form')) return null;
   const lang = pageLanguage(root);
   root.addEventListener(
     'invalid',
     (event) => {
-      const control = event.target;
+      const control = /** @type {HTMLInputElement} */ (event.target);
       control.setCustomValidity('');
       control.setCustomValidity(validationMessage(control.validity, lang));
     },
     true,
   );
-  root.addEventListener('input', (event) => event.target.setCustomValidity?.(''));
+  root.addEventListener('input', (event) => /** @type {HTMLInputElement} */ (event.target).setCustomValidity?.(''));
   return { lang };
 };

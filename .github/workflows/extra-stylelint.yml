@@ -1,0 +1,48 @@
+name: Extra stylelint
+# Advisory check: it reports CSS findings in the job summary and never fails the run.
+# It is not in the required checks of main (the ruleset is not touched).
+on:
+  pull_request:
+    paths:
+      - 'site/**/*.css'
+      - 'stylelint.config.mjs'
+      - '.github/workflows/extra-stylelint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: extra-stylelint-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  stylelint:
+    name: stylelint (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Run stylelint (findings do not fail the job)
+        continue-on-error: true
+        run: npm run lint:css | tee stylelint-report.txt
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "## stylelint (advisory)"
+            echo
+            echo "Findings: $(grep -c '✖' stylelint-report.txt || true)"
+            echo
+            echo '```'
+            head -c 60000 stylelint-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: stylelint-report
+          path: stylelint-report.txt
+          retention-days: 14

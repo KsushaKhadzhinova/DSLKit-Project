@@ -1,0 +1,5 @@
+#!/bin/sh
+# Local check of the staged files only (ESLint and Prettier). Install once with: npm run hooks:install
+# Skipped when node_modules is absent, so that a fresh clone can still commit; CI runs the full checks.
+[ -d node_modules ] || exit 0
+exec npx --yes lint-staged@17.7.1

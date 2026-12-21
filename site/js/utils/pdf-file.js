@@ -22,7 +22,8 @@ export const pdfFromJpeg = ({ jpeg, width, height }) => {
   const picture = jpegSize(jpeg);
   if (!picture) throw new Error('The picture is not a JPEG.');
   const page = `${Math.round(width)} ${Math.round(height)}`;
-  const content = `q ${page} 0 0 cm /Im0 Do Q`;
+  // cm takes six numbers: the matrix [w 0 0 h 0 0] scales the unit square of the picture to the page.
+  const content = `q ${Math.round(width)} 0 0 ${Math.round(height)} 0 0 cm /Im0 Do Q`;
   const objects = [
     latin('<< /Type /Catalog /Pages 2 0 R >>'),
     latin('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),

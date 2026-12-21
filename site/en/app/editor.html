@@ -13,6 +13,15 @@
     <link rel="stylesheet" href="../../css/style.css" />
   </head>
   <body class="app-page app-page--editor">
+    <noscript>
+      <div class="editor-noscript" role="alert">
+        <strong>JavaScript is required</strong>
+        <p>
+          The DSLKit editor works only with JavaScript turned on. Enable it in your browser settings and reload the page. Without it, code and diagrams cannot
+          open.
+        </p>
+      </div>
+    </noscript>
     <a class="skip-link" href="#main">Skip to main content</a>
     <a class="skip-link" href="#editor-panel">Skip to the code</a>
 
@@ -529,6 +538,11 @@
           <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
             <circle cx="10" cy="10" r="7" />
             <path d="M10 6v4l3 2" />
+          </svg>
+        </button>
+        <button type="button" class="problems__tab" data-problems-tab="model" aria-pressed="false" aria-label="Model" data-tip="Model">
+          <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 16V9M10 16V4M16 16v-5" />
           </svg>
         </button>
         <button type="button" class="problems__tab" data-problems-tab="expert" aria-pressed="false" aria-label="Expert" data-tip="Expert">

@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 // Only one menu is open at a time: a press outside an open menu, or on another menu, closes it, and so does Escape.
 const MENUS = [
   { box: '.editor-menu', open: 'details.editor-menu[open]', close: (node) => node.removeAttribute('open') },
@@ -40,7 +39,7 @@ export const initPopups = ({ root = document } = {}) => {
   root.addEventListener(
     'pointerdown',
     (event) => {
-      const inside = event.target.closest?.(MENUS.map((menu) => menu.box).join(','));
+      const inside = /** @type {Element} */ (event.target).closest?.(MENUS.map((menu) => menu.box).join(','));
       closeAll(inside);
     },
     true,
@@ -60,11 +59,11 @@ export const initPopups = ({ root = document } = {}) => {
   root.addEventListener(
     'toggle',
     (event) => {
-      const menu = event.target;
+      const menu = /** @type {Element} */ (event.target);
       if (menu.matches?.('details.editor-menu[open]'))
-        root.querySelectorAll('.editor-tools:not([hidden]) .editor-tools__close').forEach((button) => button.click());
+        root.querySelectorAll('.editor-tools:not([hidden]) .editor-tools__close').forEach((button) => /** @type {HTMLElement} */ (button).click());
       else if (menu.matches?.('details.editor-menu') && byKeyboard && (!root.activeElement || root.activeElement === root.body))
-        menu.querySelector('summary').focus();
+        /** @type {HTMLElement} */ (menu.querySelector('summary')).focus();
     },
     true,
   );

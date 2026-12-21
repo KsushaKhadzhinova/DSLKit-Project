@@ -15,6 +15,10 @@ const TEXTS = {
   clean: { ru: 'Проверка выполнена: проблем нет.', en: 'Check done: no problems.' },
   formatted: { ru: 'Код отформатирован.', en: 'Code formatted.' },
   unchanged: { ru: 'Код уже отформатирован.', en: 'The code is already formatted.' },
+  tooLarge: {
+    ru: 'Схема слишком велика, чтобы уместиться читаемо: показан масштаб 50%. Приблизьте нужную часть колесом с Ctrl или кнопкой +.',
+    en: 'The diagram is too large to fit readably: it is shown at 50%. Zoom in on a part with Ctrl + wheel or the + button.',
+  },
   copied: { ru: 'Код скопирован в буфер обмена.', en: 'The code is copied to the clipboard.' },
   linkCopied: { ru: 'Ссылка на диаграмму скопирована: по ней откроется этот код.', en: 'The link to the diagram is copied: it opens this code.' },
   copyFailed: { ru: 'Не удалось скопировать код.', en: 'The code could not be copied.' },
@@ -197,7 +201,11 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     },
     'zoom-in': canvasView.zoomIn,
     'zoom-out': canvasView.zoomOut,
-    'zoom-fit': canvasView.fitWhole,
+    'zoom-fit': () => {
+      const scale = canvasView.fitWhole();
+      if (page.querySelector('.canvas__remote')?.dataset.fitLimited) say('tooLarge');
+      return scale;
+    },
     panel: () => setPanel(page.dataset.panel === 'collapsed'),
   };
 
@@ -209,6 +217,17 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyS' || event.key.toLowerCase() === 's')) {
       event.preventDefault();
       ACTIONS.save();
+    }
+    // Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y work from the canvas and the toolbar; the code field keeps its own undo of typing.
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.target.closest?.('textarea, input, [contenteditable="true"]')) {
+      const letter = event.key.toLowerCase();
+      if (letter === 'z' || event.code === 'KeyZ') {
+        event.preventDefault();
+        (event.shiftKey ? ACTIONS.redo : ACTIONS.undo)();
+      } else if (letter === 'y' || event.code === 'KeyY') {
+        event.preventDefault();
+        ACTIONS.redo();
+      }
     }
   });
 

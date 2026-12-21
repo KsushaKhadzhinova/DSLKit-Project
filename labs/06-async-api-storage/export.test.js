@@ -56,6 +56,16 @@ test('file names come from the title in any language', () => {
   assert.equal(fileName('x'.repeat(100), 'svg'), `${'x'.repeat(60)}.svg`);
 });
 
+test('file names keep combining marks, never cut a surrogate pair and avoid Windows device names', () => {
+  assert.equal(fileName('अनुच्छेद', 'png'), 'अनुच्छेद.png');
+  assert.equal(fileName('CON', 'png'), 'diagram-con.png');
+  assert.equal(fileName('com1', 'svg'), 'diagram-com1.svg');
+  assert.equal(fileName(`${'a'.repeat(59)}\u{20BB7}`, 'png'), `${'a'.repeat(59)}\u{20BB7}.png`);
+  assert.equal(fileName(`${'a'.repeat(60)}\u{20BB7}`, 'png'), `${'a'.repeat(60)}.png`);
+  assert.equal(fileName(`${'a'.repeat(59)}-b`, 'png'), `${'a'.repeat(59)}.png`);
+  assert.equal(fileName('a/b\\c:d*e?"<>|', 'png'), 'a-b-c-d-e.png');
+});
+
 test('the size comes from the view box, then from the attributes, then from the default', () => {
   const window = blank();
   assert.deepEqual(sizeOf(svgOf(window, 'viewBox="0 0 300 120"')), { width: 300, height: 120 });
@@ -368,7 +378,7 @@ test('PDF export puts the picture on a page of the size of the drawing', async (
   assert.equal(await broken.api.exportAs('pdf'), false);
 });
 
-test('ZIP export holds the code, the drawing in three forms and the text formats of the notation', async () => {
+test('ZIP export holds the code, the drawing in every form and the text formats of the notation', async () => {
   const context = editor(editorHtml, { imageWindow: imageWindow({ content: JPEG }) });
   draw(context);
   showCode(context.document, context.document.querySelector('.code__lines'), TEMPLATES.bpmn);
@@ -376,8 +386,8 @@ test('ZIP export holds the code, the drawing in three forms and the text formats
   const { blob, name } = context.saved[0];
   assert.match(name, /\.zip$/);
   assert.equal(blob.type, 'application/zip');
-  const names = (await blob.text()).match(/[\w-]+\.(dsl|svg|png|html|mmd|puml)/g);
-  for (const extension of ['dsl', 'svg', 'png', 'html', 'mmd', 'puml'])
+  const names = (await blob.text()).match(/[\w-]+\.(dsl|svg|png|jpg|pdf|drawio|html|mmd|puml)/g);
+  for (const extension of ['dsl', 'svg', 'png', 'jpg', 'pdf', 'drawio', 'html', 'mmd', 'puml'])
     assert.ok(
       names.some((item) => item.endsWith(`.${extension}`)),
       extension,
