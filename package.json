@@ -36,6 +36,7 @@
     "dsl:reference": "node tools/dsl-reference-cli.js docs",
     "lint": "eslint .",
     "lint:dead": "npx --yes knip@6.57.0",
+    "lint:spell": "npx --yes cspell@10.7.0 --no-progress \"site/js/**\" \"tools/**\" \"ci/**\" \"*.md\" \"docs/**/*.md\"",
     "lint:dup": "npx --yes jscpd@5.4.4",
     "lint:size": "eslint site/js tools ci",
     "lint:md": "npx --yes markdownlint-cli2@0.25.0",
