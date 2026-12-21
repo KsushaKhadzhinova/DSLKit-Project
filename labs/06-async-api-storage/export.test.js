@@ -378,7 +378,7 @@ test('PDF export puts the picture on a page of the size of the drawing', async (
   assert.equal(await broken.api.exportAs('pdf'), false);
 });
 
-test('ZIP export holds the code, the drawing in three forms and the text formats of the notation', async () => {
+test('ZIP export holds the code, the drawing in every form and the text formats of the notation', async () => {
   const context = editor(editorHtml, { imageWindow: imageWindow({ content: JPEG }) });
   draw(context);
   showCode(context.document, context.document.querySelector('.code__lines'), TEMPLATES.bpmn);
@@ -386,8 +386,8 @@ test('ZIP export holds the code, the drawing in three forms and the text formats
   const { blob, name } = context.saved[0];
   assert.match(name, /\.zip$/);
   assert.equal(blob.type, 'application/zip');
-  const names = (await blob.text()).match(/[\w-]+\.(dsl|svg|png|html|mmd|puml)/g);
-  for (const extension of ['dsl', 'svg', 'png', 'html', 'mmd', 'puml'])
+  const names = (await blob.text()).match(/[\w-]+\.(dsl|svg|png|jpg|pdf|drawio|html|mmd|puml)/g);
+  for (const extension of ['dsl', 'svg', 'png', 'jpg', 'pdf', 'drawio', 'html', 'mmd', 'puml'])
     assert.ok(
       names.some((item) => item.endsWith(`.${extension}`)),
       extension,
