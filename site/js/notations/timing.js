@@ -13,9 +13,15 @@ export const parseTiming = (lines, header) => {
       if (known) model.problems.push(problem(n, 'error', 'duplicate', { id: match[1], first: known.line }));
       else {
         // A place `pos=XxY` is not used by this drawing: it is dropped from the last state and reported, not taken for a state name.
-        const placed = /\s+pos=\S+$/.test(match[3]);
+        const at = match[3].lastIndexOf(' pos=');
+        const placed = at >= 0 && !/\s/.test(match[3].slice(at + 1));
         if (placed) model.problems.push(problem(n, 'warning', 'pos-ignored', { id: match[1] }));
-        model.lifelines.push({ id: match[1], label: unquote(match[2] ?? match[1]), states: match[3].replace(/\s+pos=\S+$/, '').split(/\s*,\s*/), line: n });
+        model.lifelines.push({
+          id: match[1],
+          label: unquote(match[2] ?? match[1]),
+          states: (placed ? match[3].slice(0, at) : match[3]).split(/\s*,\s*/),
+          line: n,
+        });
       }
     } else if ((match = EVENT.exec(line))) {
       model.events.push({ time: Number(match[1]), lifeline: match[2], state: match[3], line: n });

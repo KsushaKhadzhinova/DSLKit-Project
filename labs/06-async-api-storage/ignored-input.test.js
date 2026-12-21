@@ -69,3 +69,8 @@ test('an element added to a Gantt chart is not given a place that the drawing wo
   assert.ok(!added.code.includes('pos='));
   assert.ok(!codes(added.code).includes('pos-ignored'));
 });
+
+test('a pos= in the middle of the states of a lifeline is not taken for a place', () => {
+  const model = parseDiagram('diagram uml-timing "T"\nlifeline X "X" states Low, a pos=1 b');
+  assert.ok(!model.problems.some((item) => item.code === 'pos-ignored'));
+});
