@@ -501,9 +501,6 @@ export const gostFlow = defineGraph({
     };
     const deg = degrees(body);
     model.edges
-      .filter((edge) => edge.kind === 'note' && kinds.get(edge.from) !== 'comment' && kinds.get(edge.to) !== 'comment')
-      .forEach((edge) => out.push(problem(edge.line, 'error', 'gost-note', { from: edge.from, to: edge.to })));
-    model.edges
       .filter((edge) => edge.kind === 'flow' && (kinds.get(edge.from) === 'comment' || kinds.get(edge.to) === 'comment'))
       .forEach((edge) => out.push(problem(edge.line, 'error', 'gost-comment-flow', { from: edge.from, to: edge.to })));
     const links = [];
@@ -515,11 +512,13 @@ export const gostFlow = defineGraph({
       }
     });
     body.nodes
-      .filter((node) => node.kind !== 'decision' && deg.get(node.id).out > 1)
+      .filter((node) => !['decision', 'concurrent'].includes(node.kind) && deg.get(node.id).out > 1)
       .forEach((node) => out.push(problem(node.line, 'warning', 'gost-branch', { id: node.id })));
+    const withLinks = degrees({ ...body, edges: [...body.edges, ...links] });
     body.nodes
       .filter((node) => node.kind === 'decision')
       .forEach((node) => {
+        if (withLinks.get(node.id).in > 1) out.push(problem(node.line, 'error', 'gost-decision-input', { id: node.id }));
         const branches = body.edges.filter((edge) => edge.from === node.id);
         if (branches.length < 2) out.push(problem(node.line, 'error', 'gost-decision', { id: node.id }));
         branches.filter((edge) => edge.label === '').forEach((edge) => out.push(problem(edge.line, 'error', 'gost-decision-label', { id: node.id })));
