@@ -814,7 +814,9 @@ ${input}`);
 
   showAction();
   renderHistory();
-  if (autoRun) run();
+  const reveal = () => root.documentElement.classList.remove('editor-booting');
+  if (autoRun) run().finally(reveal);
+  else reveal();
   return { run, cache, history };
 };
 ```
