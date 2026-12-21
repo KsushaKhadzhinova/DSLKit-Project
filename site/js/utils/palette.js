@@ -1,4 +1,5 @@
 import { NOTATIONS, formatProblem, parseDiagram } from '../notations/index.js';
+import { ID } from '../notations/common.js';
 import { declares, setNodePosition } from './node-position.js';
 import { languageIndex, pick } from './lang.js';
 
@@ -347,6 +348,30 @@ export const renameElement = (code, id, label) => {
   if (at < 0 || !LABEL.test(lines[at])) return null;
   lines[at] = lines[at].replace(LABEL, () => quoteLabel(label));
   return lines.join('\n');
+};
+
+// An element that has no label is named by its identifier (class Order, actor user): the name changes everywhere it is written.
+// Quoted text and the text of a message after the colon stay as they are.
+// Returns null when the element does not exist, the new name is not an identifier or another element already has it (case ignored).
+const IDENTIFIER = new RegExp(`^${ID}$`);
+export const renameId = (code, id, name) => {
+  if (!IDENTIFIER.test(name) || !code.split('\n').some((line) => declares(line, id))) return null;
+  if (name.toLowerCase() !== id.toLowerCase() && taken(code, name)) return null;
+  const word = new RegExp(`(?<![\\w.\\u00C0-\\u024F\\u0400-\\u04FF-])${escapeRegExp(id)}(?![\\w\\u00C0-\\u024F\\u0400-\\u04FF-])`, 'g');
+  const swap = (part) => part.replace(word, () => name);
+  const quoted = (text) =>
+    text
+      .split(/("(?:[^"\\]|\\.)*")/)
+      .map((piece, index) => (index % 2 === 1 ? piece : swap(piece)))
+      .join('');
+  return code
+    .split('\n')
+    .map((line) => {
+      if (line.trim().startsWith('//')) return line;
+      const message = /^(.*?->.*?)(\s:\s.*)$/.exec(line);
+      return message ? quoted(message[1]) + message[2] : quoted(line);
+    })
+    .join('\n');
 };
 
 // The picture of an element on its button: one of a few shapes, as in a shape library of a drawing tool.

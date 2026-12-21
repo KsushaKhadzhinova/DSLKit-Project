@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NOTATIONS, TEMPLATES, TEMPLATES_RU, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
-import { addElement, connectElements, gate, kindName, linksFor, nextId, paletteFor, removeElement } from '../../site/js/utils/palette.js';
+import { addElement, connectElements, gate, kindName, linksFor, nextId, paletteFor, removeElement, renameId } from '../../site/js/utils/palette.js';
 
 test('every notation gets a palette from its own statements, and an unknown one gets none', () => {
   assert.deepEqual(
@@ -262,5 +262,29 @@ test('no template gets a dangling reference after the removal of any of its elem
       const added = errorCodes(result.code).filter((code) => dangling.test(code) && !base.includes(code));
       assert.deepEqual(added, [], `${key} ${id}`);
     });
+  });
+});
+
+test('an identifier is renamed in every statement, not in quoted text, comments or the text of a message', () => {
+  const code = 'diagram uml class\n// Order is here\nclass Order {\n  + id: int\n}\nclass Line {\n  + order: Order\n}\nOrder --> Line "Order owns"';
+  assert.equal(
+    renameId(code, 'Order', 'Basket'),
+    'diagram uml class\n// Order is here\nclass Basket {\n  + id: int\n}\nclass Line {\n  + order: Basket\n}\nBasket --> Line "Order owns"',
+  );
+  assert.equal(renameId('actor a\nparticipant b\na -> b : a calls', 'a', 'x'), 'actor x\nparticipant b\nx -> b : a calls');
+  assert.equal(renameId('class Order', 'Order', 'ORDER'), 'class ORDER');
+  assert.equal(renameId('class A\nclass B', 'A', 'b'), null);
+  assert.equal(renameId('class A', 'A', 'two words'), null);
+  assert.equal(renameId('class A', 'Z', 'Y'), null);
+  assert.equal(renameId('class A', 'A', 'A'), 'class A');
+  [
+    ['uml-class', 'Person'],
+    ['idef4', 'Vehicle'],
+    ['uml-sequence', 'Customer'],
+  ].forEach(([key, id]) => {
+    const renamed = renameId(TEMPLATES[key], id, 'Renamed1');
+    assert.ok(renamed, `${key} ${id}`);
+    assert.ok(!new RegExp(`(^|[^\\w-])${id}([^\\w-]|$)`, 'm').test(renamed.replace(/"[^"]*"/g, '')), `${key} still names ${id}`);
+    assert.deepEqual(errorCodes(renamed), errorCodes(TEMPLATES[key]), key);
   });
 });

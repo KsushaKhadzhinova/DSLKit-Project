@@ -3,7 +3,7 @@ import { readCode, showCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { pointInDrawing } from './canvas-drag.js';
 import { parseDiagram } from '../notations/index.js';
-import { addElement, connectElements, gate, glyphFor, labelOf, linksFor, paletteFor, removeElement, renameElement } from '../utils/palette.js';
+import { addElement, connectElements, gate, glyphFor, labelOf, linksFor, paletteFor, removeElement, renameElement, renameId } from '../utils/palette.js';
 import { setNodePosition } from '../utils/node-position.js';
 import { arrangeCode } from '../utils/node-align.js';
 import { copyElement } from '../utils/node-copy.js';
@@ -40,7 +40,10 @@ const TEXTS = {
   add: { ru: 'Добавить элемент', en: 'Add an element' },
   addShort: { ru: 'Элемент', en: 'Element' },
   edit: { ru: 'Переименовать выбранный (двойной щелчок по блоку)', en: 'Rename the selected (double-click a block)' },
-  noLabel: { ru: 'У элемента {id} нет подписи: имя меняется в коде.', en: 'Element {id} has no label: change its name in the code.' },
+  badName: {
+    ru: 'Имя «{name}» не принято: нужен идентификатор без пробелов, которого ещё нет в коде.',
+    en: 'The name "{name}" is refused: it must be an identifier without spaces that the code does not use yet.',
+  },
   renamed: { ru: 'Подпись элемента {id} изменена.', en: 'The label of {id} is changed.' },
   label: { ru: 'Новая подпись', en: 'New label' },
   multi: { ru: 'Выбрано блоков: {count}. Выравнивание доступно при двух и более.', en: 'Blocks selected: {count}. Align works with two or more.' },
@@ -485,8 +488,9 @@ export const initEditorPalette = ({ root = document } = {}) => {
   const rename = (id) => {
     const node = [...remote.querySelectorAll(NODE)].find((item) => item.dataset.id === id);
     if (id === null || !node) return say(t('nothingPicked'));
-    const current = labelOf(code(), id);
-    if (current === null) return say(t('noLabel', { id }));
+    // An element without a label (class, actor, participant) is named by its identifier, which is renamed everywhere in the code.
+    const label = labelOf(code(), id);
+    const current = label ?? id;
     const rect = node.getBoundingClientRect();
     const field = el('input', 'board-edit');
     field.value = current.replace(/\n/g, ' ');
@@ -503,7 +507,10 @@ export const initEditorPalette = ({ root = document } = {}) => {
       done = true;
       field.remove();
       if (!keep || field.value.trim() === '' || field.value === current) return;
-      write(renameElement(code(), id, field.value.trim()));
+      const name = field.value.trim();
+      const text = label === null ? renameId(code(), id, name) : renameElement(code(), id, name);
+      if (text === null) return say(t('badName', { name }));
+      write(text);
       say(t('renamed', { id }));
     };
     field.addEventListener('keydown', (event) => {
