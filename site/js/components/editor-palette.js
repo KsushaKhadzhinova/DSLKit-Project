@@ -3,7 +3,7 @@ import { readCode, showCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { pointInDrawing } from './canvas-drag.js';
 import { parseDiagram } from '../notations/index.js';
-import { addElement, connectElements, gate, glyphFor, labelOf, linksFor, paletteFor, removeElement, renameElement } from '../utils/palette.js';
+import { addElement, connectElements, gate, glyphFor, labelOf, linksFor, paletteFor, removeElement, renameElement, renameId } from '../utils/palette.js';
 import { setNodePosition } from '../utils/node-position.js';
 import { arrangeCode } from '../utils/node-align.js';
 import { copyElement } from '../utils/node-copy.js';
@@ -28,11 +28,22 @@ const TEXTS = {
     en: 'Block {id} is selected. Delete or the button removes it with its links.',
   },
   removed: { ru: 'Удалено: {id}, связей: {links}.', en: 'Removed: {id}, links: {links}.' },
+  blockedRoot: {
+    ru: 'Корень {id} не удалён: сначала удалите темы ({ids}) или оставьте корень.',
+    en: 'The root {id} is kept: delete the topics ({ids}) first or keep the root.',
+  },
+  blockedParent: {
+    ru: 'Сущность {id} не удалена: от неё зависят другие сущности ({ids}). Сначала удалите их.',
+    en: 'The entity {id} is kept: other entities depend on it ({ids}). Delete them first.',
+  },
   nothingPicked: { ru: 'Сначала нажмите на блок на доске.', en: 'Press a block on the board first.' },
   add: { ru: 'Добавить элемент', en: 'Add an element' },
   addShort: { ru: 'Элемент', en: 'Element' },
   edit: { ru: 'Переименовать выбранный (двойной щелчок по блоку)', en: 'Rename the selected (double-click a block)' },
-  noLabel: { ru: 'У элемента {id} нет подписи: имя меняется в коде.', en: 'Element {id} has no label: change its name in the code.' },
+  badName: {
+    ru: 'Имя «{name}» не принято: нужен идентификатор без пробелов, которого ещё нет в коде.',
+    en: 'The name "{name}" is refused: it must be an identifier without spaces that the code does not use yet.',
+  },
   renamed: { ru: 'Подпись элемента {id} изменена.', en: 'The label of {id} is changed.' },
   label: { ru: 'Новая подпись', en: 'New label' },
   multi: { ru: 'Выбрано блоков: {count}. Выравнивание доступно при двух и более.', en: 'Blocks selected: {count}. Align works with two or more.' },
@@ -338,7 +349,7 @@ export const initEditorPalette = ({ root = document } = {}) => {
     mode.setAttribute('aria-pressed', 'true');
     remote.classList.add('canvas__remote--connect');
     const before = code();
-    const after = connectElements(before, links[Number(linkSelect.value) || 0], start, id);
+    const after = connectElements(before, links[Number(linkSelect.value) || 0], start, id, lang);
     const verdict = gate(before, after, lang);
     if (!verdict.ok) return say(t('refusedLink', { from: start, to: id, reason: verdict.message }));
     write(after);
@@ -389,10 +400,14 @@ export const initEditorPalette = ({ root = document } = {}) => {
   const removeSelected = (id) => {
     if (id === null) return say(t('nothingPicked'));
     const result = removeElement(code(), id);
+    if (result === null) {
+      picked = null;
+      return say(t('nothingPicked'));
+    }
+    if (result.blocked) return say(t(result.blocked === 'root' ? 'blockedRoot' : 'blockedParent', { id, ids: result.ids.join(', ') }));
     picked = null;
-    if (result === null) return say(t('nothingPicked'));
     write(result.code);
-    return say(t('removed', { id, links: result.links }));
+    return say(t('removed', { id: result.removed.join(', '), links: result.links }));
   };
   // Shift+click adds blocks to a group; the group is aligned or spread by the buttons of the toolbar.
   const chosen = new Set();
@@ -473,8 +488,9 @@ export const initEditorPalette = ({ root = document } = {}) => {
   const rename = (id) => {
     const node = [...remote.querySelectorAll(NODE)].find((item) => item.dataset.id === id);
     if (id === null || !node) return say(t('nothingPicked'));
-    const current = labelOf(code(), id);
-    if (current === null) return say(t('noLabel', { id }));
+    // An element without a label (class, actor, participant) is named by its identifier, which is renamed everywhere in the code.
+    const label = labelOf(code(), id);
+    const current = label ?? id;
     const rect = node.getBoundingClientRect();
     const field = el('input', 'board-edit');
     field.value = current.replace(/\n/g, ' ');
@@ -491,7 +507,10 @@ export const initEditorPalette = ({ root = document } = {}) => {
       done = true;
       field.remove();
       if (!keep || field.value.trim() === '' || field.value === current) return;
-      write(renameElement(code(), id, field.value.trim()));
+      const name = field.value.trim();
+      const text = label === null ? renameId(code(), id, name) : renameElement(code(), id, name);
+      if (text === null) return say(t('badName', { name }));
+      write(text);
       say(t('renamed', { id }));
     };
     field.addEventListener('keydown', (event) => {

@@ -259,7 +259,6 @@ export const { fetchData, postData, checkHealth, renderDiagram } = createApi();
 ## Appendix C – Listing of localStorage.js
 
 ```js
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { createMemoryBackend, createStorage, getStorage } from '../utils/storage.js';
 
 export const STORAGE_KEYS = {
@@ -277,6 +276,7 @@ export const saveToLocalStorage = (key, data, storage = getStorage()) => storage
 export const loadFromLocalStorage = (key, storage = getStorage()) => storage.get(key, null);
 
 // Cache with a time-to-live: every entry keeps the moment it was saved, the oldest entries go first when the cache is full.
+/** @param {{ storage?: any, ttlMs?: number, now?: () => number, maxEntries?: number }} [options] */
 export const createCache = ({ storage = createStorage(createMemoryBackend()), ttlMs, now = () => Date.now(), maxEntries = MAX_CACHE_ENTRIES } = {}) => {
   const readAll = () => {
     const saved = storage.get(STORAGE_KEYS.diagramCache, {});
@@ -326,7 +326,8 @@ export const createHistory = ({ storage = createStorage(createMemoryBackend()), 
 
 ```js
 const PORTS = ['input', 'control', 'output', 'mechanism'];
-const BOX_PATTERN = /^box\s+(\S+)\s+"([^"]*)"((?:\s+pos=[^\s{]+|\s*\{)*)\s*$/;
+// The label may hold escaped characters (\" \\ \n), the way the canvas writes a label with a quote or a backslash.
+const BOX_PATTERN = /^box\s+(\S+)\s+"((?:[^"\\]|\\.)*)"((?:\s+pos=[^\s{]+|\s*\{)*)\s*$/;
 const PORT_PATTERN = /^(input|control|output|mechanism)\s*:\s*(.+)$/;
 const ARROW_PATTERN = /^arrow\s+(\S+?)(?:\.(\w+))?\s*->\s*(\S+?)(?:\.(\w+))?$/;
 // The title runs to the last quote of the line, so quotes inside it do not break the header.
@@ -347,7 +348,12 @@ export const parseDsl = (source) => {
         model.title = match[2] ?? '';
       } else if ((match = BOX_PATTERN.exec(line))) {
         const pos = /pos=(\S+)/.exec(match[3])?.[1];
-        box = { id: match[1], name: match[2], ports: Object.fromEntries(PORTS.map((port) => [port, []])), ...(pos === undefined ? {} : { pos }) };
+        box = {
+          id: match[1],
+          name: match[2].replace(/\\(.)/g, (_, char) => (char === 'n' ? '\n' : char)),
+          ports: Object.fromEntries(PORTS.map((port) => [port, []])),
+          ...(pos === undefined ? {} : { pos }),
+        };
         model.boxes.push(box);
         model.boxLines.push(index + 1);
       } else if ((match = PORT_PATTERN.exec(line)) && box) {
@@ -814,7 +820,9 @@ ${input}`);
 
   showAction();
   renderHistory();
-  if (autoRun) run();
+  const reveal = () => root.documentElement.classList.remove('editor-booting');
+  if (autoRun) run().finally(reveal);
+  else reveal();
   return { run, cache, history };
 };
 ```

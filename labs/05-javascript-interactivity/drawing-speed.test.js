@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { createCanvasView, ZOOM_MIN } from '../../site/js/components/canvas-view.js';
+import { createCanvasView, FIT_READABLE, ZOOM_MIN } from '../../site/js/components/canvas-view.js';
 import { showCode, readCode } from '../../site/js/components/code-lines.js';
 import { fittingScale, MAX_CANVAS_AREA, MAX_CANVAS_SIDE } from '../../site/js/utils/exporters.js';
 
@@ -39,12 +39,12 @@ const canvas = () => {
 };
 const turn = (window, remote, deltaY) => remote.dispatchEvent(new window.WheelEvent('wheel', { deltaY, ctrlKey: true, cancelable: true }));
 
-test('a very large drawing is fitted whole, and the zoom does not jump back from there', () => {
-  const { view } = canvas();
-  assert.equal(view.fit(), 0.05);
-  assert.ok(view.zoomIn() < ZOOM_MIN);
-  assert.equal(view.zoomOut(), 0.05);
-  assert.equal(view.zoomOut(), 0.05);
+test('a very large drawing is fitted no lower than the readable scale, marked as limited, and the zoom steps from there', () => {
+  const { remote, view } = canvas();
+  assert.equal(view.fit(), FIT_READABLE);
+  assert.equal(remote.dataset.fitLimited, 'true');
+  assert.ok(view.zoomIn() > FIT_READABLE);
+  assert.ok(view.zoomOut() >= ZOOM_MIN);
 });
 
 test('the wheel steps of one frame are applied together', () => {
@@ -55,7 +55,7 @@ test('the wheel steps of one frame are applied together', () => {
   turn(window, remote, -100);
   turn(window, remote, -100);
   assert.equal(frames.length, 1);
-  assert.equal(view.zoom(), 0.05);
+  assert.equal(view.zoom(), FIT_READABLE);
   frames[0]();
   const together = view.zoom();
   delete window.requestAnimationFrame;

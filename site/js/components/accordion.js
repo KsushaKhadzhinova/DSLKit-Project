@@ -1,13 +1,13 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 const STORAGE_KEY = 'faq-open';
 
+/** @param {{ root?: Document, storage?: { get(key: any, fallback?: any): any, set(key: any, value: any): boolean } }} [options] */
 export const initAccordion = ({ root = document, storage } = {}) => {
   const container = root.querySelector('#faq');
   if (!container) {
     return null;
   }
 
-  const items = Array.from(container.querySelectorAll('.faq__item'));
+  const items = /** @type {HTMLDetailsElement[]} */ (Array.from(container.querySelectorAll('.faq__item')));
   if (items.length === 0) {
     return null;
   }
@@ -22,7 +22,7 @@ export const initAccordion = ({ root = document, storage } = {}) => {
   container.addEventListener(
     'toggle',
     (event) => {
-      const item = event.target;
+      const item = /** @type {HTMLDetailsElement} */ (event.target);
       const index = items.indexOf(item);
       if (index === -1) {
         return;

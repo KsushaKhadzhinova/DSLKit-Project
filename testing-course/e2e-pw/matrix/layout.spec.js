@@ -5,15 +5,14 @@ import { SIZES, ZOOMS } from './viewports.js';
 
 test.beforeEach(async ({ context }) => seed(context));
 
-// Confirmed defect D-120-01: decision, expert and welcome are wider than the window at 280 px and below (18 px at 280, 58 px at 240). Skipped until fixed.
-const KNOWN = { decision: 281, expert: 281, welcome: 281 };
+// D-120-01 (fixed): the application pages decision, expert and welcome were wider than the window at 280 px and below; the English copies are checked too.
+const EN_PAGES = { 'en/decision': '/en/app/decision.html', 'en/expert': '/en/app/expert.html', 'en/welcome': '/en/app/welcome.html' };
 
 for (const [size, width, height] of [...SIZES, ...ZOOMS.map(([n, w, h]) => [n, w, h])]) {
   test(`no sideways scroll at ${size} ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const bad = [];
-    for (const [name, url] of Object.entries(PAGES)) {
-      if (KNOWN[name] && width < KNOWN[name]) continue;
+    for (const [name, url] of Object.entries({ ...PAGES, ...EN_PAGES })) {
       await page.goto(url);
       await page.waitForLoadState('load');
       const x = await overflowX(page);

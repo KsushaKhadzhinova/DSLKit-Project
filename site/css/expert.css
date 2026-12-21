@@ -184,6 +184,7 @@
 .decision__exportbox,
 .decision__savedbox {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
   max-inline-size: 56rem;
@@ -560,6 +561,7 @@
 .decision__result,
 .decision__sensitivity {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
 }
@@ -685,4 +687,35 @@
   margin: 0;
   font-size: var(--step-1);
   font-weight: 700;
+}
+
+/* The three steps are folded: with text at 200% the intro alone filled several screens before the first working section (WCAG 1.4.4). */
+.decision__how > summary {
+  min-block-size: var(--target-size-small);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--color-link);
+  font-weight: 600;
+}
+.decision__how .decision__steps {
+  margin-block-start: 0;
+}
+
+/* Text at 200% with wider spacing: the names of criteria and alternatives keep room (the delete button goes under the field instead of squeezing it),
+   and the cells of the sensitivity table keep a readable width instead of breaking names letter by letter (WCAG 1.4.4, 1.4.12). */
+.decision__name {
+  flex-wrap: wrap;
+}
+.decision__name input {
+  flex: 1 1 12rem;
+}
+.decision__table--sensitivity th,
+.decision__table--sensitivity td {
+  min-inline-size: 5rem;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.decision__table--sensitivity td.decision__note {
+  min-inline-size: 12rem;
 }

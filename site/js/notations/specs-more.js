@@ -95,7 +95,7 @@ export const c4 = defineGraph({
   nodes: { person: 'person', system: 'system', external: 'external', container: 'container', component: 'component', database: 'database' },
   edges: { uses: 'uses' },
   kinds: {
-    person: { shape: 'actor', size: fixed(70, 84, 'box', 12), text: plain, dot: 'shape=box', mermaid: ['([', '])'], plantuml: 'actor' },
+    person: { shape: 'actor', size: fixed(70, 84, 'actor', 12), text: plain, dot: 'shape=box', mermaid: ['([', '])'], plantuml: 'actor' },
     system: {
       shape: 'rounded',
       size: sizer(150, 64, 'box', 20),

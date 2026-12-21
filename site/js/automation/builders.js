@@ -64,6 +64,17 @@ const walkSteps = (steps, T) => {
   steps.forEach((step) => {
     if (step.type === 'step') return task(step.text);
     const id = next('g');
+    if (step.type === 'loop' && T.loop) {
+      // GOST 19.701-90, 3.2.2.6: a loop is bracketed by two limit symbols with one identifier; a decision has a single input.
+      add(T.loop.start(id, step.cond), id);
+      tails = [{ id }];
+      const body = task(step.body);
+      const end = next('g');
+      lines.push(T.loop.end(end, step.cond));
+      link(body, end);
+      tails = [{ id: end }];
+      return null;
+    }
     add(T.decision(id, step.cond), id);
     if (step.type === 'loop') {
       tails = [{ id, label: T.yes }];
@@ -109,6 +120,7 @@ export const buildGost = (parsed) => {
     end: (id) => `end ${id} "${w.end}"`,
     task: (id, text) => `${kind(text)} ${id} "${text}"`,
     decision: (id, text) => `decision ${id} "${text}"`,
+    loop: { start: (id, text) => `loopstart ${id} "${text}"`, end: (id, text) => `loopend ${id} "${text}"` },
   });
   return [header('gost', parsed.title, w.flowchart), ...body].join(NL);
 };

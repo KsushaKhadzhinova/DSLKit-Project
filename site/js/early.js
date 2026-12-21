@@ -28,6 +28,13 @@
       // A guest who opens the installed app without a network lands in the editor, which works offline; the login page needs the server.
       if (!known) location.replace(typeof navigator !== 'undefined' && navigator.onLine === false ? 'editor.html' : 'login.html');
     }
+    // The editor page ships a sample in its markup; it stays hidden until the code of the address is in place and drawn.
+    if (/\/editor\.html\/?$/i.test(location.pathname)) {
+      root.classList.add('editor-booting');
+      setTimeout(function () {
+        root.classList.remove('editor-booting');
+      }, 4000);
+    }
   } catch (error) {
     /* the page still works without this script */
   }

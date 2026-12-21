@@ -61,15 +61,15 @@ const download = (root) => (blob, name) => {
 };
 
 const FORMATS = {
-  svg: { extension: 'svg', make: ({ svg, window }) => new window.Blob([serializeSvg(svg, window)], { type: 'image/svg+xml' }) },
+  svg: { extension: 'svg', make: ({ svg, window, source }) => new window.Blob([serializeSvg(svg, window, source)], { type: 'image/svg+xml' }) },
   png: { extension: 'png', make: ({ svg, window }) => rasterize({ svg, window, type: 'image/png' }) },
   jpeg: { extension: 'jpg', make: ({ svg, window }) => rasterize({ svg, window, type: 'image/jpeg' }) },
   drawio: {
     extension: 'drawio',
     // Blocks and lines become shapes and connectors; a drawing without blocks (a Kroki picture) is placed as one picture.
-    make: ({ svg, window, title }) => {
+    make: ({ svg, window, title, source }) => {
       const size = sizeOf(svg);
-      const text = drawioShapesFile({ title, svg, ...size }) ?? drawioFile({ title, svgText: serializeSvg(svg, window), ...size });
+      const text = drawioShapesFile({ title, svg, source, ...size }) ?? drawioFile({ title, svgText: serializeSvg(svg, window), source, ...size });
       return new window.Blob([text], { type: 'application/vnd.jgraph.mxfile' });
     },
   },
@@ -80,16 +80,20 @@ const FORMATS = {
       return new window.Blob([pdfFromJpeg({ jpeg, ...sizeOf(svg) })], { type: 'application/pdf' });
     },
   },
-  // The whole diagram in one archive: the code, the drawing in three forms and the text formats that are exact for this notation.
+  // The whole diagram in one archive: the code, the drawing as SVG, PNG, JPEG, PDF, draw.io and HTML, and the text formats that are exact for this notation.
   zip: {
     extension: 'zip',
     make: async ({ svg, window, title, source, lang }) => {
       const base = fileName(title, 'x').slice(0, -2);
-      const svgText = serializeSvg(svg, window);
+      const jpeg = await bytesOf(await rasterize({ svg, window, type: 'image/jpeg' }));
+      const svgText = serializeSvg(svg, window, source);
       const files = [
         { name: `${base}.dsl`, data: source },
         { name: `${base}.svg`, data: svgText },
         { name: `${base}.png`, data: await bytesOf(await rasterize({ svg, window, type: 'image/png' })) },
+        { name: `${base}.jpg`, data: jpeg },
+        { name: `${base}.pdf`, data: pdfFromJpeg({ jpeg, ...sizeOf(svg) }) },
+        { name: `${base}.drawio`, data: await FORMATS.drawio.make({ svg, window, title, source }).text() },
         { name: `${base}.html`, data: htmlFile({ title, svgText, source, lang }) },
       ];
       for (const format of ['plantuml', 'mermaid']) {
@@ -103,7 +107,7 @@ const FORMATS = {
   'copy-svg': {
     copy: true,
     label: { ru: 'SVG', en: 'SVG' },
-    make: ({ svg, window }) => new window.Blob([serializeSvg(svg, window)], { type: 'image/svg+xml' }),
+    make: ({ svg, window, source }) => new window.Blob([serializeSvg(svg, window, source)], { type: 'image/svg+xml' }),
   },
   puml: { text: 'plantuml' },
   mmd: { text: 'mermaid' },
