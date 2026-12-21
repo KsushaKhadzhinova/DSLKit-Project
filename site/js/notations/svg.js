@@ -149,7 +149,7 @@ const gapFor = (edges, labelOf) => {
       .filter(Boolean)
       .map((label) => textWidth(label, 11)),
   );
-  return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 28));
+  return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 76));
 };
 
 export const layout = (nodes, edges, size, labelOf) => {
