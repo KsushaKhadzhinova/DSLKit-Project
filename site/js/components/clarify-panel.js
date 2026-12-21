@@ -2,6 +2,7 @@
 import { aiFetch } from '../storage/ai-fetch.js';
 import { pageLanguage } from '../utils/lang.js';
 import { buildQuestions, completeFromAnswers } from '../utils/diagram-questions.js';
+import { joinAnswer, splitAnswer } from '../utils/question-model.js';
 import { readCode, showCode } from './code-lines.js';
 import { bindOverlay } from './overlay.js';
 import { notify } from './toast.js';
@@ -19,6 +20,9 @@ const TEXTS = {
     yes: 'Да',
     no: 'Нет',
     answer: 'Ваш ответ',
+    other: 'Другое',
+    otherText: 'Другой вариант',
+    chooseMany: 'Можно выбрать несколько вариантов.',
     line: 'строка {line}',
     none: 'Вопросов нет: диаграмма выглядит полной.',
     noAnswers: 'Ответов нет: отвечайте на вопросы или закройте окно.',
@@ -43,6 +47,9 @@ const TEXTS = {
     yes: 'Yes',
     no: 'No',
     answer: 'Your answer',
+    other: 'Other',
+    otherText: 'Your own option',
+    chooseMany: 'You can choose several options.',
     line: 'line {line}',
     none: 'No questions: the diagram looks complete.',
     noAnswers: 'No answers yet: answer the questions or close the window.',
@@ -121,23 +128,54 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
   // ----- the question on the screen
   const current = () => questions[at];
   const read = () => {
-    if (current()?.kind === 'text') return controls.querySelector('input').value.trim();
-    return controls.querySelector('input:checked')?.value ?? '';
+    const question = current();
+    if (question?.kind === 'text') return controls.querySelector('input').value.trim();
+    if (question?.kind !== 'multi' && !question?.other) return controls.querySelector('input:checked')?.value ?? '';
+    const free = controls.querySelector('.clarify__free')?.value.trim() ?? '';
+    const marked = [...controls.querySelectorAll('input:checked')];
+    const values = marked.filter((node) => node.dataset.other === undefined).map((node) => node.value);
+    if (marked.some((node) => node.dataset.other !== undefined) && free !== '') values.push(free);
+    return question.kind === 'multi' ? joinAnswer(values) : (values[0] ?? '');
   };
   const remember = () => {
     const value = read();
     if (value === '') delete answers[current()?.id];
     else answers[current().id] = value;
   };
-  const choice = (question, name, value, label) => {
+  const choice = (question, name, value, label, type = 'radio', checked = answers[question.id] === value) => {
     const row = el('label', 'clarify__option');
     const input = el('input');
-    input.type = 'radio';
+    input.type = type;
     input.name = name;
     input.value = value;
-    input.checked = answers[question.id] === value;
+    input.checked = checked;
     row.append(input, root.createTextNode(` ${label}`));
     return row;
+  };
+  // "Other": a box of its own and a text field; typing into the field marks the box.
+  const otherRow = (question, name, type, taken) => {
+    const row = choice(question, name, '', t('other'), type, taken !== '');
+    row.firstChild.dataset.other = '';
+    const free = el('input', 'auto__select clarify__free');
+    free.type = 'text';
+    free.maxLength = 120;
+    free.value = taken;
+    free.setAttribute('aria-label', t('otherText'));
+    free.addEventListener('input', () => {
+      row.firstChild.checked = free.value.trim() !== '';
+    });
+    row.append(free);
+    return row;
+  };
+  const optionRows = (question) => {
+    const name = `clarify-${question.id}`;
+    const type = question.kind === 'multi' ? 'checkbox' : 'radio';
+    const saved = answers[question.id] ?? '';
+    const chosen = question.kind === 'multi' ? splitAnswer(saved) : saved === '' ? [] : [saved];
+    const listed = question.options.map((item) => item.value);
+    const rows = question.options.map((item) => choice(question, name, item.value, item.label[lang], type, chosen.includes(item.value)));
+    if (question.other) rows.push(otherRow(question, name, type, chosen.filter((value) => !listed.includes(value)).join(', ')));
+    return rows;
   };
   const render = () => {
     const question = current();
@@ -149,7 +187,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
     if (empty) return;
     bar.max = questions.length;
     bar.value = at + 1;
-    legend.textContent = question.text[lang];
+    legend.textContent = question.kind === 'multi' ? `${question.text[lang]} ${t('chooseMany')}` : question.text[lang];
     where.textContent = question.target.line > 0 ? t('line', { line: question.target.line }) : '';
     where.hidden = where.textContent === '';
     if (question.kind === 'text') {
@@ -167,7 +205,9 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
               { value: 'no', label: { ru: t('no'), en: t('no') } },
             ]
           : question.options;
-      controls.replaceChildren(...list.map((item) => choice(question, `clarify-${question.id}`, item.value, item.label[lang])));
+      controls.replaceChildren(
+        ...(question.kind === 'yesno' ? list.map((item) => choice(question, `clarify-${question.id}`, item.value, item.label[lang])) : optionRows(question)),
+      );
     }
     backButton.disabled = at === 0;
     nextButton.textContent = at === questions.length - 1 ? t('finish') : t('next');
