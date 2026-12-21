@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { createAiHandler } from './ai-api.js';
-import { CLARIFY_LIMITS, checkClarify, parseExtra } from './ai-questions.js';
+import { CLARIFY_LIMITS, checkClarify, extraPrompt, parseExtra, withoutRepeats } from './ai-questions.js';
 
 const KEY = 'test-key-not-real';
 const BPMN = 'diagram bpmn "x"\ntask a "A"\ntask b "B"\nflow a -> b';
@@ -169,11 +169,11 @@ test('a request without a socket address is still counted', async () => {
   assert.equal((await run(handler, { ip: null, body: { step: 'questions', code: BPMN } })).status, 200);
 });
 
-test('parseExtra keeps at most three sane questions', () => {
+test('parseExtra keeps at most five sane questions', () => {
   assert.deepEqual(parseExtra('nothing'), []);
   assert.deepEqual(parseExtra('{"a":1}'), []);
-  const list = parseExtra(JSON.stringify([1, 2, 3, 4].map((n) => ({ text: `q${n}`, kind: 'choice', options: ['one'] }))));
-  assert.equal(list.length, 3);
+  const list = parseExtra(JSON.stringify([1, 2, 3, 4, 5, 6].map((n) => ({ text: `q${n}`, kind: 'choice', options: ['one'] }))));
+  assert.equal(list.length, 5);
   assert.equal(list[0].kind, 'text');
   assert.deepEqual(list[0].options, []);
   assert.equal(parseExtra('[{"text":"q","kind":"choice","options":"no"}]')[0].kind, 'text');
@@ -182,4 +182,33 @@ test('parseExtra keeps at most three sane questions', () => {
 test('extra questions are read from a fenced JSON block', async () => {
   const { parseExtra } = await import('./ai-questions.js');
   assert.equal(parseExtra('Sure [ok]:\n```json\n[{"text":"Who pays?","kind":"text"}]\n```').length, 1);
+});
+
+test('questions already asked are dropped, also in another spelling', () => {
+  const list = parseExtra('[{"text":"Who pays?","kind":"text"},{"text":"Who  PAYS","kind":"text"},{"text":"When?","kind":"text"}]');
+  assert.deepEqual(
+    withoutRepeats(list).map((item) => item.text.en),
+    ['Who pays?', 'When?'],
+  );
+  assert.deepEqual(
+    withoutRepeats(list, ['when']).map((item) => item.text.en),
+    ['Who pays?'],
+  );
+});
+
+test('the prompt tells when to ask, the limit and what was asked', () => {
+  const text = extraPrompt({ code: 'diagram flow', lang: 'en', asked: ['Who pays?'] });
+  assert.match(text, /at most 5/);
+  assert.match(text, /empty array/);
+  assert.match(text, /- Who pays\?/);
+  assert.match(text, /English/);
+  assert.match(extraPrompt({ code: 'x' }), /\(nothing\)/);
+});
+
+test('the list of asked questions is checked', () => {
+  const base = { step: 'questions', code: 'diagram flow' };
+  assert.equal(checkClarify({ ...base, asked: ['a'] }), null);
+  assert.equal(checkClarify({ ...base, asked: 'a' }).code, 'asked');
+  assert.equal(checkClarify({ ...base, asked: [1] }).code, 'asked');
+  assert.equal(checkClarify({ ...base, asked: Array(61).fill('a') }).code, 'asked');
 });
