@@ -227,7 +227,13 @@ test('GOST flowchart: one start, an end, decisions with labelled branches, paire
   has('diagram gost\nstart s\ndecision d\nend e\nflow s -> d\nflow d -> e "Да"', 'gost-decision');
   has('diagram gost\nstart s\ndecision d\nend e\nend f\nflow s -> d\nflow d -> e\nflow d -> f "Нет"', 'gost-decision-label');
   has(`${ok}\ncomment c "note"\nflow c -> a`, 'gost-comment-flow');
-  has(`${ok}\nnote p -> a`, 'gost-note');
+  lacks(`${ok}\nnote p -> a`, 'gost-note', 'gost-comment-flow');
+  // 3.2.2.4: one input; 3.2.2.5: a parallel fork is allowed; 3.3.2.3: a dashed link joins any symbols.
+  has('diagram gost\nstart s\nprocess p\ndecision d\nend e\nflow s -> p\nflow p -> d\nflow s -> d\nflow d -> e "Да"\nflow d -> p "Нет"', 'gost-decision-input');
+  lacks(
+    'diagram gost\nstart s\nprocess a\nconcurrent c\nprocess b\nprocess d\nend e\nflow s -> a\nflow a -> c\nflow c -> b\nflow c -> d\nflow b -> e\nflow d -> e',
+    'gost-branch',
+  );
   lacks(`${ok}\ncomment c "note"\nnote c -> a`, 'gost-note', 'gost-comment-flow', 'flow-unreachable');
   has(`${ok}\nconnector c1 "A"`, 'gost-connector');
   const linked = 'diagram gost\nstart s\nconnector c1 "A"\nconnector c2 "A"\nprocess p\nend e\nflow s -> c1\nflow c2 -> p\nflow p -> e';
