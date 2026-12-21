@@ -41,7 +41,7 @@ for (const p of pages) {
       const f = join(dir, m[1]);
       if (!existsSync(f)) console.log(` dead link ${name}:`, m[1]);
     }
-  const cyr = removeAll(removeAll(en, /<script[\s\S]*?<\/script[^>]*>/g), /<!--[\s\S]*?-->/g).match(/[А-Яа-яЁё]{3,}[А-Яа-яЁё \-]*/g);
+  const cyr = removeAll(removeAll(en, /<script[\s\S]*?<\/script[^>]*>/gi), /<!--[\s\S]*?-->/g).match(/[А-Яа-яЁё]{3,}[А-Яа-яЁё \-]*/g);
   if (cyr) console.log(' cyrillic in EN html:', [...new Set(cyr)].slice(0, 8));
   const lat = ru.match(/<html lang="([^"]+)"/)?.[1] + '/' + en.match(/<html lang="([^"]+)"/)?.[1];
   console.log(' lang', lat);

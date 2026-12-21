@@ -35,7 +35,7 @@ const a6 = pages.flatMap((p) => {
 add(sid(), 'static', 'На страницах нет повторяющихся id', !a6.length, a6);
 const a7 = pages
   .filter((p) =>
-    [...read(p).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/g)].some((m) => !/\bsrc=/.test(m[1]) && !/ld\+json/.test(m[1]) && m[2].trim()),
+    [...read(p).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)].some((m) => !/\bsrc=/.test(m[1]) && !/ld\+json/.test(m[1]) && m[2].trim()),
   )
   .map(rel);
 add(sid(), 'static', 'Нет встроенных скриптов (кроме JSON-LD), как требует CSP', !a7.length, a7);
@@ -75,7 +75,7 @@ const cyr = pages
   .filter((p) => rel(p).startsWith('/en/'))
   .filter((p) =>
     /[А-Яа-яЁё]{4,}/.test(
-      removeAll(removeAll(removeAll(read(p), /<!--[\s\S]*?-->/g), /<script[\s\S]*?<\/script[^>]*>/g), /<a[^>]*lang="ru"[^>]*>[\s\S]*?<\/a>/g),
+      removeAll(removeAll(removeAll(read(p), /<!--[\s\S]*?-->/g), /<script[\s\S]*?<\/script[^>]*>/gi), /<a[^>]*lang="ru"[^>]*>[\s\S]*?<\/a>/g),
     ),
   )
   .map(rel);
