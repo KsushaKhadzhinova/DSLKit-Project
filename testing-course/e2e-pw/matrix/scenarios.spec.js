@@ -50,6 +50,8 @@ test('editor: templates panel lists templates and one opens', async ({ page }) =
 
 test('Decisions: the example gives a ranked result', async ({ page }) => {
   const errors = collectErrors(page);
+  // The page is short now (the steps are folded), so the first-visit tour would sit over the button: this scenario is about the result, not the tour.
+  await page.addInitScript(() => localStorage.setItem('dslkit.tour-done-decision', 'true'));
   await page.goto('/app/decision.html');
   await page.locator('[data-decision-example]').click();
   await expect(page.locator('[data-decision-result]')).not.toBeEmpty();
