@@ -132,7 +132,7 @@ task t1 "Проверить заказ"
 exclusive g1 "Товар в наличии?"
 task t2 "Отгрузить товар"
 task t3 "Уведомить клиента"
-exclusive g2
+exclusive g2 "Слияние"
 end e "Готово"
 flow s -> t1
 flow t1 -> g1
@@ -153,17 +153,18 @@ arc take -> free`,
   gost: `diagram gost "Сумма чисел"
 start s "Начало"
 io in "Ввод n"
-preparation p "i = 1, sum = 0"
-decision d "i <= n?"
+preparation p "sum = 0"
+loopstart ls "i = 1..n"
 process a "sum = sum + i, i = i + 1"
+loopend le "i = 1..n"
 io out "Вывод sum"
 end e "Конец"
 flow s -> in
 flow in -> p
-flow p -> d
-flow d -> a "Да"
-flow a -> d
-flow d -> out "Нет"
+flow p -> ls
+flow ls -> a
+flow a -> le
+flow le -> out
 flow out -> e`,
   graph: `diagram graph "Дороги"
 mode undirected
@@ -293,11 +294,11 @@ flow a3 -> m
 flow m -> a4
 flow a4 -> e`,
   'uml-state': `diagram uml state "Плеер"
-initial i
-state idle "Ожидание"
-state running "Воспроизведение"
-state paused "Пауза"
-final f
+initial i pos=60x170
+state idle "Ожидание" pos=190x170
+state running "Воспроизведение" pos=430x170
+state paused "Пауза" pos=680x90
+final f pos=680x250
 transition i -> idle
 transition idle -> running "старт"
 transition running -> paused "пауза"

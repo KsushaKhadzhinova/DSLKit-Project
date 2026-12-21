@@ -230,7 +230,8 @@ test('every builder writes valid code and returns null when it has nothing', () 
   });
   assert.match(loop.dsl, /io t1/);
   assert.match(loop.dsl, /preparation t2/);
-  assert.match(loop.dsl, /flow t3 -> g1/);
+  assert.match(loop.dsl, /loopstart g1/);
+  assert.match(loop.dsl, /flow t3 -> g2/);
   assert.deepEqual(errors(loop.dsl), []);
   const bpmnLoop = buildFromDescription(lines('Принять', 'Пока ошибка, исправлять', 'Закрыть'), { notation: 'bpmn' });
   assert.deepEqual(errors(bpmnLoop.dsl), []);

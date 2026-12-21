@@ -113,7 +113,7 @@ test('headers pick the notation, report unknown ones and warn about a missing he
   assert.ok(codes('diagram dfd extra\nprocess 1').includes('header-extra'));
   const bare = parseDiagram('box A "x" {\n}\n');
   assert.equal(bare.notation, 'idef0');
-  assert.equal(bare.problems[0].code, 'no-header');
+  assert.equal(bare.problems[0].code, 'no-header-guess');
   assert.deepEqual(codes('start s\ntask t "A"\nflow s -> t'), ['no-header']);
   assert.equal(parseDiagram('').empty, true);
   assert.deepEqual(parseDiagram('   \n').problems, []);

@@ -151,7 +151,8 @@ test('the model rejects values outside the allowed lists', async () => {
 
 test('the seeds are idempotent per row: a deleted demo diagram comes back, nothing is duplicated', async () => {
   db.cli('db:seed:all');
-  let { sequelize, Diagram, User } = open();
+  let { sequelize, Diagram } = open();
+  let User;
   await Diagram.destroy({ where: { title: 'Billing schema' } });
   await sequelize.close();
   db.cli('db:seed:all');

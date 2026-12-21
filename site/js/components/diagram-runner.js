@@ -192,11 +192,16 @@ export const initDiagramRunner = ({
     select.setAttribute('aria-label', ui('strictness', {}, lang));
     STRICTNESS.forEach((mode) => select.append(new root.defaultView.Option(ui(mode, {}, lang), mode)));
     select.value = strictness();
+    // A screen reader hears the new mode at once; the list below it is rebuilt by the run.
+    const note = root.createElement('span');
+    note.className = 'problems__strictness-note visually-hidden';
+    note.setAttribute('role', 'status');
     select.addEventListener('change', () => {
       storage.set(MODE_KEY, select.value);
+      note.textContent = `${ui('strictness', {}, lang)}: ${ui(select.value, {}, lang)}`;
       run();
     });
-    problemsStatus.before(select);
+    problemsStatus.before(select, note);
   }
 
   const runUnsafe = async ({ refresh = false } = {}) => {
@@ -329,6 +334,8 @@ ${input}`);
 
   showAction();
   renderHistory();
-  if (autoRun) run();
+  const reveal = () => root.documentElement.classList.remove('editor-booting');
+  if (autoRun) run().finally(reveal);
+  else reveal();
   return { run, cache, history };
 };

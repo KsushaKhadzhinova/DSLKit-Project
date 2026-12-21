@@ -70,6 +70,9 @@ const TEXTS = {
     why_criterion: 'Вес критерия должен быть числом не меньше 0.',
     why_scores: 'Заполните все оценки числами.',
     why_weights: 'У хотя бы одного критерия вес должен быть больше 0.',
+    noteOff: 'AHP: критерии с весом 0 отключены и не влияют на результат: {names}.',
+    noteScaled:
+      'AHP: в критерии «{names}» есть оценка 0 или меньше, а доля обратного значения для нуля не определена. Оценки этого критерия приведены к шкале от худшей к лучшей, чтобы ноль не давал бесконечного выигрыша.',
   },
   en: {
     template: 'Task template',
@@ -134,6 +137,9 @@ const TEXTS = {
     why_criterion: 'The weight of a criterion must be a number that is 0 or more.',
     why_scores: 'Fill in all the scores with numbers.',
     why_weights: 'At least one criterion must have a weight above 0.',
+    noteOff: 'AHP: criteria with the weight 0 are switched off and do not affect the result: {names}.',
+    noteScaled:
+      'AHP: the criterion "{names}" has a score of 0 or below, and the share of an inverse of zero is undefined. Its scores are scaled from the worst to the best so that a zero does not win infinitely.',
   },
 };
 const SAATY_LABELS = SAATY_SCALE.map((value) => (value >= 1 ? String(value) : `1/${Math.round(1 / value)}`));
@@ -344,6 +350,8 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     if (method === 'ahp') {
       resultBox.append(el('p', 'decision__cr', t('consistency', { cr: result.cr, lambda: result.lambda })));
       resultBox.append(el('p', result.warning ? 'decision__warning' : 'decision__ok', t(result.warning ? 'inconsistent' : 'consistent')));
+      if (result.notes.off.length > 0) resultBox.append(el('p', 'decision__warning', t('noteOff', { names: result.notes.off.join(', ') })));
+      if (result.notes.scaled.length > 0) resultBox.append(el('p', 'decision__warning', t('noteScaled', { names: result.notes.scaled.join(', ') })));
     }
     const sens = sensitivity(problem, method, 10, matrix());
     const body = el('tbody');

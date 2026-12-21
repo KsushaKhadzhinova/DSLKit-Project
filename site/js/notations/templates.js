@@ -130,7 +130,7 @@ task t1 "Check order"
 exclusive g1 "In stock?"
 task t2 "Ship goods"
 task t3 "Notify customer"
-exclusive g2
+exclusive g2 "Merge"
 end e "Done"
 flow s -> t1
 flow t1 -> g1
@@ -151,17 +151,18 @@ arc take -> free`,
   gost: `diagram gost "Sum of numbers"
 start s "Start"
 io in "Input n"
-preparation p "i = 1, sum = 0"
-decision d "i <= n?"
+preparation p "sum = 0"
+loopstart ls "i = 1..n"
 process a "sum = sum + i, i = i + 1"
+loopend le "i = 1..n"
 io out "Output sum"
 end e "End"
 flow s -> in
 flow in -> p
-flow p -> d
-flow d -> a "Yes"
-flow a -> d
-flow d -> out "No"
+flow p -> ls
+flow ls -> a
+flow a -> le
+flow le -> out
 flow out -> e`,
   graph: `diagram graph "Roads"
 mode undirected
@@ -291,11 +292,11 @@ flow a3 -> m
 flow m -> a4
 flow a4 -> e`,
   'uml-state': `diagram uml state "Player"
-initial i
-state idle "Idle"
-state running "Running"
-state paused "Paused"
-final f
+initial i pos=60x170
+state idle "Idle" pos=190x170
+state running "Running" pos=430x170
+state paused "Paused" pos=680x90
+final f pos=680x250
 transition i -> idle
 transition idle -> running "start"
 transition running -> paused "pause"

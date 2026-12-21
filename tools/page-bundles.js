@@ -1,8 +1,8 @@
 // One script per kind of page instead of one script for the whole site. The list of components and their order are read from js/script.js,
 // and a component goes to a page when the markup it looks for is in that page.
 import { build } from 'esbuild';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { globSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve, sep } from 'node:path';
 
 const editor = /app-page--editor/;
 
@@ -142,5 +142,9 @@ export const splitPages = async ({ from, to, options }) => {
     }
   }
   rmSync(join(to, 'js', 'script.js'));
+  // The first build of script.js wrote chunks of its own; those the pages do not use are dropped, or the shared code would be shipped twice.
+  globSync(`${to.split(sep).join('/')}/js/chunks/*`)
+    .filter((file) => !outputs.has(basename(file)))
+    .forEach((file) => rmSync(file));
   return Object.fromEntries([...groups.values()].map(({ entry }) => [entry, outputs.get(`${entry}.js`).bytes]));
 };

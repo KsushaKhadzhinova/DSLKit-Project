@@ -87,3 +87,33 @@ test('the title of the page names the notation of the loaded starter and keeps t
   mine.editor.loadTemplate('dfd');
   assert.equal(mine.document.title, before);
 });
+
+test('a loaded template shows in the list, in the address and in the name of the close button', () => {
+  const { editor, document, window } = open('en');
+  editor.loadTemplate('bpmn');
+  assert.equal(document.querySelector('[data-notation-select]').value, 'bpmn');
+  assert.equal(new window.URLSearchParams(window.location.search).get('template'), 'bpmn');
+  const close = document.querySelector('.editor-tabs__close');
+  assert.equal(close.getAttribute('aria-label'), 'Close the file bpmn.dsl');
+  assert.equal(close.dataset.tip, 'Close the file bpmn.dsl');
+  editor.loadTemplate('dfd');
+  assert.equal(new window.URLSearchParams(window.location.search).get('template'), 'dfd');
+  assert.equal(close.getAttribute('aria-label'), 'Close the file dfd.dsl');
+});
+
+test('the address of a project or a template of the user is not rewritten by a starter, a shared source is dropped', () => {
+  const kept = open('en', '?p=abc');
+  kept.editor.loadTemplate('bpmn');
+  assert.equal(kept.window.location.search, '?p=abc');
+  const shared = open('en', '?template=idef0#s=abc');
+  shared.editor.loadTemplate('bpmn');
+  assert.equal(shared.window.location.hash, '');
+});
+
+test('a page without the close button or the list of notations still loads a template', () => {
+  const { editor, document } = open('en');
+  document.querySelector('.editor-tabs__close').remove();
+  editor.loadTemplate('erd');
+  document.querySelector('[data-notation-select]').remove();
+  assert.equal(editor.loadTemplate('dfd'), true);
+});

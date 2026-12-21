@@ -49,7 +49,7 @@ test('an element is added to the end, with a place when the drawing can keep one
 
 test('a port is made for the first part or classifier of the code', () => {
   const port = paletteFor('uml-composite').find((item) => item.keyword === 'port');
-  assert.match(addElement(TEMPLATES['uml-composite'], 'uml-composite', port, null).code, /port P1 "Port" of=\S+/);
+  assert.match(addElement(TEMPLATES['uml-composite'], 'uml-composite', port, null).code, /port P5 "Port" of=\S+/);
   assert.match(addElement('diagram uml composite "T"', 'uml-composite', port, null).code, /of=P1$/);
 });
 
@@ -199,4 +199,16 @@ test('every card writes valid DSL in both languages that the canvas draws', () =
       });
     });
   });
+});
+
+test('a new identifier never differs from a used one only in case', () => {
+  assert.equal(nextId('object o1 "x"', 'O'), 'O2');
+  assert.equal(nextId('task T1 "x"\ntask t2 "y"', 't'), 't3');
+  Object.keys(NOTATIONS).forEach((key) =>
+    paletteFor(key).forEach((item) => {
+      const { code } = addElement(TEMPLATES[key], key, item);
+      const clash = parseDiagram(code).problems.filter((problem) => problem.code === 'strict-id-case');
+      assert.deepEqual(clash, [], `${key} ${item.keyword}`);
+    }),
+  );
 });

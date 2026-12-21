@@ -10,7 +10,8 @@ const cors = require('cors');
 const createCors = (origin) => {
   if (!origin || origin === '*') throw new Error('corsOrigin must be one exact origin, not * (see .env.example)');
   const allow = cors({
-    origin: [origin],
+    // Only the one configured origin is reflected; every other request origin gets no Allow-Origin header.
+    origin: (requestOrigin, done) => done(null, requestOrigin === origin),
     methods: 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     allowedHeaders: 'Content-Type, Authorization',
     // Lets the browser app read the total size of a paged list.

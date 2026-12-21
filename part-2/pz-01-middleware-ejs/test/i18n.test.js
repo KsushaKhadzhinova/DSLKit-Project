@@ -85,7 +85,7 @@ withServer('home: no ?lang and no cookie still answers in English (regression)',
   assert.doesNotMatch(html, /Диаграммы/);
   // No "lang" cookie is set for a visitor who never asked for a language.
   const cookies = res.headers.get('set-cookie') ?? '';
-  assert.doesNotMatch(cookies, /^lang=|; lang=/);
+  assert.doesNotMatch(cookies, /(?:^|; )lang=/);
 });
 
 withServer('home: the "lang" cookie set by ?lang=ru is kept on the next request without the parameter', async ({ base }) => {

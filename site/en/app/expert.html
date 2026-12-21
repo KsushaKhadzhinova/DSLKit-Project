@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <script src="../../js/early.js"></script>
     <meta name="robots" content="noindex" />
-    <meta name="description" content="The DSLKit expert system: which notation to choose and the review of a diagram" />
-    <title>Expert system – DSLKit</title>
+    <meta name="description" content="The DSLKit Expert: which notation to choose and the review of a diagram" />
+    <title>Expert – DSLKit</title>
     <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="../manifest.webmanifest" />
     <meta name="theme-color" content="#2563eb" />
@@ -143,7 +143,7 @@
 
     <main id="main" class="settings expert">
       <header class="expert__intro">
-        <h1 class="expert__h1">Expert: a helper for diagrams</h1>
+        <h1 class="expert__h1">Expert</h1>
         <p class="expert__honest">
           The expert helps to choose the kind of diagram and finds weak spots in a finished one. It is not a neural network: it works by clear "if – then"
           rules, and the reason for every conclusion can be opened.
@@ -170,6 +170,8 @@
         <div class="expert__actions">
           <button type="button" class="button button--primary" data-expert-run>Detect from the description</button>
           <button type="button" class="button" data-expert-restart>Start again</button>
+          <button type="button" class="button button--ghost" data-expert-example>Insert an example</button>
+          <a class="button button--ghost" data-expert-help href="docs.html?doc=expert-system">Help</a>
         </div>
         <div class="expert__question" data-expert-question></div>
         <div class="expert__answers" data-expert-answers-box hidden>
