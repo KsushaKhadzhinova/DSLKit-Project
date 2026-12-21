@@ -1,5 +1,6 @@
 import { escapeXml, textWidth, wrap } from './common.js';
 import { inkOn, isColor, normalizeColor } from '../utils/color.js';
+import { BAND_GAP, wrapRanks } from './wrap.js';
 
 export const INK = '#1e293b';
 export const MUTED = '#475569';
@@ -46,6 +47,7 @@ const strokeOf = (width) => `fill="#ffffff" stroke="${INK}" stroke-width="${widt
 // The block of lines is centred on its y, so a label of several lines is moved down by half of the extra lines to start below the symbol and not over it.
 const caption = ({ cx, y, h, lines }) => text(cx, y + h + 12 + ((lines.length - 1) * 15) / 2, lines, 12, 400, INK);
 const inside = ({ cx, cy, lines }) => text(cx, cy, lines, 12, 400, INK);
+const underlined = ({ cx, cy, lines }) => text(cx, cy, lines, 12, 400, INK).replaceAll('<text ', '<text text-decoration="underline" ');
 const dots = (cx, cy, count) =>
   count > 3
     ? text(cx, cy, [String(count)], 13, 700, INK)
@@ -58,6 +60,8 @@ export const SHAPES = {
   circle: (p) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2}" ${strokeOf(1.5)}/>${inside(p)}`,
   ellipse: (p) => `<ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.w / 2}" ry="${p.h / 2}" ${strokeOf(1.5)}/>${inside(p)}`,
   diamond: (p) => `${rhombus(p)}${inside(p)}`,
+  'diamond-o': (p) => `${rhombus(p)}<circle cx="${p.cx}" cy="${p.cy}" r="10" fill="none" stroke="${INK}" stroke-width="2.5"/>${caption(p)}`,
+  'rect-underline': (p) => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" ${strokeOf(1.5)}/>${underlined(p)}`,
   'diamond-x': (p) =>
     `${rhombus(p)}<path d="M${p.cx - 8} ${p.cy - 8}L${p.cx + 8} ${p.cy + 8}M${p.cx + 8} ${p.cy - 8}L${p.cx - 8} ${p.cy + 8}" stroke="${INK}" stroke-width="2.5"/>${caption(p)}`,
   'diamond-plus': (p) =>
@@ -159,19 +163,33 @@ export const layout = (nodes, edges, size, labelOf) => {
   const filled = columns.filter(Boolean);
   const heights = filled.map((column) => column.reduce((sum, item) => sum + item.h + ROW_GAP + (item.captionHeight ?? 0), -ROW_GAP));
   const tallest = Math.max(...heights, 0);
+  const widths = filled.map((column) => Math.max(...column.map((item) => Math.max(item.w, item.captionWidth ?? 0))));
+  const starts = [];
+  let cursor = MARGIN;
+  widths.forEach((columnWidth) => {
+    starts.push(cursor);
+    cursor += columnWidth + gap;
+  });
+  // A long chain is cut into bands laid one under another, see wrap.js.
+  const snake = wrapRanks(
+    widths.map((columnWidth, index) => ({ at: starts[index] + columnWidth / 2, span: columnWidth })),
+    tallest,
+  );
+  const origin = MARGIN;
+  const band = (index) => (snake.bands > 1 ? snake.place[index].band : 0);
   const placed = new Map();
-  let x = MARGIN;
   filled.forEach((column, index) => {
-    const columnWidth = Math.max(...column.map((item) => Math.max(item.w, item.captionWidth ?? 0)));
-    let y = MARGIN + TITLE_HEIGHT + (tallest - heights[index]) / 2;
+    const columnWidth = widths[index];
+    const centre = snake.bands > 1 ? origin + snake.place[index].main : starts[index] + columnWidth / 2;
+    let y = MARGIN + TITLE_HEIGHT + band(index) * (tallest + BAND_GAP) + (tallest - heights[index]) / 2;
     column.forEach((item) => {
-      const left = x + (columnWidth - item.w) / 2;
+      const left = centre - item.w / 2;
       placed.set(item.node.id, { ...item, x: left, y, cx: left + item.w / 2, cy: y + item.h / 2 });
       y += item.h + ROW_GAP + (item.captionHeight ?? 0);
     });
-    x += columnWidth + gap;
   });
-  return { placed, width: Math.max(x - gap + MARGIN, MARGIN * 2), height: MARGIN * 2 + TITLE_HEIGHT + tallest };
+  const across = snake.bands > 1 ? snake.length + origin + MARGIN : Math.max(cursor - gap + MARGIN, MARGIN * 2);
+  return { placed, width: across, height: MARGIN * 2 + TITLE_HEIGHT + tallest * snake.bands + BAND_GAP * (snake.bands - 1) };
 };
 
 const CLIP = {

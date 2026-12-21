@@ -13,8 +13,9 @@ const WHEEL_SPEED = 0.002;
 const LINE_HEIGHT = 16;
 const HAND_SLOP = 3;
 
-// Fitting may go below the zoom limit, otherwise a very large drawing is never seen whole.
-const FIT_MIN = 0.01;
+// Fitting never shrinks a drawing below this scale: its smallest labels (11 px at the natural size) stay about 5 px. A larger drawing is shown at this scale, marked with
+// data-fit-limited, and the user is told to zoom in on a part of it. The zoom buttons and the wheel still go lower.
+export const FIT_READABLE = 0.5;
 const clamp = (value, min = ZOOM_MIN) => Math.min(ZOOM_MAX, Math.max(min, value));
 
 export const createCanvasView = ({ root, page }) => {
@@ -49,14 +50,15 @@ export const createCanvasView = ({ root, page }) => {
     if (free.width <= 0 || free.height <= 0) return null;
     const fits = Math.min(FIT_MAX, free.width / width, free.height / height);
     const small = view.innerWidth < SMALL_WIDTH || view.innerHeight < SMALL_HEIGHT;
-    const next = clamp(small && !whole ? Math.max(fits, FIT_MIN_SMALL) : fits, FIT_MIN);
-    return { scale: next, spare: Math.max(0, free.height - height * next) };
+    const next = clamp(Math.max(small && !whole ? Math.max(fits, FIT_MIN_SMALL) : fits, FIT_READABLE));
+    return { scale: next, limited: fits < FIT_READABLE, spare: Math.max(0, free.height - height * next) };
   };
 
   const apply = () => {
     if (!remote) return;
     const size = naturalSize();
     delete remote.dataset.fit;
+    delete remote.dataset.fitLimited;
     delete remote.dataset.zoom;
     if (fitted) {
       const next = size && fitScale(size);
@@ -69,6 +71,7 @@ export const createCanvasView = ({ root, page }) => {
       if (top === null || top > next.spare) top = next.spare / 2;
       remote.style.setProperty('--canvas-top', `${top}px`);
       remote.dataset.fit = String(scale);
+      if (next.limited) remote.dataset.fitLimited = 'true';
     } else remote.dataset.zoom = String(scale);
     remote.style.setProperty('--canvas-zoom', String(scale));
     if (size) remote.style.setProperty('--canvas-width', `${size.width}px`);
