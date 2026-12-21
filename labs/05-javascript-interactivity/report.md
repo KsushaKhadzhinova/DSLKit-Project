@@ -313,7 +313,6 @@ export function getStorage(win = globalThis) {
 ## Приложение В – Листинг файла validation.js
 
 ```js
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 export const NOTATIONS = ['idef0', 'dfd', 'erd', 'bpmn', 'uml', 'petri'];
 
 const NAME_PATTERN = /^\p{L}[\p{L}' ’-]{1,59}$/u;
@@ -355,6 +354,7 @@ export function isValidComment(value = '') {
   return String(value).length <= MAX_COMMENT_LENGTH;
 }
 
+/** @param {{ name?: any, email?: any, notation?: any, team?: any, comment?: any, consent?: any }} [fields] */
 export function validateWaitlist({ name, email, notation, team, comment, consent } = {}) {
   const invalid = [];
   if (!isValidName(name)) {
@@ -387,6 +387,7 @@ export function isValidPassword(value) {
 
 // Sign-in: the address must look like an address and the password must not be empty. Its length is not checked here,
 // so the answer does not tell which part of the pair is wrong.
+/** @param {{ email?: any, password?: any }} [fields] */
 export function validateLogin({ email, password } = {}) {
   const invalid = [];
   if (!isValidEmail(email ?? '')) {
@@ -398,6 +399,7 @@ export function validateLogin({ email, password } = {}) {
   return invalid;
 }
 
+/** @param {{ name?: any, email?: any, password?: any, confirm?: any }} [fields] */
 export function validateRegistration({ name, email, password, confirm } = {}) {
   const invalid = [];
   if (!isValidName(name)) {
@@ -419,7 +421,6 @@ export function validateRegistration({ name, email, password, confirm } = {}) {
 ## Приложение Г – Листинг файла notation-filter.js
 
 ```js
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { pageLanguage } from '../utils/lang.js';
 const FILTERS = ['all', 'beta', 'planned'];
 
@@ -445,9 +446,10 @@ const createChip = (doc, name, text) => {
   return chip;
 };
 
+/** @param {{ root?: Document, storage?: any }} [options] */
 export const initNotationFilter = ({ root = document, storage } = {}) => {
   const list = root.querySelector('#notations-list');
-  const items = list ? [...list.querySelectorAll('li[data-status]')] : [];
+  const items = list ? /** @type {HTMLElement[]} */ ([...list.querySelectorAll('li[data-status]')]) : [];
   if (items.length === 0) return null;
 
   const labels = LABELS[pageLanguage(root)];
@@ -485,7 +487,7 @@ export const initNotationFilter = ({ root = document, storage } = {}) => {
   };
 
   group.addEventListener('click', (event) => {
-    const chip = event.target.closest('button[data-filter]');
+    const chip = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest('button[data-filter]'));
     if (chip) select(chip.dataset.filter);
   });
 

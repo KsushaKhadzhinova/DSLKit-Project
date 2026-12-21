@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { pageLanguage } from '../utils/lang.js';
 const FILTERS = ['all', 'beta', 'planned'];
 
@@ -24,9 +23,10 @@ const createChip = (doc, name, text) => {
   return chip;
 };
 
+/** @param {{ root?: Document, storage?: any }} [options] */
 export const initNotationFilter = ({ root = document, storage } = {}) => {
   const list = root.querySelector('#notations-list');
-  const items = list ? [...list.querySelectorAll('li[data-status]')] : [];
+  const items = list ? /** @type {HTMLElement[]} */ ([...list.querySelectorAll('li[data-status]')]) : [];
   if (items.length === 0) return null;
 
   const labels = LABELS[pageLanguage(root)];
@@ -64,7 +64,7 @@ export const initNotationFilter = ({ root = document, storage } = {}) => {
   };
 
   group.addEventListener('click', (event) => {
-    const chip = event.target.closest('button[data-filter]');
+    const chip = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest('button[data-filter]'));
     if (chip) select(chip.dataset.filter);
   });
 
