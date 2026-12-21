@@ -210,6 +210,17 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
       event.preventDefault();
       ACTIONS.save();
     }
+    // Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y work from the canvas and the toolbar; the code field keeps its own undo of typing.
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.target.closest?.('textarea, input, [contenteditable="true"]')) {
+      const letter = event.key.toLowerCase();
+      if (letter === 'z' || event.code === 'KeyZ') {
+        event.preventDefault();
+        (event.shiftKey ? ACTIONS.redo : ACTIONS.undo)();
+      } else if (letter === 'y' || event.code === 'KeyY') {
+        event.preventDefault();
+        ACTIONS.redo();
+      }
+    }
   });
 
   // The activity bar: Files opens the explorer, search, Git and the assistant are in editor-tools.js.

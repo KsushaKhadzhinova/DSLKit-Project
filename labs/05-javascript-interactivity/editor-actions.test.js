@@ -57,6 +57,30 @@ test('undo and redo walk through the states of the code', async () => {
   assert.equal(note(), 'Возвращать нечего.');
 });
 
+test('Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo from the canvas, but not inside the code field', async () => {
+  const { window, document, code, write, note } = setup();
+  const first = code();
+  await write('diagram idef0 "One"');
+  const key = (target, init) => {
+    const event = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+  const canvas = document.querySelector('.canvas__remote');
+  assert.equal(key(canvas, { key: 'z' }).defaultPrevented, true);
+  assert.equal(code(), first);
+  assert.equal(key(canvas, { key: 'y' }).defaultPrevented, true);
+  assert.equal(code(), 'diagram idef0 "One"');
+  key(canvas, { key: 'z' });
+  key(canvas, { key: 'Z', shiftKey: true });
+  assert.equal(code(), 'diagram idef0 "One"');
+  assert.match(note(), /возвращено/);
+  const field = document.querySelector('.code__input');
+  assert.equal(key(field, { key: 'z' }).defaultPrevented, false);
+  assert.equal(key(canvas, { key: 'z', altKey: true }).defaultPrevented, false);
+  assert.equal(key(canvas, { key: 'q' }).defaultPrevented, false);
+});
+
 test('a new change after undo drops the redo branch and the history is limited', async () => {
   const { api, press, code, write } = setup();
   await write('diagram idef0 "A"');
