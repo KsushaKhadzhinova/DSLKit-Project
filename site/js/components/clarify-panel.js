@@ -90,6 +90,8 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
   let at = 0;
   let answers = {};
   let session = 0;
+  // The answers of the earlier rounds of this page: they go into every request and the questions are not asked twice.
+  let history = [];
 
   // ----- the panel
   const panel = el('section', 'auto clarify');
@@ -232,7 +234,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
     const local = () => completeFromAnswers(code, list);
     if (!ai.available) return local();
     try {
-      const remote = await send({ step: 'complete', code, answers: list });
+      const remote = await send({ step: 'complete', code, answers: list, history: history.slice(-60) });
       return remote?.ok ? remote : local();
     } catch {
       return local();
@@ -246,6 +248,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
     const code = readCode(codeLines);
     const result = await complete(list, code);
     if (!result.ok) return say(t(result.reason === 'worse' ? 'worse' : 'nothing'), 'error');
+    history = [...history, ...list.map((item) => ({ text: item.text, answer: item.answer }))];
     showCode(root, codeLines, result.code);
     page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
     againButton.hidden = false;
@@ -270,7 +273,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
       const status = await call('/api/ai/status');
       ai = { available: status.ok && (await status.json()).available === true };
       if (!ai.available) return 0;
-      const data = await send({ step: 'questions', code });
+      const data = await send({ step: 'questions', code, asked: history.map((item) => item.text).slice(-60) });
       const extra = (data?.questions ?? []).filter((item) => item.id.startsWith('ai-'));
       if (token !== session || extra.length === 0) return 0;
       questions = [...questions, ...extra];
