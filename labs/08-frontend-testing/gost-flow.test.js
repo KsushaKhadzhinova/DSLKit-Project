@@ -280,8 +280,7 @@ test('a flowchart runs from the top down and a loop goes round the blocks', () =
     Math.abs((start.x0 + start.x1) / 2 - (blocks.find((item) => item.id === 'in').x0 + blocks.find((item) => item.id === 'in').x1) / 2) < 1,
     'the main line is straight',
   );
-  assert.match(svg, />Yes</);
-  assert.match(svg, />No</);
+  assert.ok(blocks.find((item) => item.id === 'ls') && blocks.find((item) => item.id === 'le'), 'the loop is bracketed by two limit symbols');
 });
 
 test('a comment is drawn beside its block with a dashed line, a comment without a line still draws', () => {

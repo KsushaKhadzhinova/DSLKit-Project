@@ -1,3 +1,4 @@
+import { SVG_SOURCE_ATTRIBUTE, DRAWIO_SOURCE_ATTRIBUTE, encodeSource } from './embedded-source.js';
 import { normalizeLanguage, pick } from './lang.js';
 
 const CODE_TITLE = { ru: 'Код диаграммы', en: 'Diagram code' };
@@ -6,14 +7,28 @@ const DEFAULT_SIZE = { width: 800, height: 600 };
 
 const escapeXml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// A readable file name from the title of the diagram: letters and digits of any language, parts joined by a hyphen.
+// A readable file name from the title of the diagram: letters, marks and digits of any language, parts joined by a hyphen.
+// Combining marks stay (Devanagari and Arabic words are not split), the cut never lands inside a surrogate pair,
+// and a name that Windows reserves for a device (con, nul, com1) gets a prefix.
+const RESERVED_NAME = /^(con|prn|aux|nul|com\d|lpt\d)$/;
+// Hyphens at both ends are cut with a loop, so no expression can backtrack.
+const trimHyphens = (parts) => {
+  let start = 0;
+  let end = parts.length;
+  while (start < end && parts[start] === '-') start += 1;
+  while (end > start && parts[end - 1] === '-') end -= 1;
+  return parts.slice(start, end);
+};
+
 export const fileName = (title, extension) => {
-  const base = String(title ?? '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
-  return `${base || 'diagram'}.${extension}`;
+  const parts = Array.from(
+    String(title ?? '')
+      .normalize('NFC')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-'),
+  );
+  const base = trimHyphens(trimHyphens(parts).slice(0, 60)).join('') || 'diagram';
+  return `${RESERVED_NAME.test(base) ? `diagram-${base}` : base}.${extension}`;
 };
 
 const positive = (value) => {
@@ -32,13 +47,14 @@ export const sizeOf = (svg) => {
 };
 
 // The text of a stand-alone SVG file: the namespace and a size are always present, so any viewer can open it.
-export const serializeSvg = (svg, window) => {
+export const serializeSvg = (svg, window, source) => {
   const copy = svg.cloneNode(true);
   const { width, height } = sizeOf(svg);
   copy.setAttribute('xmlns', SVG_NAMESPACE);
   copy.setAttribute('width', String(width));
   copy.setAttribute('height', String(height));
   if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  if (source) copy.setAttribute(SVG_SOURCE_ATTRIBUTE, encodeSource(source));
   return `<?xml version="1.0" encoding="UTF-8"?>\n${new window.XMLSerializer().serializeToString(copy)}`;
 };
 
@@ -77,11 +93,11 @@ const toBase64 = (text) => {
 };
 
 // A diagrams.net (draw.io) file: the drawing is placed on the page as one SVG image that can be moved, scaled and annotated.
-export const drawioFile = ({ title, svgText, width, height }) => {
+export const drawioFile = ({ title, svgText, width, height, source }) => {
   const style = `shape=image;imageAspect=0;aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;image=data:image/svg+xml,${toBase64(svgText)};`;
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<mxfile host="DSLKit">',
+    `<mxfile host="DSLKit"${source ? ` ${DRAWIO_SOURCE_ATTRIBUTE}="${encodeSource(source)}"` : ''}>`,
     `<diagram id="dslkit-1" name="${escapeXml(title || 'Diagram')}">`,
     `<mxGraphModel dx="${Math.round(width + 80)}" dy="${Math.round(height + 80)}" grid="1" gridSize="10" guides="1" page="1" pageWidth="${Math.round(width + 80)}" pageHeight="${Math.round(height + 80)}">`,
     '<root><mxCell id="0"/><mxCell id="1" parent="0"/>',
