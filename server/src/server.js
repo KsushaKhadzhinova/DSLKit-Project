@@ -19,7 +19,12 @@ async function main() {
   };
   const { app, identify } = createApp({ config, db, mailer: passwordMailer || undefined });
   if (config.production && !mailer) console.warn('RESEND_API_KEY is not set: password reset and application letters are not sent');
-  const purge = () => purgeOldRecords({ db, config, now: Date.now }).catch((err) => console.error(`Purge failed: ${err.message}`));
+  const purge = () =>
+    purgeOldRecords({ db, config, now: Date.now })
+      .then((out) => {
+        if (out.resets) console.log(`Purged ${out.resets} expired password-reset tokens`);
+      })
+      .catch((err) => console.error(`Purge failed: ${err.message}`));
   await purge();
   const timers = [setInterval(purge, 3600_000).unref()];
   if (mailer) timers.push(setInterval(() => deliverWaitlist({ db, mailer }).catch(() => console.error('Waitlist mail failed')), 60_000).unref());

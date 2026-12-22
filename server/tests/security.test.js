@@ -130,10 +130,13 @@ describe('hardening details', () => {
     const old = new Date(s.clock.now - 31 * 86400_000);
     await s.db.RequestLog.create({ method: 'GET', path: '/old', status: 200, durationMs: 1, createdAt: old });
     await s.db.RequestLog.create({ method: 'GET', path: '/fresh', status: 200, durationMs: 1, createdAt: new Date(s.clock.now) });
+    await s.db.PasswordReset.create({ userId: u.id, tokenHash: 'a'.repeat(64), expiresAt: new Date(s.clock.now + 3600_000), createdAt: new Date(s.clock.now) });
     s.clock.advance(8 * 86400_000);
     const out = await purgeOldRecords({ db: s.db, config: s.config, now: () => s.clock.now });
     assert.ok(out.logs >= 1);
     assert.equal(out.tokens, 1);
+    assert.equal(out.resets, 1);
+    assert.equal(await s.db.PasswordReset.count({ where: { userId: u.id } }), 0);
     assert.equal(await s.db.RefreshToken.count({ where: { userId: u.id } }), 0);
     const paths = (await s.db.RequestLog.findAll()).map((r) => r.path);
     assert.equal(paths.includes('/old'), false);
