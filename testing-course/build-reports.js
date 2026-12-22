@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const lab3 = JSON.parse(readFileSync(join(root, 'lab3/results.json'), 'utf8'));
 const lab2 = runLab2();
 
-const cell = (v) => String(v).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const cell = (v) => String(v).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const table = (title, head, rows) =>
   `Таблица: ${title}\n\n| ${head.join(' | ')} |\n|${head.map(() => '---').join('|')}|\n${rows.map((r) => `| ${r.map(cell).join(' | ')} |`).join('\n')}\n`;
 const BASE = { name: 'Анна Иванова', email: 'anna@example.com', notation: 'idef0', team: 5, comment: '', consent: true };
@@ -70,7 +70,7 @@ const figs = [
   ['shot-thanks', 'Страница благодарности'],
 ];
 const figsMd = figs.map(([n, c]) => `![${c}](screenshots/${n}.png)`).join('\n\n');
-const dbRows = JSON.parse(readFileSync(join(root, 'db.json'), 'utf8')).map((r) => r.map((v) => String(v).replace(/\*/g, '\\*')));
+const dbRows = JSON.parse(readFileSync(join(root, 'db.json'), 'utf8')).map((r) => r.map((v) => String(v).replace(/\\/g, '\\\\').replace(/\*/g, '\\*')));
 const dbMd = `${table('Структура данных заявки (сущность WaitlistEntry)', ['Поле', 'Тип', 'Длина', 'Обязат.', 'Уник.', 'Маска', 'Связь'], dbRows)}\nХранилище: массив JSON в LocalStorage, ключ dslkit.waitlist. Первичного ключа нет. Звёздочка означает обязательное поле.\n`;
 const extras = `${dbMd}\n## Диаграмма и скриншоты\n\n${figsMd}\n`;
 

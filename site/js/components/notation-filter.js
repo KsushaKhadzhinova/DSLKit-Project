@@ -1,16 +1,16 @@
-import { pageLanguage } from '../utils/lang.js';
+import { pageLanguage, pluralForm } from '../utils/lang.js';
 const FILTERS = ['all', 'beta', 'planned'];
 
 const LABELS = {
   ru: {
     group: 'Фильтр по статусу',
     chips: { all: 'Все', beta: 'Доступны', planned: 'В планах' },
-    shown: (count, total) => `Показано ${count} из ${total}`,
+    shown: (count, total) => `Показано ${count} из ${total} ${pluralForm(total, ['нотации', 'нотаций', 'нотаций'], 'ru')}`,
   },
   en: {
     group: 'Filter by status',
     chips: { all: 'All', beta: 'Available', planned: 'Planned' },
-    shown: (count, total) => `Showing ${count} of ${total}`,
+    shown: (count, total) => `Showing ${count} of ${total} ${pluralForm(total, ['notation', 'notations'], 'en')}`,
   },
 };
 
