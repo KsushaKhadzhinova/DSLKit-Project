@@ -1,12 +1,11 @@
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const ROOT = 'E:/DSLKit-Project/docs/project/figma-svg';
-const OUT = join(tmpdir(), 'dslkit-mock');
+const OUT = mkdtempSync(join(tmpdir(), 'dslkit-mock-'));
 const CHROME = 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe';
-mkdirSync(OUT, { recursive: true });
 
 const analysis = `
 (() => {
@@ -109,8 +108,8 @@ for (const { dir, f } of jobs) {
   const txt = m[1]
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"');
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
   try {
     all[`${dir}/${f}`] = JSON.parse(txt);
   } catch (e) {

@@ -66,6 +66,11 @@ export const initCanvasDrag = ({ root = document } = {}) => {
   prepare();
 
   remote.addEventListener('pointerdown', (event) => {
+    // A second finger means a pinch (canvas-view.js): the block under the first finger stays where it was.
+    if (drag && event.pointerType === 'touch') {
+      finish(false);
+      return;
+    }
     const node = event.target.closest?.(NODE);
     const svg = node?.closest('svg');
     // With Space held the hand of the canvas takes the drag (canvas-view.js), the block stays where it is.

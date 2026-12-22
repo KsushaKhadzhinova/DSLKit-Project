@@ -37,6 +37,20 @@ export const checkClarify = (body) => {
       Array.isArray(body.asked) && body.asked.length <= CLARIFY_LIMITS.asked && body.asked.every((item) => typeof item === 'string' && item.length <= 300);
     if (!fine) return { code: 'asked', message: 'The "asked" must be a short list of questions already asked' };
   }
+  if (body.history !== undefined) {
+    const fine =
+      Array.isArray(body.history) &&
+      body.history.length <= CLARIFY_LIMITS.answers &&
+      body.history.every(
+        (item) =>
+          item !== null &&
+          typeof item === 'object' &&
+          typeof item.text === 'string' &&
+          typeof item.answer === 'string' &&
+          item.answer.length <= CLARIFY_LIMITS.answer,
+      );
+    if (!fine) return { code: 'history', message: 'The "history" must be a short list of { text, answer }' };
+  }
   if (body.step === 'complete') {
     const list = body.answers;
     const fine =
@@ -88,13 +102,16 @@ const extraQuestions = async (c, body) => {
   return withoutRepeats(parseExtra(text), body.asked);
 };
 
+export const historyText = (history = []) =>
+  history.length === 0 ? '' : `\n\nEarlier answers of the user, keep them true:\n${history.map((item) => `Q: ${item.text}\nA: ${item.answer}`).join('\n')}`;
+
 const refine = async (c, body, base, answers) => {
   const system = c.system(body.lang ?? 'ru');
   const pairs = answers.map((item) => `Q: ${item.text ?? item.id}\nA: ${item.answer}`).join('\n');
   const messages = [
     {
       role: 'user',
-      content: `Complete the DSLKit diagram using the answers of the user. Keep everything that is correct. Answer with the whole code only.\n\nDiagram:\n${base}\n\nAnswers:\n${pairs}`,
+      content: `Complete the DSLKit diagram using the answers of the user. Keep everything that is correct. Answer with the whole code only.\n\nDiagram:\n${base}\n\nAnswers:\n${pairs}${historyText(body.history)}`,
     },
   ];
   for (let attempt = 1; attempt <= CLARIFY_LIMITS.retries + 1; attempt += 1) {

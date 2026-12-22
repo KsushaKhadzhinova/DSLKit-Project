@@ -57,6 +57,30 @@ test('undo and redo walk through the states of the code', async () => {
   assert.equal(note(), 'Возвращать нечего.');
 });
 
+test('Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo from the canvas, but not inside the code field', async () => {
+  const { window, document, code, write, note } = setup();
+  const first = code();
+  await write('diagram idef0 "One"');
+  const key = (target, init) => {
+    const event = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+  const canvas = document.querySelector('.canvas__remote');
+  assert.equal(key(canvas, { key: 'z' }).defaultPrevented, true);
+  assert.equal(code(), first);
+  assert.equal(key(canvas, { key: 'y' }).defaultPrevented, true);
+  assert.equal(code(), 'diagram idef0 "One"');
+  key(canvas, { key: 'z' });
+  key(canvas, { key: 'Z', shiftKey: true });
+  assert.equal(code(), 'diagram idef0 "One"');
+  assert.match(note(), /возвращено/);
+  const field = document.querySelector('.code__input');
+  assert.equal(key(field, { key: 'z' }).defaultPrevented, false);
+  assert.equal(key(canvas, { key: 'z', altKey: true }).defaultPrevented, false);
+  assert.equal(key(canvas, { key: 'q' }).defaultPrevented, false);
+});
+
 test('a new change after undo drops the redo branch and the history is limited', async () => {
   const { api, press, code, write } = setup();
   await write('diagram idef0 "A"');
@@ -352,12 +376,12 @@ test('a resized canvas is fitted again unless the user chose a scale', () => {
   const remote = document.querySelector('.canvas__remote');
   Object.defineProperty(remote, 'clientWidth', { value: 400 });
   Object.defineProperty(remote, 'clientHeight', { value: 300 });
-  remote.innerHTML = '<svg viewBox="0 0 1600 300"></svg>';
+  remote.innerHTML = '<svg viewBox="0 0 800 300"></svg>';
   resize();
-  assert.equal(api.zoom(), 0.25);
+  assert.equal(api.zoom(), 0.5);
   press('[data-action="zoom-in"]');
   resize();
-  assert.equal(api.zoom(), 0.25 * ZOOM_STEP);
+  assert.equal(api.zoom(), 0.5 * ZOOM_STEP);
 });
 
 test('zoom works without the drawing area and unknown buttons are ignored', () => {
@@ -638,4 +662,15 @@ test('a pinch with both fingers on one point or without a drawing changes nothin
   svg.remove();
   touch('pointermove', 2, 150, 100);
   assert.equal(api.zoom(), start);
+});
+
+test('a drawing too large to fit readably is fitted at the readable scale and the Fit button says to zoom in', async () => {
+  const { api, press, remote, document } = await drawn('0 0 20000 20000');
+  assert.equal(api.zoom(), 0.5);
+  assert.equal(remote.dataset.fitLimited, 'true');
+  press('[data-action="zoom-fit"]');
+  assert.match(document.querySelector('.editor-status__saved')?.textContent ?? '', /too large|слишком велика/);
+  const small = await drawn();
+  small.press('[data-action="zoom-fit"]');
+  assert.equal('fitLimited' in small.remote.dataset, false);
 });

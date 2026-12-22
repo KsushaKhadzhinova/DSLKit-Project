@@ -226,6 +226,10 @@ export const initEditorProjects = ({
       (params.has('template') && templateFor(key, tl) === undefined) || (view.location.hash.startsWith('#s=') && codeFromHash(view.location.hash) === null);
     if (unreadable && !start && note) note.textContent = TEXTS.badLink[lang];
   }
+  // The list of notations names the notation of the open code, not the one of the sample in the markup.
+  const notationList = page.querySelector('[data-notation-select]');
+  const shown = parseDiagram(readCode(codeLines)).notation;
+  if (notationList && [...notationList.options].some((option) => option.value === shown)) notationList.value = shown;
   // The text that could not be kept can be taken out of the page as a file.
   const rescue = () => ({
     label: pick(SAFETY.download, lang),

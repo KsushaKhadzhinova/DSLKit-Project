@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { createMemoryBackend, createStorage, getStorage } from '../utils/storage.js';
 
 export const STORAGE_KEYS = {
@@ -16,6 +15,7 @@ export const saveToLocalStorage = (key, data, storage = getStorage()) => storage
 export const loadFromLocalStorage = (key, storage = getStorage()) => storage.get(key, null);
 
 // Cache with a time-to-live: every entry keeps the moment it was saved, the oldest entries go first when the cache is full.
+/** @param {{ storage?: any, ttlMs?: number, now?: () => number, maxEntries?: number }} [options] */
 export const createCache = ({ storage = createStorage(createMemoryBackend()), ttlMs, now = () => Date.now(), maxEntries = MAX_CACHE_ENTRIES } = {}) => {
   const readAll = () => {
     const saved = storage.get(STORAGE_KEYS.diagramCache, {});

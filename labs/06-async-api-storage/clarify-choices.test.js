@@ -27,7 +27,7 @@ const setup = () => {
     const body = JSON.parse(init.body);
     sent.push(body);
     if (body.step === 'questions') return ok({ questions: [make('ai-1', 'multi', true), make('ai-2', 'choice', true), make('ai-3', 'multi', false)] });
-    return ok({ ok: false, reason: 'nothing', code: CODE, applied: [] });
+    return ok({ ok: true, valid: true, code: CODE, applied: ['ai-1'] });
   };
   const api = initClarify({ root: document, fetchImpl });
   const $ = (selector) => document.querySelector(selector);
@@ -40,6 +40,23 @@ const setup = () => {
   };
   return { api, $, $$, click, button, type, sent };
 };
+
+test('the answers of a round go into the next requests and the questions asked are named', async () => {
+  const t = setup();
+  const finish = async () => {
+    t.click(t.$$('.clarify__option input')[0]);
+    t.click(t.button(/Применить/));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  };
+  await t.api.open();
+  await finish();
+  assert.deepEqual(t.sent.find((item) => item.step === 'complete').history, []);
+  t.sent.length = 0;
+  await t.api.open();
+  assert.deepEqual(t.sent[0].asked, ['ai-1']);
+  await finish();
+  assert.deepEqual(t.sent.find((item) => item.step === 'complete').history, [{ text: 'ai-1', answer: 'A' }]);
+});
 
 test('a multiple choice has checkboxes and "other", a single choice has radios and "other"', async () => {
   const t = setup();

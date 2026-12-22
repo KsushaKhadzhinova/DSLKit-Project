@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { notify } from './toast.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 import { scopedKey } from '../storage/scope.js';
@@ -42,9 +41,10 @@ const TEXTS_FULL = {
   en: 'The theme is not saved: the browser storage is full or off. It lasts until the page is closed.',
 };
 
+/** @param {{ root?: Document, storage?: any, matchMedia?: any }} [options] */
 export const initTheme = ({ root = document, storage, matchMedia = defaultMatchMedia(root) } = {}) => {
   const html = root.documentElement;
-  const toggle = root.querySelector('.theme__input');
+  const toggle = /** @type {HTMLInputElement | null} */ (root.querySelector('.theme__input'));
   let choice = readSaved(storage);
   let current = resolveTheme(choice, matchMedia);
 
@@ -53,7 +53,7 @@ export const initTheme = ({ root = document, storage, matchMedia = defaultMatchM
     current = resolveTheme(choice, matchMedia);
     applyTheme(html, current);
     if (toggle) toggle.checked = current === 'dark';
-    root.querySelectorAll('input[name="theme"]').forEach((radio) => {
+    /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll('input[name="theme"]')).forEach((radio) => {
       radio.checked = radio.value === choice;
     });
   };
@@ -73,7 +73,7 @@ export const initTheme = ({ root = document, storage, matchMedia = defaultMatchM
 
   // The button of the page header switches between the light and the dark theme.
   root.addEventListener('click', (event) => {
-    if (!event.target.closest('[data-theme-switch]')) return;
+    if (!(/** @type {Element} */ (event.target).closest('[data-theme-switch]'))) return;
     const value = current === 'dark' ? 'light' : 'dark';
     save(value);
     apply(value);
@@ -81,7 +81,7 @@ export const initTheme = ({ root = document, storage, matchMedia = defaultMatchM
   });
 
   root.addEventListener('change', (event) => {
-    const radio = event.target.closest('input[name="theme"]');
+    const radio = /** @type {HTMLInputElement | null} */ (/** @type {Element} */ (event.target).closest('input[name="theme"]'));
     if (!radio || !SAVED_VALUES.includes(radio.value)) return;
     save(radio.value);
     apply(radio.value);

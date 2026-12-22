@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { createAiHandler } from './ai-api.js';
-import { CLARIFY_LIMITS, checkClarify, extraPrompt, parseExtra, withoutRepeats } from './ai-questions.js';
+import { CLARIFY_LIMITS, checkClarify, extraPrompt, historyText, parseExtra, withoutRepeats } from './ai-questions.js';
 
 const KEY = 'test-key-not-real';
 const BPMN = 'diagram bpmn "x"\ntask a "A"\ntask b "B"\nflow a -> b';
@@ -211,4 +211,13 @@ test('the list of asked questions is checked', () => {
   assert.equal(checkClarify({ ...base, asked: 'a' }).code, 'asked');
   assert.equal(checkClarify({ ...base, asked: [1] }).code, 'asked');
   assert.equal(checkClarify({ ...base, asked: Array(61).fill('a') }).code, 'asked');
+});
+
+test('the history of answers is checked and reaches the prompt of the model', () => {
+  const base = { step: 'questions', code: 'diagram flow' };
+  assert.equal(checkClarify({ ...base, history: [{ text: 'q', answer: 'a' }] }), null);
+  const bad = ['x', [null], [{ text: 1, answer: 'a' }], [{ text: 'q', answer: 'a'.repeat(501) }], Array(61).fill({ text: 'q', answer: 'a' })];
+  for (const history of bad) assert.equal(checkClarify({ ...base, history }).code, 'history');
+  assert.equal(historyText(), '');
+  assert.match(historyText([{ text: 'Who?', answer: 'Client' }]), /Q: Who\?\nA: Client/);
 });

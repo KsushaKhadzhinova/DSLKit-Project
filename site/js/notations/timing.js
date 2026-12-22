@@ -11,7 +11,18 @@ export const parseTiming = (lines, header) => {
     if ((match = LIFELINE.exec(line))) {
       const known = model.lifelines.find((item) => item.id === match[1]);
       if (known) model.problems.push(problem(n, 'error', 'duplicate', { id: match[1], first: known.line }));
-      else model.lifelines.push({ id: match[1], label: unquote(match[2] ?? match[1]), states: match[3].split(/\s*,\s*/), line: n });
+      else {
+        // A place `pos=XxY` is not used by this drawing: it is dropped from the last state and reported, not taken for a state name.
+        const at = match[3].lastIndexOf(' pos=');
+        const placed = at >= 0 && !/\s/.test(match[3].slice(at + 1));
+        if (placed) model.problems.push(problem(n, 'warning', 'pos-ignored', { id: match[1] }));
+        model.lifelines.push({
+          id: match[1],
+          label: unquote(match[2] ?? match[1]),
+          states: (placed ? match[3].slice(0, at) : match[3]).split(/\s*,\s*/),
+          line: n,
+        });
+      }
     } else if ((match = EVENT.exec(line))) {
       model.events.push({ time: Number(match[1]), lifeline: match[2], state: match[3], line: n });
     } else model.problems.push(problem(n, 'error', 'syntax', { text: line }));
@@ -51,6 +62,23 @@ const toPlantUml = (model) => {
 };
 
 const STEP = 26;
+// The step of the time scale: 1, 2 or 5 times a power of ten, so that the scale has at most about ten divisions.
+const tickStep = (end) => {
+  const rough = end / 10;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  return [1, 2, 5, 10].map((k) => k * power).find((step) => step >= rough);
+};
+const axis = (end, scale, left, y) => {
+  const step = tickStep(end);
+  const ticks = Array.from({ length: Math.floor(end / step + 1e-9) + 1 }, (_, index) => Number((index * step).toFixed(6)));
+  const marks = ticks
+    .map(
+      (tick) =>
+        `<path d="M${left + tick * scale} ${y}v5" stroke="${MUTED}" stroke-width="1"/><text x="${left + tick * scale}" y="${y + 18}" text-anchor="middle" font-size="11" fill="${MUTED}">${tick}</text>`,
+    )
+    .join('');
+  return `<path d="M${left} ${y}H${left + end * scale}" stroke="${MUTED}" stroke-width="1"/>${marks}`;
+};
 const render = (model) => {
   const end = Math.max(...model.events.map((event) => event.time), 1);
   const scale = 560 / end;
@@ -74,7 +102,8 @@ const render = (model) => {
     top += height + 34;
     return block;
   });
-  return svgDocument(left + end * scale + 50, top + 10, model.title, rows.join(''));
+  const axisY = top - 34 + 14;
+  return svgDocument(left + end * scale + 50, axisY + 36, model.title, rows.join('') + axis(end, scale, left, axisY));
 };
 
 export const generators = { plantuml: toPlantUml };

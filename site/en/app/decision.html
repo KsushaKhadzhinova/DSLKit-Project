@@ -148,14 +148,17 @@
           Compare options by criteria: weighted sum, AHP, TOPSIS. This is a calculation by formulas, not a neural network.
           <a href="expert.html#which">Which one to use: Expert or Decisions</a>
         </p>
-        <ol class="decision__steps">
-          <li><strong>Choose a task and a method.</strong> A template has ready options and criteria; "Your own task" is an empty table for your data.</li>
-          <li>
-            <strong>Fill in the table.</strong> Give every criterion a weight (the bigger the number, the more important) and say what is better: "more" or
-            "less"; give every option a score on every criterion.
-          </li>
-          <li><strong>Read the result.</strong> The first place, the "why" and the sensitivity analysis: it shows how steady the conclusion is.</li>
-        </ol>
+        <details class="decision__how">
+          <summary>How it works</summary>
+          <ol class="decision__steps">
+            <li><strong>Choose a task and a method.</strong> A template has ready options and criteria; "Your own task" is an empty table for your data.</li>
+            <li>
+              <strong>Fill in the table.</strong> Give every criterion a weight (the bigger the number, the more important) and say what is better: "more" or
+              "less"; give every option a score on every criterion.
+            </li>
+            <li><strong>Read the result.</strong> The first place, the "why" and the sensitivity analysis: it shows how steady the conclusion is.</li>
+          </ol>
+        </details>
         <p class="decision__actions">
           <button type="button" class="button button--primary" data-decision-example>Try the example</button>
           <a href="docs.html?kind=guides&amp;doc=guide-helpers-overview">How to use: AI assistant, Expert, Decisions</a>
