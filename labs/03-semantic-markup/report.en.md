@@ -222,9 +222,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           </p>
           <div class="hero__cta">
             <a class="button button--primary button--hero" href="app/editor.html">Создать диаграмму</a>
-            <p class="hero__cta-note">
-              Откроется редактор: на широком экране код слева, диаграмма справа, на телефоне два режима, «Код» и «Холст». Регистрация не нужна.
-            </p>
+            <p class="hero__cta-note">Регистрация не нужна. На телефоне: «Код» и «Холст».</p>
           </div>
           <p class="hero__note" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
             <meta itemprop="price" content="0" />
@@ -341,19 +339,14 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           </li>
           <li class="steps__item">
             <h3 class="steps__title">Экспортируете</h3>
-            <p class="steps__text">
-              Сохраняете результат в SVG или PNG. Текст PlantUML и Mermaid доступен для девяти нотаций: блок-схема ГОСТ, активность, BPMN, IDEF3, DFD,
-              последовательность, классы, ERD и состояния.
-            </p>
+            <p class="steps__text">Сохраняете в SVG или PNG; текст PlantUML и Mermaid есть для девяти нотаций.</p>
           </li>
         </ol>
       </section>
 
       <section class="section" id="tools" aria-labelledby="tools-title">
         <h2 class="section__title" id="tools-title">Что ещё внутри</h2>
-        <p class="section__lead">
-          Редактор открыт без регистрации: попробуйте, а когда понадобится сохранить проекты, создайте аккаунт. Остальные разделы доступны так же.
-        </p>
+        <p class="section__lead">Все разделы открыты без регистрации.</p>
         <ul class="cards">
           <li class="cards__item">
             <article class="card">

@@ -51,19 +51,14 @@
     <main class="main" id="main">
       <section class="section" aria-labelledby="auth-title">
         <h1 class="section__title" id="auth-title">Вход в аккаунт</h1>
-        <p class="section__lead">
-          Войдите, чтобы открыть свои проекты. Без сервера аккаунт хранится только в этом браузере, с сервером вход идёт через него. Пароль не сохраняется в
-          открытом виде.
-        </p>
+        <p class="section__lead">Войдите, чтобы открыть свои проекты.</p>
         <form class="form auth-form" id="auth-form" data-mode="login" action="login.html" method="post">
           <p class="form__error" role="alert" id="auth-error" hidden></p>
           <div class="form__field">
             <label class="form__label" for="email">Электронная почта</label>
             <input class="form__input" id="email" name="email" type="email" required maxlength="120" autocomplete="username" aria-describedby="email-hint" />
-            <p class="form__hint" id="email-hint">Адрес вида name@example.com. Он служит логином.</p>
-            <p class="form__error" role="alert" id="email-error" hidden>
-              Адрес не принят: он пустой или не похож на электронную почту. Проверьте, что есть символ «@» и домен после него.
-            </p>
+            <p class="form__hint" id="email-hint">Логин вида name@example.com.</p>
+            <p class="form__error" role="alert" id="email-error" hidden>Введите адрес вида name@example.com.</p>
           </div>
           <div class="form__field">
             <label class="form__label" for="password">Пароль</label>
@@ -88,7 +83,7 @@
           <div class="form__field form__field--checkbox">
             <input class="form__checkbox" id="remember" name="remember" type="checkbox" checked aria-describedby="remember-hint" />
             <label class="form__label" for="remember">Запомнить меня на 7 дней</label>
-            <p class="form__hint" id="remember-hint">Без галочки сессия короткая: до 12 часов, и она закрывается после 30 минут без действий.</p>
+            <p class="form__hint" id="remember-hint">Иначе 12 часов или 30 минут без действий.</p>
           </div>
           <button class="button button--primary form__submit" type="submit">Войти</button>
           <p class="form__hint">Нет аккаунта? <a class="form__link" href="register.html">Зарегистрироваться</a></p>
@@ -96,10 +91,7 @@
         <details>
           <summary class="form__link">Забыли пароль?</summary>
           <p class="form__hint">Аккаунт на сервере: <a class="form__link" href="reset.html">восстановить пароль по почте</a>.</p>
-          <p class="form__hint">
-            Аккаунт только в этом браузере: пароль хранится здесь, письмом восстановить его нельзя. Если есть файл аккаунта, загрузите его здесь, иначе
-            зарегистрируйтесь заново.
-          </p>
+          <p class="form__hint">Аккаунт только в этом браузере: письмом восстановить нельзя. Загрузите файл аккаунта или зарегистрируйтесь заново.</p>
           <div class="form__field">
             <label class="form__label" for="account-file">Файл аккаунта (.json)</label>
             <input class="form__input" id="account-file" type="file" accept="application/json,.json" data-account-import />

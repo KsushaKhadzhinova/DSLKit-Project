@@ -265,13 +265,15 @@ test('node positions: a number that is not finite is refused, other odd values n
 });
 
 // The static server, rough requests.
-const root = mkdtempSync(join(tmpdir(), 'robust-'));
+const parent = mkdtempSync(join(tmpdir(), 'robust-'));
+const root = join(parent, 'site');
+mkdirSync(root);
 mkdirSync(join(root, 'errors'));
 mkdirSync(join(root, 'sub'));
 writeFileSync(join(root, 'index.html'), '<h1>home</h1>');
 writeFileSync(join(root, 'sub', 'index.html'), '<h1>sub</h1>');
 for (const code of [400, 403, 404, 405, 500]) writeFileSync(join(root, 'errors', `${code}.html`), `<h1>${code}</h1>`);
-writeFileSync(join(tmpdir(), 'robust-secret.txt'), 'TOP SECRET');
+writeFileSync(join(parent, 'robust-secret.txt'), 'TOP SECRET');
 
 const REQUEST_TIMEOUT_MS = 30000;
 const FLOOD = { total: 200, wave: 50 };
