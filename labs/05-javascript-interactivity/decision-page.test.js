@@ -279,3 +279,18 @@ test('equal scores are shown as a tie in the ranking and an unsolvable task says
   en.set(en.$('[data-decision-weight="0"]'), '-1');
   assert.match(en.$('.decision__warning').textContent, /number that is 0 or more/);
 });
+
+test('another template does not throw away an edited table: the notice brings it back', () => {
+  const t = open();
+  const toasts = [];
+  t.document.addEventListener('dslkit:toast', (event) => toasts.push(event.detail));
+  t.set(t.$('[data-decision-template]'), 'export', 'change');
+  assert.equal(toasts.length, 0);
+  t.set(t.$('[data-decision-criterion="0"]'), 'Моя правка');
+  t.set(t.$('[data-decision-template]'), 'notation', 'change');
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].action.label, 'Вернуть прежнюю');
+  assert.equal(t.$('[data-decision-criterion="0"]').value === 'Моя правка', false);
+  toasts[0].action.run();
+  assert.equal(t.$('[data-decision-criterion="0"]').value, 'Моя правка');
+});

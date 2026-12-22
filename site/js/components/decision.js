@@ -48,6 +48,8 @@ const TEXTS = {
     saveName: 'Название для сохранения',
     save: 'Сохранить задачу',
     saved: 'Задача «{name}» сохранена.',
+    replaced: 'Шаблон заменил вашу правку таблицы.',
+    restore: 'Вернуть прежнюю',
     evicted: 'Задач больше 30: самая старая «{name}» удалена.',
     saveFailed: 'Не удалось сохранить: введите название.',
     storage: 'Не удалось сохранить: нет места в браузере.',
@@ -114,6 +116,8 @@ const TEXTS = {
     saveName: 'Name to save under',
     save: 'Save the task',
     saved: 'The task "{name}" is saved.',
+    replaced: 'The template replaced your edits of the table.',
+    restore: 'Bring them back',
     evicted: 'More than 30 tasks: the oldest "{name}" was removed.',
     saveFailed: 'Not saved: enter a name.',
     storage: 'Not saved: the browser has no room.',
@@ -450,7 +454,17 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     problem.alternatives.push({ name: `${t('alternative', { n: problem.alternatives.length + 1 }).split(':')[0]}`, scores: problem.criteria.map(() => 5) });
     setProblem(problem);
   });
-  templateBox.addEventListener('change', () => setProblem(taskProblem(templateBox.value, lang)));
+  // A task that was edited is not thrown away by another template, the example or a saved task: the notice offers it back.
+  let applied = null;
+  const swap = (next) => {
+    readProblem();
+    const previous = problem;
+    const edited = applied !== null && JSON.stringify(previous) !== applied;
+    setProblem(next);
+    applied = JSON.stringify(problem);
+    if (edited) notify(root, t('replaced'), 'info', { label: t('restore'), run: () => swap(previous) });
+  };
+  templateBox.addEventListener('change', () => swap(taskProblem(templateBox.value, lang)));
   methodBox.addEventListener('change', () => {
     method = methodBox.value;
     showHint();
@@ -467,7 +481,7 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     method = 'wsm';
     methodBox.value = method;
     showHint();
-    setProblem(taskProblem('notation', lang));
+    swap(taskProblem('notation', lang));
     say(t('example'), 'info');
     // Moves the reader to the result; focus scrolls the page there.
     resultBox.tabIndex = -1;
@@ -500,7 +514,7 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
       methodBox.value = method;
       showHint();
       nameBox.value = entry.name;
-      setProblem(entry.state.problem);
+      swap(entry.state.problem);
       pairs = entry.state.pairs;
       renderPairs();
       render();
@@ -514,6 +528,7 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
 
   showHint();
   setProblem(problem);
+  applied = JSON.stringify(problem);
   renderSaved();
   return { setProblem, recalc, render, method: () => method, problem: () => problem, last: () => last };
 };
