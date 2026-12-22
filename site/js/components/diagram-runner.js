@@ -12,6 +12,8 @@ import { sanitizeSvg, sourceKey } from '../utils/dataParser.js';
 import { applyDiagramFont } from '../utils/fonts.js';
 import { createTranslator } from '../utils/i18n.js';
 import { showProblems } from './problems-panel.js';
+import { showCode } from './code-lines.js';
+import { isFreeSource, withMode, applyFreeMode, strictCount } from '../notations/free-mode.js';
 import { formatDateTime, pageLanguage } from '../utils/lang.js';
 
 const MESSAGES = {
@@ -204,13 +206,56 @@ export const initDiagramRunner = ({
     problemsStatus.before(select, note);
   }
 
+  // Free mode lives in the text of the diagram (a comment line), so it belongs to the project, not to the browser.
+  const freeButton = root.createElement('button');
+  const softButton = root.createElement('button');
+  const modeNote = root.createElement('span');
+  const syncMode = (free) => {
+    freeButton.setAttribute('aria-pressed', String(free));
+    freeButton.textContent = ui(free ? 'modeFree' : 'modeStrict', {}, lang);
+    page.dataset.mode = free ? 'free' : 'strict';
+  };
+  if (problemsStatus) {
+    freeButton.type = 'button';
+    freeButton.className = 'button button--ghost problems__free';
+    freeButton.setAttribute('aria-label', ui('modeLabel', {}, lang));
+    softButton.type = 'button';
+    softButton.className = 'button button--ghost problems__soft';
+    softButton.hidden = true;
+    softButton.setAttribute('aria-expanded', 'false');
+    modeNote.className = 'problems__mode-note visually-hidden';
+    modeNote.setAttribute('role', 'status');
+    syncMode(isFreeSource(source()));
+    freeButton.addEventListener('click', () => {
+      const text = source();
+      const toFree = !isFreeSource(text);
+      const back = toFree ? 0 : strictCount(parseDiagram(text).problems);
+      showCode(root, page.querySelector('.code__lines'), withMode(text, toFree));
+      modeNote.textContent = toFree ? ui('modeFreeNote', {}, lang) : ui('modeBack', { n: back }, lang);
+      syncMode(toFree);
+      run();
+    });
+    softButton.addEventListener('click', () => {
+      const open = softButton.getAttribute('aria-expanded') !== 'true';
+      softButton.setAttribute('aria-expanded', String(open));
+      page.querySelectorAll('.problems__item--soft').forEach((item) => (item.hidden = !open));
+    });
+    problemsStatus.before(freeButton, softButton, modeNote);
+  }
+
   const runUnsafe = async ({ refresh = false } = {}) => {
     showAction();
     const model = parseDiagram(source());
     const short = model.notation ? notationShort(model) : '?';
     drawingName = model.title ? `${model.title} (${short})` : short;
     drawingModel = model;
-    const problems = applyStrictness(model.problems, strictness());
+    const free = isFreeSource(source());
+    syncMode(free);
+    const problems = free ? applyFreeMode(model.problems) : applyStrictness(model.problems, strictness());
+    const soft = problems.filter((item) => item.soft).length;
+    softButton.hidden = soft === 0;
+    softButton.textContent = ui('softShow', { n: soft }, lang);
+    softButton.setAttribute('aria-expanded', 'false');
     showProblems({ root, page, problems, lang, file: page.querySelector('.editor-tabs__tab--active span')?.textContent.trim() ?? 'order.dsl' });
     // The A-0 path belongs to IDEF0 only.
     page.querySelectorAll('.canvas__breadcrumb').forEach((node) => (node.hidden = short !== 'IDEF0'));
