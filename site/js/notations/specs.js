@@ -476,7 +476,8 @@ export const gostFlow = defineGraph({
     manual: gost('manual', 60, 'shape=trapezium', ['[/', '\\]'], 'rectangle'),
     document: gost('document', 60, 'shape=note', ['>', ']'], 'file'),
     connector: { shape: 'circle', size: roundSize(36, 4), text: plain, dot: 'shape=circle', mermaid: ['((', '))'], plantuml: 'circle' },
-    offpage: gost('offpage', 50, 'shape=invhouse', ['>', ']'], 'rectangle'),
+    // GOST 19.701-90, 4.2.5: a break between pages is made with the same circle connector, an internal one at its end and an external one at its start.
+    offpage: { shape: 'circle', size: roundSize(36, 4), text: plain, dot: 'shape=circle', mermaid: ['((', '))'], plantuml: 'circle' },
     storage: gost('cylinder', 60, 'shape=cylinder', ['[(', ')]'], 'database'),
     display: gost('display', 60, 'shape=hexagon', ['([', '])'], 'rectangle'),
     keyboard: gost('keyboard', 60, 'shape=parallelogram', ['[/', '/]'], 'rectangle'),

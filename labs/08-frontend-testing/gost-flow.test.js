@@ -375,3 +375,11 @@ test('the flowchart draws every symbol of the GOST 19.701 list that the language
   assert.ok(svg.includes('<polygon') && svg.includes('<path'));
   assert.deepEqual(clashes([...source, ...chain].join('\n')), []);
 });
+
+test('a connector to another page is drawn as the circle of GOST 19.701-90, 4.2.5, not as a pentagon', () => {
+  const svg = renderNotation(
+    parseDiagram(['diagram gost', 'start s', 'offpage o1 "B"', 'offpage o2 "B"', 'end e', 'flow s -> o1', 'flow o2 -> e'].join(String.fromCharCode(10))),
+  );
+  assert.ok((svg.match(/<circle /g) ?? []).length >= 2);
+  assert.equal((svg.match(/data-id="o[12]"/g) ?? []).length >= 2, true);
+});
