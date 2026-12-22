@@ -60,7 +60,7 @@ const mock = http.createServer((req, res) => {
       return;
     }
     res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
-    res.end(svg(`<text>${type}:${body.length}</text>`));
+    res.end(svg(`<text>${String(type).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}:${body.length}</text>`));
   });
 });
 await new Promise((r) => mock.listen(5297, r));
