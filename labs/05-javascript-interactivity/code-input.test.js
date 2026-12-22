@@ -187,3 +187,39 @@ test('Shift+Tab takes one indent off the line or the selected lines and keeps th
   t.type('c');
   assert.equal(t.key({ key: 'Tab', shiftKey: true }).defaultPrevented, false);
 });
+
+test('an unfinished IME composition is not drawn, parsed or changed, and it is parsed once after compositionend', () => {
+  for (const sample of ['ダイアグラム', '图表', 'תרשים', 'مخطط']) {
+    const t = setup();
+    t.type('diagram idef0 "A"');
+    t.input.dispatchEvent(new t.window.CompositionEvent('compositionstart', { bubbles: true }));
+    assert.equal(t.api.pending(), false);
+    assert.deepEqual(t.cleared, [0]);
+    const draft = `diagram idef0 "${sample}"`;
+    t.input.value = draft;
+    t.input.dispatchEvent(new t.window.Event('input', { bubbles: true }));
+    assert.equal(t.lines(), 'diagram idef0 "A"');
+    assert.equal(t.timers.length, 1, 'no run during the composition');
+    assert.equal(t.input.value, draft);
+    t.input.dispatchEvent(new t.window.CompositionEvent('compositionend', { bubbles: true }));
+    assert.equal(t.lines(), draft);
+    assert.equal(t.timers.length, 2);
+    assert.equal(t.input.value, draft);
+  }
+});
+
+test('an input event flagged as composing, and Enter during a composition, change nothing', () => {
+  const t = setup();
+  t.input.value = 'diagram idef0 "X"';
+  t.input.dispatchEvent(new t.window.InputEvent('input', { bubbles: true, isComposing: true }));
+  assert.equal(t.timers.length, 0);
+  const before = t.input.value;
+  t.key({ key: 'Enter', isComposing: true });
+  assert.equal(t.input.value, before);
+});
+
+test('compositionstart with no pending run clears nothing', () => {
+  const t = setup();
+  t.input.dispatchEvent(new t.window.CompositionEvent('compositionstart', { bubbles: true }));
+  assert.deepEqual(t.cleared, []);
+});
