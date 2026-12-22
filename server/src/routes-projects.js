@@ -12,6 +12,7 @@ const serialize = (p, access, { source = true } = {}) => ({
   title: p.title,
   description: p.description,
   notation: p.notation,
+  mode: p.mode ?? 'strict',
   ...(source ? { source: p.source } : {}),
   visibility: p.visibility,
   owner: { id: p.owner.id, displayName: p.owner.displayName },

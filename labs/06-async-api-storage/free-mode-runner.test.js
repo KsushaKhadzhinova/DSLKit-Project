@@ -41,7 +41,7 @@ test('free mode: kept in the text, rules fold into hints, syntax errors stay, th
     const button = $('.problems__free');
     assert.equal(button.textContent, strict);
     assert.equal(button.getAttribute('aria-pressed'), 'false');
-    set(['diagram bpmn', 'task a "A"']);
+    set(['diagram uml class "A"', 'class A', 'class A']);
     await runner.run();
     assert.ok($$('.problems__item .problems__icon--error').length > 0);
     button.click();
@@ -60,10 +60,10 @@ test('free mode: kept in the text, rules fold into hints, syntax errors stay, th
     assert.equal(soft.getAttribute('aria-expanded'), 'true');
     soft.click();
     assert.ok($$('.problems__item--soft').every((item) => item.hidden));
-    set(['diagram bpmn', 'task a "A"', 'what is this ???', '// dslkit-mode: free']);
+    set(['diagram uml class "A"', 'class A', 'what is this ???', '// dslkit-mode: free']);
     await runner.run();
     assert.ok($$('.problems__item .problems__icon--error').length > 0);
-    set(['diagram bpmn', 'task a "A"', '// dslkit-mode: free']);
+    set(['diagram uml class "A"', 'class A', 'class A', '// dslkit-mode: free']);
     await runner.run();
     button.click();
     await flush();

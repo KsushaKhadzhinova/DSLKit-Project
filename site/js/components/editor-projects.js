@@ -1,5 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { readCode, showCode } from './code-lines.js';
+import { isFreeSource, withMode } from '../notations/free-mode.js';
 import { notify } from './toast.js';
 import { TEMPLATE_LANGS, parseDiagram, templateFor } from '../notations/index.js';
 import { currentUser } from '../storage/accounts.js';
@@ -153,6 +154,7 @@ export const initEditorProjects = ({
   const run = () => page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
   const go = navigate ?? ((url) => view.location.assign(url));
 
+  const shownSource = (item) => (item.mode === 'free' ? withMode(item.source, true) : item.source);
   let project = params.has('p') ? store.get(params.get('p')) : null;
   // ?tpl=<id> changes a template of the user, ?my=<id> starts a new diagram from it.
   let template = params.has('tpl') ? templates.get(params.get('tpl')) : null;
@@ -205,9 +207,10 @@ export const initEditorProjects = ({
   };
   setDirty(false);
   if (project) {
-    showCode(root, codeLines, project.source);
+    // The mode of the project is a field; the editor carries it as the comment line of the text.
+    lastSaved = shownSource(project);
+    showCode(root, codeLines, lastSaved);
     name(titleOf(project, lang));
-    lastSaved = project.source;
   } else {
     const key = params.get('template');
     // templateFor looks only at own keys, so an address such as ?template=__proto__ or ?template=constructor does not reach an
@@ -367,7 +370,17 @@ export const initEditorProjects = ({
       return template;
     }
     const { source, title, notation } = describe();
-    return finish(store.save({ id: project?.id, title, notation, source, baseRev: project ? (project.rev ?? 0) : undefined }), { source, title, notation });
+    return finish(
+      store.save({
+        id: project?.id,
+        title,
+        notation,
+        source,
+        mode: isFreeSource(source) ? 'free' : 'strict',
+        baseRev: project ? (project.rev ?? 0) : undefined,
+      }),
+      { source, title, notation },
+    );
   };
   // What the user sees after the store answered: the saved project, a refusal with its reason, or the question of a conflict.
   const finish = (saved, { source, title, notation }) => {
@@ -544,9 +557,9 @@ export const initEditorProjects = ({
     if (!found || readCode(codeLines) !== baseline) return;
     project = found;
     baseline = null;
-    showCode(root, codeLines, found.source);
+    lastSaved = shownSource(found);
+    showCode(root, codeLines, lastSaved);
     name(titleOf(found, lang));
-    lastSaved = found.source;
     setDirty(false);
     if (note?.textContent === TEXTS.notFound[lang]) note.textContent = '';
     run();

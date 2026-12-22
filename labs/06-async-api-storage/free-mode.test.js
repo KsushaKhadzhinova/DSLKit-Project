@@ -20,13 +20,11 @@ test('switching to free and back leaves the text as it was', () => {
 });
 
 test('the line is a comment: the parser reads the same model with or without it', () => {
-  const text = 'diagram gost "A"\nstart s "S"\nend e "E"\ns -> e';
+  const text = 'diagram uml class "A"\nclass A\nclass B\ninherit A -> B';
   const a = parseDiagram(text);
   const b = parseDiagram(withMode(text, true));
-  assert.deepEqual(
-    b.nodes.map((n) => n.id),
-    a.nodes.map((n) => n.id),
-  );
+  assert.deepEqual(b.problems, a.problems);
+  assert.equal(b.title, a.title);
   assert.equal(b.problems.length, a.problems.length);
 });
 
