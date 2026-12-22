@@ -149,7 +149,7 @@ const gapFor = (edges, labelOf) => {
       .filter(Boolean)
       .map((label) => textWidth(label, 11)),
   );
-  return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 28));
+  return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 76));
 };
 
 export const layout = (nodes, edges, size, labelOf) => {
@@ -196,13 +196,17 @@ const CLIP = {
   box: (dx, dy, hw, hh) => Math.min(hw / Math.abs(dx), hh / Math.abs(dy)),
   ellipse: (dx, dy, hw, hh) => 1 / Math.sqrt((dx / hw) ** 2 + (dy / hh) ** 2),
   diamond: (dx, dy, hw, hh) => 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh),
+  // The stick figure is 28 wide and 52 high and sits in the upper part of its block (the caption is below), so lines end on the figure itself.
+  actor: (dx, dy) => Math.min(ACTOR.hw / Math.abs(dx), ACTOR.hh / Math.abs(dy)),
 };
+const ACTOR = { hw: 14, hh: 26, lift: 16 };
 
 const clip = (item, toward) => {
+  const lift = item.outline === 'actor' ? ACTOR.lift : 0;
   const dx = toward.x - item.cx;
-  const dy = toward.y - item.cy;
+  const dy = toward.y - (item.cy - lift);
   const t = CLIP[item.outline](dx, dy, item.w / 2, item.h / 2);
-  return { x: item.cx + dx * t, y: item.cy + dy * t };
+  return { x: item.cx + dx * t, y: item.cy - lift + dy * t };
 };
 
 const LABEL_SPOTS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
