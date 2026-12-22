@@ -1,6 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { aiFetch } from '../storage/ai-fetch.js';
-import { pageLanguage } from '../utils/lang.js';
+import { fillText, pageLanguage } from '../utils/lang.js';
 import { buildQuestions, completeFromAnswers } from '../utils/diagram-questions.js';
 import { readCode, showCode } from './code-lines.js';
 import { bindOverlay } from './overlay.js';
@@ -29,7 +29,7 @@ const TEXTS = {
     nothing: 'Ответы ничего не изменили, код остался прежним.',
     worse: 'С этими ответами диаграмма стала бы хуже, код не изменён. Попробуйте другие ответы.',
     again: 'Задать вопросы заново',
-    ai: 'ИИ добавил вопросов: {n}.',
+    ai: 'ИИ добавил {n:вопрос|вопроса|вопросов}.',
   },
   en: {
     title: 'Clarify and complete',
@@ -53,7 +53,7 @@ const TEXTS = {
     nothing: 'The answers changed nothing, the code stays as it was.',
     worse: 'These answers would make the diagram worse, the code is unchanged. Try other answers.',
     again: 'Ask the questions again',
-    ai: 'The AI added {n} questions.',
+    ai: 'The AI added {n:question|questions}.',
   },
 };
 
@@ -65,7 +65,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
   if (!codeLines) return null;
   const view = root.defaultView;
   const lang = pageLanguage(root);
-  const t = (key, params = {}) => TEXTS[lang][key].replace(/\{(\w+)\}/g, (_, name) => params[name]);
+  const t = (key, params = {}) => fillText(TEXTS[lang][key], params, lang);
   const call = fetchImpl ?? aiFetch(view);
   const el = (tag, className, text) => {
     const node = root.createElement(tag);

@@ -31,7 +31,7 @@ test('the Russian page gets three chips and a live region and shows all nine car
     ['Все', 'Доступны', 'В планах'],
   );
   assert.equal(group.nextElementSibling.getAttribute('role'), 'status');
-  assert.equal(group.nextElementSibling.textContent, 'Показано 9 из 9');
+  assert.equal(group.nextElementSibling.textContent, 'Показано 9 из 9 нотаций');
   assert.equal(chip(document, 'all').getAttribute('aria-pressed'), 'true');
   assert.equal(api.current(), 'all');
   assert.equal(visible(document), 9);
@@ -47,7 +47,7 @@ test('clicking a chip hides the cards of the other status and updates the presse
   assert.equal(chip(document, 'beta').getAttribute('aria-pressed'), 'true');
   assert.equal(chip(document, 'all').getAttribute('aria-pressed'), 'false');
   assert.ok(chip(document, 'beta').classList.contains('filter__chip--active'));
-  assert.equal(document.querySelector('.filter + p').textContent, 'Показано 6 из 9');
+  assert.equal(document.querySelector('.filter + p').textContent, 'Показано 6 из 9 нотаций');
   assert.equal(storage.get('notation-filter'), 'beta');
   click(window, chip(document, 'planned'));
   assert.equal(visible(document), 3);
@@ -100,7 +100,7 @@ test('the English page gets English labels', () => {
     [...group.querySelectorAll('button')].map((button) => button.textContent),
     ['All', 'Available', 'Planned'],
   );
-  assert.equal(group.nextElementSibling.textContent, 'Showing 9 of 9');
+  assert.equal(group.nextElementSibling.textContent, 'Showing 9 of 9 notations');
 });
 
 test('a failing storage does not break the filter', () => {
