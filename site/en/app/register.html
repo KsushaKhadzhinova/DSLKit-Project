@@ -50,10 +50,7 @@
     <main class="main" id="main">
       <section class="section" aria-labelledby="auth-title">
         <h1 class="section__title" id="auth-title">Sign up</h1>
-        <p class="section__lead">
-          Create an account to sign your projects with your name. Without a server the account is kept only in this browser; with one it is created there. Only
-          a hash of the password is stored.
-        </p>
+        <p class="section__lead">Create an account to keep your projects. Only a password hash is stored.</p>
         <form class="form auth-form" id="auth-form" data-mode="register" action="register.html" method="post">
           <p class="form__error" role="alert" id="auth-error" hidden></p>
           <div class="form__field">
@@ -69,19 +66,14 @@
               autocomplete="name"
               aria-describedby="name-hint"
             />
-            <p class="form__hint" id="name-hint">From 2 to 60 letters. A space, a hyphen and an apostrophe are allowed.</p>
-            <p class="form__error" role="alert" id="name-error" hidden>
-              The name was not accepted: the field is empty, shorter than two characters or contains digits and symbols. Enter from 2 to 60 letters, for example
-              "Ksenia".
-            </p>
+            <p class="form__hint" id="name-hint">2 to 60 letters.</p>
+            <p class="form__error" role="alert" id="name-error" hidden>Enter 2 to 60 letters, no digits.</p>
           </div>
           <div class="form__field">
             <label class="form__label" for="email">Email</label>
             <input class="form__input" id="email" name="email" type="email" required maxlength="120" autocomplete="email" aria-describedby="email-hint" />
-            <p class="form__hint" id="email-hint">An address like name@example.com. It is your login.</p>
-            <p class="form__error" role="alert" id="email-error" hidden>
-              The address was not accepted: it is empty or does not look like an email. Check that it has an "@" sign and a domain after it.
-            </p>
+            <p class="form__hint" id="email-hint">Your login, like name@example.com.</p>
+            <p class="form__error" role="alert" id="email-error" hidden>Enter an address like name@example.com.</p>
           </div>
           <div class="form__field">
             <label class="form__label" for="password">Password</label>
@@ -96,26 +88,22 @@
               autocomplete="new-password"
               aria-describedby="password-hint"
             />
-            <p class="form__hint" id="password-hint">
-              From 8 to 128 characters. Not a common password, not the email or the name. A long phrase that is easy to remember works well.
-            </p>
+            <p class="form__hint" id="password-hint">8 to 128 characters; not a common password.</p>
             <div class="password-meter" data-password-meter>
               <meter class="password-meter__bar" min="0" max="4" value="0" aria-label="Password strength"></meter>
               <span class="password-meter__text" data-meter-text aria-live="polite"></span>
             </div>
-            <p class="form__error" role="alert" id="password-error" hidden>
-              The password was not accepted: it needs from 8 to 128 characters and not only spaces.
-            </p>
+            <p class="form__error" role="alert" id="password-error" hidden>Use 8 to 128 characters.</p>
           </div>
           <div class="form__field">
             <label class="form__label" for="confirm">Repeat the password</label>
             <input class="form__input" id="confirm" name="confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" />
-            <p class="form__error" role="alert" id="confirm-error" hidden>The passwords do not match. Enter the same password again.</p>
+            <p class="form__error" role="alert" id="confirm-error" hidden>The passwords differ.</p>
           </div>
           <div class="form__field form__field--checkbox">
             <input class="form__checkbox" id="remember" name="remember" type="checkbox" checked aria-describedby="remember-hint" />
             <label class="form__label" for="remember">Remember me for 7 days</label>
-            <p class="form__hint" id="remember-hint">Without the tick the session is short: up to 12 hours.</p>
+            <p class="form__hint" id="remember-hint">Otherwise the session lasts 12 hours.</p>
           </div>
           <button class="button button--primary form__submit" type="submit">Create account</button>
           <p class="form__hint">Already have an account? <a class="form__link" href="login.html">Sign in</a></p>
