@@ -294,3 +294,13 @@ test('another template does not throw away an edited table: the notice brings it
   toasts[0].action.run();
   assert.equal(t.$('[data-decision-criterion="0"]').value, 'Моя правка');
 });
+
+test('with blocked browser storage the save says it is not kept instead of confirming it', () => {
+  for (const lang of ['ru', 'en']) {
+    const storage = { ...createStorage(createMemoryBackend()), volatile: true };
+    const t = open({ lang, storage });
+    t.set(t.$('[data-decision-name]'), 'Task');
+    t.click('[data-decision-save]');
+    assert.match(t.status(), lang === 'ru' ? /Не сохранено в браузере.*«Task»/ : /Not saved in the browser.*"Task"/);
+  }
+});

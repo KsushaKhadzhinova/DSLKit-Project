@@ -50,6 +50,7 @@ const TEXTS = {
     saved: 'Задача «{name}» сохранена.',
     replaced: 'Шаблон заменил вашу правку таблицы.',
     restore: 'Вернуть прежнюю',
+    volatile: 'Не сохранено в браузере: хранилище недоступно, задача «{name}» живёт только в этой вкладке. Скопируйте Markdown или диаграмму DSLKit.',
     evicted: 'Задач больше 30: самая старая «{name}» удалена.',
     saveFailed: 'Не удалось сохранить: введите название.',
     storage: 'Не удалось сохранить: нет места в браузере.',
@@ -118,6 +119,7 @@ const TEXTS = {
     saved: 'The task "{name}" is saved.',
     replaced: 'The template replaced your edits of the table.',
     restore: 'Bring them back',
+    volatile: 'Not saved in the browser: storage is unavailable, the task "{name}" lives only in this tab. Copy the Markdown or the DSLKit diagram.',
     evicted: 'More than 30 tasks: the oldest "{name}" was removed.',
     saveFailed: 'Not saved: enter a name.',
     storage: 'Not saved: the browser has no room.',
@@ -501,6 +503,7 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     const result = store.save(currentUser(storage), nameBox.value, { problem, method, pairs });
     if (!result.ok) return say(t(result.error === 'name' ? 'saveFailed' : 'storage'), 'error');
     renderSaved();
+    if (storage.volatile) return say(t('volatile', { name: result.entry.name }), 'error');
     const gone = result.evicted === null ? '' : ` ${t('evicted', { name: result.evicted })}`;
     return say(`${t('saved', { name: result.entry.name })}${gone}`, 'success');
   });
