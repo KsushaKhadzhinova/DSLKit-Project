@@ -278,9 +278,6 @@ writeFileSync(join(parent, 'robust-secret.txt'), 'TOP SECRET');
 const REQUEST_TIMEOUT_MS = 30000;
 const FLOOD = { total: 200, wave: 50 };
 
-const REQUEST_TIMEOUT_MS = 30000;
-const FLOOD = { total: 200, wave: 50 };
-
 const rough = (port, rawPath, method = 'GET') =>
   new Promise((resolve) => {
     const socket = net.connect(port, '127.0.0.1');
