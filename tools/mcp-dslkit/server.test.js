@@ -14,26 +14,33 @@ test('initialize answers the version the client asks for, else the newest', asyn
 });
 
 test('ping, tools/list and tools/call work; a notification gets no answer', async () => {
-  assert.deepEqual((await handleMessage({ id: 1, method: 'ping' })).result, {});
-  assert.equal((await handleMessage({ id: 2, method: 'tools/list' })).result.tools.length, 7);
-  assert.equal(await handleMessage({ method: 'notifications/initialized' }), null);
-  const called = await handleMessage({ id: 3, method: 'tools/call', params: { name: 'list_notations' } });
+  assert.deepEqual((await handleMessage({ jsonrpc: '2.0', id: 1, method: 'ping' })).result, {});
+  assert.equal((await handleMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).result.tools.length, 7);
+  assert.equal(await handleMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
+  const called = await handleMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_notations' } });
   assert.equal(called.result.content[0].type, 'text');
 });
 
 test('wrong requests get JSON-RPC errors', async () => {
-  assert.equal((await handleMessage({ id: 1, method: 'tools/call', params: {} })).error.code, -32602);
-  assert.equal((await handleMessage({ id: 1, method: 'tools/call' })).error.code, -32602);
-  assert.equal((await handleMessage({ id: 1, method: 'resources/list' })).error.code, -32601);
+  assert.equal((await handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {} })).error.code, -32602);
+  assert.equal((await handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call' })).error.code, -32602);
+  assert.equal((await handleMessage({ jsonrpc: '2.0', id: 1, method: 'resources/list' })).error.code, -32601);
   assert.equal((await handleMessage(null)).error.code, -32600);
   assert.equal((await handleMessage([])).error.code, -32600);
-  assert.equal((await handleMessage({ id: 1 })).error.code, -32600);
+  assert.equal((await handleMessage({ jsonrpc: '2.0', id: 1 })).error.code, -32600);
 });
 
 test('handleLine rejects broken and oversized lines', async () => {
   assert.equal((await handleLine('{')).error.code, -32700);
   assert.equal((await handleLine('x'.repeat(MAX_LINE + 1))).error.code, -32600);
-  assert.equal((await handleLine('{"id":1,"method":"ping"}')).id, 1);
+  assert.equal((await handleLine('{"jsonrpc":"2.0","id":1,"method":"ping"}')).id, 1);
+});
+
+test('a message without jsonrpc "2.0" is an invalid request', async () => {
+  assert.equal((await handleLine('{"id":1,"method":"ping"}')).error.code, -32600);
+  assert.equal((await handleLine('{"jsonrpc":"1.0","id":1,"method":"ping"}')).error.code, -32600);
+  assert.equal((await handleMessage({ id: 1, method: 'ping' })).error.code, -32600);
+  assert.equal(await handleMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
 });
 
 test('serve reads lines and writes one answer per request', async () => {
