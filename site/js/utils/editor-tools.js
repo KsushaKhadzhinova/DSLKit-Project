@@ -112,12 +112,12 @@ REPLIES.buildFailed = {
 REPLIES.reviewed = { ru: 'Рецензия: замечаний {n}. {list}', en: 'Review: {n} remarks. {list}' };
 REPLIES.reviewClean = { ru: 'Рецензия: замечаний нет.', en: 'Review: no remarks.' };
 REPLIES.advice = {
-  ru: 'Лучше всего подходит: {list}. Подробности и вопросы эксперта на странице «Экспертная система».',
-  en: 'Best fits: {list}. Details and the questions of the expert are on the "Expert system" page.',
+  ru: 'Лучше всего подходит: {list}. Подробности и вопросы эксперта на странице «Эксперт».',
+  en: 'Best fits: {list}. Details and the questions of the expert are on the "Expert" page.',
 };
 REPLIES.adviceNone = {
-  ru: 'Опишите задачу подробнее после двоеточия или откройте страницу «Экспертная система».',
-  en: 'Describe the task after the colon or open the "Expert system" page.',
+  ru: 'Опишите задачу подробнее после двоеточия или откройте страницу «Эксперт».',
+  en: 'Describe the task after the colon or open the "Expert" page.',
 };
 const reply = (key, lang, params = {}) => REPLIES[key][lang].replace(/\{(\w+)\}/g, (_, name) => params[name]);
 

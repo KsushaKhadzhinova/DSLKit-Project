@@ -7,6 +7,7 @@ import {
   ahp,
   ahpPriorities,
   explainResult,
+  localShares,
   matrixFromWeights,
   normalizeWeights,
   problemErrors,
@@ -345,4 +346,78 @@ test('T101.2: the explanation of the result is in plain words in both languages'
   assert.match(whyResult(problem, solve(problem, 'topsis'), 'en'), /closest to the ideal/);
   assert.match(whyResult(problem, solve(problem, 'ahp'), 'ru'), /попарно/);
   assert.doesNotMatch(whyResult(twins, solve(twins), 'en'), /mattered most/);
+});
+
+test('AHP: a score of 0 where less is better does not take the whole share', () => {
+  const task = {
+    criteria: [
+      { name: 'Price', weight: 1, direction: 'min' },
+      { name: 'Camera', weight: 1, direction: 'max' },
+    ],
+    alternatives: [
+      { name: 'A', scores: [0, 1] },
+      { name: 'B', scores: [10, 9] },
+    ],
+  };
+  const result = solve(task, 'ahp');
+  assert.ok(result.scores.every((score) => Number.isFinite(score)));
+  assert.ok(result.scores[0] < 0.9, 'A must not win by an infinite share');
+  assert.deepEqual(result.notes.scaled, ['Price']);
+  assert.equal(
+    ahp(
+      {
+        ...task,
+        alternatives: [
+          { name: 'A', scores: [2, 1] },
+          { name: 'B', scores: [4, 1] },
+        ],
+      },
+      matrixFromWeights([1, 1]),
+    ).notes.scaled.length,
+    0,
+  );
+});
+
+test('AHP: the weight 0 switches the criterion off', () => {
+  const task = {
+    criteria: [
+      { name: 'Price', weight: 0, direction: 'min' },
+      { name: 'Camera', weight: 1, direction: 'max' },
+    ],
+    alternatives: [
+      { name: 'A', scores: [1, 1] },
+      { name: 'B', scores: [100, 3] },
+    ],
+  };
+  const result = solve(
+    task,
+    'ahp',
+    reciprocal([
+      [1, 1],
+      [0, 1],
+    ]),
+  );
+  assert.deepEqual(result.weights, [0, 1]);
+  assert.deepEqual(result.notes.off, ['Price']);
+  assert.equal(result.ranking[0].name, 'B');
+  assert.equal(
+    sensitivity(
+      task,
+      'ahp',
+      4,
+      reciprocal([
+        [1, 1],
+        [0, 1],
+      ]),
+    ).length,
+    2,
+  );
+});
+
+test('localShares: a column of zeros shares equally, equal non-positive scores share equally', () => {
+  assert.deepEqual(localShares([0, 0], 'max'), { shares: [0.5, 0.5], fallback: false });
+  assert.deepEqual(localShares([-2, -2], 'min'), { shares: [0.5, 0.5], fallback: true });
+  assert.deepEqual(localShares([0, 4], 'max').shares, [0, 1]);
+  assert.deepEqual(localShares([-2, 2], 'max'), { shares: [0, 1], fallback: true });
+  assert.deepEqual(localShares([0, 4], 'min'), { shares: [1, 0], fallback: true });
 });

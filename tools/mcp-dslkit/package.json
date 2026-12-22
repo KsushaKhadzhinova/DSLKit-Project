@@ -1,0 +1,13 @@
+{
+  "name": "mcp-dslkit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server of DSLKit: validate, render and convert diagrams written as code",
+  "bin": {
+    "mcp-dslkit": "cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

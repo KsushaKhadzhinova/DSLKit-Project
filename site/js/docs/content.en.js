@@ -383,7 +383,7 @@ Put the settings in the .env file on the server (the names of the variables are 
     },
     {
       id: 'expert-system',
-      title: 'Expert system',
+      title: 'Expert',
       body: `The expert system works on "if — then" rules with certainty factors (as in MYCIN): when several rules support one conclusion, the certainty grows. It is not a neural network: every conclusion can be opened to see which facts and rules led to it.
 
 ## Two knowledge bases
@@ -824,17 +824,18 @@ Draw the algorithm of the sum of numbers 1…n by GOST 19.701-90.
 diagram gost "Sum of numbers"
 start s "Start"
 io in "Input n"
-preparation p "i = 1, sum = 0"
-decision d "i <= n?"
+preparation p "sum = 0"
+loopstart ls "i = 1..n"
 process a "sum = sum + i, i = i + 1"
+loopend le "i = 1..n"
 io out "Output sum"
 end e "End"
 flow s -> in
 flow in -> p
-flow p -> d
-flow d -> a "Yes"
-flow a -> d
-flow d -> out "No"
+flow p -> ls
+flow ls -> a
+flow a -> le
+flow le -> out
 flow out -> e
 \`\`\`
 

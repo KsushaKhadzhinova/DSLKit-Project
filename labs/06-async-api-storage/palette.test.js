@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NOTATIONS, TEMPLATES, TEMPLATES_RU, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
-import { addElement, connectElements, gate, kindName, linksFor, nextId, paletteFor, removeElement } from '../../site/js/utils/palette.js';
+import { addElement, connectElements, gate, kindName, linksFor, nextId, paletteFor, removeElement, renameId } from '../../site/js/utils/palette.js';
 
 test('every notation gets a palette from its own statements, and an unknown one gets none', () => {
   assert.deepEqual(
@@ -19,8 +19,8 @@ test('every notation gets a palette from its own statements, and an unknown one 
 test('links of a notation: its own statements or the edges of its spec', () => {
   assert.equal(linksFor('idef0')[0].make('A1', 'A2'), 'arrow A1.output -> A2.input');
   assert.equal(linksFor('erd')[0].make('A', 'B'), 'relationship A 1:N B');
-  assert.equal(linksFor('graph')[0].make('A', 'B'), 'edge A -- B');
-  assert.equal(linksFor('dfd')[0].make('a', 'b'), 'flow a -> b');
+  assert.equal(linksFor('graph')[0].make('A', 'B', ''), 'edge A -- B');
+  assert.equal(linksFor('dfd')[0].make('a', 'b', '', 'en'), 'flow a -> b');
   assert.deepEqual(linksFor('unknown'), []);
   assert.equal(linksFor('uml-class').length, 6);
   assert.equal(linksFor('uml-sequence')[0].make('A', 'B'), 'A -> B : message');
@@ -49,7 +49,7 @@ test('an element is added to the end, with a place when the drawing can keep one
 
 test('a port is made for the first part or classifier of the code', () => {
   const port = paletteFor('uml-composite').find((item) => item.keyword === 'port');
-  assert.match(addElement(TEMPLATES['uml-composite'], 'uml-composite', port, null).code, /port P1 "Port" of=\S+/);
+  assert.match(addElement(TEMPLATES['uml-composite'], 'uml-composite', port, null).code, /port P5 "Port" of=\S+/);
   assert.match(addElement('diagram uml composite "T"', 'uml-composite', port, null).code, /of=P1$/);
 });
 
@@ -90,7 +90,7 @@ test('an element of every notation can be added without a new hard error', () =>
 test('every link of every notation writes one statement that names both ends', () => {
   Object.keys(NOTATIONS).forEach((key) => {
     linksFor(key).forEach((link) => {
-      const line = link.make('a1', 'b2');
+      const line = link.make('a1', 'b2', '', 'en');
       assert.ok(line.includes('a1') && line.includes('b2'), `${key} ${link.id}`);
     });
   });
@@ -198,5 +198,126 @@ test('every card writes valid DSL in both languages that the canvas draws', () =
         assert.ok(svg.includes(added.id) || key === 'uml-sequence' || key === 'uml-timing' || key === 'idef0', `${key} ${item.keyword} ${added.id} drawn`);
       });
     });
+  });
+});
+
+test('a decision branch made on the board always carries an answer and passes the gate', () => {
+  const tree = TEMPLATES.decision;
+  const fresh = addElement(
+    tree,
+    'decision',
+    paletteFor('decision').find((item) => item.keyword === 'outcome'),
+    null,
+  );
+  const answer = linksFor('decision')[0];
+  const linked = connectElements(fresh.code, answer, 'q1', fresh.id, 'en');
+  assert.match(linked, new RegExp(`answer q1 -> ${fresh.id} "Answer 3"`));
+  assert.equal(gate(fresh.code, linked, 'en').ok, true);
+  assert.match(connectElements('question q "Q?"\noutcome a "A"', answer, 'q', 'a', 'ru'), /answer q -> a "Да"/);
+  assert.match(connectElements('question q "Q?"\nanswer q -> a "Да"\noutcome b "B"', answer, 'q', 'b', 'ru'), /answer q -> b "Нет"/);
+
+  const flow = linksFor('gost')[0];
+  const chart = 'start s "Start"\ndecision d "Ok?"\nprocess p "Do"\nprocess r "Redo"\nend e "End"';
+  const first = connectElements(chart, flow, 'd', 'p', 'en');
+  assert.match(first, /flow d -> p "Yes"$/);
+  assert.match(connectElements(first, flow, 'd', 'r', 'en'), /flow d -> r "No"$/);
+  assert.match(connectElements(chart, flow, 'p', 'r', 'en'), /flow p -> r$/);
+});
+
+test('a link of a graph follows its direction', () => {
+  const edge = linksFor('graph')[0];
+  assert.equal(edge.make('A', 'B', 'mode directed\nvertex A'), 'edge A -> B');
+  assert.equal(edge.make('A', 'B', 'mode undirected\nvertex A'), 'edge A -- B');
+  assert.equal(edge.make('A', 'B', 'vertex A\nedge A -> B'), 'edge A -> B');
+  assert.equal(edge.make('A', 'B', 'vertex A'), 'edge A -- B');
+  const directed = 'mode directed\nvertex A\nvertex B';
+  assert.equal(gate(directed, connectElements(directed, edge, 'A', 'B')).ok, true);
+});
+
+test('a new identifier never differs from a used one only in case', () => {
+  assert.equal(nextId('object o1 "x"', 'O'), 'O2');
+  assert.equal(nextId('task T1 "x"\ntask t2 "y"', 't'), 't3');
+  Object.keys(NOTATIONS).forEach((key) =>
+    paletteFor(key).forEach((item) => {
+      const { code } = addElement(TEMPLATES[key], key, item);
+      const clash = parseDiagram(code).problems.filter((problem) => problem.code === 'strict-id-case');
+      assert.deepEqual(clash, [], `${key} ${item.keyword}`);
+    }),
+  );
+});
+
+const errorCodes = (code) =>
+  parseDiagram(code)
+    .problems.filter((problem) => problem.severity === 'error')
+    .map((problem) => problem.code);
+
+test('removing an element takes along what hangs on it, or is refused with the reason', () => {
+  // UML composite: the parts and ports inside a classifier go with it, no unknown-ref is left.
+  const composite = removeElement(TEMPLATES['uml-composite'], 'car');
+  assert.deepEqual(composite.removed.slice(0, 2), ['car', 'engine']);
+  assert.ok(['gearbox', 'wheel', 'p1', 'p4'].every((id) => composite.removed.includes(id)));
+  assert.ok(!errorCodes(composite.code).includes('unknown-ref'));
+  assert.equal(removeElement(TEMPLATES['uml-composite'], 'engine').removed.join(), 'engine,p1');
+  // UML timing: the events of a lifeline go with it.
+  const timing = removeElement(TEMPLATES['uml-timing'], 'light');
+  assert.ok(!/^at \S+ light /m.test(timing.code));
+  assert.equal(timing.links, 4);
+  assert.deepEqual(errorCodes(timing.code), []);
+  // Gantt: the tasks of a removed group stay, only the group mark goes.
+  const gantt = removeElement(TEMPLATES.gantt, 'prep');
+  assert.match(gantt.code, /task design "Design" days=5 done=100$/m);
+  assert.ok(!errorCodes(gantt.code).includes('gantt-unknown-group'));
+  // Mind map: a root with topics is refused, a lone root goes.
+  const mind = removeElement(TEMPLATES.mindmap, 'r');
+  assert.equal(mind.blocked, 'root');
+  assert.ok(mind.ids.includes('server'));
+  assert.equal(removeElement('diagram mindmap "x"\nroot r "R"', 'r').removed.join(), 'r');
+  // IDEF1X: the parent of an identifying relationship is refused, the child and a free parent go.
+  const parent = removeElement(TEMPLATES.idef1x, 'Order');
+  assert.deepEqual([parent.blocked, parent.ids], ['parent', ['OrderLine']]);
+  assert.ok(!errorCodes(removeElement(TEMPLATES.idef1x, 'OrderLine').code).includes('idef1x-dependent-orphan'));
+  assert.equal(removeElement(TEMPLATES.idef1x, 'Customer').blocked, undefined);
+  assert.equal(removeElement(TEMPLATES.idef1x, 'nobody'), null);
+});
+
+test('no template gets a dangling reference after the removal of any of its elements', () => {
+  const dangling = /unknown|orphan|root|group|ref/;
+  Object.keys(NOTATIONS).forEach((key) => {
+    const base = errorCodes(TEMPLATES[key]);
+    const seen = new Set();
+    TEMPLATES[key].split('\n').forEach((line) => {
+      const words = line.trim().split(/\s+/);
+      const id = words[0] === 'abstract' ? words[2] : words[1];
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      const result = removeElement(TEMPLATES[key], id);
+      if (!result || result.blocked) return;
+      const added = errorCodes(result.code).filter((code) => dangling.test(code) && !base.includes(code));
+      assert.deepEqual(added, [], `${key} ${id}`);
+    });
+  });
+});
+
+test('an identifier is renamed in every statement, not in quoted text, comments or the text of a message', () => {
+  const code = 'diagram uml class\n// Order is here\nclass Order {\n  + id: int\n}\nclass Line {\n  + order: Order\n}\nOrder --> Line "Order owns"';
+  assert.equal(
+    renameId(code, 'Order', 'Basket'),
+    'diagram uml class\n// Order is here\nclass Basket {\n  + id: int\n}\nclass Line {\n  + order: Basket\n}\nBasket --> Line "Order owns"',
+  );
+  assert.equal(renameId('actor a\nparticipant b\na -> b : a calls', 'a', 'x'), 'actor x\nparticipant b\nx -> b : a calls');
+  assert.equal(renameId('class Order', 'Order', 'ORDER'), 'class ORDER');
+  assert.equal(renameId('class A\nclass B', 'A', 'b'), null);
+  assert.equal(renameId('class A', 'A', 'two words'), null);
+  assert.equal(renameId('class A', 'Z', 'Y'), null);
+  assert.equal(renameId('class A', 'A', 'A'), 'class A');
+  [
+    ['uml-class', 'Person'],
+    ['idef4', 'Vehicle'],
+    ['uml-sequence', 'Customer'],
+  ].forEach(([key, id]) => {
+    const renamed = renameId(TEMPLATES[key], id, 'Renamed1');
+    assert.ok(renamed, `${key} ${id}`);
+    assert.ok(!new RegExp(`(^|[^\\w-])${id}([^\\w-]|$)`, 'm').test(renamed.replace(/"[^"]*"/g, '')), `${key} still names ${id}`);
+    assert.deepEqual(errorCodes(renamed), errorCodes(TEMPLATES[key]), key);
   });
 });

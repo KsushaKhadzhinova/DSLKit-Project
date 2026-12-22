@@ -140,6 +140,16 @@ export const PAIRS = [
   ['--color-border-strong', '--color-background', 3],
   ['--color-border-strong', '--color-surface', 3],
   ['--color-error', '--color-code-background', 3],
+  ['--color-accent-text', '--color-secondary'],
+  ['--color-accent-text', '--color-code-background'],
+  ['--color-diff-add', '--color-background'],
+  ['--color-diff-add', '--color-secondary'],
+  ['--color-diff-add', '--color-code-background'],
+  ['--color-warning', '--color-secondary'],
+  ['--color-warning', '--color-code-background'],
+  ['--color-primary-text', '--color-background'],
+  ['--color-primary-text', '--color-surface'],
+  ['--color-border-strong', '--color-secondary', 3],
 ];
 
 export const themeTokens = (css) => {

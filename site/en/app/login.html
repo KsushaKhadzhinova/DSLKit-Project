@@ -50,19 +50,14 @@
     <main class="main" id="main">
       <section class="section" aria-labelledby="auth-title">
         <h1 class="section__title" id="auth-title">Sign in</h1>
-        <p class="section__lead">
-          Sign in to open your projects. Without a server the account is kept only in this browser; with one you sign in through it. The password is not stored
-          as plain text.
-        </p>
+        <p class="section__lead">Sign in to open your projects.</p>
         <form class="form auth-form" id="auth-form" data-mode="login" action="login.html" method="post">
           <p class="form__error" role="alert" id="auth-error" hidden></p>
           <div class="form__field">
             <label class="form__label" for="email">Email</label>
             <input class="form__input" id="email" name="email" type="email" required maxlength="120" autocomplete="username" aria-describedby="email-hint" />
-            <p class="form__hint" id="email-hint">An address like name@example.com. It is your login.</p>
-            <p class="form__error" role="alert" id="email-error" hidden>
-              The address was not accepted: it is empty or does not look like an email. Check that it has an "@" sign and a domain after it.
-            </p>
+            <p class="form__hint" id="email-hint">Your login, like name@example.com.</p>
+            <p class="form__error" role="alert" id="email-error" hidden>Enter an address like name@example.com.</p>
           </div>
           <div class="form__field">
             <label class="form__label" for="password">Password</label>
@@ -87,7 +82,7 @@
           <div class="form__field form__field--checkbox">
             <input class="form__checkbox" id="remember" name="remember" type="checkbox" checked aria-describedby="remember-hint" />
             <label class="form__label" for="remember">Remember me for 7 days</label>
-            <p class="form__hint" id="remember-hint">Without the tick the session is short: up to 12 hours, and it ends after 30 minutes without activity.</p>
+            <p class="form__hint" id="remember-hint">Otherwise 12 hours, or 30 minutes idle.</p>
           </div>
           <button class="button button--primary form__submit" type="submit">Sign in</button>
           <p class="form__hint">No account yet? <a class="form__link" href="register.html">Sign up</a></p>
@@ -95,10 +90,7 @@
         <details>
           <summary class="form__link">Forgot your password?</summary>
           <p class="form__hint">Account on the server: <a class="form__link" href="reset.html">recover the password by email</a>.</p>
-          <p class="form__hint">
-            Account only in this browser: the password is stored here and cannot be reset by email. If you have an account file, load it here, otherwise
-            register again.
-          </p>
+          <p class="form__hint">Account only in this browser: it cannot be reset by email. Load your account file or sign up again.</p>
           <div class="form__field">
             <label class="form__label" for="account-file">Account file (.json)</label>
             <input class="form__input" id="account-file" type="file" accept="application/json,.json" data-account-import />

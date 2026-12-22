@@ -178,7 +178,10 @@ export const MORE_RULES = [
     notations: ['idef0'],
     level: 'warning',
     source: { doc: 'IDEF0: FIPS PUB 183', clause: null, verified: false },
-    message: { ru: 'На диаграмме декомпозиции {n} блоков, должно быть от 3 до 6', en: 'The decomposition diagram has {n} boxes, it should have 3 to 6' },
+    message: {
+      ru: 'На диаграмме декомпозиции {n:блок|блока|блоков}, должно быть от 3 до 6',
+      en: 'The decomposition diagram has {n:box|boxes}, it should have 3 to 6',
+    },
     fix: { ru: 'Разбейте функцию на 3–6 блоков', en: 'Decompose the function into 3 to 6 boxes' },
   },
   {
@@ -541,8 +544,8 @@ export const MORE_RULES = [
     level: 'error',
     source: { doc: 'UML 2.5.1 (ISO/IEC 19505-2)', clause: null, verified: false },
     message: {
-      ru: 'Из начального состояния «{id}» выходит {n} переходов, а должен выходить один',
-      en: 'The initial state "{id}" has {n} outgoing transitions, it must have exactly one',
+      ru: 'Из начального состояния «{id}» выходит {n:переход|перехода|переходов}, а должен выходить один',
+      en: 'The initial state "{id}" has {n:outgoing transition|outgoing transitions}, it must have exactly one',
     },
     fix: { ru: 'Оставьте у начального состояния один переход', en: 'Keep one transition on the initial state' },
   },
@@ -585,14 +588,6 @@ export const MORE_RULES = [
     fix: { ru: 'Оставьте единицу работы без входящих связей', en: 'Leave a unit of behaviour without incoming links' },
   },
   {
-    id: 'gost-note',
-    notations: ['gost'],
-    level: 'error',
-    source: { doc: 'ГОСТ 19.701-90', clause: null, verified: false },
-    message: { ru: 'Линия комментария {from} — {to} должна идти от символа «комментарий»', en: 'Comment line {from} — {to} must start from a comment symbol' },
-    fix: { ru: 'Начинайте линию комментария от символа комментария', en: 'Start the comment line at a comment symbol' },
-  },
-  {
     id: 'gost-comment-flow',
     notations: ['gost'],
     level: 'error',
@@ -618,6 +613,17 @@ export const MORE_RULES = [
     source: { doc: 'ГОСТ 19.701-90', clause: null, verified: false },
     message: { ru: 'Решение «{id}» должно иметь не меньше двух ветвей', en: 'Decision "{id}" must have at least two branches' },
     fix: { ru: 'Добавьте решению не менее двух ветвей', en: 'Give the decision at least two branches' },
+  },
+  {
+    id: 'gost-decision-input',
+    notations: ['gost'],
+    level: 'error',
+    source: { doc: 'ГОСТ 19.701-90', clause: '3.2.2.4', verified: true },
+    message: {
+      ru: 'У решения «{id}» несколько входов: символ имеет один вход и ряд альтернативных выходов',
+      en: 'Decision "{id}" has several inputs: the symbol has one input and a number of alternative outputs',
+    },
+    fix: { ru: 'Сведите входящие линии до слияния и подайте на решение одну', en: 'Merge the incoming lines before the decision and feed it one' },
   },
   {
     id: 'gost-branch',
@@ -892,6 +898,31 @@ export const MORE_RULES = [
     fix: { ru: 'Свяжите индивид с видом через instanceof', en: 'Link the individual to a kind with instanceof' },
   },
   {
+    id: 'edge-label-ignored',
+    notations: ['idef5', 'uml-deployment', 'uml-package', 'uml-usecase', 'gantt'],
+    level: 'warning',
+    source: { doc: 'UML 2.5.1 stereotypes; IDEF5 KBSI 1994', clause: null, verified: false },
+    message: {
+      ru: 'У связи «{kind}» текст задан нотацией, своя подпись не рисуется',
+      en: 'The text of a "{kind}" link is fixed by the notation, a label of your own is not drawn',
+    },
+    fix: { ru: 'Уберите подпись из связи или выберите вид связи со свободным текстом', en: 'Remove the label or use a kind of link with a free text' },
+  },
+  {
+    id: 'pos-ignored',
+    notations: ['gantt', 'uml-timing'],
+    level: 'warning',
+    source: { doc: 'DSLKit drawing', clause: null, verified: false },
+    message: {
+      ru: 'Положение pos= у «{id}» не используется: схема этой нотации расставляется по времени',
+      en: 'The place pos= of "{id}" is not used: this notation is laid out by time',
+    },
+    fix: {
+      ru: 'Уберите pos= из строки; для порядка меняйте даты, сроки и связи',
+      en: 'Remove pos= from the line; change dates, durations and links to reorder',
+    },
+  },
+  {
     id: 'graph-arrow-mode',
     notations: ['graph'],
     level: 'error',
@@ -1098,7 +1129,10 @@ export const MORE_RULES = [
     notations: ['orgchart'],
     level: 'warning',
     source: { doc: 'DSLKit typical model mistakes', clause: null, verified: false },
-    message: { ru: 'Вверху структуры {n} элементов без руководителя', en: 'The top of the structure has {n} elements without a manager' },
+    message: {
+      ru: 'Вверху структуры {n:элемент|элемента|элементов} без руководителя',
+      en: 'The top of the structure has {n:element|elements} without a manager',
+    },
     fix: { ru: 'Оставьте одну вершину структуры', en: 'Keep one top of the structure' },
   },
   {
@@ -1190,7 +1224,10 @@ export const MORE_RULES = [
     notations: ['decision'],
     level: 'warning',
     source: { doc: 'Decision tree: Quinlan 1986', clause: null, verified: false },
-    message: { ru: 'У дерева {n} начал: оставьте один вопрос без входящих ответов', en: 'The tree has {n} starts: keep one question without incoming answers' },
+    message: {
+      ru: 'У дерева {n:начало|начала|начал}: оставьте один вопрос без входящих ответов',
+      en: 'The tree has {n:start|starts}: keep one question without incoming answers',
+    },
     fix: { ru: 'Оставьте один вопрос без входящих ответов', en: 'Keep one question without incoming answers' },
   },
   {

@@ -1,4 +1,4 @@
-import { ID, STR, escapeXml, problem, uniqueNames, unquote } from './common.js';
+import { ID, STR, escapeXml, problem, textWidth, uniqueNames, unquote } from './common.js';
 import { INK, MUTED, SHAPES, svgDocument, text } from './svg.js';
 
 const PARTICIPANT = new RegExp(`^(participant|actor)\\s+(${ID})(?:\\s+${STR})?\\s*$`);
@@ -77,8 +77,19 @@ const STYLE = {
 };
 
 const render = (model) => {
-  const x = new Map(model.participants.map((item, index) => [item.id, 60 + index * COLUMN]));
-  const width = 120 + Math.max(model.participants.length - 1, 0) * COLUMN;
+  // A head is as wide as its label needs (at least 120), columns keep 20 px between neighbouring heads, and the margins hold the first and the last head whole.
+  const span = new Map(model.participants.map((item) => [item.id, Math.max(120, Math.ceil(textWidth(item.label, 12) * 1.08) + 20)]));
+  let cursor = 0;
+  const x = new Map(
+    model.participants.map((item, index) => {
+      const half = span.get(item.id) / 2;
+      const previous = model.participants[index - 1];
+      cursor = index === 0 ? Math.max(60, half + 20) : Math.max(cursor + COLUMN, cursor + span.get(previous.id) / 2 + half + 20);
+      return [item.id, cursor];
+    }),
+  );
+  const last = model.participants.at(-1);
+  const width = model.participants.length === 0 ? 140 : Math.max(x.get(last.id) + 80, x.get(last.id) + span.get(last.id) / 2 + 20);
   const height = TOP + 40 + model.messages.length * ROW;
   const heads = model.participants
     .map((item) => {
@@ -86,7 +97,7 @@ const render = (model) => {
       const head =
         item.kind === 'actor'
           ? SHAPES.actor({ cx, y: 44, h: 52, lines: [item.label] })
-          : `<rect x="${cx - 60}" y="46" width="120" height="30" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>${text(cx, 61, [item.label], 12, 700, '#0f172a')}`;
+          : `<rect x="${cx - span.get(item.id) / 2}" y="46" width="${span.get(item.id)}" height="30" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>${text(cx, 61, [item.label], 12, 700, '#0f172a')}`;
       return `<g class="notation__node" data-id="${escapeXml(item.id)}">${head}<path d="M${cx} ${item.kind === 'actor' ? 124 : 76}V${height - 20}" stroke="${MUTED}" stroke-dasharray="5 5"/></g>`;
     })
     .join('');

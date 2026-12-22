@@ -21,7 +21,7 @@
 
 Волна 1
 
-- [ ] T001.4 тест двух профилей Chrome
+- [~] T001.4 тест двух профилей Chrome (testing-course/full/profiles-e2e.py)
 - [ ] T003, T020, T023, T024 серверные операции, безопасность, документы
 - [ ] `render.yaml` по факту развёртывания, `healthCheckPath` `/api/health`
 - [ ] `override` для `glob` в `testing-course/e2e-pw`
@@ -41,6 +41,16 @@
 - [ ] T051, T060–T062, T070–T072, T090–T092, T103–T111
 - [ ] UI-аудит: поле поиска 64 px, нижняя область редактора, документация и SEO-пункты
 - [ ] Спеки 004 и 005 по остальным запросам владельца
+
+Волна 4а (матрица устройств и условий, T120)
+
+- [~] T120 Отдельная проверка «Device matrix» (`.github/workflows/device-matrix.yml`, `testing-course/e2e-pw/device-matrix.config.js`): раз в сутки и вручную; на каждый PR только smoke (chromium, firefox, webkit на 3 размерах). Основные проверки не раздуваются.
+  - [~] T120.1 Изучены текущие проверки: `checks.yml` «Responsive layout» (chromium, Python), `ci.yml` e2e (python, matrix браузеров), `testing-course/e2e-pw` (flows, a11y; в CI не запускался)
+  - [~] T120.2 Браузеры chromium, firefox, webkit на сценариях: главная, редактор (блок, связь, экспорт), шаблоны, Решения, Эксперт
+  - [~] T120.3 Устройства: Pixel, iPhone, iPad, малые Android, Galaxy Fold 280x653 и 653x280, Surface Duo, планшеты, 240–320 px, 3440x1440, 5120x1440, портрет 4K, масштаб 50–400%, портрет и ландшафт, высота 200–300 px
+  - [~] T120.4 Условия: reduced-motion, color-scheme, forced-colors, prefers-contrast, шрифт системы 200%, без JavaScript, медленная сеть и офлайн, блокировка localStorage, отключённые шрифты, RTL, длинные слова, эмодзи, длинное имя файла, только клавиатура, зажатый Tab, двойной клик, потеря фокуса, resize во время работы
+  - [~] T120.5 «Прошивки»: старые user agent (Safari 15/16, Chrome ESR, Android WebView) и feature detection; чего Playwright не покрывает, записано в `docs/testing/DEVICE-MATRIX.md`; облачные устройства (BrowserStack) не подключены, вопрос владельцу
+  - [ ] T120.6 Дефекты из прогона в `docs/audit` (локально), исправления только подтверждённых малыми PR
 
 Волна 4 (долг)
 

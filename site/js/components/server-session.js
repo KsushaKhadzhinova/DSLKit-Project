@@ -27,8 +27,8 @@ const TEXTS = {
   skip: { ru: 'Спросить позже', en: 'Ask me later' },
   uploaded: { ru: 'Загружено проектов: {n}.', en: 'Projects uploaded: {n}.' },
   partial: {
-    ru: 'Загружено {n}, осталось {left}. Ничего не потеряно: повторите вход или откройте панель позже.',
-    en: 'Uploaded {n}, {left} left. Nothing is lost: sign in again or open the dashboard later.',
+    ru: 'Загружено {n:проект|проекта|проектов}, осталось {left}. Ничего не потеряно: повторите вход или откройте панель позже.',
+    en: 'Uploaded {n:project|projects}, {left} left. Nothing is lost: sign in again or open the dashboard later.',
   },
 };
 

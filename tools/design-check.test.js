@@ -142,3 +142,26 @@ test('the report lists the deviations or says there are none', () => {
   assert.equal(formatReport([]), 'Design check: no deviations.');
   assert.equal(formatReport([{ file: 'a.css', line: 3, rule: 'colour', text: 'x' }]), 'Design check: 1 deviation(s).\n  a.css:3 [colour] x');
 });
+
+test('a worse accent, warning or strong-border colour is caught on the tinted backgrounds', () => {
+  const css = sheets['variables.css'];
+  for (const [token, bad] of [
+    ['--color-accent-text: #13763a', '--color-accent-text: #15803d'],
+    ['--color-diff-add: #177232', '--color-diff-add: #1a7f37'],
+    ['--color-warning: #a64b08', '--color-warning: #b45309'],
+    ['--color-border-strong: #7f849c', '--color-border-strong: #6c7086'],
+  ]) {
+    assert.ok(css.includes(token), token);
+    assert.ok(checkContrast(css.replace(token, bad)).length > 0, bad);
+  }
+});
+
+test('the system contrast, forced colours and reduced motion preferences are all handled', () => {
+  assert.match(sheets['variables.css'], /@media \(prefers-contrast: more\)[\s\S]*--color-border: var\(--color-border-strong\)/);
+  assert.match(
+    sheets['base.css'],
+    /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation-duration: 0\.01ms !important[\s\S]*transition-duration: 0\.01ms !important/,
+  );
+  assert.match(sheets['components.css'], /@media \(forced-colors: active\)/);
+  assert.match(sheets['orientation.css'], /@media \(forced-colors: active\)/);
+});

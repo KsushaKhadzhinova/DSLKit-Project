@@ -56,8 +56,8 @@ export const RULE_LIST = [
     level: 'hint',
     source: { doc: 'DSLKit typical model mistakes', clause: null, verified: false },
     message: {
-      ru: 'Название элемента {id} длиной {n} знаков трудно читать на схеме',
-      en: 'The name of element {id}, {n} characters long, is hard to read on a diagram',
+      ru: 'Название элемента {id} длиной {n:знак|знака|знаков} трудно читать на схеме',
+      en: 'The name of element {id}, {n:character|characters} long, is hard to read on a diagram',
     },
     fix: {
       ru: 'Сократите название до нескольких слов, подробности вынесите в описание',
@@ -70,8 +70,8 @@ export const RULE_LIST = [
     level: 'hint',
     source: { doc: 'DSLKit typical model mistakes', clause: null, verified: false },
     message: {
-      ru: 'Из элемента {id} выходит {n} связей, это больше {max}',
-      en: 'Element {id} has {n} outgoing links, more than {max}',
+      ru: 'Из элемента {id} выходит {n:связь|связи|связей}, это больше {max}',
+      en: 'Element {id} has {n:outgoing link|outgoing links}, more than {max}',
     },
     fix: { ru: 'Разделите элемент на несколько или сгруппируйте связи', en: 'Split the element or group its links' },
   },
