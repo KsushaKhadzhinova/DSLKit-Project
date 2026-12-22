@@ -246,3 +246,23 @@ test('the reset letter and its link follow the language of the request', async (
     await s.close();
   }
 });
+
+describe('an old refresh token does not bring the session back after a reset (security scenario S-05)', () => {
+  test('a token rotated just before the reset is refused inside the grace window', async () => {
+    const s = await startServer();
+    try {
+      const u = await s.signup();
+      const first = u.refreshToken;
+      const rotated = await s.api('POST', '/api/auth/refresh', { body: { refreshToken: first } });
+      assert.equal(rotated.status, 200);
+      await s.api('POST', REQUEST, { body: { email: u.email } });
+      const done = await s.api('POST', CONFIRM, { body: { token: tokenOf(s.mails.at(-1)), password: strongPassword() } });
+      assert.equal(done.status, 204);
+      for (const token of [first, rotated.body.refreshToken]) {
+        assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: token } })).status, 401);
+      }
+    } finally {
+      await s.close();
+    }
+  });
+});
