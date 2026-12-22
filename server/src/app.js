@@ -8,6 +8,7 @@ const { createLogMailer } = require('./mailer');
 const { authRoutes } = require('./routes-auth');
 const { projectRoutes } = require('./routes-projects');
 const { waitlistRoutes } = require('./routes-waitlist');
+const { feedbackRoutes } = require('./routes-feedback');
 const { adminRoutes } = require('./routes-admin');
 
 function createApp({ config, db, now = Date.now, logger = console, mailer = createLogMailer({ logger, production: config.production }) }) {
@@ -53,6 +54,18 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
     }),
   );
   app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
+  app.use(
+    '/api',
+    feedbackRoutes({
+      db,
+      tokens,
+      limit,
+      now,
+      perIp: limits.feedbackRateMax,
+      perUser: limits.feedbackPerUserMax,
+      windowMinutes: limits.feedbackRateWindowMinutes,
+    }),
+  );
   app.use('/api', adminRoutes({ db, authenticate: auth, now }));
 
   app.use(notFoundHandler);

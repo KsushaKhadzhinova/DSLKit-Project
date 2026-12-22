@@ -1,0 +1,39 @@
+/* The "Report a problem" dialog; the base look comes from .modal */
+.report-issue {
+  width: min(92vw, 30rem);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.report-issue__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  color: inherit;
+}
+
+.report-issue__form,
+.report-issue__field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.report-issue__form {
+  gap: var(--space-3);
+}
+
+.report-issue__field input:not([type='checkbox']),
+.report-issue__field select,
+.report-issue__field textarea {
+  width: 100%;
+  font: inherit;
+}
+
+.report-issue__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

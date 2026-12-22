@@ -219,6 +219,7 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
         }
         await db.RequestLog.destroy({ where: { userId: req.user.id }, transaction });
         await db.WaitlistRequest.destroy({ where: { email: req.user.email }, transaction });
+        await db.FeedbackReport.destroy({ where: { userId: req.user.id }, transaction });
         // Projects, their versions and members, sessions and reset links go with the account.
         await req.user.destroy({ transaction });
       });
