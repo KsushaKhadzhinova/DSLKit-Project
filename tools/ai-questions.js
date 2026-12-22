@@ -1,3 +1,4 @@
+import { readQuestion } from '../site/js/utils/question-model.js';
 import { buildQuestions, checkCompletion, completeFromAnswers, describeQuestion } from '../site/js/utils/diagram-questions.js';
 
 // The mode "clarify" of the AI endpoints: extra questions about a diagram and the completion of the diagram from the answers.
@@ -6,8 +7,6 @@ import { buildQuestions, checkCompletion, completeFromAnswers, describeQuestion 
 // than the code it started from; the answer is then the result of the rules.
 export const CLARIFY_LIMITS = { body: 120_000, code: 20_000, answers: 60, answer: 500, extra: 3, retries: 1 };
 const STEPS = ['questions', 'complete'];
-
-const both = (value) => ({ ru: value, en: value });
 
 // The first JSON array in the text of the model; anything else gives an empty list.
 export const parseExtra = (raw) => {
@@ -23,18 +22,7 @@ export const parseExtra = (raw) => {
   return list
     .filter((item) => item !== null && typeof item === 'object' && typeof item.text === 'string' && item.text.trim() !== '')
     .slice(0, CLARIFY_LIMITS.extra)
-    .map((item, index) => {
-      const options = (Array.isArray(item.options) ? item.options : []).filter((value) => typeof value === 'string' && value.trim() !== '').slice(0, 8);
-      const kind = item.kind === 'choice' && options.length >= 2 ? 'choice' : item.kind === 'yesno' ? 'yesno' : 'text';
-      return {
-        id: `ai-${index + 1}`,
-        kind,
-        text: both(item.text.trim().slice(0, 300)),
-        options: kind === 'choice' ? options.map((value) => ({ value, label: both(value) })) : [],
-        target: { line: 0, id: '' },
-        priority: 5,
-      };
-    });
+    .map((item, index) => readQuestion(item, `ai-${index + 1}`));
 };
 
 // Checks the body; the answer is a message or null.
@@ -71,7 +59,7 @@ const extraQuestions = async (c, body) => {
   const task = [
     'Read the DSLKit diagram and write up to 3 short clarifying questions about what is still missing or ambiguous in it.',
     'Do not repeat what the syntax checker finds (names, start, end, unlabeled links). Answer ONLY a JSON array of objects',
-    `{"text": "...", "kind": "choice" | "text" | "yesno", "options": ["..."]}, no Markdown fence, written in ${body.lang === 'en' ? 'English' : 'Russian'}.`,
+    `{"text": "...", "kind": "choice" | "multi" | "text" | "yesno", "options": ["..."]}, no Markdown fence, written in ${body.lang === 'en' ? 'English' : 'Russian'}.`,
     `\nDiagram:\n${body.code}`,
   ].join(' ');
   const text = await c.ask(c.config, c.system(body.lang ?? 'ru'), [{ role: 'user', content: task }]);

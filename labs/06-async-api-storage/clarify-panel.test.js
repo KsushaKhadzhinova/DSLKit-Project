@@ -217,7 +217,7 @@ test('with the AI available the extra questions are added and the completion goe
   const t = setup({ fetchImpl });
   assert.equal(await t.api.open(), 1);
   assert.equal(t.api.questions().length, 4);
-  assert.match(t.status(), /ИИ добавил вопросов: 1/);
+  assert.match(t.status(), /ИИ добавил 1 вопрос/);
   assert.equal(t.$('.clarify__count').textContent, 'Вопрос 1 из 4');
   t.click(t.$$('.clarify__option input')[0]);
   t.click(t.button(/Далее/));
