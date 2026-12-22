@@ -7,7 +7,7 @@ import { scopedKey } from '../storage/scope.js';
 import { can } from '../auth/permissions.js';
 import { notify } from './toast.js';
 import { TRASH_DAYS, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
-import { formatDateTime, pageLanguage } from '../utils/lang.js';
+import { formatDateTime, pageLanguage, pluralForm } from '../utils/lang.js';
 import { fillPreview } from './project-preview.js';
 
 const FILTERS = ['all', ...NOTATION_KEYS];
@@ -96,7 +96,7 @@ const LABELS = {
     like: 'Like',
     liked: 'Liked',
     emptyTrash: 'Empty the trash',
-    askEmpty: (count) => `Delete all ${count} projects in the trash forever? This cannot be undone.`,
+    askEmpty: (count) => `Delete all ${count} ${pluralForm(count, ['project', 'projects'], 'en')} in the trash forever? This cannot be undone.`,
     askName: 'New project name',
     nameEmpty: 'The name cannot be empty, the old one is kept.',
     done: {
