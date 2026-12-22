@@ -14,7 +14,17 @@ const MIGRATIONS = fs
   .readdirSync(path.join(__dirname, '..', 'migrations'))
   .sort()
   .map((f) => f.replace(/\.js$/, ''));
-const TABLES = ['users', 'projects', 'project_members', 'refresh_tokens', 'request_logs', 'project_versions', 'waitlist_requests', 'password_resets'];
+const TABLES = [
+  'users',
+  'projects',
+  'project_members',
+  'refresh_tokens',
+  'request_logs',
+  'project_versions',
+  'waitlist_requests',
+  'password_resets',
+  'billing_events',
+];
 
 async function shape(sequelize) {
   const q = sequelize.getQueryInterface();

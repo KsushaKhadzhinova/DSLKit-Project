@@ -6,6 +6,7 @@ const { badRequest, conflict, forbidden, notFound, tooMany, tooLarge } = require
 const { projectAccess } = require('./permissions');
 const { containsText, normalize } = require('./search');
 const limits = require('../limits.json');
+const { effectivePlan, limitsFor } = require('./plans');
 
 const serialize = (p, access, { source = true } = {}) => ({
   id: p.id,
@@ -29,14 +30,7 @@ const startOfUtcDay = (at) => {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 };
 
-function projectRoutes({
-  db,
-  authenticate,
-  now = Date.now,
-  projectsPerUser = limits.projectsPerUser,
-  projectsPerDay = limits.projectsPerDay,
-  storageBytesPerUser = limits.storageBytesPerUser,
-}) {
+function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits = limits }) {
   const router = express.Router();
   const { sequelize, Project, ProjectMember, ProjectVersion, User } = db;
   async function snapshot(project, transaction) {
@@ -62,8 +56,12 @@ function projectRoutes({
     );
     return Number(rows[0].used);
   }
+  // Limits of the plan of an account (Free or Pro), read on each call so a plan change applies at once.
+  const planLimits = (user) => limitsFor(configLimits, effectivePlan(user, now()));
   async function needRoom(ownerId, extra, transaction) {
-    if (extra > 0 && (await usedBytes(ownerId, transaction)) + extra > storageBytesPerUser)
+    if (extra <= 0) return;
+    const owner = await User.findByPk(ownerId, { transaction });
+    if ((await usedBytes(ownerId, transaction)) + extra > planLimits(owner).storageBytesPerUser)
       throw tooLarge('storage_quota', 'The storage quota of the account is used up, delete some diagrams first');
   }
   const ownerInclude = { model: User, as: 'owner', attributes: ['id', 'displayName'] };
@@ -145,12 +143,13 @@ function projectRoutes({
       return found ? res.json({ project: serialize(found, 'owner'), existing: true }) : null;
     };
     if (input.clientId !== undefined && (await existing())) return undefined;
-    if ((await Project.count({ where: { ownerId: req.user.id } })) >= projectsPerUser)
+    const mine = planLimits(req.user);
+    if ((await Project.count({ where: { ownerId: req.user.id } })) >= mine.projectsPerUser)
       throw conflict('project_limit', 'The limit of projects is reached, delete some first');
     // Free plan: new diagrams per calendar day (UTC), counted on the server so clearing browser storage does not reset it.
     if (
       req.user.role !== 'admin' &&
-      (await Project.count({ where: { ownerId: req.user.id, createdAt: { [Op.gte]: startOfUtcDay(now()) } } })) >= projectsPerDay
+      (await Project.count({ where: { ownerId: req.user.id, createdAt: { [Op.gte]: startOfUtcDay(now()) } } })) >= mine.projectsPerDay
     )
       throw tooMany('daily_limit', 'The limit of new diagrams per day is reached', 3600);
     await needRoom(req.user.id, (input.source?.length ?? 0) * 2);

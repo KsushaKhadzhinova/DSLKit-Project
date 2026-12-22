@@ -16,6 +16,11 @@ function defineModels(sequelize) {
       failedAttempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       lockedUntil: { type: DataTypes.DATE, allowNull: true },
       passwordChangedAt: { type: DataTypes.DATE, allowNull: true },
+      plan: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'free' },
+      planStatus: { type: DataTypes.STRING(12), allowNull: false, defaultValue: 'none' },
+      planUntil: { type: DataTypes.DATE, allowNull: true },
+      billingCustomerId: { type: DataTypes.STRING(64), allowNull: true },
+      billingSubscriptionId: { type: DataTypes.STRING(64), allowNull: true },
       searchText: { type: DataTypes.STRING(300), allowNull: false, defaultValue: '' },
     },
     {
@@ -131,10 +136,20 @@ function defineModels(sequelize) {
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(User, { as: 'user', foreignKey: 'userId' });
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
+  const BillingEvent = sequelize.define(
+    'BillingEvent',
+    {
+      id: { type: DataTypes.STRING(64), primaryKey: true },
+      type: { type: DataTypes.STRING(40), allowNull: false },
+      userId: { type: DataTypes.UUID, allowNull: true },
+    },
+    { tableName: 'billing_events', updatedAt: false },
+  );
+
   User.hasMany(PasswordReset, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
   const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
-  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, RequestLog, WaitlistRequest };
+  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, BillingEvent, RequestLog, WaitlistRequest };
 }
 
 function createTransactionRunner(sequelize, serialize) {

@@ -9,8 +9,11 @@ const { authRoutes } = require('./routes-auth');
 const { projectRoutes } = require('./routes-projects');
 const { waitlistRoutes } = require('./routes-waitlist');
 const { adminRoutes } = require('./routes-admin');
+const { billingRoutes } = require('./routes-billing');
+const { createProvider } = require('./billing/provider');
+const { effectivePlan, limitsFor } = require('./plans');
 
-function createApp({ config, db, now = Date.now, logger = console, mailer = createLogMailer({ logger, production: config.production }) }) {
+function createApp({ config, db, now = Date.now, logger = console, mailer = createLogMailer({ logger, production: config.production }), billingFetch }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -27,7 +30,16 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   app.use(log);
   app.use(limit({ name: 'general', max: limits.generalRateMax, windowMinutes: limits.generalRateWindowMinutes }));
   app.use(requireJson);
-  app.use(express.json({ limit: limits.bodyBytes, strict: true }));
+  // The webhook signature is made over the exact bytes, so its raw body is kept next to the parsed one.
+  app.use(
+    express.json({
+      limit: limits.bodyBytes,
+      strict: true,
+      verify: (req, _res, buf) => {
+        if (req.originalUrl === '/api/billing/webhook') req.rawBody = buf;
+      },
+    }),
+  );
 
   const mailConfigured = mailer.configured !== false;
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', mail: mailConfigured }));
@@ -47,11 +59,11 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
       db,
       authenticate: auth,
       now,
-      projectsPerUser: limits.projectsPerUser,
-      projectsPerDay: limits.projectsPerDay,
-      storageBytesPerUser: limits.storageBytesPerUser,
+      limits,
     }),
   );
+  const provider = createProvider(config.billing, config.siteUrl, billingFetch);
+  app.use('/api', billingRoutes({ config, db, authenticate: auth, limit, now, provider, logger }));
   app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
   app.use('/api', adminRoutes({ db, authenticate: auth, now }));
 
@@ -59,7 +71,15 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   app.use(errorHandler(logger));
   // For the AI proxy that stands next to the API: the account behind a request, or null.
   const identify = (req) => new Promise((resolve) => auth(req, null, (error) => resolve(error ? null : req.user.id)));
-  return { app, identify };
+  // For the AI proxy: plan and AI limits of an account (null for an unknown one), read from the database on each call.
+  const quotaFor = async (userId) => {
+    const user = await db.User.findByPk(userId);
+    if (!user) return null;
+    const plan = effectivePlan(user, now());
+    const { aiPerDay, aiPerMinute } = limitsFor(limits, plan);
+    return { plan, aiPerDay, aiPerMinute };
+  };
+  return { app, identify, quotaFor };
 }
 
 module.exports = { createApp };
