@@ -7,7 +7,7 @@ const { requireAction } = require('./middleware');
 const { containsText } = require('./search');
 const limits = require('../limits.json');
 
-function adminRoutes({ db, authenticate, now }) {
+function adminRoutes({ loginLock, db, authenticate, now }) {
   const router = express.Router();
   const { User, RequestLog, sequelize } = db;
   const view = (u) => ({
@@ -50,6 +50,7 @@ function adminRoutes({ db, authenticate, now }) {
 
   router.post('/users/:id/unlock', authenticate, requireAction('users.unlock'), async (req, res) => {
     const user = await target(req);
+    loginLock.clear(user.id);
     await user.update({ failedAttempts: 0, lockedUntil: null });
     res.json({ user: view(user) });
   });
