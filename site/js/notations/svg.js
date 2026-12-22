@@ -269,7 +269,7 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
       const caption = label
         ? `<text x="${round(lx)}" y="${round(ly - 5)}" text-anchor="middle" font-size="11" fill="${MUTED}" stroke="#ffffff" stroke-width="3" paint-order="stroke">${escapeXml(label)}</text>`
         : '';
-      return `<path class="notation__edge" id="edge-${index}" d="${d}" ${attrs}/>${caption}`;
+      return `<path class="notation__edge" id="edge-${index}"${edge.line ? ` data-line="${edge.line}"` : ''} d="${d}" ${attrs}/>${caption}`;
     })
     .join('');
 };
@@ -339,7 +339,7 @@ export const renderLayout = ({ title, nodes, edges, size, draw, style, labelOf, 
   const shapes = [...placed.values()]
     .map(
       (item) =>
-        `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}">${paint(draw(item), item.node.attrs?.color)}</g>`,
+        `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}"${item.node.line ? ` data-line="${item.node.line}"` : ''}>${paint(draw(item), item.node.attrs?.color)}</g>`,
     )
     .join('');
   return svgDocument(width, height, title, outlines.map(frameMarkup).join('') + edgeMarkup(placed, known, style, labelOf) + shapes);

@@ -311,12 +311,12 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
   const reachY = Math.max(height, ...real.flatMap(({ points }) => points.map((point) => point.y + MARGIN)));
 
   const arrows = real
-    .map(({ edge, points }, index) => `<path class="notation__edge" id="edge-${index}" d="${segmentsOf(points)}" ${arrowAttrs(look(edge))}/>`)
+    .map(({ edge, points }, index) => `<path class="notation__edge" id="edge-${index}"${edge.line ? ` data-line="${edge.line}"` : ''} d="${segmentsOf(points)}" ${arrowAttrs(look(edge))}/>`)
     .join('');
   const shapes = [...placed.values()]
     .map(
       (item) =>
-        `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}">${paint(draw(item), item.node.attrs?.color)}</g>`,
+        `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}"${item.node.line ? ` data-line="${item.node.line}"` : ''}>${paint(draw(item), item.node.attrs?.color)}</g>`,
     )
     .join('');
   return svgDocument(reachX, reachY, title, `${arrows}${shapes}${labels.map(labelMarkup).join('')}`);
