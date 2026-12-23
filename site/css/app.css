@@ -1254,3 +1254,85 @@
 .docs__article code {
   overflow-wrap: anywhere;
 }
+
+/* Printing an application page (decision, expert, documentation, pricing): the content on A4, without the chrome, the buttons and the fields */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  .app-topbar,
+  .app-nav,
+  .app-nav__quota,
+  .decision__actions,
+  .decision__exportbox,
+  .decision__savedbox,
+  .decision__setup,
+  .decision__how,
+  .decision__hint,
+  .decision__status,
+  .expert__actions,
+  .expert__kinds,
+  .expert__editor,
+  .expert__rules,
+  .docs__actions,
+  .docs__filter,
+  .docs__editor,
+  .docs__nav,
+  .tour,
+  .toast,
+  .toasts,
+  .consent,
+  [data-analytics-consent],
+  .app-page:not(.app-page--editor) button,
+  .app-page:not(.app-page--editor) .button,
+  .app-page:not(.app-page--editor) textarea,
+  .app-page:not(.app-page--editor) select {
+    display: none !important;
+  }
+  .app-page:not(.app-page--editor),
+  .settings {
+    display: block;
+    inline-size: auto;
+    max-inline-size: none;
+    overflow: visible;
+    color: black;
+    background: white;
+  }
+  .decision__tablebox,
+  .decision__scroll {
+    overflow: visible;
+    max-inline-size: 100%;
+  }
+  .decision__table {
+    inline-size: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+  .decision__head,
+  .decision__row-head,
+  .decision__table input {
+    min-inline-size: 0;
+  }
+  .decision__table th,
+  .decision__table td {
+    border: 1px solid black;
+    overflow-wrap: anywhere;
+  }
+  .decision__table input {
+    border: 0;
+    inline-size: 100%;
+    background: transparent;
+    color: black;
+  }
+  .decision__table thead {
+    display: table-header-group;
+  }
+  .decision__table tr,
+  .decision__resultbox,
+  .expert__question,
+  .expert__answers {
+    break-inside: avoid;
+  }
+}
