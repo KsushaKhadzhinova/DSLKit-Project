@@ -3,9 +3,12 @@ import { pick } from './lang.js';
 
 // The metrics of a diagram model: how many elements and links it has, how dense it is and how deep. Deterministic, no network.
 // Every notation keeps its elements and links under its own names; the first collection found is the one counted.
-const NODE_KEYS = ['nodes', 'entities', 'classes', 'participants'];
-const EDGE_KEYS = ['edges', 'relations', 'messages'];
+const NODE_KEYS = ['nodes', 'entities', 'classes', 'participants', 'boxes', 'vertices', 'lifelines'];
+const EDGE_KEYS = ['edges', 'relations', 'messages', 'arrows'];
 const collection = (model, keys) => model[keys.find((key) => Array.isArray(model[key]))] ?? [];
+
+// The elements and links of a model, whatever the notation calls them. Timing events sit on lifelines and link nothing.
+export const modelParts = (model) => ({ nodes: collection(model, NODE_KEYS), links: collection(model, EDGE_KEYS) });
 
 // The longest chain of links, counted in links; null when the links form a cycle.
 const depthOf = (ids, links) => {
