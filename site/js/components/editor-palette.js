@@ -447,7 +447,7 @@ export const initEditorPalette = ({ root = document } = {}) => {
       // The keyboard goes to the pressed block, otherwise Delete would still act on the code field the user was typing in.
       node.focus({ preventScroll: true });
       // The line of the block is marked in the code (the way from the picture to the text).
-      if (node.dataset.line) revealLine(codeLines, Number(node.dataset.line));
+      revealLine(codeLines, Number(node.dataset.line));
       say(t('picked', { id: picked }));
     }
   });

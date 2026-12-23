@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { initCanvasDrag, pointInDrawing } from '../../site/js/components/canvas-drag.js';
 import { parseDiagram, renderNotation } from '../../site/js/notations/index.js';
-import { parsePosition } from '../../site/js/notations/svg.js';
+import { lineAttr, parsePosition } from '../../site/js/notations/svg.js';
 import { setNodePosition } from '../../site/js/utils/node-position.js';
 
 const html = readFileSync('site/app/editor.html', 'utf8');
@@ -248,4 +248,9 @@ test('nodes and edges carry the line of the code they come from', () => {
   assert.match(svg, /data-id="s" data-cx="[-0-9.]+" data-cy="[-0-9.]+" data-line="2"/);
   assert.match(svg, /data-id="t"[^>]*data-line="3"/);
   assert.match(svg, /class="notation__edge" id="edge-0" d="[^"]+" data-line="5"/);
+});
+
+test('a block or an arrow without a line of code gets no line attribute', () => {
+  assert.equal(lineAttr({}), '');
+  assert.equal(lineAttr({ line: 7 }), ' data-line="7"');
 });
