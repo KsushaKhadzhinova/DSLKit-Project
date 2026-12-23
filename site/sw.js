@@ -46,6 +46,7 @@ const SHELL = [
   'fonts/LICENSE-JetBrainsMono.txt',
   'js/script.js',
   'js/early.js',
+  'js/lang-early.js',
   'js/error-lang.js',
   'images/favicon.svg',
   'images/logo.svg',

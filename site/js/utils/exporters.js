@@ -1,4 +1,4 @@
-import { SVG_SOURCE_ATTRIBUTE, DRAWIO_SOURCE_ATTRIBUTE, encodeSource } from './embedded-source.js';
+import { SVG_SOURCE_ATTRIBUTE, SVG_TEXT_ATTRIBUTE, DRAWIO_SOURCE_ATTRIBUTE, encodeSource, signature } from './embedded-source.js';
 import { normalizeLanguage, pick } from './lang.js';
 
 const CODE_TITLE = { ru: 'Код диаграммы', en: 'Diagram code' };
@@ -54,7 +54,17 @@ export const serializeSvg = (svg, window, source) => {
   copy.setAttribute('width', String(width));
   copy.setAttribute('height', String(height));
   if (!copy.getAttribute('viewBox')) copy.setAttribute('viewBox', `0 0 ${width} ${height}`);
-  if (source) copy.setAttribute(SVG_SOURCE_ATTRIBUTE, encodeSource(source));
+  if (source) {
+    copy.setAttribute(SVG_SOURCE_ATTRIBUTE, encodeSource(source));
+    // A fingerprint of the visible text: when the labels are edited in another program the importer can tell that the stored code is older.
+    copy.setAttribute(
+      SVG_TEXT_ATTRIBUTE,
+      signature(
+        [...copy.querySelectorAll('text')].map((node) => node.textContent.replace(/\s+/g, '')),
+        0,
+      ),
+    );
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>\n${new window.XMLSerializer().serializeToString(copy)}`;
 };
 

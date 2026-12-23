@@ -104,3 +104,16 @@ test('the transaction runner serializes on SQLite and passes through on PostgreS
   await Promise.all([direct(async () => 1), direct(async () => 2)]);
   assert.deepEqual(log, ['begin', 'begin', 'end', 'end']);
 });
+
+test('migration 007 rebuilds the search text left behind by the repairs of 005-006', async () => {
+  const db = await createDatabase(config(false));
+  await runMigrations(db.sequelize);
+  const q = db.sequelize;
+  await q.query(`INSERT INTO users (id, email, "passwordHash", "displayName", role, "failedAttempts", "searchText", "createdAt", "updatedAt")
+    VALUES ('00000000-0000-4000-8000-000000000001', 'old@example.test', 'x', 'user', 'user', 0, ' old@example.test', datetime('now'), datetime('now'))`);
+  const { up } = require('../migrations/007-search-text-refresh');
+  await up(q.getQueryInterface(), null);
+  const u = await db.User.findOne({ where: { email: 'old@example.test' } });
+  assert.equal(u.searchText, 'user old@example.test');
+  await db.sequelize.close();
+});

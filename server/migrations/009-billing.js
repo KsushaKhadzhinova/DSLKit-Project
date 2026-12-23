@@ -20,4 +20,4 @@ async function up(q, transaction) {
   );
 }
 
-module.exports = { name: '007-billing', up };
+module.exports = { name: '009-billing', up };

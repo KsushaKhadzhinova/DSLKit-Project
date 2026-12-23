@@ -12,8 +12,8 @@ const error = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, messa
 
 // Answers one message. A notification (no id) gets no answer.
 export const handleMessage = async (message) => {
-  if (message === null || typeof message !== 'object' || Array.isArray(message) || typeof message.method !== 'string')
-    return error(null, -32600, 'Invalid request');
+  if (message === null || typeof message !== 'object' || Array.isArray(message) || typeof message.method !== 'string' || message.jsonrpc !== '2.0')
+    return error(null, -32600, 'Invalid request: jsonrpc must be "2.0"');
   const { id, method, params } = message;
   const isNotification = id === undefined;
   if (isNotification) return null;

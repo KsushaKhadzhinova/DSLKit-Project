@@ -7,6 +7,7 @@ import { recordEvent, eventsFor, forgetUser } from '../auth/audit.js';
 import { forgetOwnedData } from './owned.js';
 import { HEX, fromHex, randomHex, same, toHex } from '../auth/bytes.js';
 import { clearFailures, lockedFor, recordFailure } from '../auth/lockout.js';
+import { isValidEmail, isValidName } from '../utils/validation.js';
 import { passwordIssues } from '../auth/password-policy.js';
 import { ROLES, can } from '../auth/permissions.js';
 import { createSession, deviceLabel, listSessions, resolveSession, revokeSession, revokeSessions } from '../auth/sessions.js';
@@ -26,6 +27,8 @@ const KEY_BYTES = 32;
 const ISSUER = 'DSLKit';
 export const EXPORT_FORMAT = 'dslkit-account';
 const MAX_NAME = 120;
+// A file with fewer rounds or a shorter salt or hash than the registration makes cannot be a real record: the password would never match.
+const MIN_IMPORT_ITERATIONS = 10000;
 // A fixed salt for the check of an unknown address, so a missing account costs as much time as a wrong password.
 const DUMMY_SALT = '00'.repeat(SALT_BYTES);
 
@@ -409,8 +412,13 @@ export const createAccountStore = ({
       record.version === 1 &&
       valid(item) &&
       /^u[0-9a-f]{16}$/.test(item.id) &&
+      item.iterations >= MIN_IMPORT_ITERATIONS &&
       item.iterations <= 1000000 &&
+      item.salt.length === SALT_BYTES * 2 &&
+      item.hash.length === KEY_BYTES * 2 &&
       item.name.length <= MAX_NAME &&
+      isValidName(item.name) &&
+      isValidEmail(item.email) &&
       item.email === normalizeEmail(item.email) &&
       item.email.includes('@') &&
       (item.created === null || Number.isFinite(item.created));
