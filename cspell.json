@@ -1,7 +1,8 @@
 {
   "version": "0.2",
-  "language": "en",
-  "dictionaries": ["softwareTerms", "node", "npm", "html", "css", "typescript"],
+  "language": "en,ru",
+  "import": ["@cspell/dict-ru_ru/cspell-ext.json"],
+  "dictionaries": ["ru_ru", "softwareTerms", "node", "npm", "html", "css", "typescript"],
   "ignorePaths": [
     "node_modules",
     "dist",
@@ -20,6 +21,6 @@
     "**/*.har",
     "**/*.json"
   ],
-  "ignoreRegExpList": ["/[а-яА-ЯёЁ]+/", "/https?:\\/\\/\\S+/", "/[0-9a-f]{7,}/i", "/\\b[A-Za-z0-9+\\/]{40,}={0,2}/"],
+  "ignoreRegExpList": ["/https?:\\/\\/\\S+/", "/[0-9a-f]{7,}/i", "/\\b[A-Za-z0-9+\\/]{40,}={0,2}/"],
   "words": ["DSLKit", "Mermaid", "PlantUML", "Graphviz", "esbuild", "Stryker", "Lighthouse", "Resend", "gantt", "gost", "idef", "startuml"]
 }
