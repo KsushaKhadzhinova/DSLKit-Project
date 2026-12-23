@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { initAnalytics } from '../site/js/analytics.js';
+import { initAnalytics as init } from '../site/js/analytics.js';
+import { ANALYTICS_CONFIG } from '../site/js/analytics-config.js';
+
+const config = { ga4Id: 'G-TEST000000', gtmId: 'GTM-TEST000' };
+const initAnalytics = (options) => init({ config, ...options });
 
 const url = 'https://dslkit.app/';
 const markup = '<main>Home</main><button data-analytics-open>Change</button>';
@@ -67,16 +71,16 @@ test('analytics loads once after consent and is disabled on withdrawal', () => {
   allow.click();
   allow.click();
   assert.equal(root.scripts.length, 1);
-  assert.match(root.scripts[0].src, /GTM-P7JQZNJR$/);
+  assert.match(root.scripts[0].src, /GTM-TEST000$/);
   assert.equal(window.dataLayer[0][2].ad_storage, 'denied');
   assert.equal(window.dataLayer[1][2].analytics_storage, 'granted');
   root.cookie = '_ga=sample; Path=/; Secure';
   deny.click();
   assert.equal(root.cookie, '');
-  assert.equal(window['ga-disable-G-P87EGT69VL'], true);
+  assert.equal(window['ga-disable-G-TEST000000'], true);
   assert.equal(deny.getAttribute('aria-pressed'), 'true');
   allow.click();
-  assert.equal(window['ga-disable-G-P87EGT69VL'], false);
+  assert.equal(window['ga-disable-G-TEST000000'], false);
   assert.equal(root.scripts.length, 1);
 });
 
@@ -99,7 +103,7 @@ test('withdrawing consent after the tag loaded denies storage, clears every _ga 
   root.cookie = '_gid=c; Path=/; Secure';
   root.cookie = 'keep=d; Path=/; Secure';
   deny.click();
-  const update = window.dataLayer.at(-1);
+  const update = window.dataLayer.at(-2);
   assert.deepEqual([update[0], update[1], update[2].analytics_storage], ['consent', 'update', 'denied']);
   assert.equal(root.cookie, 'keep=d');
   const length = window.dataLayer.length;
@@ -107,8 +111,8 @@ test('withdrawing consent after the tag loaded denies storage, clears every _ga 
   assert.equal(window.dataLayer.length, length);
   allow.click();
   window.dataLayer.push({ event: 'page_view' });
-  assert.equal(window.dataLayer.length, length + 2);
-  assert.equal(window.dataLayer.at(-2)[2].analytics_storage, 'granted');
+  assert.equal(window.dataLayer.length, length + 3);
+  assert.equal(window.dataLayer.at(-3)[2].analytics_storage, 'granted');
 });
 
 test('the notice is a non-blocking dialog with two lines, a link to the privacy page and both languages', () => {
@@ -180,7 +184,7 @@ test('withdrawing consent in another tab disables analytics here through the sto
   assert.equal(root.scripts.length, 1);
   window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify('denied'));
   window.dispatchEvent(new window.StorageEvent('storage', { key: 'dslkit.analytics-consent', newValue: JSON.stringify('denied') }));
-  assert.equal(window['ga-disable-G-P87EGT69VL'], true);
+  assert.equal(window['ga-disable-G-TEST000000'], true);
   assert.equal(buttons(root).deny.getAttribute('aria-pressed'), 'true');
 
   window.dataLayer.push({ x: 1 });
@@ -190,5 +194,30 @@ test('withdrawing consent in another tab disables analytics here through the sto
   window.dispatchEvent(new window.StorageEvent('storage', { key: 'other', newValue: 'x' }));
   window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify('granted'));
   window.dispatchEvent(new window.StorageEvent('storage', { key: null }));
-  assert.equal(window['ga-disable-G-P87EGT69VL'], false);
+  assert.equal(window['ga-disable-G-TEST000000'], false);
+});
+
+test('the shipped config is empty and, while it is empty, nothing loads even after consent', () => {
+  assert.deepEqual({ ...ANALYTICS_CONFIG }, { ga4Id: '', gtmId: '' });
+  const { window, root } = setup();
+  window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify('granted'));
+  assert.equal(init({ root }), true);
+  buttons(root).allow.click();
+  assert.equal(root.scripts.length, 0);
+  assert.equal(window.dataLayer, undefined);
+});
+
+test('consent_update is sent once per change and holds only the state', () => {
+  const { window, root } = setup();
+  initAnalytics({ root });
+  const { allow, deny } = buttons(root);
+  allow.click();
+  allow.click();
+  deny.click();
+  const events = window.dataLayer.filter((entry) => entry.event === 'consent_update');
+  assert.deepEqual(events, [
+    { event: 'consent_update', analytics_consent: 'granted' },
+    { event: 'consent_update', analytics_consent: 'denied' },
+  ]);
+  assert.equal(root.querySelector('[data-analytics-consent] button:nth-of-type(2)').textContent, 'Только необходимые');
 });

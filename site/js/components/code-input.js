@@ -39,7 +39,14 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     const lines = before.split('\n');
     return { line: lines.length, column: lines[lines.length - 1].length + 1 };
   };
+  // The block or the arrow that comes from the line of the cursor is marked in the drawing (the way from the text to the picture).
+  const remote = page.querySelector('.canvas__remote');
+  const markLinked = () => {
+    const { line } = position();
+    remote?.querySelectorAll('[data-line]').forEach((item) => item.classList.toggle('notation__item--linked', item.dataset.line === String(line)));
+  };
   const showCursor = () => {
+    markLinked();
     if (!cursor) return;
     const { line, column } = position();
     cursor.textContent = cursor.textContent.replace(CURSOR_PATTERN[lang], CURSOR_TEXT[lang](line, column));
@@ -135,6 +142,9 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     }
   });
   ['keyup', 'click', 'focus'].forEach((name) => input.addEventListener(name, showCursor));
+
+  // The drawing is made again after a change: the mark is put on the new elements.
+  if (remote) new view.MutationObserver(markLinked).observe(remote, { childList: true });
 
   // A link of the problems panel puts the cursor on the line of the problem.
   page.addEventListener('click', (event) => {
