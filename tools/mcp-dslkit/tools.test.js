@@ -44,8 +44,8 @@ test('parse reports the notation, counts and problems', async () => {
   assert.equal(good.valid, true);
   const bare = JSON.parse(text(await callTool('parse', { source: 'diagram nonsense' })));
   assert.equal(bare.notation, null);
-  assert.equal(bare.nodes, null);
-  assert.equal(bare.links, null);
+  assert.equal(bare.nodes, 0);
+  assert.equal(bare.links, 0);
   const cls = JSON.parse(text(await callTool('parse', { source: TEMPLATES['uml-class'] })));
   assert.ok(cls.nodes > 0);
   assert.ok(cls.links > 0);
@@ -60,8 +60,7 @@ test('validate finds errors, and strictness softens them', async () => {
   assert.equal(strict.valid, false);
   const relaxed = JSON.parse(text(await callTool('validate', { source, strictness: 'relaxed' })));
   assert.equal(relaxed.valid, true);
-  const unknown = JSON.parse(text(await callTool('validate', { source, strictness: 'weird' })));
-  assert.equal(unknown.valid, false);
+  assert.match(text(await callTool('validate', { source, strictness: 'weird' })), /strictness must be one of/);
 });
 
 test('render returns SVG, and refuses a text with no known notation', async () => {
@@ -96,11 +95,16 @@ test('convert gives Mermaid and PlantUML, and refuses what it cannot map', async
 });
 
 test('size limits and bad input are refused before any parsing', async () => {
-  assert.match(text(await callTool('validate', { source: 'x'.repeat(MAX_SOURCE + 1) })), /characters/);
+  assert.match(text(await callTool('validate', { source: 'x'.repeat(MAX_SOURCE + 1) })), /longer than/);
   assert.match(text(await callTool('validate', { source: '\n'.repeat(MAX_LINES + 1) })), /lines/);
-  assert.match(text(await callTool('validate', {})), /must be a string/);
-  assert.match(text(await callTool('validate', null)), /must be a string/);
-  assert.match(text(await callTool('validate', 'text')), /must be a string/);
+  assert.match(text(await callTool('validate', {})), /source is required/);
+  assert.match(text(await callTool('validate', null)), /source is required/);
+  assert.match(text(await callTool('validate', 'text')), /source is required/);
+  assert.match(text(await callTool('validate', [])), /source is required/);
+  assert.match(text(await callTool('validate', { source: 5 })), /source must be a string/);
+  assert.match(text(await callTool('validate', { source: SEQ, extra: 1 })), /extra is not a known parameter/);
+  assert.match(text(await callTool('get_template', { notation: 'nope' })), /notation must be one of/);
+  assert.match(text(await callTool('explain_rule', { code: 'x'.repeat(101) })), /code is longer than 100/);
   assert.match(text(await callTool('nope', {})), /Unknown tool/);
 });
 
@@ -116,4 +120,16 @@ test('a job that is cut off by the time limit is reported as an error result, no
     setComputeTimeout(5000);
     await killWorker();
   }
+});
+
+test('parse counts elements and links of every notation the same way as the Model tab', async () => {
+  for (const [key, source] of Object.entries(TEMPLATES)) {
+    const result = JSON.parse(text(await callTool('parse', { source })));
+    assert.ok(Number.isInteger(result.nodes) && result.nodes > 0, key);
+    assert.ok(Number.isInteger(result.links), key);
+  }
+  const idef0 = JSON.parse(text(await callTool('parse', { source: TEMPLATES.idef0 })));
+  assert.deepEqual([idef0.nodes, idef0.links], [3, 2]);
+  const timing = JSON.parse(text(await callTool('parse', { source: TEMPLATES['uml-timing'] })));
+  assert.equal(timing.nodes, 2);
 });
