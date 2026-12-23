@@ -223,3 +223,19 @@ test('compositionstart with no pending run clears nothing', () => {
   t.input.dispatchEvent(new t.window.CompositionEvent('compositionstart', { bubbles: true }));
   assert.deepEqual(t.cleared, []);
 });
+
+test('the block and the arrow of the line under the cursor are marked in the drawing', async () => {
+  const { document, input, type } = setup({ lang: 'en' });
+  const remote = document.querySelector('.canvas__remote');
+  remote.innerHTML = '<g class="notation__node" data-id="a" data-line="2"></g><path class="notation__edge" data-line="3"></path><g data-id="b"></g>';
+  type('diagram bpmn\nstart a\nflow a -> b', 14);
+  const marked = () => [...remote.querySelectorAll('.notation__item--linked')].map((item) => item.dataset.line);
+  assert.deepEqual(marked(), ['2']);
+  input.setSelectionRange(input.value.length, input.value.length);
+  input.dispatchEvent(new document.defaultView.Event('keyup', { bubbles: true }));
+  assert.deepEqual(marked(), ['3']);
+  // A new drawing keeps the mark for the line of the cursor.
+  remote.innerHTML = '<g class="notation__node" data-id="c" data-line="3"></g>';
+  await tick();
+  assert.deepEqual(marked(), ['3']);
+});

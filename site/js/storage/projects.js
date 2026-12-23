@@ -224,6 +224,14 @@ const TEXTS = {
   untitled: { ru: 'Без названия', en: 'Untitled' },
   unlimited: { ru: 'Бета: сегодня создано {used}, без дневного лимита', en: 'Beta: {used} created today, no daily limit' },
   over: { ru: 'Бета: сегодня создано {used}, лимит {limit} в день превышен', en: 'Beta: {used} created today, the limit of {limit} a day is exceeded' },
+  full: {
+    ru: 'Лимит исчерпан: сегодня создано {used} из {limit}. Новые диаграммы можно создать завтра.',
+    en: 'Limit reached: {used} of {limit} created today. New diagrams are available tomorrow.',
+  },
+  newBlocked: {
+    ru: 'Новая диаграмма недоступна: дневной лимит исчерпан, попробуйте завтра.',
+    en: 'New diagram is unavailable: the daily limit is reached, try tomorrow.',
+  },
   within: { ru: 'Бета: сегодня создано {used} из {limit}', en: 'Beta: {used} of {limit} created today' },
 };
 
@@ -233,18 +241,40 @@ export const titleOf = (item, lang) => (item.title === '' || item.title === TEXT
 
 // The text under the quota bar: the beta allows five new diagrams a day to a user, none to a developer and an admin; a sixth new project of a user is refused by the store.
 export const quotaLabel = (used, lang, unlimited = false) => {
-  const text = unlimited ? TEXTS.unlimited : used > DAILY_LIMIT ? TEXTS.over : TEXTS.within;
+  const text = unlimited ? TEXTS.unlimited : used > DAILY_LIMIT ? TEXTS.over : used === DAILY_LIMIT ? TEXTS.full : TEXTS.within;
   return pick(text, lang, { used, limit: DAILY_LIMIT });
 };
 
-// Writes the quota into a text and a progress bar of a page.
+// A link that is switched off keeps its place but does nothing; the reason stays in its title and is read by assistive technology.
+const blockNewLink = (link, blocked, reason) => {
+  if (!link.dataset.quotaGuard) {
+    link.dataset.quotaGuard = 'on';
+    link.addEventListener('click', (event) => {
+      if (link.getAttribute('aria-disabled') === 'true') event.preventDefault();
+    });
+  }
+  if (blocked) {
+    link.setAttribute('aria-disabled', 'true');
+    link.title = reason;
+  } else {
+    link.removeAttribute('aria-disabled');
+    link.removeAttribute('title');
+  }
+};
+
+// Writes the quota into a text and a progress bar of a page; a spent quota is marked on the block, and the button of a new diagram is switched off with its reason.
 export const showQuota = (text, bar, used, lang, unlimited = false) => {
+  const spent = !unlimited && used >= DAILY_LIMIT;
   if (text) text.textContent = quotaLabel(used, lang, unlimited);
   if (bar) {
     bar.max = DAILY_LIMIT;
     bar.value = Math.min(used, DAILY_LIMIT);
     bar.textContent = `${used} / ${DAILY_LIMIT}`;
   }
+  const block = (text ?? bar)?.closest('.app-nav__quota');
+  if (block) block.dataset.state = spent ? 'full' : 'open';
+  const link = (text ?? bar)?.ownerDocument.querySelector('.app-topbar__new');
+  if (link) blockNewLink(link, spent, pick(TEXTS.newBlocked, lang));
 };
 
 // Guest templates that the account does not hold yet (the server has no store for templates, they live in the browser).
