@@ -424,9 +424,9 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
 
   // ----- the choice of the base
   // The text typed for one base is kept while the other base is open, so switching back does not lose it.
-  const typed = {};
+  const typed = new Map();
   const showKb = (name) => {
-    typed[kb] = textBox.value;
+    typed.set(kb, textBox.value);
     kb = name;
     reviewed = false;
     facts = createFacts({});
@@ -439,7 +439,7 @@ export const initExpert = ({ root = document, storage, developerHash, adminHash 
     clearError();
     runButton.textContent = t(`${name}Run`);
     restartButton.hidden = name !== 'notation';
-    textBox.value = typed[name] ?? '';
+    textBox.value = typed.get(name) ?? '';
     questionBox.replaceChildren();
     answersList.replaceChildren();
     answersBox.hidden = true;
