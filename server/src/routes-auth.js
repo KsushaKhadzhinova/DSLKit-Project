@@ -21,7 +21,7 @@ function describeMailError(error) {
   return `status=${status} reason=${reason}`;
 }
 
-function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logger, mailConfigured = true, flushLog = async () => {} }) {
+function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, mailer, logger, mailConfigured = true, flushLog = async () => {} }) {
   const { limits } = config;
   const router = express.Router();
   let mailDownUntil = 0;
@@ -30,13 +30,9 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
   const failedLogins = limit.counter({ name: 'login-failed', max: limits.loginFailedPerIpMax, windowMinutes: limits.loginFailedPerIpWindowMinutes });
   const invalid = () => unauthorized('invalid_credentials', 'Wrong email or password');
 
-  // Atomic: concurrent wrong guesses are all counted, none can slip past the lock.
-  async function registerFailure(userId, t) {
-    await db.User.increment({ failedAttempts: 1 }, { where: { id: userId } });
-    await db.User.update(
-      { failedAttempts: 0, lockedUntil: new Date(t + limits.loginLockMinutes * 60_000) },
-      { where: { id: userId, failedAttempts: { [Op.gte]: limits.loginMaxAttempts } } },
-    );
+  // A wrong password is counted for the pair account and address (login-lock.js); the account row only shows the lock to the administrator.
+  async function registerFailure(userId, ip, t) {
+    if (loginLock.fail(userId, ip)) await db.User.update({ lockedUntil: new Date(t + loginLock.retryAfter(userId, ip) * 1000) }, { where: { id: userId } });
   }
 
   // The refresh token goes into the cookie; only a client without the cookie header (an older one) still gets it in the body.
@@ -92,16 +88,17 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
     }
     const t = now();
     // A locked account answers like a wrong password: the lock must not reveal that the account exists.
-    if (user.lockedUntil && user.lockedUntil.getTime() > t) {
+    if (loginLock.retryAfter(user.id, req.ip) > 0) {
       await bcrypt.compare(input.password, dummyHash);
       failedLogins.add(req.ip);
       throw invalid();
     }
     if (!(await bcrypt.compare(input.password, user.passwordHash))) {
       failedLogins.add(req.ip);
-      await registerFailure(user.id, t);
+      await registerFailure(user.id, req.ip, t);
       throw invalid();
     }
+    loginLock.succeed(user.id, req.ip);
     if (user.failedAttempts || user.lockedUntil) await user.update({ failedAttempts: 0, lockedUntil: null });
     res.json(await session(req, res, user));
   });
@@ -193,6 +190,7 @@ function authRoutes({ config, db, tokens, now, limit, authenticate, mailer, logg
           { where: { id: row.userId }, transaction, hooks: false },
         );
         await tokens.revokeAllRefresh(row.userId, transaction);
+        loginLock.clear(row.userId);
         return true;
       });
       if (!done) throw bad();

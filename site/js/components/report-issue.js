@@ -56,6 +56,7 @@ export const validateReport = ({ message, email, consent }) => {
   return invalid;
 };
 
+/** @param {{ root?: Document, storage?: any }} [options] */
 export const initReportIssue = ({ root = document, storage } = {}) => {
   const lang = pageLanguage(root);
   const t = (key) => pick(TEXTS[key], lang);
@@ -147,7 +148,7 @@ export const initReportIssue = ({ root = document, storage } = {}) => {
     const hide = () => dialog.close();
     close.addEventListener('click', hide);
     cancel.addEventListener('click', hide);
-    dialog.addEventListener('close', () => opener.focus());
+    dialog.addEventListener('close', () => /** @type {HTMLElement} */ (opener).focus());
     let sending = false;
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -163,7 +164,7 @@ export const initReportIssue = ({ root = document, storage } = {}) => {
       status.textContent = '';
       const body = { kind: kind.value, message: values.message.trim(), email: values.email.trim(), consent: true, language: lang, website: trap.value };
       if (tech.box.checked) body.tech = collectTech(root);
-      if (code && diagram.box.checked) body.diagram = code.value.slice(0, DIAGRAM_MAX);
+      if (code && diagram.box.checked) body.diagram = /** @type {HTMLTextAreaElement} */ (code).value.slice(0, DIAGRAM_MAX);
       const view = root.defaultView;
       const api = createServerApi({ storage, fetchImpl: view.fetch?.bind(view), base: resolveBase(view) });
       const token = await api.accessToken();
