@@ -1,8 +1,8 @@
 import { pageLanguage, pick } from './utils/lang.js';
 import { getStorage } from './utils/storage.js';
+import { ANALYTICS_CONFIG } from './analytics-config.js';
 
 const KEY = 'analytics-consent';
-const MEASUREMENT_ID = 'G-P87EGT69VL';
 
 const TEXTS = {
   title: { ru: 'Аналитика и хранилище', en: 'Analytics and storage' },
@@ -19,7 +19,7 @@ const TEXTS = {
     en: 'Necessary storage (information only): after sign-in the site sets a session cookie, projects and settings stay in the localStorage of the browser.',
   },
   allow: { ru: 'Разрешить', en: 'Allow' },
-  deny: { ru: 'Отклонить', en: 'Decline' },
+  deny: { ru: 'Только необходимые', en: 'Necessary only' },
   more: { ru: 'Подробнее в политике конфиденциальности', en: 'More in the privacy policy' },
   privacy: { ru: '/privacy.html', en: '/en/privacy.html' },
 };
@@ -28,8 +28,9 @@ const CAMPAIGN_KEYS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_
 
 // The notice about analytics and necessary storage: a small window in the corner of every public page until the visitor chooses.
 // It does not block the page; the privacy page can open it again with an element that has data-analytics-open.
-export function initAnalytics({ root, storage = getStorage(root.defaultView) }) {
+export function initAnalytics({ root, storage = getStorage(root.defaultView), config = ANALYTICS_CONFIG }) {
   const win = root.defaultView;
+  const flag = `ga-disable-${config.ga4Id}`;
   const lang = pageLanguage(root);
   // The pages of the app stay out of scope, except the editor: there the tag may load after consent, and only the four funnel steps are sent (utils/funnel.js).
   const editorPage = /^\/(en\/)?app\/editor\.html$/.test(win.location.pathname);
@@ -91,9 +92,9 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
   }
 
   function start() {
-    if (loaded || privateUrl()) return;
+    if (loaded || !config.gtmId || privateUrl()) return;
     loaded = true;
-    win['ga-disable-' + MEASUREMENT_ID] = false;
+    win[flag] = false;
     const queue = (win['dataLayer'] ??= []);
     const consent = (...args) => {
       queue.push(args);
@@ -108,10 +109,17 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
     queue.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
 
     const script = root.createElement('script');
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P7JQZNJR';
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(config.gtmId);
     script.async = true;
     script.referrerPolicy = 'no-referrer';
     root.head.append(script);
+  }
+
+  // The event for the tag: the state of the choice only, no personal data.
+  let last = '';
+  function announce(state) {
+    if (loaded && last !== state) win['dataLayer'].push({ event: 'consent_update', analytics_consent: state });
+    last = state;
   }
 
   function select(granted, persist = true) {
@@ -120,17 +128,19 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
     deny.setAttribute('aria-pressed', String(!granted));
     panel.hidden = true;
     if (granted) {
-      win['ga-disable-' + MEASUREMENT_ID] = false;
+      win[flag] = false;
       if (livePush) {
         win['dataLayer'].push = livePush;
         livePush = null;
         gtag('consent', 'update', { analytics_storage: 'granted' });
       }
       start();
+      announce('granted');
     } else {
-      win['ga-disable-' + MEASUREMENT_ID] = true;
+      win[flag] = true;
       if (loaded && !livePush) {
         gtag('consent', 'update', { analytics_storage: 'denied' });
+        announce('denied');
         livePush = win['dataLayer'].push;
         win['dataLayer'].push = () => 0;
       }
