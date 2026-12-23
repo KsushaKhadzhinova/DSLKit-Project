@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
 const { createTokens } = require('./tokens');
+const { createLoginLock } = require('./login-lock');
 const { createRateLimiter } = require('./rate-limit');
 const { securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
 const { gzipJson } = require('./compress');
@@ -22,6 +23,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   const limit = createRateLimiter(now);
   const auth = authenticate({ db, tokens });
   const { limits } = config;
+  const loginLock = createLoginLock({ now, maxAttempts: limits.loginMaxAttempts, baseMinutes: limits.loginLockMinutes });
 
   app.use(securityHeaders(config.production));
   app.use(cors(config.corsOrigins));
@@ -52,7 +54,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
       res.status(503).json({ status: 'unavailable', database: 'down' });
     }
   });
-  app.use('/api', authRoutes({ config, db, tokens, now, limit, authenticate: auth, mailer, logger, mailConfigured, flushLog: log.flush }));
+  app.use('/api', authRoutes({ loginLock, config, db, tokens, now, limit, authenticate: auth, mailer, logger, mailConfigured, flushLog: log.flush }));
   app.use(
     '/api',
     projectRoutes({
@@ -65,7 +67,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   const provider = createProvider(config.billing, config.siteUrl, billingFetch);
   app.use('/api', billingRoutes({ config, db, authenticate: auth, limit, now, provider, logger }));
   app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
-  app.use('/api', adminRoutes({ db, authenticate: auth, now }));
+  app.use('/api', adminRoutes({ loginLock, db, authenticate: auth, now }));
 
   app.use(notFoundHandler);
   app.use(errorHandler(logger));

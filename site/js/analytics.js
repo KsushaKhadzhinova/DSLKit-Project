@@ -114,8 +114,8 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
     root.head.append(script);
   }
 
-  function select(granted) {
-    storage.set(KEY, granted ? 'granted' : 'denied');
+  function select(granted, persist = true) {
+    if (persist) storage.set(KEY, granted ? 'granted' : 'denied');
     allow.setAttribute('aria-pressed', String(granted));
     deny.setAttribute('aria-pressed', String(!granted));
     panel.hidden = true;
@@ -143,6 +143,12 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView) }) 
   allow.setAttribute('aria-pressed', String(saved === 'granted'));
   deny.setAttribute('aria-pressed', String(saved === 'denied'));
   if (saved === 'granted') start();
+  // A choice made in another open tab applies here at once: withdrawing consent must stop the tag in every tab, not only in the one that was clicked.
+  win.addEventListener('storage', (event) => {
+    if (event.key !== null && event.key !== `dslkit.${KEY}`) return;
+    const now = storage.get(KEY);
+    if (now === 'granted' || now === 'denied') select(now === 'granted', false);
+  });
   allow.addEventListener('click', () => select(true));
   deny.addEventListener('click', () => select(false));
   // Escape puts the notice away for this page; the choice is still asked on the next one.
