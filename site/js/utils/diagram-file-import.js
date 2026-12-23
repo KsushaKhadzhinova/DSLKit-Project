@@ -4,7 +4,7 @@
 // Everything is deterministic: a small XML reader of our own (no DOMParser, so it runs in Node too), no network, no AI.
 // Result: { ok, notation, code, warnings } or { ok: false, reason, warnings }.
 import { parseDiagram } from '../notations/index.js';
-import { DRAWIO_SIGNATURE_ATTRIBUTE, DRAWIO_SOURCE_ATTRIBUTE, SVG_SOURCE_ATTRIBUTE, embeddedResult, signature } from './embedded-source.js';
+import { DRAWIO_SIGNATURE_ATTRIBUTE, DRAWIO_SOURCE_ATTRIBUTE, SVG_SOURCE_ATTRIBUTE, SVG_TEXT_ATTRIBUTE, embeddedResult, signature } from './embedded-source.js';
 import { normalizeLanguage } from './lang.js';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -22,6 +22,7 @@ const WORDS = {
     'csv-directed': 'Строки таблицы прочитаны как направленные связи.',
     'no-inflate': 'Сжатое содержимое draw.io не удалось распаковать: сохраните файл без сжатия (Файл, Свойства, Сжатый XML выключить).',
     'too-large-inflate': 'Сжатое содержимое draw.io после распаковки больше 8 МБ, файл отклонён: сохраните файл без сжатия или уменьшите диаграмму.',
+    'svg-text-edited': 'Подписи в SVG изменены после экспорта: восстановлен код из метаданных файла, правки подписей не учтены.',
     'class-members': 'Из UML-классов взяты имена, атрибуты и операции без типов.',
   },
   en: {
@@ -34,6 +35,7 @@ const WORDS = {
     'no-inflate': 'The compressed content of draw.io could not be unpacked: save the file uncompressed (File, Properties, turn Compressed XML off).',
     'too-large-inflate':
       'The compressed content of draw.io is larger than 8 MB when unpacked, the file is refused: save the file uncompressed or make the diagram smaller.',
+    'svg-text-edited': 'The labels in the SVG were changed after the export: the code from the file metadata is restored, the label edits are not applied.',
     'class-members': 'From the UML classes the names, attributes and operations are taken, without types.',
   },
 };
@@ -489,7 +491,11 @@ const svgFile = async (root, options) => {
   const embedded = svg.attrs.content ?? '';
   if (/<(mxfile|mxGraphModel)\b/.test(embedded)) return drawio(parseXml(embedded), options);
   const stored = embeddedResult(svg.attrs[SVG_SOURCE_ATTRIBUTE]);
-  if (stored) return Object.assign(newModel(), { embedded: stored });
+  if (stored) {
+    const labels = all(svg, 'text').map((node) => textOf(node).replace(/\s+/g, ''));
+    const edited = svg.attrs[SVG_TEXT_ATTRIBUTE] !== undefined && svg.attrs[SVG_TEXT_ATTRIBUTE] !== signature(labels, 0);
+    return Object.assign(newModel(), { embedded: edited ? { ...stored, warnings: [say(options.lang, 'svg-text-edited')] } : stored });
+  }
   return graphvizSvg(svg) ?? mermaidSvg(svg);
 };
 

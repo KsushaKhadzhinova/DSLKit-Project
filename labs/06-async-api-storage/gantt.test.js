@@ -37,10 +37,11 @@ test('the critical path is the chain of tasks without slack', () => {
 });
 
 test('bad numbers, a loop and a task that starts before its predecessor ends are reported', () => {
-  assert.deepEqual(codes('diagram gantt\ntask a days=x'), ['warning:gantt-number']);
-  assert.deepEqual(codes('diagram gantt\ntask a start=-1'), ['warning:gantt-number']);
-  assert.deepEqual(codes('diagram gantt\ntask a done=120'), ['warning:gantt-number']);
-  assert.deepEqual(codes('diagram gantt\ntask a done'), ['warning:gantt-number']);
+  assert.deepEqual(codes('diagram gantt\ntask a days=x'), ['error:gantt-number']);
+  assert.deepEqual(codes('diagram gantt\ntask a start=-1'), ['error:gantt-number']);
+  assert.deepEqual(codes('diagram gantt\ntask a days=-3'), ['error:gantt-number']);
+  assert.deepEqual(codes('diagram gantt\ntask a done=120'), ['error:gantt-number']);
+  assert.deepEqual(codes('diagram gantt\ntask a done'), ['error:gantt-number']);
   assert.deepEqual(codes('diagram gantt\ntask a done=100 days=1 start=0'), []);
   assert.deepEqual(codes('diagram gantt\nmilestone a days=5'), [], 'a milestone has no length, so days is ignored');
   assert.deepEqual(codes('diagram gantt\ntask a\ntask b\ndepends a -> b\ndepends b -> a'), ['error:gantt-cycle']);
@@ -143,10 +144,10 @@ test('an end before the start, a wrong date and end together with days are repor
   );
   assert.deepEqual(codes('diagram gantt\ntask a start=2026-03-05 end=2026-03-01'), ['error:gantt-end-before']);
   assert.deepEqual(codes('diagram gantt\ntask a days=5\ntask b end=3\ndepends a -> b'), ['error:gantt-end-before']);
-  assert.deepEqual(codes('diagram gantt\ntask a start=2026-02-30'), ['warning:gantt-number']);
-  assert.deepEqual(codes('diagram gantt\ntask a end=soon'), ['warning:gantt-number']);
+  assert.deepEqual(codes('diagram gantt\ntask a start=2026-02-30'), ['error:gantt-number']);
+  assert.deepEqual(codes('diagram gantt\ntask a end=soon'), ['error:gantt-number']);
   assert.deepEqual(codes('diagram gantt\ntask a end=3 days=2'), ['warning:gantt-both']);
-  assert.deepEqual(codes('diagram gantt\nmilestone m end=soon days=2'), ['warning:gantt-number']);
+  assert.deepEqual(codes('diagram gantt\nmilestone m end=soon days=2'), ['error:gantt-number']);
 });
 
 test('a group is a heading over its tasks and cannot take part in a dependency', () => {

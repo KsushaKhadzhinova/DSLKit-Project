@@ -10,6 +10,7 @@ const html = readFileSync(new URL('../../site/errors/404.html', import.meta.url)
 const open = (url, language) => {
   const { window } = new JSDOM(html, { url });
   Object.defineProperty(window.navigator, 'language', { value: language });
+  Object.defineProperty(window.navigator, 'languages', { value: [language] });
   return window.document;
 };
 
