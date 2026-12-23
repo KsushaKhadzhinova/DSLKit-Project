@@ -4,6 +4,9 @@ import { NOTATIONS, NOTATION_KEYS, TEMPLATES, parseDiagram } from '../../site/js
 import { ROUND_TRIP, SUPPORTED_NOTATIONS, TEXT_FORMATS, exportText } from '../../site/js/export/text-formats.js';
 import { importDiagram } from '../../site/js/utils/import-diagram.js';
 
+// The structural reader is tested on the text without the line that carries the code.
+const bare = (text) => text.replace(/^.*dslkit-source: .*\n/m, '');
+
 const FORMATS = Object.keys(TEXT_FORMATS);
 
 test('the formats have the file extensions .puml and .mmd', () => {
@@ -53,7 +56,7 @@ test('IDEF1X and IDEF1 are refused: dependent entities and categories have no co
 test('the Mermaid text of a flowchart keeps every node and link, and the importer reads it back', () => {
   for (const key of ROUND_TRIP.mermaid.filter((item) => !['uml-sequence', 'uml-state'].includes(item))) {
     const model = parseDiagram(TEMPLATES[key]);
-    const result = importDiagram(exportText(TEMPLATES[key], 'mermaid').text);
+    const result = importDiagram(bare(exportText(TEMPLATES[key], 'mermaid').text));
     assert.equal(result.ok, true, key);
     assert.equal(result.kind, 'flowchart');
     const back = parseDiagram(result.dsl);
@@ -72,7 +75,7 @@ test('the Mermaid text of a flowchart keeps every node and link, and the importe
 test('sequence diagrams come back from both languages with the same participants and messages', () => {
   const model = parseDiagram(TEMPLATES['uml-sequence']);
   for (const format of FORMATS) {
-    const result = importDiagram(exportText(TEMPLATES['uml-sequence'], format).text);
+    const result = importDiagram(bare(exportText(TEMPLATES['uml-sequence'], format).text));
     assert.equal(result.ok, true, format);
     assert.equal(result.kind, 'sequence');
     const back = parseDiagram(result.dsl);
@@ -97,7 +100,7 @@ test('sequence diagrams come back from both languages with the same participants
 test('state diagrams come back from both languages with the same states and transitions', () => {
   const model = parseDiagram(TEMPLATES['uml-state']);
   for (const format of FORMATS) {
-    const result = importDiagram(exportText(TEMPLATES['uml-state'], format).text);
+    const result = importDiagram(bare(exportText(TEMPLATES['uml-state'], format).text));
     assert.equal(result.ok, true, format);
     assert.equal(result.kind, 'state');
     const back = parseDiagram(result.dsl);
@@ -121,7 +124,7 @@ test('the round trip table lists only exported notations; the importer refuses a
   for (const keys of Object.values(ROUND_TRIP)) keys.forEach((key) => assert.ok(SUPPORTED_NOTATIONS.includes(key), key));
   for (const format of FORMATS) {
     assert.equal(ROUND_TRIP[format].includes('uml-class'), false);
-    assert.deepEqual(importDiagram(exportText(TEMPLATES['uml-class'], format).text), {
+    assert.deepEqual(importDiagram(bare(exportText(TEMPLATES['uml-class'], format).text)), {
       ok: false,
       reason: 'unsupported',
       name: format === 'mermaid' ? 'classDiagram' : 'class',
@@ -192,4 +195,22 @@ test('a repeated id gets one name in the export', () => {
   model.participants.push({ ...model.participants[0] });
   assert.match(NOTATIONS['uml-sequence'].generators.mermaid(model), /participant pa as a/);
   assert.doesNotMatch(NOTATIONS['uml-sequence'].generators.mermaid(model), /pa_2/);
+});
+
+test('the file carries the code: every exported notation, class and ER diagrams included, comes back exactly from both formats', () => {
+  for (const key of SUPPORTED_NOTATIONS) {
+    for (const format of FORMATS) {
+      const text = exportText(TEMPLATES[key], format).text;
+      assert.match(text, /dslkit-source: [A-Za-z0-9+/=]+\n/, `${key} ${format}`);
+      assert.deepEqual(importDiagram(text), { ok: true, kind: 'dsl', dsl: TEMPLATES[key], skipped: [] }, `${key} ${format}`);
+    }
+  }
+  assert.equal(exportText(TEMPLATES.bpmn, 'mermaid').notationLost, true);
+  assert.equal(exportText(TEMPLATES['uml-state'], 'plantuml').notationLost, false);
+});
+
+test('a damaged line with the code is ignored, a long line without the code is still refused', () => {
+  const text = exportText(TEMPLATES['uml-sequence'], 'mermaid').text.replace(/dslkit-source: \S+/, 'dslkit-source: AAAA');
+  assert.equal(importDiagram(text).kind, 'sequence');
+  assert.equal(importDiagram(`sequenceDiagram\n${'a'.repeat(2500)}`).reason, 'too-long');
 });

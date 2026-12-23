@@ -186,3 +186,10 @@ test('gemini: a request without a PDF still uses the OpenAI-compatible endpoint;
   await assert.rejects(gemini(fake([{}]).fetchImpl)('S', pdf), /upstream empty/);
   assert.deepEqual(toGeminiBody('S', [{ role: 'user', content: 'a' }]).contents, [{ role: 'user', parts: [{ text: 'a' }] }]);
 });
+
+test('a body that does not pass the check never reaches the network', async () => {
+  const api = fake([]);
+  const ask = createAsk({ key: SECRET, model: 'm', fetchImpl: api.fetchImpl });
+  await assert.rejects(ask('S', [{ role: 'system', content: 'x' }]), /invalid upstream body/);
+  assert.equal(api.calls?.length ?? 0, 0);
+});

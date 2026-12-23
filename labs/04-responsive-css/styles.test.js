@@ -248,3 +248,22 @@ test('the scrolling comparison table has an edge shadow that tells it goes on (U
   assert.match(rule, /no-repeat local/);
   assert.match(rule, /no-repeat scroll/);
 });
+
+test('printing an application page hides the chrome and the fields and keeps the decision table on the sheet', () => {
+  const css = readFileSync('site/css/app.css', 'utf8');
+  const print = css.slice(css.indexOf('@media print'));
+  for (const part of [
+    '.app-topbar',
+    '.app-nav',
+    '.decision__actions',
+    '.expert__actions',
+    ':not(.app-page--editor) button',
+    ':not(.app-page--editor) textarea',
+  ]) {
+    assert.ok(print.includes(part), part);
+  }
+  assert.match(css, /@page\s*{\s*size:\s*A4/);
+  assert.match(print, /\.decision__table\s*{[^}]*table-layout:\s*fixed/);
+  assert.match(print, /\.decision__table thead\s*{\s*display:\s*table-header-group/);
+  assert.match(print, /\.decision__table tr[^{]*{\s*break-inside:\s*avoid/);
+});

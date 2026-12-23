@@ -242,7 +242,7 @@ test('the example button restores the ready task and says so', () => {
   assert.equal(t.$('[data-decision-template]').value, 'notation');
   assert.equal(t.$('[data-decision-method]').value, 'wsm');
   assert.equal(t.$$('.decision__ranking li').length, 5);
-  assert.match(t.status(), /Загружен пример/);
+  assert.match(t.status(), /Пример загружен/);
 });
 
 test('in AHP a changed weight changes the result, a name keeps the chosen comparisons', () => {
@@ -278,4 +278,14 @@ test('equal scores are shown as a tie in the ranking and an unsolvable task says
   assert.match(en.$('.decision__warning').textContent, /Fill in all the scores/);
   en.set(en.$('[data-decision-weight="0"]'), '-1');
   assert.match(en.$('.decision__warning').textContent, /number that is 0 or more/);
+});
+
+test('with blocked browser storage the save says it is not kept instead of confirming it', () => {
+  for (const lang of ['ru', 'en']) {
+    const storage = { ...createStorage(createMemoryBackend()), volatile: true };
+    const t = open({ lang, storage });
+    t.set(t.$('[data-decision-name]'), 'Task');
+    t.click('[data-decision-save]');
+    assert.match(t.status(), lang === 'ru' ? /Не сохранено в браузере.*«Task»/ : /Not saved in the browser.*"Task"/);
+  }
 });

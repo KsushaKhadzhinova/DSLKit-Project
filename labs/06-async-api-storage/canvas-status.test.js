@@ -118,7 +118,7 @@ test('export with errors: every format uses the last good diagram and the menu s
     return read(saved.at(-1).blob);
   })();
   assert.match(goodSvg, /Validate/);
-  assert.equal($('[data-export-note]').textContent, '');
+  assert.match($('[data-export-note]').textContent, /не хранят тип нотации/);
   lines()[3].textContent = 'process 1 "Changed title"';
   lines()[2].textContent = BAD;
   await runner.run();

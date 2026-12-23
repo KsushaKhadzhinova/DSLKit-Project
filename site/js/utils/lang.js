@@ -2,6 +2,20 @@
 // To add a language: put its code here, add its dictionaries (see docs/agent-reports/i18n-audit.en.md) and its page tree.
 export const LANGUAGES = ['ru', 'en'];
 export const DEFAULT_LANGUAGE = LANGUAGES[0];
+// The language for a visitor whose browser asks for none of the supported ones.
+export const FALLBACK_LANGUAGE = 'en';
+
+// The language for the list of a browser (navigator.languages), in the order of the visitor: the first supported one, otherwise the fallback.
+// Only the part before the dash counts (ru-RU is ru), and nothing is guessed: pt-BR, uk or be give the fallback.
+export const matchLanguage = (list) => {
+  const base = (Array.isArray(list) ? list : []).map(
+    (code) =>
+      String(code ?? '')
+        .toLowerCase()
+        .split('-')[0],
+  );
+  return base.find((code) => LANGUAGES.includes(code)) ?? FALLBACK_LANGUAGE;
+};
 
 // A language code of a caller (a page, a request) as one of the supported ones; an unknown or missing one gives the source language.
 export const normalizeLanguage = (code) => (LANGUAGES.includes(code) ? code : DEFAULT_LANGUAGE);
