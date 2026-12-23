@@ -33,6 +33,8 @@ npm run check:env
 
 Сайт открывается на http://localhost:5173, при изменении файлов в `site/` сервер перезапускает nodemon. `npm run check:env` дополнительно требует настроенных `git config --global user.name` и `user.email`.
 
+`npm run sbom` собирает сводный SBOM (CycloneDX 1.5) из `package-lock.json` и `server/package-lock.json` в `sbom.cdx.json`; файл не коммитится.
+
 Сервер редактора и React-приложение ставятся отдельно, корневой `npm install` их зависимости не устанавливает.
 
 ```bash

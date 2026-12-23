@@ -1,15 +1,16 @@
 'use strict';
 const { Op } = require('sequelize');
 
-// Keeps the request log and the refresh-token table from growing without bound.
+// Keeps the request log and the refresh-token and password-reset tables from growing without bound.
 async function purgeOldRecords({ db, config, now }) {
   const t = now();
   const logs = await db.RequestLog.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.logRetentionDays * 86400_000) } } });
   const tokens = await db.RefreshToken.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
+  const resets = await db.PasswordReset.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   const trashed = await db.Project.destroy({ where: { deletedAt: { [Op.lt]: new Date(t - config.limits.trashDays * 86400_000) } } });
   const waitlist = await db.WaitlistRequest.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.waitlistRetentionDays * 86400_000) } } });
   await db.FeedbackReport.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.feedbackRetentionDays * 86400_000) } } });
-  return { logs, tokens, trashed, waitlist };
+  return { logs, tokens, resets, trashed, waitlist };
 }
 
 module.exports = { purgeOldRecords };

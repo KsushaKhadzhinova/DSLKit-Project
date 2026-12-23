@@ -48,6 +48,7 @@ const TEXTS = {
     saveName: 'Название для сохранения',
     save: 'Сохранить задачу',
     saved: 'Задача «{name}» сохранена.',
+    volatile: 'Не сохранено в браузере: хранилище недоступно, задача «{name}» живёт только в этой вкладке. Скопируйте Markdown или диаграмму DSLKit.',
     evicted: 'Задач больше 30: самая старая «{name}» удалена.',
     saveFailed: 'Не удалось сохранить: введите название.',
     storage: 'Не удалось сохранить: нет места в браузере.',
@@ -60,11 +61,10 @@ const TEXTS = {
     invalid: 'Задачу нельзя решить: нужны хотя бы один критерий с весом и две альтернативы с числовыми оценками.',
     place: 'место',
     tied: 'ничья',
-    example: 'Загружен пример «Выбор нотации», метод «Взвешенная сумма». Результат ниже; поменяйте любое число и он пересчитается.',
-    hint_wsm: 'Взвешенная сумма: оценки по каждому критерию приводятся к шкале 0…100 % (худшая 0, лучшая 100), умножаются на вес критерия и складываются.',
-    hint_ahp:
-      'AHP: важность критериев задаётся попарными сравнениями ниже (шкала Саати). Они подставляются из весов и пересчитываются при смене веса; можно выбрать свои, тогда проверьте согласованность CR.',
-    hint_topsis: 'TOPSIS: побеждает вариант, который ближе всего к идеальному (лучшее по всем критериям) и дальше всего от худшего.',
+    example: 'Пример загружен: измените число, результат пересчитается.',
+    hint_wsm: 'Взвешенная сумма: оценки приводятся к 0…100 %, умножаются на веса и складываются.',
+    hint_ahp: 'AHP: важность критериев задана попарными сравнениями ниже; при своих проверьте CR.',
+    hint_topsis: 'TOPSIS: побеждает вариант ближе всего к идеальному и дальше всего от худшего.',
     why_criteria: 'Добавьте хотя бы один критерий.',
     why_alternatives: 'Нужно минимум два варианта (альтернативы): сравнивать не с чем.',
     why_criterion: 'Вес критерия должен быть числом не меньше 0.',
@@ -114,6 +114,7 @@ const TEXTS = {
     saveName: 'Name to save under',
     save: 'Save the task',
     saved: 'The task "{name}" is saved.',
+    volatile: 'Not saved in the browser: storage is unavailable, the task "{name}" lives only in this tab. Copy the Markdown or the DSLKit diagram.',
     evicted: 'More than 30 tasks: the oldest "{name}" was removed.',
     saveFailed: 'Not saved: enter a name.',
     storage: 'Not saved: the browser has no room.',
@@ -126,12 +127,10 @@ const TEXTS = {
     invalid: 'The task cannot be solved: it needs at least one criterion with a weight and two alternatives with numeric scores.',
     place: 'place',
     tied: 'tie',
-    example: 'The example "Choice of a notation" with the weighted sum is loaded. The result is below; change any number and it is recalculated.',
-    hint_wsm:
-      'Weighted sum: the scores of every criterion are scaled to 0…100 % (the worst is 0, the best is 100), multiplied by the weight of the criterion and added up.',
-    hint_ahp:
-      'AHP: the importance of the criteria is set by the pairwise comparisons below (Saaty scale). They are filled in from the weights and recalculated when a weight changes; you can choose your own, then check the consistency CR.',
-    hint_topsis: 'TOPSIS: the winner is the option closest to the ideal one (the best on every criterion) and farthest from the worst one.',
+    example: 'Example loaded: change a number and the result updates.',
+    hint_wsm: 'Weighted sum: scores are scaled to 0…100 %, weighted and added up.',
+    hint_ahp: 'AHP: criteria importance comes from the pairwise comparisons below; if you edit them, check CR.',
+    hint_topsis: 'TOPSIS: the winner is closest to the ideal option and farthest from the worst.',
     why_criteria: 'Add at least one criterion.',
     why_alternatives: 'At least two options (alternatives) are needed: there is nothing to compare.',
     why_criterion: 'The weight of a criterion must be a number that is 0 or more.',
@@ -487,6 +486,7 @@ export const initDecision = ({ root = document, storage, clipboard } = {}) => {
     const result = store.save(currentUser(storage), nameBox.value, { problem, method, pairs });
     if (!result.ok) return say(t(result.error === 'name' ? 'saveFailed' : 'storage'), 'error');
     renderSaved();
+    if (storage.volatile) return say(t('volatile', { name: result.entry.name }), 'error');
     const gone = result.evicted === null ? '' : ` ${t('evicted', { name: result.evicted })}`;
     return say(`${t('saved', { name: result.entry.name })}${gone}`, 'success');
   });

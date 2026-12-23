@@ -18,9 +18,14 @@ async function main() {
   const passwordMailer = mailer && {
     sendPasswordReset: (mail) => mailer.send({ to: mail.to, ...resetLetter(mail) }),
   };
-  const { app, identify } = createApp({ config, db, mailer: passwordMailer || undefined });
+  const { app, identify, aiUsage } = createApp({ config, db, mailer: passwordMailer || undefined });
   if (config.production && !mailer) console.warn('RESEND_API_KEY is not set: password reset and application letters are not sent');
-  const purge = () => purgeOldRecords({ db, config, now: Date.now }).catch((err) => console.error(`Purge failed: ${err.message}`));
+  const purge = () =>
+    purgeOldRecords({ db, config, now: Date.now })
+      .then((out) => {
+        if (out.resets) console.log(`Purged ${out.resets} expired password-reset tokens`);
+      })
+      .catch((err) => console.error(`Purge failed: ${err.message}`));
   await purge();
   const timers = [setInterval(purge, 3600_000).unref()];
   if (mailer) timers.push(setInterval(() => deliverWaitlist({ db, mailer }).catch(() => console.error('Waitlist mail failed')), 60_000).unref());
@@ -30,7 +35,7 @@ async function main() {
   if (siteRoot) {
     const { staticServer } = await import('../../tools/server.js');
     const { createAiHandler } = await import('../../tools/ai-api.js');
-    server = staticServer(siteRoot, undefined, app, createAiHandler({ authorize: identify }));
+    server = staticServer(siteRoot, undefined, app, createAiHandler({ authorize: identify, usage: aiUsage }));
   } else server = require('node:http').createServer(app);
   server.listen(config.port, config.host, () => console.log(`DSLKit server listening on ${config.host}:${server.address().port}`));
   const stop = () => {
