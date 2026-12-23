@@ -30,10 +30,18 @@ test('the local server, render.yaml and the headers of every static service send
   const yaml = readFileSync(new URL('../render.yaml', import.meta.url), 'utf8');
   assert.ok(yaml.includes(`value: "${EXPECTED}"`));
   const site = yaml.slice(yaml.indexOf('name: dslkit-site'));
-  for (const name of ['Strict-Transport-Security', 'X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy']) {
+  for (const name of [
+    'Strict-Transport-Security',
+    'X-Frame-Options',
+    'X-Content-Type-Options',
+    'Referrer-Policy',
+    'Permissions-Policy',
+    'Cross-Origin-Opener-Policy',
+  ]) {
     assert.ok(site.includes(`name: ${name}`), name);
   }
   assert.ok(site.includes('value: strict-origin-when-cross-origin'));
+  assert.ok(site.includes('value: same-origin'));
   assert.ok(site.includes('value: max-age=31536000; includeSubDomains'));
 });
 

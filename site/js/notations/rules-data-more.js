@@ -1268,7 +1268,7 @@ export const MORE_RULES = [
   {
     id: 'gantt-number',
     notations: ['gantt'],
-    level: 'warning',
+    level: 'error',
     source: { doc: 'Gantt chart: Gantt 1910s', clause: null, verified: false },
     message: {
       ru: 'У «{id}» значение {name}={value} не подходит: нужно неотрицательное число (done не больше 100), а для start и end можно дату ГГГГ-ММ-ДД',
