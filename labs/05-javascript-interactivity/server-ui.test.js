@@ -320,6 +320,8 @@ const editorFor = async (server, { storage, user }, search = '', answers = []) =
   const window = page('app/editor.html', server, `http://localhost/app/editor.html${search}`);
   const timers = [];
   const dialogs = { choose: async () => answers.shift() ?? null };
+  const toasts = [];
+  window.document.addEventListener('dslkit:toast', (event) => toasts.push(`${event.detail.kind}: ${event.detail.text}`));
   const api = initEditorProjects({
     root: window.document,
     storage,
@@ -336,7 +338,7 @@ const editorFor = async (server, { storage, user }, search = '', answers = []) =
     window.document.querySelector('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:save', { bubbles: true }));
     await settle();
   };
-  return { window, api, code, type, save, user };
+  return { window, api, code, type, save, user, toasts };
 };
 
 test('editor: a saved project goes to the server; a conflict asks the three questions of the tabs conflict', async () => {
@@ -500,6 +502,11 @@ test('editor: a link ?p=<id> in a new profile opens the project once the first p
   const missing = await editorFor(server, signed, '?p=nothing');
   assert.match(missing.window.document.querySelector('.editor-status__saved').textContent, /не найден/);
   assert.equal(missing.api.current(), null);
+  assert.deepEqual(missing.toasts, ['error: Проект не найден, открыта новая диаграмма.']);
+  assert.deepEqual(e.toasts, [], 'the pull brought the project: nothing to warn about');
+  server.state.down = true;
+  const offline = await editorFor(server, signed, '?p=nothing');
+  assert.equal(offline.toasts.length, 1, 'with the server down the reason is still said');
 });
 
 test('copying guest templates tolerates damaged values, a full account and a refused write', async () => {
