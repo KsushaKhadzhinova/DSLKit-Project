@@ -266,7 +266,7 @@ The Russian and English versions are different pages: the "English" link (and "�
 
 ## Rendering engine
 
-The "Diagram generation engine" choice is read at every run:
+The "Diagram rendering engine" choice is read at every run:
 
 - **Own engine (in the browser)** is the default. It draws by itself, with no network, works offline, supports dragging of blocks and all the notations.
 - **DSLKit server (own API)** sends the code to \`/api/render\` of your server (\`tools/serve.js\` must run) and gets the SVG. See the guide "How to connect your own rendering API".
@@ -992,7 +992,7 @@ Draw diagrams on your own DSLKit server or on your own Kroki instance.
 ## Option A. The DSLKit server
 
 1. In the root of the repository run \`npm start\` (it is \`node tools/serve.js site 5173\`). The site and the API answer at one address: http://localhost:5173.
-2. In "Settings" → "Diagram generation engine" choose "DSLKit server (own API)".
+2. In "Settings" → "Diagram rendering engine" choose "DSLKit server (own API)".
 3. In the editor press Run: the code goes by a POST request to \`/api/render\`, the server returns the SVG.
 4. Test the API by hand (the body may be plain text or JSON like \`{"source": "..."}\`; the file diagram.dsl holds the diagram code):
 
@@ -1044,7 +1044,7 @@ What is sent: when the AI is connected, the text, code or picture you enter goes
 
 1. Open "Expert" and choose "Diagram review".
 2. Paste the DSLKit code of the diagram and press "Check the diagram".
-3. Read the advice by importance: "Important", "Medium", "Minor". The button "Why this conclusion" shows the rules that fired, and the line number leads to the place in the code.
+3. Read the advice by importance: "Important", "Medium", "Minor". The button "Basis" shows the rules that fired, and the line number leads to the place in the code.
 
 To choose a kind of diagram, press "Which notation to choose", describe the task and answer the questions.
 
@@ -1089,7 +1089,7 @@ Without the key of the AI the wizard understands only simple phrases: check the 
       body: `1. Open the "Expert" page, the base "Which notation to choose".
 2. If you like, describe the task in words and press "Detect from the description": the words found give the first facts.
 3. Answer the questions of the expert with the buttons. Every answer narrows the choice, and the "Conclusion" list shows the notations with their certainty.
-4. Open "Why this conclusion": it lists the rules that fired and their contribution.
+4. Open "Basis": it lists the rules that fired and their contribution.
 5. For a ready diagram switch to the base "Diagram review", paste the code and get recommendations with line numbers.
 
 The result is also in the editor: the "Expert" tab under the code reviews the diagram on the screen.`,
