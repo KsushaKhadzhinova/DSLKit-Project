@@ -6,6 +6,9 @@ import { importDiagram } from '../../site/js/utils/import-diagram.js';
 import { importDiagramFile } from '../../site/js/utils/diagram-file-import.js';
 import { drawioFile, htmlFile } from '../../site/js/utils/exporters.js';
 
+// The structural reader is tested on the text without the line that carries the code.
+const bare = (text) => text.replace(/^.*dslkit-source: .*\n/m, '');
+
 // The critical path of every notation: a valid example, its drawing, every export of the site, and the way back.
 const errorsOf = (model) => model.problems.filter((item) => item.severity === 'error');
 // The initial and final pseudo-states may get another identifier on the way back; every real element keeps its label.
@@ -65,7 +68,7 @@ for (const key of NOTATION_KEYS) {
       assert.equal(made.ok, true, `${key} to ${format}`);
       assert.ok(made.text.trim().length > 0);
       const model = parseDiagram(source);
-      const again = importDiagram(made.text);
+      const again = importDiagram(bare(made.text));
       if (ROUND_TRIP[format].includes(key)) {
         assert.equal(again.ok, true, `${key} comes back from ${format}`);
         assert.deepEqual(errorsOf(parseDiagram(again.dsl)), []);
@@ -81,7 +84,7 @@ for (const key of NOTATION_KEYS) {
 
 test('an entity-relationship diagram in PlantUML is not read back as a sequence diagram', () => {
   const made = exportText(templateFor('erd', 'en'), 'plantuml');
-  assert.deepEqual(importDiagram(made.text), { ok: false, reason: 'unsupported', name: 'erd' });
+  assert.deepEqual(importDiagram(bare(made.text)), { ok: false, reason: 'unsupported', name: 'erd' });
   // A plain "entity" participant of a sequence diagram still works.
   assert.equal(importDiagram('@startuml\nentity A\nA -> A : x\n@enduml').ok, true);
 });
