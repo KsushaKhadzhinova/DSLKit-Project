@@ -3,12 +3,33 @@ import { pageLanguage } from '../utils/lang.js';
 import { TOURS } from './tour-steps.js';
 
 const LABELS = {
-  ru: { next: 'Далее', back: 'Назад', done: 'Готово', skip: 'Пропустить', start: 'Показать тур', step: (n, total) => `Шаг ${n} из ${total}` },
-  en: { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip', start: 'Show the tour', step: (n, total) => `Step ${n} of ${total}` },
+  ru: {
+    next: 'Далее',
+    back: 'Назад',
+    done: 'Готово',
+    skip: 'Пропустить',
+    full: 'Расширенное обучение',
+    start: 'Показать тур',
+    step: (n, total) => `Шаг ${n} из ${total}`,
+  },
+  en: {
+    next: 'Next',
+    back: 'Back',
+    done: 'Done',
+    skip: 'Skip',
+    full: 'Extended tutorial',
+    start: 'Show the tour',
+    step: (n, total) => `Step ${n} of ${total}`,
+  },
 };
 
 export const TOUR_KEY = 'tour-done';
 export const TOUR_STEPS = TOURS.editor.steps.length;
+export const TOUR_QUICK_STEPS = TOURS.editor.quick.length;
+// What the visitor chose ('quick' or 'full') and how far the extended tour went; `tour-done` keeps its old meaning.
+export const TOUR_MODE_KEY = 'tour-mode';
+export const TOUR_PROGRESS_KEY = 'tour-full-step';
+export const TOUR_FULL_DONE_KEY = 'tour-full-done';
 
 // A part is on the screen when the browser draws it and it has not been pushed out sideways (a closed drawer).
 const isShown = (node) => {
@@ -27,8 +48,13 @@ export const initTour = ({ root = document, storage, visible = isShown } = {}) =
   const words = LABELS[lang];
   const key = name === 'editor' ? TOUR_KEY : `${TOUR_KEY}-${name}`;
   const find = (selectors) => selectors.flatMap((selector) => [...root.querySelectorAll(selector)]);
-  const steps = tour ? tour.steps.filter((step) => find(step.targets).length > 0) : [];
-  if (steps.length === 0) return null;
+  const present = (list) => list.filter((step) => find(step.targets).length > 0);
+  const fullSteps = tour ? present(tour.steps) : [];
+  if (fullSteps.length === 0) return null;
+  const quickSteps = tour.quick ? present(tour.quick) : [];
+  let mode = quickSteps.length > 0 && storage.get(TOUR_MODE_KEY, 'quick') !== 'full' ? 'quick' : 'full';
+  let steps = fullSteps;
+  let opener = null;
 
   let card = null;
   let index = 0;
@@ -50,7 +76,15 @@ export const initTour = ({ root = document, storage, visible = isShown } = {}) =
     root.removeEventListener('click', onOutside, true);
     // The tour may have switched between the code and the canvas, so the choice of the visitor comes back.
     if (view && view.getAttribute('aria-pressed') !== 'true') press(view);
-    if (finished) storage.set(key, true);
+    if (finished) {
+      storage.set(key, true);
+      if (mode === 'full') {
+        storage.remove(TOUR_PROGRESS_KEY);
+        if (name === 'editor') storage.set(TOUR_FULL_DONE_KEY, true);
+      }
+    }
+    if (opener?.isConnected) opener.focus();
+    opener = null;
   };
   // A press outside the card closes the tour, so the panels under it can be reached again (on a phone the card covers a good part of the screen).
   function onOutside(event) {
@@ -89,6 +123,7 @@ export const initTour = ({ root = document, storage, visible = isShown } = {}) =
 
   const show = (position) => {
     index = position;
+    if (mode === 'full' && quickSteps.length > 0) storage.set(TOUR_PROGRESS_KEY, position);
     marked()?.classList.remove('tour__target');
     const step = steps[index];
     const target = targetOf(step);
@@ -103,6 +138,7 @@ export const initTour = ({ root = document, storage, visible = isShown } = {}) =
     heading.textContent = title;
     const body = root.createElement('p');
     body.className = 'tour__text';
+    body.id = 'tour-text';
     body.textContent = text;
     const count = root.createElement('p');
     count.className = 'tour__count';
@@ -119,6 +155,8 @@ export const initTour = ({ root = document, storage, visible = isShown } = {}) =
     };
     if (index > 0) actions.append(button(words.back, 'button--ghost', () => show(index - 1)));
     actions.append(button(words.skip, 'button--ghost', () => close(true)));
+    // The short tour offers the extended one at its start and at its end.
+    if (mode === 'quick' && (index === 0 || last)) actions.append(button(words.full, 'button--ghost', () => extend()));
     const forward = button(last ? words.done : words.next, 'button--primary', () => (last ? close(true) : show(index + 1)));
     actions.append(forward);
     const scroller = root.createElement('div');
@@ -133,18 +171,31 @@ export const initTour = ({ root = document, storage, visible = isShown } = {}) =
     forward.focus();
   };
 
-  const start = () => {
+  // The extended tour goes on from the step where the visitor left it.
+  const choose = (chosen) => {
+    mode = quickSteps.length === 0 || chosen === 'full' ? 'full' : 'quick';
+    steps = mode === 'quick' ? quickSteps : fullSteps;
+    if (quickSteps.length > 0) storage.set(TOUR_MODE_KEY, mode);
+    const saved = storage.get(TOUR_PROGRESS_KEY, 0);
+    return mode === 'full' && Number.isInteger(saved) && saved > 0 && saved < steps.length ? saved : 0;
+  };
+  const extend = () => show(choose('full'));
+
+  const start = (chosen) => {
     if (card) close(false);
+    const first = choose(chosen);
+    opener = root.activeElement;
     view = pressed();
     card = root.createElement('div');
     card.className = 'tour';
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-labelledby', 'tour-title');
+    card.setAttribute('aria-describedby', 'tour-text');
     card.setAttribute('tabindex', '-1');
     root.body.append(card);
     root.addEventListener('keydown', onKey);
     root.addEventListener('click', onOutside, true);
-    show(0);
+    show(first);
   };
 
   // The editor has the button in its menu; the other pages get one at the end of their content.
@@ -156,15 +207,20 @@ export const initTour = ({ root = document, storage, visible = isShown } = {}) =
     again.textContent = words.start;
     page.append(again);
   }
-  root.querySelectorAll('[data-tour-start]').forEach((button) => button.addEventListener('click', start));
+  root.querySelectorAll('[data-tour-start]').forEach((button) => button.addEventListener('click', () => start(button.dataset.tourStart)));
   // The other components are still drawing now, and a part that is not drawn yet looks hidden: the tour would switch the view for nothing.
   // So it opens on the next frame, when the page is on the screen.
   const frame = root.defaultView.requestAnimationFrame?.bind(root.defaultView) ?? ((run) => run());
-  if (storage.get(key, false) !== true) frame(() => card || start());
+  // A link with ?tour=full (the documentation has one) opens the extended tour even for a visitor who has seen the short one.
+  const asked = new URLSearchParams(root.defaultView.location.search).get('tour') === 'full';
+  if (asked) frame(() => card || start('full'));
+  else if (storage.get(key, false) !== true) frame(() => card || start(mode));
   return {
     start,
     close: () => close(true),
     next: () => (card && index < steps.length - 1 ? show(index + 1) : close(true)),
+    mode: () => mode,
+    total: () => steps.length,
     isOpen: () => card !== null,
     step: () => index,
   };
