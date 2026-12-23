@@ -311,7 +311,10 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
   const reachY = Math.max(height, ...real.flatMap(({ points }) => points.map((point) => point.y + MARGIN)));
 
   const arrows = real
-    .map(({ edge, points }, index) => `<path class="notation__edge" id="edge-${index}"${edge.line ? ` data-line="${edge.line}"` : ''} d="${segmentsOf(points)}" ${arrowAttrs(look(edge))}/>`)
+    .map(
+      ({ edge, points }, index) =>
+        `<path class="notation__edge" id="edge-${index}"${edge.line ? ` data-line="${edge.line}"` : ''} d="${segmentsOf(points)}" ${arrowAttrs(look(edge))}/>`,
+    )
     .join('');
   const shapes = [...placed.values()]
     .map(
