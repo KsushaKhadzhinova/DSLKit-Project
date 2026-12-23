@@ -283,3 +283,23 @@ test('an empty description says what to do, a wrong header is not "the diagram i
     assert.equal(t.$('[data-expert-error]').hidden, true);
   }
 });
+
+test('the text typed for one base survives a visit to the other base', () => {
+  const t = open();
+  t.click('[data-expert-kb="review"]');
+  t.$('.expert__text').value = 'diagram idef0 "Мой код"';
+  t.click('[data-expert-kb="notation"]');
+  assert.equal(t.$('.expert__text').value, '');
+  t.click('[data-expert-kb="review"]');
+  assert.equal(t.$('.expert__text').value, 'diagram idef0 "Мой код"');
+});
+
+test('a base name from the address that is not a base, such as __proto__, falls back to the notation base and keeps the typed text per base', () => {
+  const t = open({ search: '?kb=__proto__' });
+  assert.equal(t.api.kb(), 'notation');
+  t.$('.expert__text').value = 'text';
+  t.click('[data-expert-kb="review"]');
+  t.click('[data-expert-kb="notation"]');
+  assert.equal(t.$('.expert__text').value, 'text');
+  assert.equal(Object.prototype.text, undefined);
+});
