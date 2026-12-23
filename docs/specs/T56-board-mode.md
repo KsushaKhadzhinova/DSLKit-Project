@@ -28,6 +28,7 @@
 { v:1, view:{x,y,k}, grid:{on,size}, items:[ {id,type,x,y,w,h,rot,z,group?,style,...} ] }
 type: sticky | text | rect | ellipse | diamond | line | arrow | frame | pen | diagram
 ```
+
 Соединитель хранит `from/to` (id + якорь) и пересчитывается при движении.
 
 ## 4. План PR (по одному открытому за раз, каждый с unit + e2e)
