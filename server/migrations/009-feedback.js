@@ -5,4 +5,4 @@ async function up(q, transaction) {
   await q.createTable('feedback_reports', columns, { transaction });
 }
 
-module.exports = { name: '007-feedback', up };
+module.exports = { name: '009-feedback', up };
