@@ -15,11 +15,12 @@ test('the landing page starts the theme, burger, FAQ and filter components', () 
     'initAuthMenu',
     'initAccordion',
     'initNotationFilter',
+    'initReportIssue',
   ]);
 });
 
 test('the English landing page starts the same components', () => {
-  assert.equal(boot(load('en/index.html')).length, 7);
+  assert.equal(boot(load('en/index.html')).length, 8);
 });
 
 test('the dashboard, the settings and the editor start their own components', () => {
@@ -54,6 +55,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initLangSwitch',
     'initToasts',
     'initAuthMenu',
+    'initReportIssue',
     'initNativeValidation',
     'initEditor',
     'initEditorProjects',
@@ -94,17 +96,17 @@ test('the welcome page lists templates and shows the quota', () => {
 
 test('the sign-in and registration pages start the form', () => {
   for (const page of ['app/register.html', 'en/app/register.html'])
-    assert.deepEqual(boot(load(page)), ['initTheme', 'initLangSwitch', 'initToasts', 'initAuthForm', 'initNativeValidation'], page);
+    assert.deepEqual(boot(load(page)), ['initTheme', 'initLangSwitch', 'initToasts', 'initReportIssue', 'initAuthForm', 'initNativeValidation'], page);
   for (const page of ['app/login.html', 'en/app/login.html'])
     assert.deepEqual(
       boot(load(page)),
-      ['initTheme', 'initLangSwitch', 'initToasts', 'initAuthForm', 'initNativeValidation', 'initFilePick', 'initAccountTransfer'],
+      ['initTheme', 'initLangSwitch', 'initToasts', 'initReportIssue', 'initAuthForm', 'initNativeValidation', 'initFilePick', 'initAccountTransfer'],
       page,
     );
 });
 
-test('a page without interactive markup starts only the theme', () => {
-  assert.deepEqual(boot(load('errors/404.html')), ['initTheme', 'initToasts']);
+test('a page without interactive markup starts only the theme and the report button', () => {
+  assert.deepEqual(boot(load('errors/404.html')), ['initTheme', 'initToasts', 'initReportIssue']);
 });
 
 test('a failing component is reported and the others still start', () => {
@@ -115,7 +117,7 @@ test('a failing component is reported and the others still start', () => {
   const started = boot(load('index.html'), { components: [broken, ...COMPONENTS], logger });
   assert.equal(logger.error.mock.callCount(), 1);
   assert.match(logger.error.mock.calls[0].arguments[0], /brokenComponent failed/);
-  assert.equal(started.length, 7);
+  assert.equal(started.length, 8);
 });
 
 test('the expert and decision pages start their own components', () => {

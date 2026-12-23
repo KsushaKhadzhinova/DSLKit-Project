@@ -1701,6 +1701,17 @@
         }
       }
     },
+    "/api/feedback": {
+      "post": {
+        "summary": "Problem report; an optional bearer token links it to the account (honeypot field \"website\" must stay empty)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "responses": {
+          "202": { "description": "Received" },
+          "400": { "description": "validation_failed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "429": { "description": "rate_limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
     "/api/waitlist": {
       "post": {
         "summary": "Contact request (honeypot field \"website\" must stay empty)",
