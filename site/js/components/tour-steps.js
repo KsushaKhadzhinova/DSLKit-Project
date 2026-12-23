@@ -7,6 +7,27 @@ const CANVAS = ['button[data-view="canvas"]', 'button[data-view="both"]'];
 export const TOURS = {
   editor: {
     page: '.app-page--editor',
+    // The short tour opens by default (write the code, see the diagram, a template, save and export); `steps` is the extended one.
+    quick: [
+      step(['.code'], ['Код', 'Пишите диаграмму текстом: одна строка — один элемент.'], ['Code', 'Write the diagram as text: one line, one element.'], CODE),
+      step(
+        ['.canvas'],
+        ['Диаграмма', 'Нажмите Ctrl+Enter, и диаграмма появится на холсте.'],
+        ['Diagram', 'Press Ctrl+Enter and the diagram appears on the canvas.'],
+        CANVAS,
+      ),
+      step(
+        ['[data-notation-select]', '[data-panel="templates"]', '.editor-menu__summary'],
+        ['Шаблоны', 'Выберите нотацию, и редактор подставит готовый пример.'],
+        ['Templates', 'Choose a notation and the editor puts in a ready example.'],
+        CODE,
+      ),
+      step(
+        ['.editor-menu--export .editor-menu__summary'],
+        ['Сохранение и экспорт', 'Ctrl+S сохраняет проект, меню «Экспорт» выгружает SVG и PNG.'],
+        ['Saving and export', 'Ctrl+S saves the project, the Export menu gives SVG and PNG.'],
+      ),
+    ],
     steps: [
       step(
         ['.code'],

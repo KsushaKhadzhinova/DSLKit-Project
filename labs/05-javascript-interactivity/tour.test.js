@@ -2,12 +2,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { TOUR_KEY, TOUR_STEPS, initTour } from '../../site/js/components/tour.js';
+import { TOUR_FULL_DONE_KEY, TOUR_KEY, TOUR_MODE_KEY, TOUR_PROGRESS_KEY, TOUR_QUICK_STEPS, TOUR_STEPS, initTour } from '../../site/js/components/tour.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
 const html = readFileSync('site/app/editor.html', 'utf8');
 const htmlEn = readFileSync('site/en/app/editor.html', 'utf8');
 const memory = () => createStorage(createMemoryBackend());
+const chosen = (mode) => {
+  const storage = memory();
+  storage.set(TOUR_MODE_KEY, mode);
+  return storage;
+};
 const setup = ({ page = html, storage = memory() } = {}) => {
   const window = new JSDOM(page, { url: 'http://localhost/' }).window;
   const document = window.document;
@@ -18,8 +23,9 @@ const card = (document) => document.querySelector('.tour');
 const buttons = (document) => [...card(document).querySelectorAll('button')].map((button) => button.textContent);
 const press = (document, label) => [...card(document).querySelectorAll('button')].find((button) => button.textContent === label).click();
 
-test('the editor tour has twelve steps', () => {
+test('the extended editor tour has eleven steps, the short one four', () => {
   assert.equal(TOUR_STEPS, 11);
+  assert.equal(TOUR_QUICK_STEPS, 4);
 });
 
 test('a page without the editor or without the parts of the tour has no tour', () => {
@@ -33,16 +39,17 @@ test('a new visitor sees the first step and the part it talks about is outlined'
   const { document, api } = setup();
   assert.equal(api.isOpen(), true);
   assert.equal(card(document).getAttribute('role'), 'dialog');
-  assert.equal(card(document).querySelector('.tour__title').textContent, 'Код диаграммы');
-  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 11');
-  assert.deepEqual(buttons(document), ['Пропустить', 'Далее']);
+  assert.equal(card(document).querySelector('.tour__title').textContent, 'Код');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 4');
+  assert.deepEqual(buttons(document), ['Пропустить', 'Расширенное обучение', 'Далее']);
+  assert.equal(card(document).getAttribute('aria-describedby'), 'tour-text');
   assert.equal(document.querySelectorAll('.tour__target').length, 1);
   assert.ok(document.querySelector('.code').classList.contains('tour__target'));
   assert.equal(document.activeElement.textContent, 'Далее');
 });
 
 test('Next and Back walk through all the steps, the last one says Done and remembers it', () => {
-  const { document, storage, api } = setup();
+  const { document, storage, api } = setup({ storage: chosen('full') });
   const titles = [];
   for (let step = 0; step < 10; step += 1) {
     titles.push(card(document).querySelector('.tour__title').textContent);
@@ -62,6 +69,80 @@ test('Next and Back walk through all the steps, the last one says Done and remem
   assert.equal(card(document), null);
   assert.equal(document.querySelector('.tour__target'), null);
   assert.equal(storage.get(TOUR_KEY), true);
+  assert.equal(storage.get(TOUR_FULL_DONE_KEY), true);
+  assert.equal(storage.get(TOUR_PROGRESS_KEY, null), null, 'a finished tour keeps no progress');
+});
+
+test('the short tour has four steps of at most twelve words, offers the extended one at its start and end, and Done remembers it', () => {
+  const { document, storage, api } = setup();
+  const titles = [];
+  for (let step = 0; step < 3; step += 1) {
+    assert.ok(card(document).querySelector('.tour__text').textContent.split(/\s+/).length <= 12);
+    assert.equal(buttons(document).includes('Расширенное обучение'), step === 0);
+    titles.push(card(document).querySelector('.tour__title').textContent);
+    press(document, 'Далее');
+  }
+  assert.deepEqual(buttons(document), ['Назад', 'Пропустить', 'Расширенное обучение', 'Готово']);
+  assert.deepEqual(titles, ['Код', 'Диаграмма', 'Шаблоны']);
+  press(document, 'Готово');
+  assert.equal(api.isOpen(), false);
+  assert.equal(storage.get(TOUR_KEY), true);
+  assert.equal(storage.get(TOUR_FULL_DONE_KEY, false), false, 'the short tour is not the extended one');
+});
+
+test('the extended tutorial is chosen from the short tour: it is remembered, goes on from the saved step and is the default next time', () => {
+  const storage = memory();
+  const first = setup({ storage });
+  press(first.document, 'Расширенное обучение');
+  assert.equal(first.api.mode(), 'full');
+  assert.equal(first.api.total(), TOUR_STEPS);
+  assert.equal(storage.get(TOUR_MODE_KEY), 'full');
+  first.api.next();
+  first.api.next();
+  assert.equal(storage.get(TOUR_PROGRESS_KEY), 2);
+  // The page is left in the middle: the next visit opens the extended tour at step 3.
+  const again = setup({ storage });
+  assert.equal(again.api.mode(), 'full');
+  assert.equal(again.api.step(), 2);
+  assert.equal(card(again.document).querySelector('.tour__count').textContent, 'Шаг 3 из 11');
+  assert.equal(buttons(again.document).includes('Расширенное обучение'), false);
+});
+
+test('a broken saved step starts the extended tour from the beginning', () => {
+  for (const saved of [99, 'x', -1, 1.5]) {
+    const storage = chosen('full');
+    storage.set(TOUR_PROGRESS_KEY, saved);
+    assert.equal(setup({ storage }).api.step(), 0);
+  }
+});
+
+test('the menu has both buttons: the short tour and the extended tutorial; the link ?tour=full opens the extended one for a visitor who is done', () => {
+  const storage = memory();
+  storage.set(TOUR_KEY, true);
+  const { document, api } = setup({ storage });
+  assert.equal(api.isOpen(), false);
+  document.querySelector('[data-tour-start="full"]').click();
+  assert.equal(api.mode(), 'full');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 11');
+  document.querySelector('[data-tour-start=""]').click();
+  assert.equal(api.mode(), 'quick', 'the plain button always opens the short tour');
+  assert.equal(storage.get(TOUR_MODE_KEY), 'quick');
+  const window = new JSDOM(html, { url: 'http://localhost/app/editor.html?tour=full' }).window;
+  const linked = initTour({ root: window.document, storage });
+  assert.equal(linked.isOpen(), true);
+  assert.equal(linked.mode(), 'full');
+});
+
+test('the tour gives the focus back to what opened it', () => {
+  const storage = memory();
+  storage.set(TOUR_KEY, true);
+  const { document, api } = setup({ storage });
+  const opener = document.querySelector('[data-tour-start="full"]');
+  opener.focus();
+  opener.click();
+  assert.notEqual(document.activeElement, opener);
+  api.close();
+  assert.equal(document.activeElement, opener);
 });
 
 test('Skip and Escape close the tour for good', () => {
@@ -86,7 +167,7 @@ test('a visitor who has seen the tour is not interrupted, the menu opens it agai
   assert.equal(api.isOpen(), false);
   document.querySelector('[data-tour-start]').click();
   assert.equal(api.isOpen(), true);
-  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 11');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Шаг 1 из 4');
   press(document, 'Далее');
   document.querySelector('[data-tour-start]').click();
   assert.equal(document.querySelectorAll('.tour').length, 1, 'there is never more than one card');
@@ -94,14 +175,14 @@ test('a visitor who has seen the tour is not interrupted, the menu opens it agai
 });
 
 test('the API can go on and close the tour', () => {
-  const { document, api } = setup();
+  const { document, api } = setup({ storage: chosen('full') });
   api.next();
   assert.equal(api.step(), 1);
   api.close();
   assert.equal(api.isOpen(), false);
   api.next();
   assert.equal(api.isOpen(), false, 'there is nothing to go on with');
-  api.start();
+  api.start('full');
   for (let step = 0; step < 10; step += 1) api.next();
   assert.equal(api.step(), 10);
   api.next();
@@ -111,11 +192,15 @@ test('the API can go on and close the tour', () => {
 
 test('the English page has the tour in English', () => {
   const { document } = setup({ page: htmlEn });
-  assert.equal(card(document).querySelector('.tour__title').textContent, 'Diagram code');
-  assert.equal(card(document).querySelector('.tour__count').textContent, 'Step 1 of 11');
-  assert.deepEqual(buttons(document), ['Skip', 'Next']);
+  assert.equal(card(document).querySelector('.tour__title').textContent, 'Code');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Step 1 of 4');
+  assert.deepEqual(buttons(document), ['Skip', 'Extended tutorial', 'Next']);
   press(document, 'Next');
   assert.deepEqual(buttons(document), ['Back', 'Skip', 'Next']);
+  press(document, 'Back');
+  press(document, 'Extended tutorial');
+  assert.equal(card(document).querySelector('.tour__title').textContent, 'Diagram code');
+  assert.equal(card(document).querySelector('.tour__count').textContent, 'Step 1 of 11');
 });
 
 test('the outlined part is scrolled into view where the browser can do it', () => {
@@ -179,7 +264,7 @@ test('low screens: the card is focusable and Tab stays inside it', () => {
     document.dispatchEvent(event);
     return event.defaultPrevented;
   };
-  const [skip, next] = view.querySelectorAll('button');
+  const [skip, , next] = view.querySelectorAll('button');
   next.focus();
   assert.equal(tab(false), true, 'Tab from the last button wraps');
   assert.equal(document.activeElement, skip);
@@ -278,4 +363,25 @@ test('the tour opens on the next frame, when the page is drawn, and only once', 
     assert.equal(api.isOpen(), true);
     assert.equal(window.document.querySelectorAll('.tour').length, 1);
   }
+});
+
+test('every short step has Russian and English text of at most twelve words, and the extended tour is the longer one', async () => {
+  const { TOURS } = await import('../../site/js/components/tour-steps.js');
+  const words = (text) => text.trim().split(/\s+/).length;
+  assert.ok(TOURS.editor.quick.length >= 3 && TOURS.editor.quick.length <= 5);
+  assert.ok(TOURS.editor.quick.length < TOURS.editor.steps.length);
+  for (const step of TOURS.editor.quick) {
+    for (const lang of ['ru', 'en']) {
+      assert.equal(step[lang].length, 2, 'a title and a text');
+      assert.ok(words(step[lang][1]) <= 12, step[lang][1]);
+    }
+  }
+  const labels = readFileSync('site/js/components/tour.js', 'utf8');
+  assert.match(labels, /full: 'Расширенное обучение'/);
+  assert.match(labels, /full: 'Extended tutorial'/);
+});
+
+test('both editor pages have the extended tutorial in the menu and the documentation links to it', () => {
+  for (const page of [html, htmlEn]) assert.match(page, /data-tour-start="full"/);
+  for (const lang of ['ru', 'en']) assert.match(readFileSync(`site/js/docs/content.${lang}.js`, 'utf8'), /\]\(editor\.html\?tour=full\)/);
 });
