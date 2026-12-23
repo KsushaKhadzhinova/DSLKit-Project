@@ -65,7 +65,9 @@ function createTokens({ config, db, now }) {
   }
 
   async function revokeAllRefresh(userId, transaction) {
+    // Also the rotated ones lose their grace: a token used just before a password reset must not bring the session back.
     await db.RefreshToken.update({ revokedAt: new Date(now()) }, { where: { userId, revokedAt: null }, transaction });
+    await db.RefreshToken.update({ rotatedAt: null }, { where: { userId }, transaction });
   }
 
   async function revokeRefresh(token) {

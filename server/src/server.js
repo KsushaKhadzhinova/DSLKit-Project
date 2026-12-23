@@ -7,6 +7,7 @@ const { bootstrapAdmin } = require('./bootstrap-admin');
 const { purgeOldRecords } = require('./retention');
 const { resetLetter } = require('./mail-text');
 const { waitlistMailer, deliverWaitlist } = require('./waitlist-mail');
+const { deliverFeedback } = require('./feedback-mail');
 
 async function main() {
   const config = loadConfig(process.env);
@@ -28,6 +29,7 @@ async function main() {
   await purge();
   const timers = [setInterval(purge, 3600_000).unref()];
   if (mailer) timers.push(setInterval(() => deliverWaitlist({ db, mailer }).catch(() => console.error('Waitlist mail failed')), 60_000).unref());
+  if (mailer) timers.push(setInterval(() => deliverFeedback({ db, mailer }).catch(() => console.error('Feedback mail failed')), 60_000).unref());
   const siteRoot = process.env.SITE_ROOT;
   let server;
   if (siteRoot) {
