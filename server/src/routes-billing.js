@@ -25,9 +25,9 @@ function billingRoutes({ config, db, authenticate, limit, now, provider, logger 
     };
   };
 
-  router.get('/billing/plan', authenticate, (req, res) => res.json(view(req.user)));
-
   const userLimit = limit({ name: 'billing', max: limits.billingRateMax, windowMinutes: limits.billingRateWindowMinutes });
+  router.get('/billing/plan', userLimit, authenticate, (req, res) => res.json(view(req.user)));
+
   router.post('/billing/checkout', userLimit, authenticate, async (req, res) => {
     if (!provider) throw disabled();
     if (effectivePlan(req.user, now()) === 'pro') throw conflict('already_pro', 'The Pro plan is already active');
@@ -81,29 +81,26 @@ function billingRoutes({ config, db, authenticate, limit, now, provider, logger 
     return user;
   }
 
+  const hookLimit = limit({ name: 'billing-hook', max: limits.billingWebhookRateMax, windowMinutes: limits.billingWebhookRateWindowMinutes });
   // Needs the raw body for the signature, which app.js keeps in req.rawBody for this path only.
-  router.post(
-    '/billing/webhook',
-    limit({ name: 'billing-hook', max: limits.billingWebhookRateMax, windowMinutes: limits.billingWebhookRateWindowMinutes }),
-    async (req, res) => {
-      if (!provider) throw disabled();
-      if (!provider.verify(req.rawBody, req.get('x-signature'))) throw new HttpError(401, 'bad_signature', 'Signature is not valid');
-      const event = provider.parse(req.rawBody, req.body);
-      // Events that mean nothing for the plan are accepted so the provider stops retrying them.
-      if (!event) return res.json({ received: true, ignored: true });
-      // A test event must not change a live account and the other way round.
-      if (event.test === billing.live) throw new HttpError(409, 'mode_mismatch', 'Event mode does not match the server mode');
-      const duplicate = await db.transaction(async (transaction) => {
-        if (await db.BillingEvent.findByPk(event.id, { transaction })) return true;
-        const user = await apply(event, transaction);
-        await db.BillingEvent.create({ id: event.id, type: event.name, userId: user?.id ?? null }, { transaction });
-        return false;
-      });
-      // Only the event name and the id of the account are logged, never an address or a card detail.
-      logger.info(`billing event ${event.name}${duplicate ? ' (repeat)' : ''}`);
-      return res.json({ received: true, duplicate });
-    },
-  );
+  router.post('/billing/webhook', hookLimit, async (req, res) => {
+    if (!provider) throw disabled();
+    if (!provider.verify(req.rawBody, req.get('x-signature'))) throw new HttpError(401, 'bad_signature', 'Signature is not valid');
+    const event = provider.parse(req.rawBody, req.body);
+    // Events that mean nothing for the plan are accepted so the provider stops retrying them.
+    if (!event) return res.json({ received: true, ignored: true });
+    // A test event must not change a live account and the other way round.
+    if (event.test === billing.live) throw new HttpError(409, 'mode_mismatch', 'Event mode does not match the server mode');
+    const duplicate = await db.transaction(async (transaction) => {
+      if (await db.BillingEvent.findByPk(event.id, { transaction })) return true;
+      const user = await apply(event, transaction);
+      await db.BillingEvent.create({ id: event.id, type: event.name, userId: user?.id ?? null }, { transaction });
+      return false;
+    });
+    // Only the event name and the id of the account are logged, never an address or a card detail.
+    logger.info(`billing event ${event.name}${duplicate ? ' (repeat)' : ''}`);
+    return res.json({ received: true, duplicate });
+  });
   return router;
 }
 

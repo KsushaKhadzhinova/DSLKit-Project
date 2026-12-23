@@ -64,6 +64,19 @@ describe('billing off', () => {
     assert.equal((await s.api('POST', '/api/billing/webhook', { body: {} })).status, 503);
     assert.equal((await s.api('GET', '/api/billing/plan')).status, 401);
   });
+
+  test('the plan route is rate limited like the others', async () => {
+    const l = await startServer({ limits: { billingRateMax: 2 } });
+    try {
+      const u = await l.signup();
+      const get = () => l.api('GET', '/api/billing/plan', { token: u.token });
+      assert.equal((await get()).status, 200);
+      assert.equal((await get()).status, 200);
+      assert.equal((await get()).status, 429);
+    } finally {
+      await l.close();
+    }
+  });
 });
 
 describe('checkout and portal', () => {
