@@ -23,6 +23,8 @@ const TEXTS = {
     roleOff: 'Вы вышли из роли.',
     roleWrong: 'Код неверный.',
     roleSignIn: 'Сначала войдите в аккаунт.',
+    loadFailed: 'Не удалось загрузить документацию. ',
+    retry: 'Повторить',
   },
   en: {
     saved: 'The section is saved.',
@@ -37,6 +39,8 @@ const TEXTS = {
     roleOff: 'You left the role.',
     roleWrong: 'The code is wrong.',
     roleSignIn: 'Sign in first.',
+    loadFailed: 'The documentation could not be loaded. ',
+    retry: 'Retry',
   },
 };
 
@@ -47,12 +51,12 @@ export const loadDocs = async (lang) => ({ [lang]: (await LOADERS[lang]()).DOCS 
 // The chunk of the texts did not arrive: a visible reason and a button that tries again.
 const showLoadError = (root, retry) => {
   const article = root.querySelector('.docs__article');
-  const ru = pageLanguage(root) === 'ru';
+  const t = TEXTS[pageLanguage(root)];
   const button = root.createElement('button');
   button.type = 'button';
-  button.textContent = ru ? 'Повторить' : 'Retry';
+  button.textContent = t.retry;
   button.addEventListener('click', retry);
-  article.replaceChildren(ru ? 'Не удалось загрузить документацию. ' : 'The documentation could not be loaded. ', button);
+  article.replaceChildren(t.loadFailed, button);
   article.setAttribute('role', 'alert');
 };
 
