@@ -242,7 +242,7 @@ test('the example button restores the ready task and says so', () => {
   assert.equal(t.$('[data-decision-template]').value, 'notation');
   assert.equal(t.$('[data-decision-method]').value, 'wsm');
   assert.equal(t.$$('.decision__ranking li').length, 5);
-  assert.match(t.status(), /Загружен пример/);
+  assert.match(t.status(), /Пример загружен/);
 });
 
 test('in AHP a changed weight changes the result, a name keeps the chosen comparisons', () => {

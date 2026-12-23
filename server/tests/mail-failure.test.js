@@ -22,8 +22,13 @@ describe('password reset when the mail provider refuses (T022)', () => {
     const user = await s.signup();
     const known = await s.api('POST', REQUEST, { body: { email: user.email } });
     assert.equal(known.status, 202);
-    await new Promise((r) => setTimeout(r, 50));
-    const rows = await s.db.PasswordReset.findAll({ where: { userId: user.id } });
+    // The revocation runs after the 202 is sent; wait for it instead of a fixed 50 ms that fails on a slow runner.
+    let rows = [];
+    for (let i = 0; i < 100; i += 1) {
+      rows = await s.db.PasswordReset.findAll({ where: { userId: user.id } });
+      if (rows.length === 1 && rows[0].usedAt !== null) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
     assert.equal(rows.length, 1);
     assert.notEqual(rows[0].usedAt, null, 'the unsent link is revoked');
   });
