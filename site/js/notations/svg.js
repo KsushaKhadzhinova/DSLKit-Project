@@ -267,7 +267,7 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
       const caption = label
         ? `<text x="${round(lx)}" y="${round(ly - 5)}" text-anchor="middle" font-size="11" fill="${MUTED}" stroke="#ffffff" stroke-width="3" paint-order="stroke">${escapeXml(label)}</text>`
         : '';
-      return `<path class="notation__edge" id="edge-${index}" d="${d}" ${attrs}/>${caption}`;
+      return `<path class="notation__edge" id="edge-${index}" d="${d}"${lineAttr(edge)} ${attrs}/>${caption}`;
     })
     .join('');
 };
@@ -326,6 +326,9 @@ const frameMarkup = ({ id, label, x, y, w, h, color }) =>
   `<g class="notation__frame" data-id="${escapeXml(id)}"><rect x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}" ${color ? `fill="${color}" fill-opacity="0.25"` : 'fill="none"'} stroke="${INK}" stroke-width="1.5"/>` +
   `<text x="${round(x + 10)}" y="${round(y + 17)}" font-size="12" font-weight="700" fill="${INK}">${escapeXml(label)}</text></g>`;
 
+// The line of the code a block or an arrow comes from, so a click on the drawing can mark it in the code.
+export const lineAttr = (item) => (item.line ? ` data-line="${item.line}"` : '');
+
 export const renderLayout = ({ title, nodes, edges, size, draw, style, labelOf, frames }) => {
   const known = edges.filter(({ from, to }) => nodes.some((n) => n.id === from) && nodes.some((n) => n.id === to));
   const laid = layout(nodes, known, size, labelOf);
@@ -337,7 +340,7 @@ export const renderLayout = ({ title, nodes, edges, size, draw, style, labelOf, 
   const shapes = [...placed.values()]
     .map(
       (item) =>
-        `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}">${paint(draw(item), item.node.attrs?.color)}</g>`,
+        `<g class="notation__node" data-id="${escapeXml(item.node.id)}" data-cx="${round(item.cx)}" data-cy="${round(item.cy)}"${lineAttr(item.node)}>${paint(draw(item), item.node.attrs?.color)}</g>`,
     )
     .join('');
   return svgDocument(width, height, title, outlines.map(frameMarkup).join('') + edgeMarkup(placed, known, style, labelOf) + shapes);
