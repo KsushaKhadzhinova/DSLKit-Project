@@ -1,4 +1,5 @@
 import { NOTATION_KEYS, formatProblem, parseDiagram } from '../site/js/notations/index.js';
+import { handleChat } from './ai-chat.js';
 import { handleClarify } from './ai-questions.js';
 import { PROVIDERS, checkBaseUrl, createAsk } from './ai-provider.js';
 import { reviewWithAi } from './ai-review.js';
@@ -117,7 +118,7 @@ export const isLocal = (req) =>
   req.headers['x-forwarded-for'] === undefined &&
   req.headers.forwarded === undefined &&
   originAllowed(req, allowedHosts(req.socket.localPort));
-const SPENDING = new Set(['/api/ai/generate', '/api/ai/clarify']);
+const SPENDING = new Set(['/api/ai/generate', '/api/ai/clarify', '/api/ai/chat']);
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
@@ -309,25 +310,26 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
         return json(res, 200, { available: config.key !== '', provider: config.provider, model: config.model, maxImageMb: config.imageBytes / 1024 / 1024 });
       }
       const quota = meter(account, config.userDaily);
-      if (pathname === '/api/ai/clarify') {
-        const system = (lang) => buildSystemPrompt(safeReference(), lang);
+      const viaQuota = async (handle, extra) => {
         try {
-          return await handleClarify({
+          return await handle({
             req,
             res,
             config,
             ask: quota.ask,
-            system,
             readBody,
             json,
             fail,
             rateLimited: () => rateLimited(client, perMinute),
             exhausted: () => exhausted(res, config, quota),
+            ...extra,
           });
         } finally {
           await quota.settle();
         }
-      }
+      };
+      if (pathname === '/api/ai/clarify') return viaQuota(handleClarify, { system: (lang) => buildSystemPrompt(safeReference(), lang) });
+      if (pathname === '/api/ai/chat') return viaQuota(handleChat, {});
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
       if (config.key === '') return fail(res, 503, 'no-key', 'The AI is not connected: the server has no AI provider key');
