@@ -709,6 +709,9 @@
                   "visibility": {
                     "enum": ["private", "shared"]
                   },
+                  "mode": {
+                    "enum": ["strict", "free"]
+                  },
                   "clientId": {
                     "type": "string"
                   }
@@ -863,6 +866,9 @@
                   },
                   "visibility": {
                     "enum": ["private", "shared"]
+                  },
+                  "mode": {
+                    "enum": ["strict", "free"]
                   },
                   "baseRev": {
                     "type": "integer",
