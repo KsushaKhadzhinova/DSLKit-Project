@@ -16,6 +16,9 @@ function defineModels(sequelize) {
       failedAttempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       lockedUntil: { type: DataTypes.DATE, allowNull: true },
       passwordChangedAt: { type: DataTypes.DATE, allowNull: true },
+      // New diagrams of the current UTC day: a counter, so deleting a diagram does not give the quota back.
+      createdDay: { type: DataTypes.STRING(10), allowNull: true },
+      createdCount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       plan: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'free' },
       planStatus: { type: DataTypes.STRING(12), allowNull: false, defaultValue: 'none' },
       planUntil: { type: DataTypes.DATE, allowNull: true },

@@ -8,6 +8,8 @@ const { containsText, normalize } = require('./search');
 const limits = require('../limits.json');
 const { effectivePlan, limitsFor } = require('./plans');
 
+const bytesOf = (text) => Buffer.byteLength(text, 'utf8');
+
 const serialize = (p, access, { source = true } = {}) => ({
   id: p.id,
   title: p.title,
@@ -47,11 +49,13 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     });
     if (old.length) await ProjectVersion.destroy({ where: { id: { [Op.in]: old.map((v) => v.id) } }, transaction });
   }
-  // Characters of source text held for an owner: projects (also trashed) plus their kept versions.
+  // Bytes (UTF-8), not characters: a text of two-byte letters takes twice the room.
+  const size = (column) => (sequelize.getDialect() === 'postgres' ? `OCTET_LENGTH(${column})` : `LENGTH(CAST(${column} AS BLOB))`);
+  // Bytes of source text held for an owner: projects (also trashed) plus their kept versions.
   async function usedBytes(ownerId, transaction) {
     const [rows] = await sequelize.query(
-      `SELECT (SELECT COALESCE(SUM(LENGTH(source)), 0) FROM projects WHERE "ownerId" = :ownerId)
-            + (SELECT COALESCE(SUM(LENGTH(v.source)), 0) FROM project_versions v JOIN projects p ON p.id = v."projectId" WHERE p."ownerId" = :ownerId) AS used`,
+      `SELECT (SELECT COALESCE(SUM(${size('source')}), 0) FROM projects WHERE "ownerId" = :ownerId)
+            + (SELECT COALESCE(SUM(${size('v.source')}), 0) FROM project_versions v JOIN projects p ON p.id = v."projectId" WHERE p."ownerId" = :ownerId) AS used`,
       { replacements: { ownerId }, transaction },
     );
     return Number(rows[0].used);
@@ -64,6 +68,9 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     if ((await usedBytes(ownerId, transaction)) + extra > planLimits(owner).storageBytesPerUser)
       throw tooLarge('storage_quota', 'The storage quota of the account is used up, delete some diagrams first');
   }
+  // Row lock on the account whose limits are checked (PostgreSQL); SQLite runs one writer at a time anyway.
+  const lockOwner = (ownerId, transaction) =>
+    User.findByPk(ownerId, { attributes: ['id', 'createdDay', 'createdCount'], transaction, lock: transaction.LOCK.UPDATE });
   const ownerInclude = { model: User, as: 'owner', attributes: ['id', 'displayName'] };
   router.use('/projects', authenticate);
 
@@ -144,18 +151,19 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     };
     if (input.clientId !== undefined && (await existing())) return undefined;
     const mine = planLimits(req.user);
-    if ((await Project.count({ where: { ownerId: req.user.id } })) >= mine.projectsPerUser)
-      throw conflict('project_limit', 'The limit of projects is reached, delete some first');
-    // Free plan: new diagrams per calendar day (UTC), counted on the server so clearing browser storage does not reset it.
-    if (
-      req.user.role !== 'admin' &&
-      (await Project.count({ where: { ownerId: req.user.id, createdAt: { [Op.gte]: startOfUtcDay(now()) } } })) >= mine.projectsPerDay
-    )
-      throw tooMany('daily_limit', 'The limit of new diagrams per day is reached', 3600);
-    await needRoom(req.user.id, (input.source?.length ?? 0) * 2);
     let project;
     try {
       project = await db.transaction(async (transaction) => {
+        // The checks and the insert are one step under a lock on the owner: parallel requests take turns, so none passes a limit that another has just used up.
+        const owner = await lockOwner(req.user.id, transaction);
+        if ((await Project.count({ where: { ownerId: req.user.id }, transaction })) >= mine.projectsPerUser)
+          throw conflict('project_limit', 'The limit of projects is reached, delete some first');
+        // Free plan: new diagrams per calendar day (UTC), counted on the account so neither clearing browser storage nor deleting a diagram resets it.
+        const today = startOfUtcDay(now()).toISOString().slice(0, 10);
+        const made = owner.createdDay === today ? owner.createdCount : 0;
+        if (req.user.role !== 'admin' && made >= mine.projectsPerDay) throw tooMany('daily_limit', 'The limit of new diagrams per day is reached', 3600);
+        await owner.update({ createdDay: today, createdCount: made + 1 }, { transaction, hooks: false });
+        await needRoom(req.user.id, bytesOf(input.source ?? '') * 2, transaction);
         const created = await Project.create({ ...input, ownerId: req.user.id }, { transaction });
         await snapshot(created, transaction);
         return created;
@@ -185,10 +193,13 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
       const current = serialize(project, access.level);
       return res.status(409).json({ error: { code: 'rev_conflict', message: 'The project was changed by someone else', current } });
     }
-    if (fields.source !== undefined) await needRoom(project.ownerId, fields.source.length + Math.max(0, fields.source.length - project.source.length));
     const next = { ...fields, rev: project.rev + 1 };
     next.searchText = normalize(`${next.title ?? project.title} ${next.description ?? project.description}`);
     const saved = await db.transaction(async (transaction) => {
+      // Every change adds a version that copies the text, so the quota is read under the lock of the owner for any change, not only a change of the text.
+      await lockOwner(project.ownerId, transaction);
+      const length = bytesOf(fields.source ?? project.source);
+      await needRoom(project.ownerId, length + Math.max(0, length - bytesOf(project.source)), transaction);
       const [changed] = await Project.update(next, { where: { id: project.id, rev: project.rev }, hooks: false, transaction });
       await project.reload({ transaction });
       if (changed) await snapshot(project, transaction);
