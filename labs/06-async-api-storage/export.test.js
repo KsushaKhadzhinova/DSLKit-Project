@@ -284,7 +284,7 @@ test('the text formats are switched off with a reason for a notation that has no
 test('the text formats follow the code: a notation with a mapping switches them on and clears the note', () => {
   const context = editor();
   writeCode(context, TEMPLATES.idef0);
-  writeCode(context, TEMPLATES.gost);
+  writeCode(context, TEMPLATES['uml-state']);
   for (const button of textButtons(context)) {
     assert.equal(button.getAttribute('aria-disabled'), 'false');
     assert.equal(button.title, '');
@@ -361,7 +361,20 @@ test('a colour that a text format cannot carry is dropped without an error and t
   assert.match(en.status.textContent, /colour of blocks is not in the file\.$/);
   const plain = editor();
   writeCode(plain, TEMPLATES.dfd.replace('process 2 "Take payment"', 'process 2 "Take payment" color=#ff8800'));
-  assert.equal(plain.document.querySelector('[data-export-note]').textContent, '');
+  assert.match(plain.document.querySelector('[data-export-note]').textContent, /не хранят тип нотации/);
+});
+
+test('a notation that Mermaid and PlantUML read as another diagram is warned about, before and after the export', async () => {
+  const ru = editor();
+  writeCode(ru, TEMPLATES.bpmn);
+  assert.match(ru.document.querySelector('[data-export-note]').textContent, /Mermaid и PlantUML не хранят тип нотации/);
+  assert.equal(await ru.api.exportAs('mmd'), true);
+  assert.match(ru.status.textContent, /Mermaid не хранит тип нотации: другие программы прочтут схему как обычную/);
+  const en = editor(editorHtmlEn);
+  writeCode(en, TEMPLATES.bpmn);
+  assert.match(en.document.querySelector('[data-export-note]').textContent, /do not keep the notation type/);
+  await en.api.exportAs('puml');
+  assert.match(en.status.textContent, /PlantUML does not keep the type of the notation/);
 });
 
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0xff, 0xc0, 0x00, 0x0b, 8, 0x00, 0x1e, 0x00, 0x32, 3, 0, 0, 0, 0xff, 0xd9]);

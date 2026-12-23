@@ -21,6 +21,8 @@ const TEXT = {
     failed: 'Не удалось подготовить файл. Попробуйте ещё раз.',
     colorDropped: 'Цвет блоков не попадёт в файл.',
     lastGood: 'Есть ошибки в коде: будет выгружена последняя успешная схема.',
+    typeDropped: (format) => `${format} не хранит тип нотации: другие программы прочтут схему как обычную; DSLKit вернёт тип из строки с кодом в конце файла.`,
+    typeNote: 'Mermaid и PlantUML не хранят тип нотации этой диаграммы: в другой программе схема откроется как обычная, DSLKit вернёт тип из кода в файле.',
     colorNote: 'У этой нотации цвет блоков не попадёт в PlantUML и Mermaid: файл будет без цвета.',
     refusal: {
       empty: 'Нет диаграммы для экспорта в текст: введите код диаграммы.',
@@ -37,6 +39,10 @@ const TEXT = {
     failed: 'The file could not be prepared. Try again.',
     colorDropped: 'The colour of blocks is not in the file.',
     lastGood: 'The code has errors: the last successful diagram will be exported.',
+    typeDropped: (format) =>
+      `${format} does not keep the type of the notation: other programs read the diagram as a plain one; DSLKit restores the type from the line with the code at the end of the file.`,
+    typeNote:
+      'Mermaid and PlantUML do not keep the notation type of this diagram: another program opens it as a plain one, DSLKit restores the type from the code in the file.',
     colorNote: 'In this notation the colours of blocks are not carried to PlantUML and Mermaid: the file has no colour.',
     refusal: {
       empty: 'There is no diagram to export as text: enter the diagram code.',
@@ -190,6 +196,7 @@ export const initExport = ({
     // Not an error: the file is made, only the colour is left out, so the note says it in advance.
     const dropsColor = shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text).colorIgnored);
     if (dropsColor) shown = TEXT[lang].colorNote;
+    else if (shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text).notationLost)) shown = TEXT[lang].typeNote;
     shown = kept === null ? shown : `${TEXT[lang].lastGood} ${shown}`.trim();
     if (note) note.textContent = shown;
     return shown;
@@ -204,7 +211,8 @@ export const initExport = ({
     }
     const name = fileName(parseDiagram(source).title, result.extension);
     save(new root.defaultView.Blob([result.text], { type: result.mime }), name);
-    say(`${result.colorIgnored ? `${TEXT[lang].saved(name)} ${TEXT[lang].colorDropped}` : TEXT[lang].saved(name)}${tail()}`);
+    const notes = [result.colorIgnored ? TEXT[lang].colorDropped : '', result.notationLost ? TEXT[lang].typeDropped(LANGUAGE_NAME[FORMATS[format].text]) : ''];
+    say(`${[TEXT[lang].saved(name), ...notes].filter(Boolean).join(' ')}${tail()}`);
     return true;
   };
 
