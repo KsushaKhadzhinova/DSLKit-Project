@@ -21,6 +21,8 @@ const TEXT = {
     failed: 'Не удалось подготовить файл. Попробуйте ещё раз.',
     colorDropped: 'Цвет блоков не попадёт в файл.',
     lastGood: 'Есть ошибки в коде: будет выгружена последняя успешная схема.',
+    typeDropped: (format) => `${format} не хранит тип нотации: другие программы прочтут схему как обычную; DSLKit вернёт тип из строки с кодом в конце файла.`,
+    typeNote: 'Mermaid и PlantUML не хранят тип нотации этой диаграммы: в другой программе схема откроется как обычная, DSLKit вернёт тип из кода в файле.',
     colorNote: 'У этой нотации цвет блоков не попадёт в PlantUML и Mermaid: файл будет без цвета.',
     refusal: {
       empty: 'Нет диаграммы для экспорта в текст: введите код диаграммы.',
@@ -37,6 +39,10 @@ const TEXT = {
     failed: 'The file could not be prepared. Try again.',
     colorDropped: 'The colour of blocks is not in the file.',
     lastGood: 'The code has errors: the last successful diagram will be exported.',
+    typeDropped: (format) =>
+      `${format} does not keep the type of the notation: other programs read the diagram as a plain one; DSLKit restores the type from the line with the code at the end of the file.`,
+    typeNote:
+      'Mermaid and PlantUML do not keep the notation type of this diagram: another program opens it as a plain one, DSLKit restores the type from the code in the file.',
     colorNote: 'In this notation the colours of blocks are not carried to PlantUML and Mermaid: the file has no colour.',
     refusal: {
       empty: 'There is no diagram to export as text: enter the diagram code.',
@@ -61,15 +67,15 @@ const download = (root) => (blob, name) => {
 };
 
 const FORMATS = {
-  svg: { extension: 'svg', make: ({ svg, window }) => new window.Blob([serializeSvg(svg, window)], { type: 'image/svg+xml' }) },
+  svg: { extension: 'svg', make: ({ svg, window, source }) => new window.Blob([serializeSvg(svg, window, source)], { type: 'image/svg+xml' }) },
   png: { extension: 'png', make: ({ svg, window }) => rasterize({ svg, window, type: 'image/png' }) },
   jpeg: { extension: 'jpg', make: ({ svg, window }) => rasterize({ svg, window, type: 'image/jpeg' }) },
   drawio: {
     extension: 'drawio',
     // Blocks and lines become shapes and connectors; a drawing without blocks (a Kroki picture) is placed as one picture.
-    make: ({ svg, window, title }) => {
+    make: ({ svg, window, title, source }) => {
       const size = sizeOf(svg);
-      const text = drawioShapesFile({ title, svg, ...size }) ?? drawioFile({ title, svgText: serializeSvg(svg, window), ...size });
+      const text = drawioShapesFile({ title, svg, source, ...size }) ?? drawioFile({ title, svgText: serializeSvg(svg, window), source, ...size });
       return new window.Blob([text], { type: 'application/vnd.jgraph.mxfile' });
     },
   },
@@ -80,16 +86,20 @@ const FORMATS = {
       return new window.Blob([pdfFromJpeg({ jpeg, ...sizeOf(svg) })], { type: 'application/pdf' });
     },
   },
-  // The whole diagram in one archive: the code, the drawing in three forms and the text formats that are exact for this notation.
+  // The whole diagram in one archive: the code, the drawing as SVG, PNG, JPEG, PDF, draw.io and HTML, and the text formats that are exact for this notation.
   zip: {
     extension: 'zip',
     make: async ({ svg, window, title, source, lang }) => {
       const base = fileName(title, 'x').slice(0, -2);
-      const svgText = serializeSvg(svg, window);
+      const jpeg = await bytesOf(await rasterize({ svg, window, type: 'image/jpeg' }));
+      const svgText = serializeSvg(svg, window, source);
       const files = [
         { name: `${base}.dsl`, data: source },
         { name: `${base}.svg`, data: svgText },
         { name: `${base}.png`, data: await bytesOf(await rasterize({ svg, window, type: 'image/png' })) },
+        { name: `${base}.jpg`, data: jpeg },
+        { name: `${base}.pdf`, data: pdfFromJpeg({ jpeg, ...sizeOf(svg) }) },
+        { name: `${base}.drawio`, data: await FORMATS.drawio.make({ svg, window, title, source }).text() },
         { name: `${base}.html`, data: htmlFile({ title, svgText, source, lang }) },
       ];
       for (const format of ['plantuml', 'mermaid']) {
@@ -103,7 +113,7 @@ const FORMATS = {
   'copy-svg': {
     copy: true,
     label: { ru: 'SVG', en: 'SVG' },
-    make: ({ svg, window }) => new window.Blob([serializeSvg(svg, window)], { type: 'image/svg+xml' }),
+    make: ({ svg, window, source }) => new window.Blob([serializeSvg(svg, window, source)], { type: 'image/svg+xml' }),
   },
   puml: { text: 'plantuml' },
   mmd: { text: 'mermaid' },
@@ -186,6 +196,7 @@ export const initExport = ({
     // Not an error: the file is made, only the colour is left out, so the note says it in advance.
     const dropsColor = shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text).colorIgnored);
     if (dropsColor) shown = TEXT[lang].colorNote;
+    else if (shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text).notationLost)) shown = TEXT[lang].typeNote;
     shown = kept === null ? shown : `${TEXT[lang].lastGood} ${shown}`.trim();
     if (note) note.textContent = shown;
     return shown;
@@ -200,7 +211,8 @@ export const initExport = ({
     }
     const name = fileName(parseDiagram(source).title, result.extension);
     save(new root.defaultView.Blob([result.text], { type: result.mime }), name);
-    say(`${result.colorIgnored ? `${TEXT[lang].saved(name)} ${TEXT[lang].colorDropped}` : TEXT[lang].saved(name)}${tail()}`);
+    const notes = [result.colorIgnored ? TEXT[lang].colorDropped : '', result.notationLost ? TEXT[lang].typeDropped(LANGUAGE_NAME[FORMATS[format].text]) : ''];
+    say(`${[TEXT[lang].saved(name), ...notes].filter(Boolean).join(' ')}${tail()}`);
     return true;
   };
 

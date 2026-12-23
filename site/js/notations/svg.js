@@ -1,5 +1,6 @@
 import { escapeXml, textWidth, wrap } from './common.js';
 import { inkOn, isColor, normalizeColor } from '../utils/color.js';
+import { BAND_GAP, wrapRanks } from './wrap.js';
 
 export const INK = '#1e293b';
 export const MUTED = '#475569';
@@ -46,6 +47,7 @@ const strokeOf = (width) => `fill="#ffffff" stroke="${INK}" stroke-width="${widt
 // The block of lines is centred on its y, so a label of several lines is moved down by half of the extra lines to start below the symbol and not over it.
 const caption = ({ cx, y, h, lines }) => text(cx, y + h + 12 + ((lines.length - 1) * 15) / 2, lines, 12, 400, INK);
 const inside = ({ cx, cy, lines }) => text(cx, cy, lines, 12, 400, INK);
+const underlined = ({ cx, cy, lines }) => text(cx, cy, lines, 12, 400, INK).replaceAll('<text ', '<text text-decoration="underline" ');
 const dots = (cx, cy, count) =>
   count > 3
     ? text(cx, cy, [String(count)], 13, 700, INK)
@@ -58,6 +60,8 @@ export const SHAPES = {
   circle: (p) => `<circle cx="${p.cx}" cy="${p.cy}" r="${p.w / 2}" ${strokeOf(1.5)}/>${inside(p)}`,
   ellipse: (p) => `<ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.w / 2}" ry="${p.h / 2}" ${strokeOf(1.5)}/>${inside(p)}`,
   diamond: (p) => `${rhombus(p)}${inside(p)}`,
+  'diamond-o': (p) => `${rhombus(p)}<circle cx="${p.cx}" cy="${p.cy}" r="10" fill="none" stroke="${INK}" stroke-width="2.5"/>${caption(p)}`,
+  'rect-underline': (p) => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" ${strokeOf(1.5)}/>${underlined(p)}`,
   'diamond-x': (p) =>
     `${rhombus(p)}<path d="M${p.cx - 8} ${p.cy - 8}L${p.cx + 8} ${p.cy + 8}M${p.cx + 8} ${p.cy - 8}L${p.cx - 8} ${p.cy + 8}" stroke="${INK}" stroke-width="2.5"/>${caption(p)}`,
   'diamond-plus': (p) =>
@@ -82,11 +86,9 @@ export const SHAPES = {
   loopend: (p) =>
     `<polygon points="${p.x},${p.y} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h - 12} ${p.x + p.w - 12},${p.y + p.h} ${p.x + 12},${p.y + p.h} ${p.x},${p.y + p.h - 12}" ${strokeOf(1.5)}/>${inside(p)}`,
   concurrent: (p) =>
-    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01"/><path d="M${p.x} ${p.y}H${p.x + p.w}M${p.x} ${p.y + 4}H${p.x + p.w}M${p.x} ${p.y + p.h - 4}H${p.x + p.w}M${p.x} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="1.5"/>`,
+    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01" data-paint="1"/><path d="M${p.x} ${p.y}H${p.x + p.w}M${p.x} ${p.y + 4}H${p.x + p.w}M${p.x} ${p.y + p.h - 4}H${p.x + p.w}M${p.x} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="1.5"/>`,
   document: (p) =>
     `<path d="M${p.x} ${p.y}H${p.x + p.w}V${p.y + p.h - 10}Q${p.x + p.w * 0.75} ${p.y + p.h + 8} ${p.cx} ${p.y + p.h - 10}T${p.x} ${p.y + p.h - 10}Z" ${strokeOf(1.5)}/>${inside(p)}`,
-  offpage: (p) =>
-    `<polygon points="${p.x},${p.y} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h * 0.7} ${p.cx},${p.y + p.h} ${p.x},${p.y + p.h * 0.7}" ${strokeOf(1.5)}/>${inside(p)}`,
   cylinder: (p) =>
     `<path d="M${p.x} ${p.y + 8}A${p.w / 2} 8 0 0 1 ${p.x + p.w} ${p.y + 8}V${p.y + p.h - 8}A${p.w / 2} 8 0 0 1 ${p.x} ${p.y + p.h - 8}Z M${p.x} ${p.y + 8}A${p.w / 2} 8 0 0 0 ${p.x + p.w} ${p.y + 8}" ${strokeOf(1.5)}/>${inside(p)}`,
   comment: (p) => `<path d="M${p.x + 14} ${p.y}H${p.x}V${p.y + p.h}H${p.x + 14}" fill="none" stroke="${INK}" stroke-width="1.5"/>${inside(p)}`,
@@ -101,8 +103,8 @@ export const SHAPES = {
     `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" ${strokeOf(1.5)}/><path d="M${p.x} ${p.y + 14}H${p.x + 24}L${p.x + 30} ${p.y + 8}V${p.y}" fill="none" stroke="${INK}" stroke-width="1"/>${text(p.x + 12, p.y + 7, ['ref'], 10, 700, MUTED)}${inside(p)}`,
   bar: (p) => `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${INK}"/>${caption(p)}`,
   store: (p) =>
+    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01" data-paint="1"/>` +
     `<path d="M${p.x} ${p.y}H${p.x + p.w}M${p.x} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="2"/>` +
-    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01"/>` +
     `<text x="${p.x + 10}" y="${p.cy}" dy="0.35em" font-size="12" font-weight="700" fill="${INK}">${escapeXml(p.node.id)}</text>${text(p.cx + 14, p.cy, p.lines, 12, 400, INK)}`,
   bubble: (p) => {
     const gap = (p.lines.length * 15) / 2;
@@ -145,7 +147,7 @@ const gapFor = (edges, labelOf) => {
       .filter(Boolean)
       .map((label) => textWidth(label, 11)),
   );
-  return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 28));
+  return Math.min(MAX_GAP, Math.max(COLUMN_GAP, widest + 76));
 };
 
 export const layout = (nodes, edges, size, labelOf) => {
@@ -159,32 +161,50 @@ export const layout = (nodes, edges, size, labelOf) => {
   const filled = columns.filter(Boolean);
   const heights = filled.map((column) => column.reduce((sum, item) => sum + item.h + ROW_GAP + (item.captionHeight ?? 0), -ROW_GAP));
   const tallest = Math.max(...heights, 0);
+  const widths = filled.map((column) => Math.max(...column.map((item) => Math.max(item.w, item.captionWidth ?? 0))));
+  const starts = [];
+  let cursor = MARGIN;
+  widths.forEach((columnWidth) => {
+    starts.push(cursor);
+    cursor += columnWidth + gap;
+  });
+  // A long chain is cut into bands laid one under another, see wrap.js.
+  const snake = wrapRanks(
+    widths.map((columnWidth, index) => ({ at: starts[index] + columnWidth / 2, span: columnWidth })),
+    tallest,
+  );
+  const origin = MARGIN;
+  const band = (index) => (snake.bands > 1 ? snake.place[index].band : 0);
   const placed = new Map();
-  let x = MARGIN;
   filled.forEach((column, index) => {
-    const columnWidth = Math.max(...column.map((item) => Math.max(item.w, item.captionWidth ?? 0)));
-    let y = MARGIN + TITLE_HEIGHT + (tallest - heights[index]) / 2;
+    const columnWidth = widths[index];
+    const centre = snake.bands > 1 ? origin + snake.place[index].main : starts[index] + columnWidth / 2;
+    let y = MARGIN + TITLE_HEIGHT + band(index) * (tallest + BAND_GAP) + (tallest - heights[index]) / 2;
     column.forEach((item) => {
-      const left = x + (columnWidth - item.w) / 2;
+      const left = centre - item.w / 2;
       placed.set(item.node.id, { ...item, x: left, y, cx: left + item.w / 2, cy: y + item.h / 2 });
       y += item.h + ROW_GAP + (item.captionHeight ?? 0);
     });
-    x += columnWidth + gap;
   });
-  return { placed, width: Math.max(x - gap + MARGIN, MARGIN * 2), height: MARGIN * 2 + TITLE_HEIGHT + tallest };
+  const across = snake.bands > 1 ? snake.length + origin + MARGIN : Math.max(cursor - gap + MARGIN, MARGIN * 2);
+  return { placed, width: across, height: MARGIN * 2 + TITLE_HEIGHT + tallest * snake.bands + BAND_GAP * (snake.bands - 1) };
 };
 
 const CLIP = {
   box: (dx, dy, hw, hh) => Math.min(hw / Math.abs(dx), hh / Math.abs(dy)),
   ellipse: (dx, dy, hw, hh) => 1 / Math.sqrt((dx / hw) ** 2 + (dy / hh) ** 2),
   diamond: (dx, dy, hw, hh) => 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh),
+  // The stick figure is 28 wide and 52 high and sits in the upper part of its block (the caption is below), so lines end on the figure itself.
+  actor: (dx, dy) => Math.min(ACTOR.hw / Math.abs(dx), ACTOR.hh / Math.abs(dy)),
 };
+const ACTOR = { hw: 14, hh: 26, lift: 16 };
 
 const clip = (item, toward) => {
+  const lift = item.outline === 'actor' ? ACTOR.lift : 0;
   const dx = toward.x - item.cx;
-  const dy = toward.y - item.cy;
+  const dy = toward.y - (item.cy - lift);
   const t = CLIP[item.outline](dx, dy, item.w / 2, item.h / 2);
-  return { x: item.cx + dx * t, y: item.cy + dy * t };
+  return { x: item.cx + dx * t, y: item.cy - lift + dy * t };
 };
 
 const LABEL_SPOTS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
@@ -285,6 +305,7 @@ export const applyPositions = (placed, size) => {
 // size(node) -> {w, h, outline, lines}; draw(placedItem) -> SVG; style(edge) -> {start, end, dash}.
 const TEXT = /<text\b[^>]*>[\s\S]*?<\/text>/g;
 const WHITE_FILL = /fill="#ffffff"(?! fill-opacity)/g;
+const HIT_AREA = / fill="#ffffff" fill-opacity="0.01" data-paint="1"/g;
 const INK_FILL = new RegExp(`fill="(?:${INK}|${MUTED})"`, 'g');
 
 // Paints the block with its colour: white and dark fills become the colour, the text gets black or white, whichever reads better.
@@ -294,7 +315,9 @@ export const paint = (markup, color) => {
   const fill = normalizeColor(color);
   const ink = inkOn(fill);
   const texts = markup.match(TEXT) ?? [];
-  const shapes = markup.split(TEXT).map((part) => part.replace(WHITE_FILL, `fill="${fill}"`).replace(INK_FILL, `fill="${fill}"`));
+  const shapes = markup
+    .split(TEXT)
+    .map((part) => part.replace(HIT_AREA, `fill="${fill}"`).replace(WHITE_FILL, `fill="${fill}"`).replace(INK_FILL, `fill="${fill}"`));
   return shapes.map((part, index) => part + (texts[index] ? texts[index].replace(INK_FILL, `fill="${ink}"`) : '')).join('');
 };
 

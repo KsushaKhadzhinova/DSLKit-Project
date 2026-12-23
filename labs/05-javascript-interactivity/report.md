@@ -313,7 +313,6 @@ export function getStorage(win = globalThis) {
 ## Приложение В – Листинг файла validation.js
 
 ```js
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 export const NOTATIONS = ['idef0', 'dfd', 'erd', 'bpmn', 'uml', 'petri'];
 
 const NAME_PATTERN = /^\p{L}[\p{L}' ’-]{1,59}$/u;
@@ -355,6 +354,7 @@ export function isValidComment(value = '') {
   return String(value).length <= MAX_COMMENT_LENGTH;
 }
 
+/** @param {{ name?: any, email?: any, notation?: any, team?: any, comment?: any, consent?: any }} [fields] */
 export function validateWaitlist({ name, email, notation, team, comment, consent } = {}) {
   const invalid = [];
   if (!isValidName(name)) {
@@ -387,6 +387,7 @@ export function isValidPassword(value) {
 
 // Sign-in: the address must look like an address and the password must not be empty. Its length is not checked here,
 // so the answer does not tell which part of the pair is wrong.
+/** @param {{ email?: any, password?: any }} [fields] */
 export function validateLogin({ email, password } = {}) {
   const invalid = [];
   if (!isValidEmail(email ?? '')) {
@@ -398,6 +399,7 @@ export function validateLogin({ email, password } = {}) {
   return invalid;
 }
 
+/** @param {{ name?: any, email?: any, password?: any, confirm?: any }} [fields] */
 export function validateRegistration({ name, email, password, confirm } = {}) {
   const invalid = [];
   if (!isValidName(name)) {
@@ -419,20 +421,19 @@ export function validateRegistration({ name, email, password, confirm } = {}) {
 ## Приложение Г – Листинг файла notation-filter.js
 
 ```js
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
-import { pageLanguage } from '../utils/lang.js';
+import { pageLanguage, pluralForm } from '../utils/lang.js';
 const FILTERS = ['all', 'beta', 'planned'];
 
 const LABELS = {
   ru: {
     group: 'Фильтр по статусу',
     chips: { all: 'Все', beta: 'Доступны', planned: 'В планах' },
-    shown: (count, total) => `Показано ${count} из ${total}`,
+    shown: (count, total) => `Показано ${count} из ${total} ${pluralForm(total, ['нотации', 'нотаций', 'нотаций'], 'ru')}`,
   },
   en: {
     group: 'Filter by status',
     chips: { all: 'All', beta: 'Available', planned: 'Planned' },
-    shown: (count, total) => `Showing ${count} of ${total}`,
+    shown: (count, total) => `Showing ${count} of ${total} ${pluralForm(total, ['notation', 'notations'], 'en')}`,
   },
 };
 
@@ -445,9 +446,10 @@ const createChip = (doc, name, text) => {
   return chip;
 };
 
+/** @param {{ root?: Document, storage?: any }} [options] */
 export const initNotationFilter = ({ root = document, storage } = {}) => {
   const list = root.querySelector('#notations-list');
-  const items = list ? [...list.querySelectorAll('li[data-status]')] : [];
+  const items = list ? /** @type {HTMLElement[]} */ ([...list.querySelectorAll('li[data-status]')]) : [];
   if (items.length === 0) return null;
 
   const labels = LABELS[pageLanguage(root)];
@@ -485,7 +487,7 @@ export const initNotationFilter = ({ root = document, storage } = {}) => {
   };
 
   group.addEventListener('click', (event) => {
-    const chip = event.target.closest('button[data-filter]');
+    const chip = /** @type {HTMLElement | null} */ (/** @type {Element} */ (event.target).closest('button[data-filter]'));
     if (chip) select(chip.dataset.filter);
   });
 
@@ -636,7 +638,7 @@ import { scopedKey } from '../storage/scope.js';
 import { can } from '../auth/permissions.js';
 import { notify } from './toast.js';
 import { TRASH_DAYS, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
-import { formatDateTime, pageLanguage } from '../utils/lang.js';
+import { formatDateTime, pageLanguage, pluralForm } from '../utils/lang.js';
 import { fillPreview } from './project-preview.js';
 
 const FILTERS = ['all', ...NOTATION_KEYS];
@@ -725,7 +727,7 @@ const LABELS = {
     like: 'Like',
     liked: 'Liked',
     emptyTrash: 'Empty the trash',
-    askEmpty: (count) => `Delete all ${count} projects in the trash forever? This cannot be undone.`,
+    askEmpty: (count) => `Delete all ${count} ${pluralForm(count, ['project', 'projects'], 'en')} in the trash forever? This cannot be undone.`,
     askName: 'New project name',
     nameEmpty: 'The name cannot be empty, the old one is kept.',
     done: {
@@ -1459,6 +1461,22 @@ const initTemplates = ({ page, root, storage }) => {
   // Every starter has a file name of its own, taken from the notation key.
   const fileOf = (key) => {
     page.querySelectorAll('.editor-topbar__title, .editor-tabs__tab--active span').forEach((node) => (node.textContent = `${key}.dsl`));
+    // The button that closes the tab is named after the file it closes, so it follows the name.
+    const close = page.querySelector('.editor-tabs__close');
+    const text = `${pick(TEXTS.closeFile, lang)} ${key}.dsl`;
+    close?.setAttribute('aria-label', text);
+    if (close) close.dataset.tip = text;
+  };
+  // The address and the list of notations show the starter that is open, so a reload or a shared link brings the same one.
+  const showOpen = (key) => {
+    const picker = page.querySelector('[data-notation-select]');
+    if (picker) picker.value = key;
+    const { location, history } = root.defaultView;
+    const url = new URL(location.href);
+    if (['p', 'tpl', 'my'].some((name) => url.searchParams.has(name))) return;
+    url.searchParams.set('template', key);
+    if (url.hash.startsWith('#s=')) url.hash = '';
+    history.replaceState(null, '', url);
   };
   const loadTemplate = (key) => {
     const source = templateFor(key, templateLang);
@@ -1467,6 +1485,7 @@ const initTemplates = ({ page, root, storage }) => {
     loaded = { key, source };
     mark(key);
     fileOf(key);
+    showOpen(key);
     storage.set('editor-template', key);
     // A diagram of the user keeps the name of its file; a starter is named by its notation.
     if (!new root.defaultView.URLSearchParams(root.defaultView.location.search).has('p')) {

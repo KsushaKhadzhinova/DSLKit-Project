@@ -1,0 +1,48 @@
+name: Extra complexity
+# Advisory check: it reports findings in the job summary and never fails the run.
+# It is not in the required checks of main (the ruleset is not touched).
+on:
+  pull_request:
+    paths:
+      - 'site/js/**'
+      - 'tools/**'
+      - 'ci/**'
+      - 'eslint.config.js'
+      - '.github/workflows/extra-complexity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: extra-complexity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  complexity:
+    name: ESLint complexity limits (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Run ESLint complexity limits (findings do not fail the job)
+        continue-on-error: true
+        run: npm ci && npm run lint:size 2>&1 | tee complexity-report.txt
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "## ESLint complexity limits (advisory)"
+            echo
+            echo '```'
+            tail -c 60000 complexity-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: complexity-report
+          path: complexity-report.txt
+          retention-days: 14

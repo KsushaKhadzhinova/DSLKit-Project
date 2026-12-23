@@ -7,7 +7,7 @@ import { can } from '../auth/permissions.js';
 import { createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { createDraftStore } from '../storage/drafts.js';
 import { createDialogs } from './dialog.js';
-import { codeFromHash } from './editor-actions.js';
+import { codeFromHash, packCode } from './editor-actions.js';
 import { openServer } from './server-session.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
@@ -226,6 +226,10 @@ export const initEditorProjects = ({
       (params.has('template') && templateFor(key, tl) === undefined) || (view.location.hash.startsWith('#s=') && codeFromHash(view.location.hash) === null);
     if (unreadable && !start && note) note.textContent = TEXTS.badLink[lang];
   }
+  // The list of notations names the notation of the open code, not the one of the sample in the markup.
+  const notationList = page.querySelector('[data-notation-select]');
+  const shown = parseDiagram(readCode(codeLines)).notation;
+  if (notationList && [...notationList.options].some((option) => option.value === shown)) notationList.value = shown;
   // The text that could not be kept can be taken out of the page as a file.
   const rescue = () => ({
     label: pick(SAFETY.download, lang),
@@ -279,6 +283,14 @@ export const initEditorProjects = ({
       link.href = `${link.getAttribute('href').split('?')[0]}${view.location.search}`;
     });
   carryQuery();
+  // The other language opens the starter in its own language, which would replace the text of the user: a changed text travels in the address
+  // (as a share link does), so the page of the other language opens the same text.
+  page.querySelectorAll('a[hreflang]').forEach((link) =>
+    link.addEventListener('click', () => {
+      const packed = project || baseline === null || readCode(codeLines) === baseline ? null : packCode(readCode(codeLines));
+      link.href = `${link.getAttribute('href').split('#')[0]}${packed === null ? '' : `#s=${packed}`}`;
+    }),
+  );
   run();
 
   // The explorer lists the saved projects of the user; pressing one opens it, the open one is marked.

@@ -280,8 +280,7 @@ test('a flowchart runs from the top down and a loop goes round the blocks', () =
     Math.abs((start.x0 + start.x1) / 2 - (blocks.find((item) => item.id === 'in').x0 + blocks.find((item) => item.id === 'in').x1) / 2) < 1,
     'the main line is straight',
   );
-  assert.match(svg, />Yes</);
-  assert.match(svg, />No</);
+  assert.ok(blocks.find((item) => item.id === 'ls') && blocks.find((item) => item.id === 'le'), 'the loop is bracketed by two limit symbols');
 });
 
 test('a comment is drawn beside its block with a dashed line, a comment without a line still draws', () => {
@@ -375,4 +374,12 @@ test('the flowchart draws every symbol of the GOST 19.701 list that the language
   assert.equal(parseDiagram([...source, ...chain].join('\n')).problems.filter((item) => item.severity === 'error').length, 0);
   assert.ok(svg.includes('<polygon') && svg.includes('<path'));
   assert.deepEqual(clashes([...source, ...chain].join('\n')), []);
+});
+
+test('a connector to another page is drawn as the circle of GOST 19.701-90, 4.2.5, not as a pentagon', () => {
+  const svg = renderNotation(
+    parseDiagram(['diagram gost', 'start s', 'offpage o1 "B"', 'offpage o2 "B"', 'end e', 'flow s -> o1', 'flow o2 -> e'].join(String.fromCharCode(10))),
+  );
+  assert.ok((svg.match(/<circle /g) ?? []).length >= 2);
+  assert.equal((svg.match(/data-id="o[12]"/g) ?? []).length >= 2, true);
 });

@@ -1,6 +1,6 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+/** @param {{ root?: Document }} [options] */
 export const initBurger = ({ root = document } = {}) => {
-  const input = root.querySelector('.burger__input');
+  const input = /** @type {HTMLInputElement | null} */ (root.querySelector('.burger__input'));
   if (!input) return null;
 
   const nav = root.querySelector('.nav');
@@ -17,7 +17,7 @@ export const initBurger = ({ root = document } = {}) => {
   });
 
   nav?.addEventListener('click', (event) => {
-    if (event.target.closest('a.nav__link')) close();
+    if (/** @type {Element} */ (event.target).closest('a.nav__link')) close();
   });
 
   return { close, isOpen };

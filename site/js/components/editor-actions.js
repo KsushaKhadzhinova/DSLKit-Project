@@ -15,6 +15,10 @@ const TEXTS = {
   clean: { ru: 'Проверка выполнена: проблем нет.', en: 'Check done: no problems.' },
   formatted: { ru: 'Код отформатирован.', en: 'Code formatted.' },
   unchanged: { ru: 'Код уже отформатирован.', en: 'The code is already formatted.' },
+  tooLarge: {
+    ru: 'Схема слишком велика, чтобы уместиться читаемо: показан масштаб 50%. Приблизьте нужную часть колесом с Ctrl или кнопкой +.',
+    en: 'The diagram is too large to fit readably: it is shown at 50%. Zoom in on a part with Ctrl + wheel or the + button.',
+  },
   copied: { ru: 'Код скопирован в буфер обмена.', en: 'The code is copied to the clipboard.' },
   linkCopied: { ru: 'Ссылка на диаграмму скопирована: по ней откроется этот код.', en: 'The link to the diagram is copied: it opens this code.' },
   copyFailed: { ru: 'Не удалось скопировать код.', en: 'The code could not be copied.' },
@@ -29,6 +33,16 @@ const TEXTS = {
 // Wires the buttons of the editor that work on the code and the drawing: undo and redo, save, check, format, share, auto layout, theme, zoom, the bottom panel and the side panels.
 const SHARE_KEY = 's=';
 const SHARE_LIMIT = 6000;
+
+// The code packed for an address after the # (base64url of the UTF-8 text), or null when it is too long for an address.
+export const packCode = (text) => {
+  const bytes = new TextEncoder().encode(text);
+  const packed = btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '');
+  return packed.length <= SHARE_LIMIT ? packed : null;
+};
 
 // The code of a link made by the Share button, or null when the address holds none.
 export const codeFromHash = (hash) => {
@@ -110,13 +124,9 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
   // The code is packed into the address after the # (it never goes to a server): whoever opens the link gets the same code in the editor.
   // A code too long for an address is copied as text instead.
   const shareLink = (text) => {
-    const bytes = new TextEncoder().encode(text);
-    const packed = btoa(String.fromCharCode(...bytes))
-      .replaceAll('+', '-')
-      .replaceAll('/', '_')
-      .replace(/=+$/, '');
+    const packed = packCode(text);
     const { origin, pathname } = root.defaultView.location;
-    return packed.length <= SHARE_LIMIT ? `${origin}${pathname}#${SHARE_KEY}${packed}` : null;
+    return packed === null ? null : `${origin}${pathname}#${SHARE_KEY}${packed}`;
   };
   const share = async () => {
     try {
@@ -197,7 +207,11 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     },
     'zoom-in': canvasView.zoomIn,
     'zoom-out': canvasView.zoomOut,
-    'zoom-fit': canvasView.fitWhole,
+    'zoom-fit': () => {
+      const scale = canvasView.fitWhole();
+      if (page.querySelector('.canvas__remote')?.dataset.fitLimited) say('tooLarge');
+      return scale;
+    },
     panel: () => setPanel(page.dataset.panel === 'collapsed'),
   };
 
@@ -209,6 +223,17 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyS' || event.key.toLowerCase() === 's')) {
       event.preventDefault();
       ACTIONS.save();
+    }
+    // Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y work from the canvas and the toolbar; the code field keeps its own undo of typing.
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.target.closest?.('textarea, input, [contenteditable="true"]')) {
+      const letter = event.key.toLowerCase();
+      if (letter === 'z' || event.code === 'KeyZ') {
+        event.preventDefault();
+        (event.shiftKey ? ACTIONS.redo : ACTIONS.undo)();
+      } else if (letter === 'y' || event.code === 'KeyY') {
+        event.preventDefault();
+        ACTIONS.redo();
+      }
     }
   });
 

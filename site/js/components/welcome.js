@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { NOTATIONS, templateFor } from '../notations/index.js';
 import { fillPreview } from './project-preview.js';
 import { pageLanguage, pick } from '../utils/lang.js';
@@ -8,6 +7,7 @@ import { currentUser } from '../storage/accounts.js';
 import { createTemplateStore, titleOf } from '../storage/projects.js';
 
 // The templates of the user are listed after the built-in ones on the page "Templates"; a card opens a new diagram from the template.
+/** @param {{ root?: Document, storage?: any }} [options] */
 export const initWelcome = ({ root = document, storage } = {}) => {
   const list = root.querySelector('.template-list');
   if (!list) return null;

@@ -46,7 +46,7 @@ const calendarOf = (nodes) => {
 
 const checkValues = (node) => {
   const out = [];
-  const bad = (name, given) => out.push(problem(node.line, 'warning', 'gantt-number', { id: node.id, name, value: given === true ? '' : given }));
+  const bad = (name, given) => out.push(problem(node.line, 'error', 'gantt-number', { id: node.id, name, value: given === true ? '' : given }));
   const { start, end, days, done } = node.attrs;
   if (start !== undefined && numberOf(start) === null && timeOf(start) === null) bad('start', start);
   if (end !== undefined && numberOf(end) === null && timeOf(end) === null) bad('end', end);
@@ -64,6 +64,7 @@ const parseGraph = defineGraph({
   edges: { depends: 'depends' },
   kinds: {},
   edgeKinds: {},
+  edgeLabel: () => '',
   init: (node) => ({ ...node, done: Math.min(numberOf(node.attrs.done) ?? 0, 100) }),
   validate: (model) => {
     const out = [];
@@ -71,6 +72,7 @@ const parseGraph = defineGraph({
     const { dated, base } = calendarOf(model.nodes);
     model.dated = dated;
     model.base = base;
+    model.nodes.forEach((node) => node.attrs.pos !== undefined && out.push(problem(node.line, 'warning', 'pos-ignored', { id: node.id })));
     model.nodes.filter(isTask).forEach((node) => {
       out.push(...checkValues(node));
       node.start = momentOf(node.attrs.start, base, false);

@@ -588,14 +588,6 @@ export const MORE_RULES = [
     fix: { ru: 'Оставьте единицу работы без входящих связей', en: 'Leave a unit of behaviour without incoming links' },
   },
   {
-    id: 'gost-note',
-    notations: ['gost'],
-    level: 'error',
-    source: { doc: 'ГОСТ 19.701-90', clause: null, verified: false },
-    message: { ru: 'Линия комментария {from} — {to} должна идти от символа «комментарий»', en: 'Comment line {from} — {to} must start from a comment symbol' },
-    fix: { ru: 'Начинайте линию комментария от символа комментария', en: 'Start the comment line at a comment symbol' },
-  },
-  {
     id: 'gost-comment-flow',
     notations: ['gost'],
     level: 'error',
@@ -621,6 +613,17 @@ export const MORE_RULES = [
     source: { doc: 'ГОСТ 19.701-90', clause: null, verified: false },
     message: { ru: 'Решение «{id}» должно иметь не меньше двух ветвей', en: 'Decision "{id}" must have at least two branches' },
     fix: { ru: 'Добавьте решению не менее двух ветвей', en: 'Give the decision at least two branches' },
+  },
+  {
+    id: 'gost-decision-input',
+    notations: ['gost'],
+    level: 'error',
+    source: { doc: 'ГОСТ 19.701-90', clause: '3.2.2.4', verified: true },
+    message: {
+      ru: 'У решения «{id}» несколько входов: символ имеет один вход и ряд альтернативных выходов',
+      en: 'Decision "{id}" has several inputs: the symbol has one input and a number of alternative outputs',
+    },
+    fix: { ru: 'Сведите входящие линии до слияния и подайте на решение одну', en: 'Merge the incoming lines before the decision and feed it one' },
   },
   {
     id: 'gost-branch',
@@ -893,6 +896,31 @@ export const MORE_RULES = [
     source: { doc: 'IDEF5: KBSI 1994', clause: null, verified: false },
     message: { ru: 'Индивид «{id}» не отнесён ни к одному виду (instanceof)', en: 'Individual "{id}" belongs to no kind (instanceof)' },
     fix: { ru: 'Свяжите индивид с видом через instanceof', en: 'Link the individual to a kind with instanceof' },
+  },
+  {
+    id: 'edge-label-ignored',
+    notations: ['idef5', 'uml-deployment', 'uml-package', 'uml-usecase', 'gantt'],
+    level: 'warning',
+    source: { doc: 'UML 2.5.1 stereotypes; IDEF5 KBSI 1994', clause: null, verified: false },
+    message: {
+      ru: 'У связи «{kind}» текст задан нотацией, своя подпись не рисуется',
+      en: 'The text of a "{kind}" link is fixed by the notation, a label of your own is not drawn',
+    },
+    fix: { ru: 'Уберите подпись из связи или выберите вид связи со свободным текстом', en: 'Remove the label or use a kind of link with a free text' },
+  },
+  {
+    id: 'pos-ignored',
+    notations: ['gantt', 'uml-timing'],
+    level: 'warning',
+    source: { doc: 'DSLKit drawing', clause: null, verified: false },
+    message: {
+      ru: 'Положение pos= у «{id}» не используется: схема этой нотации расставляется по времени',
+      en: 'The place pos= of "{id}" is not used: this notation is laid out by time',
+    },
+    fix: {
+      ru: 'Уберите pos= из строки; для порядка меняйте даты, сроки и связи',
+      en: 'Remove pos= from the line; change dates, durations and links to reorder',
+    },
   },
   {
     id: 'graph-arrow-mode',
@@ -1240,7 +1268,7 @@ export const MORE_RULES = [
   {
     id: 'gantt-number',
     notations: ['gantt'],
-    level: 'warning',
+    level: 'error',
     source: { doc: 'Gantt chart: Gantt 1910s', clause: null, verified: false },
     message: {
       ru: 'У «{id}» значение {name}={value} не подходит: нужно неотрицательное число (done не больше 100), а для start и end можно дату ГГГГ-ММ-ДД',
