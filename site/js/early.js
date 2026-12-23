@@ -46,17 +46,17 @@
     'error',
     function (event) {
       /** @type {any} */
-      var node = event.target;
+      const node = event.target;
       if (!node || node.tagName !== 'SCRIPT' || node.type !== 'module' || document.querySelector('.load-failed')) return;
-      var ru = (document.documentElement.lang || 'ru').slice(0, 2) !== 'en';
-      var box = document.createElement('div');
+      const ru = (document.documentElement.lang || 'ru').slice(0, 2) !== 'en';
+      const box = document.createElement('div');
       box.className = 'load-failed';
       box.setAttribute('role', 'alert');
       box.style.cssText =
         'position:fixed;top:0;left:0;right:0;z-index:99999;padding:12px;text-align:center;background:#fee2e2;color:#7f1d1d;font:16px sans-serif';
-      var text = document.createElement('span');
+      const text = document.createElement('span');
       text.textContent = ru ? 'Не удалось загрузить страницу. ' : 'The page could not be loaded. ';
-      var retry = document.createElement('button');
+      const retry = document.createElement('button');
       retry.type = 'button';
       retry.textContent = ru ? 'Повторить' : 'Retry';
       retry.onclick = function () {
