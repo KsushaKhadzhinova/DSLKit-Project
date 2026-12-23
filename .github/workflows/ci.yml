@@ -227,7 +227,7 @@ jobs:
         run: |
           status=0
           # The auth script (three viewports with sign-up and sign-in) does not finish in Playwright Firefox yet: pages stop loading after a service worker error. It runs in chromium only until that is found.
-          scripts="editor palette extra critical-path auth scenarios fonts profiles editor-gaps account-gaps"
+          scripts="editor palette extra critical-path auth scenarios fonts profiles editor-gaps account-gaps export"
           if [ "$E2E_BROWSER" = firefox ]; then scripts="editor palette extra critical-path scenarios fonts profiles editor-gaps account-gaps"; fi
           for s in $scripts; do
             echo "::group::$s"
