@@ -67,3 +67,22 @@ test('an invalid setting is reported by its name and ends the process with code 
   assert.equal(exitCode, 1);
   assert.ok(lines.some((l) => /Startup failed/.test(l)));
 });
+
+test('the AI usage of an account is counted per day in the database (security scenario S-11)', async () => {
+  const { startServer } = require('./helpers');
+  const { createAiUsage } = require('../src/ai-usage');
+  const s = await startServer();
+  try {
+    const u = await s.signup();
+    const usage = createAiUsage({ db: s.db, now: () => s.clock.now });
+    assert.equal((await usage.take(u.id, 2)).ok, true);
+    assert.equal((await usage.take(u.id, 2)).ok, true);
+    const refused = await usage.take(u.id, 2);
+    assert.equal(refused.ok, false);
+    assert.match(refused.resetAt, /T00:00:00\.000Z$/);
+    s.clock.advance(86_400_000);
+    assert.equal((await usage.take(u.id, 2)).ok, true, 'a new UTC day starts a new count');
+  } finally {
+    await s.close();
+  }
+});
