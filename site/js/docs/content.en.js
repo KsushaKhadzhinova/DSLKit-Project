@@ -852,6 +852,189 @@ A vertical flowchart with a check diamond and the return arrow of the loop.
 - Several "Start" blocks.`,
     },
     {
+      id: 'idef0-dslkit-model',
+      title: 'IDEF0: model of the DSLKit service',
+      body: `## Goal
+
+Describe a whole service in two diagrams, as a course work does: the context A-0 and the decomposition A0.
+
+## Steps
+
+1. In A-0 one box stands for the whole system. Inputs enter from the left, controls (rules, restrictions) from the top, mechanisms (people, systems) from below, outputs leave on the right.
+2. Name the arrows of the context once and keep the same names on the boundary of the decomposition.
+3. In A0 give every box a control and an output; join boxes with \`arrow A1.output -> A2.input</B>, the name of the output must equal the name of the input.
+4. A feedback goes from an output to a control of an earlier box (here the usage data of A3 go to the control of A1).
+5. Number the boxes in a row from 1 and keep 3 to 6 boxes on a decomposition.
+
+\`\`\`
+diagram idef0 "DSLKit: context"
+box A-0 "Provide the diagram-as-code service DSLKit" {
+ input: Registration data
+ input: Diagram idea (DSL description)
+ input: Administration requests
+ control: Tariff terms, legislation
+ control: Notation rules (UML, IDEF0, BPMN)
+ control: Security and storage policy
+ control: Rendering and export settings
+ output: Built diagram (SVG, PNG)
+ output: Saved projects and versions
+ output: Service report
+ mechanism: DSLKit web editor
+ mechanism: API server and database
+ mechanism: Kroki rendering service
+ mechanism: Authorisation module
+}
+\`\`\`
+
+\`\`\`
+diagram idef0 "DSLKit: decomposition"
+box A1 "Register and manage access" {
+ input: Registration data
+ control: Tariff terms, legislation
+ control: Usage and quota data
+ output: Role and tariff limits
+ mechanism: Authorisation module
+}
+box A2 "Write and check DSL code" {
+ input: Diagram idea (DSL description)
+ control: Notation rules (UML, IDEF0, BPMN)
+ control: Role and tariff limits
+ output: Checked code
+ output: Project source code
+ mechanism: DSLKit web editor
+}
+box A3 "Build and export the diagram" {
+ input: Checked code
+ control: Rendering and export settings
+ output: Built diagram (SVG, PNG)
+ output: Diagram
+ output: Usage and quota data
+ mechanism: Kroki rendering service
+}
+box A4 "Store projects and administer" {
+ input: Administration requests
+ input: Project source code
+ input: Diagram
+ control: Security and storage policy
+ output: Saved projects and versions
+ output: Service report
+ mechanism: API server and database
+}
+arrow A1.output -> A2.control
+arrow A2.output -> A3.input
+arrow A2.output -> A4.input
+arrow A3.output -> A4.input
+arrow A3.output -> A1.control
+\`\`\`
+
+## Expected result
+
+A-0: one box with three inputs, four controls, three outputs and four mechanisms. A0: four boxes in a chain with the feedback from the third box to the first.
+
+## Typical mistakes
+
+- Different names of one arrow at its two ends: the warning about the name.
+- A box without a control or without an output.
+- Fewer than 3 or more than 6 boxes on a decomposition.
+- A gap in the numbering of the boxes.`,
+    },
+    {
+      id: 'epc-registration',
+      title: 'eEPC: registration chain',
+      body: `## Goal
+
+Describe a process of the lower level as a chain of events and functions: how a visitor registers and gets access to the editor.
+
+## Steps
+
+1. Start the chain with an \`event</B> and finish it with an event: a function does not start or end a chain.
+2. Alternate events and functions. A decision is made by a function, its result is an event.
+3. Split and join the flow with a connector: \`and</B> (all branches), \`xor</B> (exactly one branch), \`or</B> (one or several).
+4. Give every event and every function one incoming and one outgoing flow, branching goes through a connector.
+5. Return to an earlier step through a merging connector, as the branch of errors does in the example (it returns to the input of the data).
+
+\`\`\`
+diagram epc "Registration"
+event e1 "Registration form opened"
+xor g2 "Merge"
+function f1 "Enter registration data"
+event e2 "Data entered"
+function f2 "Check registration data"
+xor g1 "Result"
+event e3 "Data valid"
+event e4 "Data invalid"
+function f3 "Create account"
+function f4 "Show errors"
+event e5 "Account created"
+event e6 "Errors shown"
+function f5 "Open access to the editor"
+event e7 "Access to the editor opened"
+flow e1 -> g2
+flow g2 -> f1
+flow f1 -> e2
+flow e2 -> f2
+flow f2 -> g1
+flow g1 -> e3
+flow g1 -> e4
+flow e3 -> f3
+flow f3 -> e5
+flow e5 -> f5
+flow f5 -> e7
+flow e4 -> f4
+flow f4 -> e6
+flow e6 -> g2
+\`\`\`
+
+## Expected result
+
+A chain from top to bottom: events and functions alternate, a connector after the check splits the flow into the valid and the invalid branch, the invalid branch returns to the input through a merging connector.
+
+## Typical mistakes
+
+- Two functions or two events in a row: the error "two elements of one kind".
+- A chain that starts or ends with a function.
+- A split with \`xor</B> or \`or</B> right after an event: the decision belongs to a function.
+- Several flows leave one event or one function: use a connector.
+- An element without flows: the warning "not connected to anything".`,
+    },
+    {
+      id: 'org-team-structure',
+      title: 'Organisation chart of a team',
+      body: `## Goal
+
+Show who leads whom in a team: the structure that defines the owners of processes and goals.
+
+## Steps
+
+1. Units are \`unit</B>, people and posts are \`person</B>.
+2. Join them with \`leads boss -> subordinate</B>: the arrow goes from the leader down.
+3. Keep one head on the top: a tree has one root.
+4. Give every element one leader.
+
+\`\`\`
+diagram orgchart "DSLKit team"
+person owner "Product owner"
+person pm "Project manager"
+person be "Back-end developer"
+person fe "Front-end developer"
+person nx "Notation expert (involved)"
+leads owner -> pm
+leads pm -> be
+leads pm -> fe
+leads pm -> nx
+\`\`\`
+
+## Expected result
+
+A tree: the product owner on the top, the project manager below, three specialists under the manager.
+
+## Typical mistakes
+
+- Two leaders for one element: the warning "several bosses".
+- Several roots in one chart: the warning "several tops".
+- A loop of subordination (A leads B, B leads A): an error.`,
+    },
+    {
       id: 'board-tools-guide',
       title: 'How to use the board toolbar',
       body: `## Goal
