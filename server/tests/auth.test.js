@@ -273,3 +273,26 @@ describe('auth', () => {
     });
   });
 });
+
+describe('a lock belongs to the pair account and address (security scenario S-10)', () => {
+  test('wrong passwords from one address lock that address only, and the next lock lasts twice as long', async () => {
+    const s = await startServer({ limits: { loginMaxAttempts: 3, loginLockMinutes: 15 } });
+    try {
+      const u = await s.signup();
+      const from = (ip, password) => s.api('POST', '/api/auth/login', { body: { email: u.email, password }, headers: { 'x-forwarded-for': ip } });
+      const stranger = (password) => from('203.0.113.9', password);
+      s.app.set('trust proxy', true);
+      for (let i = 0; i < 3; i += 1) await stranger('wrong-Pass1');
+      assert.equal((await stranger(u.password)).status, 401, 'the stranger is locked out');
+      assert.equal((await from('198.51.100.7', u.password)).status, 200, 'the owner from another address is not');
+      s.clock.advance(15 * 60_000 + 1000);
+      for (let i = 0; i < 3; i += 1) await stranger('wrong-Pass1');
+      s.clock.advance(15 * 60_000 + 1000);
+      assert.equal((await stranger(u.password)).status, 401, 'the second lock lasts 30 minutes');
+      s.clock.advance(15 * 60_000);
+      assert.equal((await stranger(u.password)).status, 200, 'and ends');
+    } finally {
+      await s.close();
+    }
+  });
+});
