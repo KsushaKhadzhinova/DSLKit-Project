@@ -1,5 +1,5 @@
 name: Neon backup
-# Daily pg_dump of the Neon database into an encrypted artifact. Steps for the owner: docs/neon-backup.md.
+# Daily pg_dump of the Neon database into an encrypted artifact. Steps for the owner: docs/backup.md.
 # Needs the repository secret NEON_DATABASE_URL and the repository variable BACKUP_AGE_PUBLIC_KEY;
 # without them the job exits quietly, so nothing turns red before the owner adds them.
 on:
@@ -44,4 +44,4 @@ jobs:
         with:
           name: neon-backup
           path: neon-*.dump.age
-          retention-days: 30
+          retention-days: 14
