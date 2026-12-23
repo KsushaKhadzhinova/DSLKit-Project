@@ -46,7 +46,7 @@ const calendarOf = (nodes) => {
 
 const checkValues = (node) => {
   const out = [];
-  const bad = (name, given) => out.push(problem(node.line, 'warning', 'gantt-number', { id: node.id, name, value: given === true ? '' : given }));
+  const bad = (name, given) => out.push(problem(node.line, 'error', 'gantt-number', { id: node.id, name, value: given === true ? '' : given }));
   const { start, end, days, done } = node.attrs;
   if (start !== undefined && numberOf(start) === null && timeOf(start) === null) bad('start', start);
   if (end !== undefined && numberOf(end) === null && timeOf(end) === null) bad('end', end);

@@ -37,3 +37,15 @@ test('the messages of the rules say the count in the right form in both language
     assert.match(formatProblem(problem(code, 2), 'en'), new RegExp(`2 ${en[1]}\\b`));
   }
 });
+
+test('the clarify panel, the upload report, the filter and the trash question use the right form', async () => {
+  const { pluralForm: form } = await import('../../site/js/utils/lang.js');
+  const forms = ['нотации', 'нотаций', 'нотаций'];
+  assert.deepEqual(
+    [1, 2, 5, 21, 34].map((n) => form(n, forms, 'ru')),
+    ['нотации', 'нотаций', 'нотаций', 'нотации', 'нотаций'],
+  );
+  assert.equal(fillText('The AI added {n:question|questions}.', { n: 1 }, 'en'), 'The AI added 1 question.');
+  assert.equal(fillText('ИИ добавил {n:вопрос|вопроса|вопросов}.', { n: 3 }, 'ru'), 'ИИ добавил 3 вопроса.');
+  assert.equal(fillText('Uploaded {n:project|projects}, {left} left.', { n: 1, left: 2 }, 'en'), 'Uploaded 1 project, 2 left.');
+});
