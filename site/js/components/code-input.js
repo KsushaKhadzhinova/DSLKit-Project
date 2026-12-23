@@ -67,7 +67,20 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     timer = setTimer(run, runDelay(input.value));
     showCursor();
   };
-  input.addEventListener('input', change);
+  // An IME composition (ja, zh, he, ar and others) is unfinished text: nothing is drawn or parsed until it ends, and the text is never touched.
+  let composing = false;
+  input.addEventListener('compositionstart', () => {
+    composing = true;
+    if (timer !== null) clearTimer(timer);
+    timer = null;
+  });
+  input.addEventListener('compositionend', () => {
+    composing = false;
+    change();
+  });
+  input.addEventListener('input', (event) => {
+    if (!composing && !event.isComposing) change();
+  });
 
   // Tab writes an indent, Enter keeps the indent of the line and adds one more after an opening brace.
   const insert = (text) => {
@@ -77,6 +90,7 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
   // Escape releases the Tab key for one press, so a keyboard user is never trapped in the field: Escape, then Tab moves the focus on.
   let released = false;
   input.addEventListener('keydown', (event) => {
+    if (event.isComposing) return;
     const wasReleased = released;
     released = event.key === 'Escape';
     if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !wasReleased) {
