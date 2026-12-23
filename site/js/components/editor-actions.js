@@ -34,6 +34,16 @@ const TEXTS = {
 const SHARE_KEY = 's=';
 const SHARE_LIMIT = 6000;
 
+// The code packed for an address after the # (base64url of the UTF-8 text), or null when it is too long for an address.
+export const packCode = (text) => {
+  const bytes = new TextEncoder().encode(text);
+  const packed = btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '');
+  return packed.length <= SHARE_LIMIT ? packed : null;
+};
+
 // The code of a link made by the Share button, or null when the address holds none.
 export const codeFromHash = (hash) => {
   if (!hash.startsWith(`#${SHARE_KEY}`)) return null;
@@ -114,13 +124,9 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
   // The code is packed into the address after the # (it never goes to a server): whoever opens the link gets the same code in the editor.
   // A code too long for an address is copied as text instead.
   const shareLink = (text) => {
-    const bytes = new TextEncoder().encode(text);
-    const packed = btoa(String.fromCharCode(...bytes))
-      .replaceAll('+', '-')
-      .replaceAll('/', '_')
-      .replace(/=+$/, '');
+    const packed = packCode(text);
     const { origin, pathname } = root.defaultView.location;
-    return packed.length <= SHARE_LIMIT ? `${origin}${pathname}#${SHARE_KEY}${packed}` : null;
+    return packed === null ? null : `${origin}${pathname}#${SHARE_KEY}${packed}`;
   };
   const share = async () => {
     try {

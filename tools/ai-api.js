@@ -16,7 +16,12 @@ export const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpeg', 'image/we
 export const MAX_TEXT = 20_000;
 export const MAX_RETRIES = 2;
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
+// Recommended defaults, all set by environment variables: 200 requests a day for the whole server, 20 a day and 5 a minute for one account.
 const DEFAULT_DAILY = 200;
+const DEFAULT_USER_DAILY = 20;
+const DEFAULT_USER_PER_MINUTE = 5;
+const DEFAULT_MAX_INPUT = 8000;
+const DEFAULT_MAX_OUTPUT = 2048;
 const DEFAULT_IMAGE_MB = 5;
 const RATE_LIMIT = 6;
 const RATE_WINDOW_MS = 60_000;
@@ -121,7 +126,8 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 // The handler keeps its own counters, so a test (or a second server) never shares the limits of another.
 // `authorize` names the account behind a request (or null); without it only this computer may spend the key.
-export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, readReference, authorize } = {}) => {
+// `usage.take(user, limit)` keeps the requests of each account per day in the database (see server/src/ai-usage.js); without it only the limits in memory apply.
+export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, readReference, authorize, usage } = {}) => {
   const hits = new Map();
   const day = { key: '', count: 0 };
   const reference = readReference ?? (() => readFileSync(REFERENCE_FILE, 'utf8'));
@@ -139,15 +145,19 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       baseUrl,
       model,
       daily: positive(env.AI_DAILY_LIMIT, DEFAULT_DAILY),
+      userDaily: positive(env.AI_USER_DAILY_LIMIT, DEFAULT_USER_DAILY),
+      userPerMinute: positive(env.AI_USER_PER_MINUTE, DEFAULT_USER_PER_MINUTE),
+      maxInput: positive(env.AI_MAX_INPUT_CHARS, DEFAULT_MAX_INPUT),
+      maxTokens: positive(env.AI_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT),
       imageBytes: positive(env.AI_MAX_IMAGE_MB, DEFAULT_IMAGE_MB) * 1024 * 1024,
     };
   };
 
   // A sliding window per address: the times of the latest requests are kept, the old ones are forgotten.
-  const rateLimited = (ip) => {
+  const rateLimited = (ip, max = RATE_LIMIT) => {
     const time = now();
     const recent = (hits.get(ip) ?? []).filter((at) => time - at < RATE_WINDOW_MS);
-    if (recent.length >= RATE_LIMIT) {
+    if (recent.length >= max) {
       hits.set(ip, recent);
       return Math.ceil((RATE_WINDOW_MS - (time - recent[0])) / 1000);
     }
@@ -218,7 +228,8 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
     if (body.notation !== undefined && !(typeof body.notation === 'string' && (body.notation === 'auto' || NOTATION_KEYS.includes(body.notation))))
       return { status: 400, code: 'notation', message: 'Unknown notation' };
     const text = body.text ?? '';
-    if (text.length > MAX_TEXT) return { status: 413, code: 'too-large', message: `The text is longer than ${MAX_TEXT} characters` };
+    const cap = Math.min(MAX_TEXT, limits.maxInput);
+    if (text.length > cap) return { status: 413, code: 'too-large', message: `The text is longer than ${cap} characters` };
     const input = { mode: body.mode, text: text.trim(), notation: body.notation === 'auto' ? undefined : body.notation };
     if (body.mode !== 'image') {
       if (input.text === '') return { status: 400, code: 'text', message: 'The "text" is required' };
@@ -244,15 +255,20 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
         if (!user) return fail(res, 401, 'auth', 'Sign in to use the AI on this server');
         // Behind a proxy every visitor has one address, so the limit follows the account.
         client = `user:${user}`;
+        if (usage) {
+          const used = await usage.take(user, settings().userDaily);
+          if (!used.ok) return fail(res, 429, 'user-daily-limit', 'Your daily limit of AI requests is used up', { limit: used.limit, resetAt: used.resetAt });
+        }
       }
       const config = settings();
+      const perMinute = client.startsWith('user:') ? config.userPerMinute : RATE_LIMIT;
       if (pathname === '/api/ai/status') {
         if (req.method !== 'GET') return fail(res, 405, 'method', 'Use GET', {}, { Allow: 'GET' });
         return json(res, 200, { available: config.key !== '', provider: config.provider, model: config.model, maxImageMb: config.imageBytes / 1024 / 1024 });
       }
       if (pathname === '/api/ai/clarify') {
         const system = (lang) => buildSystemPrompt(safeReference(), lang);
-        return handleClarify({ req, res, config, ask, system, readBody, json, fail, rateLimited: () => rateLimited(client), dayExhausted, dayInfo });
+        return handleClarify({ req, res, config, ask, system, readBody, json, fail, rateLimited: () => rateLimited(client, perMinute), dayExhausted, dayInfo });
       }
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
@@ -266,7 +282,7 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       }
       const checked = check(body, config);
       if (checked.input === undefined) return fail(res, checked.status, checked.code, checked.message);
-      const wait = rateLimited(client);
+      const wait = rateLimited(client, perMinute);
       if (wait > 0) return fail(res, 429, 'rate-limit', 'Too many requests, try again later', { retryAfter: wait }, { 'Retry-After': String(wait) });
       if (dayExhausted(config.daily)) return fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up', dayInfo(config.daily));
       let result;

@@ -2,6 +2,7 @@ import { NOTATION_KEYS, templateFor } from '../../site/js/notations/index.js';
 import { describeRule, ruleOf } from '../../site/js/notations/rules.js';
 import { applyStrictness, STRICTNESS } from '../../site/js/notations/rules.js';
 import { exportText, SUPPORTED_NOTATIONS, TEXT_FORMATS } from '../../site/js/export/text-formats.js';
+import { modelParts } from '../../site/js/utils/model-metrics.js';
 import { MAX_LINES, MAX_SOURCE, compute, listNotations } from '../render-api.js';
 
 // The tools of the DSLKit MCP server. Every handler works on the text it is given: no file, no network, no DOM.
@@ -77,10 +78,8 @@ const langOf = (args) => (args.lang === 'ru' ? 'ru' : 'en');
 const ok = (value) => ({ content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }] });
 const fail = (message) => ({ isError: true, content: [{ type: 'text', text: message }] });
 
-// The same limits as the HTTP render API: a huge text would stop the server, so it is refused before any parsing.
+// The same limits as the HTTP render API: a huge text would stop the server, so it is refused before any parsing. Type and length come from the schema check.
 const checkSource = (args) => {
-  if (typeof args.source !== 'string') return 'source must be a string';
-  if (args.source.length > MAX_SOURCE) return `source is longer than ${MAX_SOURCE} characters`;
   if (args.source.split('\n').length > MAX_LINES) return `source has more than ${MAX_LINES} lines`;
   return null;
 };
@@ -98,8 +97,7 @@ const guarded = (handler) => async (args) => {
 export const HANDLERS = {
   list_notations: async (args) => ok(listNotations(langOf(args))),
   get_template: async (args) => {
-    const text = typeof args.notation === 'string' ? templateFor(args.notation, langOf(args)) : undefined;
-    return text === undefined ? fail(`Unknown notation. Known: ${NOTATION_KEYS.join(', ')}`) : ok(text);
+    return ok(templateFor(args.notation, langOf(args)));
   },
   parse: guarded(async (args) => {
     const result = await compute('parse', { source: args.source, lang: langOf(args) });
@@ -107,8 +105,8 @@ export const HANDLERS = {
     return ok({
       notation: result.notation,
       title: model.title,
-      nodes: (model.nodes ?? model.participants ?? model.classes)?.length ?? null,
-      links: (model.edges ?? model.messages ?? model.relations)?.length ?? null,
+      nodes: modelParts(model).nodes.length,
+      links: modelParts(model).links.length,
       valid: result.valid,
       problems: result.problems,
     });
@@ -125,7 +123,7 @@ export const HANDLERS = {
   }),
   explain_rule: async (args) => {
     const lang = langOf(args);
-    const rule = typeof args.code === 'string' ? ruleOf(args.code) : undefined;
+    const rule = ruleOf(args.code);
     if (!rule) return fail('Unknown rule code. Codes come from the problems of validate; syntax errors have no registered rule.');
     return ok({ ...describeRule(rule.id, lang), notations: rule.notations, message: rule.message[lang] });
   },
@@ -136,7 +134,22 @@ export const HANDLERS = {
   }),
 };
 
+// Checks the arguments against the inputSchema of the tool: required, additionalProperties, type, enum, maxLength. Returns the list of faults.
+export const schemaFaults = (schema, args) => {
+  const faults = (schema.required ?? []).filter((key) => args[key] === undefined).map((key) => `${key} is required`);
+  for (const [key, value] of Object.entries(args)) {
+    const rule = schema.properties[key];
+    if (!rule) faults.push(`${key} is not a known parameter (allowed: ${Object.keys(schema.properties).join(', ')})`);
+    else if (typeof value !== rule.type) faults.push(`${key} must be a ${rule.type}`);
+    else if (rule.enum && !rule.enum.includes(value)) faults.push(`${key} must be one of: ${rule.enum.join(', ')}`);
+    else if (rule.maxLength !== undefined && value.length > rule.maxLength) faults.push(`${key} is longer than ${rule.maxLength} characters`);
+  }
+  return faults;
+};
+
 export const callTool = async (name, args) => {
   if (!Object.hasOwn(HANDLERS, name)) return fail(`Unknown tool: ${name}`);
-  return HANDLERS[name](args !== null && typeof args === 'object' ? args : {});
+  const given = args !== null && typeof args === 'object' && !Array.isArray(args) ? args : {};
+  const faults = schemaFaults(TOOL_LIST.find((tool) => tool.name === name).inputSchema, given);
+  return faults.length > 0 ? fail(`Invalid arguments: ${faults.join('; ')}`) : HANDLERS[name](given);
 };
