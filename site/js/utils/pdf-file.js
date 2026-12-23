@@ -17,13 +17,18 @@ export const jpegSize = (bytes) => {
 
 const latin = (text) => Uint8Array.from(text, (char) => char.charCodeAt(0));
 
+// PDF viewers accept a page of at most 14400 points (200 inches) on a side; a larger page is scaled down, the picture keeps its proportions.
+export const MAX_PAGE_POINTS = 14400;
+
 // width and height are the page size in points; the picture fills the page.
 export const pdfFromJpeg = ({ jpeg, width, height }) => {
   const picture = jpegSize(jpeg);
   if (!picture) throw new Error('The picture is not a JPEG.');
-  const page = `${Math.round(width)} ${Math.round(height)}`;
+  const shrink = Math.min(1, MAX_PAGE_POINTS / width, MAX_PAGE_POINTS / height);
+  const [pageWidth, pageHeight] = [Math.max(1, Math.round(width * shrink)), Math.max(1, Math.round(height * shrink))];
+  const page = `${pageWidth} ${pageHeight}`;
   // cm takes six numbers: the matrix [w 0 0 h 0 0] scales the unit square of the picture to the page.
-  const content = `q ${Math.round(width)} 0 0 ${Math.round(height)} 0 0 cm /Im0 Do Q`;
+  const content = `q ${pageWidth} 0 0 ${pageHeight} 0 0 cm /Im0 Do Q`;
   const objects = [
     latin('<< /Type /Catalog /Pages 2 0 R >>'),
     latin('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'),
