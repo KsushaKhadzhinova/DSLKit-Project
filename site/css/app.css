@@ -1280,14 +1280,19 @@
   overflow-wrap: anywhere;
 }
 
-/* A short window: the explanation under the title gives way to the cards. */
+/* A short window: the title, the explanation and the filters sit closer, so the cards start higher. */
 @media (min-width: 576px) and (max-height: 800px) {
   .dashboard__lead {
-    display: none;
+    max-width: none;
+    margin-bottom: var(--space-2);
   }
 
   .dashboard__title {
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-2);
+  }
+
+  .dashboard__toolbar {
+    margin-bottom: var(--space-2);
   }
 }
 
