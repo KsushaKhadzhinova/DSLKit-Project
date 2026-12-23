@@ -795,3 +795,16 @@ test('the language link carries a changed starter text, an untouched starter or 
   link.dispatchEvent(new t.dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
   assert.equal(link.getAttribute('href').includes('#'), false);
 });
+
+test('the reason why a link did not open stays in a notification when the autosave rewrites the status line', () => {
+  const toasts = (search) => {
+    const dom = new JSDOM(pages.editor, { url: `http://localhost/app/editor.html${search}` });
+    const seen = [];
+    dom.window.document.addEventListener('dslkit:toast', (event) => seen.push(`${event.detail.kind}: ${event.detail.text}`));
+    initEditorProjects({ root: dom.window.document, storage: memory(), seed: false, setTimer: () => 0, clearTimer: () => {} });
+    return seen;
+  };
+  assert.deepEqual(toasts('?p=none'), ['error: Проект не найден, открыта новая диаграмма.']);
+  assert.deepEqual(toasts('?template=none'), ['error: Ссылка повреждена или такого образца нет, открыт пример.']);
+  assert.deepEqual(toasts(''), []);
+});
