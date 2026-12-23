@@ -7,7 +7,7 @@ import { can } from '../auth/permissions.js';
 import { createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { createDraftStore } from '../storage/drafts.js';
 import { createDialogs } from './dialog.js';
-import { codeFromHash } from './editor-actions.js';
+import { codeFromHash, packCode } from './editor-actions.js';
 import { openServer } from './server-session.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
@@ -283,6 +283,14 @@ export const initEditorProjects = ({
       link.href = `${link.getAttribute('href').split('?')[0]}${view.location.search}`;
     });
   carryQuery();
+  // The other language opens the starter in its own language, which would replace the text of the user: a changed text travels in the address
+  // (as a share link does), so the page of the other language opens the same text.
+  page.querySelectorAll('a[hreflang]').forEach((link) =>
+    link.addEventListener('click', () => {
+      const packed = project || baseline === null || readCode(codeLines) === baseline ? null : packCode(readCode(codeLines));
+      link.href = `${link.getAttribute('href').split('#')[0]}${packed === null ? '' : `#s=${packed}`}`;
+    }),
+  );
   run();
 
   // The explorer lists the saved projects of the user; pressing one opens it, the open one is marked.

@@ -172,3 +172,23 @@ test('the editor page shows the funnel note, loads the tag only after consent, o
     /Diagram text|Текст диаграмм/,
   );
 });
+
+test('withdrawing consent in another tab disables analytics here through the storage event', () => {
+  const { window, root } = setup();
+  window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify('granted'));
+  initAnalytics({ root });
+  assert.equal(root.scripts.length, 1);
+  window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify('denied'));
+  window.dispatchEvent(new window.StorageEvent('storage', { key: 'dslkit.analytics-consent', newValue: JSON.stringify('denied') }));
+  assert.equal(window['ga-disable-G-P87EGT69VL'], true);
+  assert.equal(buttons(root).deny.getAttribute('aria-pressed'), 'true');
+
+  window.dataLayer.push({ x: 1 });
+  const pushed = window.dataLayer.length;
+  window.dataLayer.push({ y: 1 });
+  assert.equal(window.dataLayer.length, pushed);
+  window.dispatchEvent(new window.StorageEvent('storage', { key: 'other', newValue: 'x' }));
+  window.localStorage.setItem('dslkit.analytics-consent', JSON.stringify('granted'));
+  window.dispatchEvent(new window.StorageEvent('storage', { key: null }));
+  assert.equal(window['ga-disable-G-P87EGT69VL'], false);
+});
