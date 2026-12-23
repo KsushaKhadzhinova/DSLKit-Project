@@ -267,7 +267,7 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
       const caption = label
         ? `<text x="${round(lx)}" y="${round(ly - 5)}" text-anchor="middle" font-size="11" fill="${MUTED}" stroke="#ffffff" stroke-width="3" paint-order="stroke">${escapeXml(label)}</text>`
         : '';
-      return `<path class="notation__edge" id="edge-${index}"${edge.line ? ` data-line="${edge.line}"` : ''} d="${d}" ${attrs}/>${caption}`;
+      return `<path class="notation__edge" id="edge-${index}" d="${d}"${edge.line ? ` data-line="${edge.line}"` : ''} ${attrs}/>${caption}`;
     })
     .join('');
 };

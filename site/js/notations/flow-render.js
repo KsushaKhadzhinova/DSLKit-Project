@@ -313,7 +313,7 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
   const arrows = real
     .map(
       ({ edge, points }, index) =>
-        `<path class="notation__edge" id="edge-${index}"${edge.line ? ` data-line="${edge.line}"` : ''} d="${segmentsOf(points)}" ${arrowAttrs(look(edge))}/>`,
+        `<path class="notation__edge" id="edge-${index}" d="${segmentsOf(points)}"${edge.line ? ` data-line="${edge.line}"` : ''} ${arrowAttrs(look(edge))}/>`,
     )
     .join('');
   const shapes = [...placed.values()]

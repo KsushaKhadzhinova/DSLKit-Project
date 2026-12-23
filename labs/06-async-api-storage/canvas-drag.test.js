@@ -247,5 +247,5 @@ test('nodes and edges carry the line of the code they come from', () => {
   const svg = renderNotation(parseDiagram(flow()));
   assert.match(svg, /data-id="s" data-cx="[-0-9.]+" data-cy="[-0-9.]+" data-line="2"/);
   assert.match(svg, /data-id="t"[^>]*data-line="3"/);
-  assert.match(svg, /class="notation__edge" id="edge-0" data-line="5"/);
+  assert.match(svg, /class="notation__edge" id="edge-0" d="[^"]+" data-line="5"/);
 });
