@@ -2,6 +2,8 @@
 // and get the text of the answer back; this module sends them to the Anthropic Messages API or to any OpenAI-compatible
 // Chat Completions API (Gemini, Groq, OpenRouter, Mistral). The key goes only into the request header: it is never
 // logged, never put into an error and never returned.
+import { buildUpstreamBody } from './ai-upstream-body.js';
+
 export const PROVIDERS = ['anthropic', 'openai'];
 export const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2023-06-01';
@@ -63,7 +65,8 @@ export const toGeminiBody = (system, messages) => ({
 
 export const createAsk = ({ provider = 'anthropic', key, baseUrl = '', model, maxTokens = MAX_TOKENS, fetchImpl = globalThis.fetch }) => {
   if (provider === 'anthropic') {
-    return async (system, messages) => {
+    return async (rawSystem, rawMessages) => {
+      const { system, messages } = buildUpstreamBody(rawSystem, rawMessages);
       const answer = await fetchImpl(ANTHROPIC_URL, {
         method: 'POST',
         headers: { 'x-api-key': key, 'anthropic-version': API_VERSION, 'content-type': 'application/json' },
@@ -83,7 +86,8 @@ export const createAsk = ({ provider = 'anthropic', key, baseUrl = '', model, ma
   const url = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
   const gemini = new URL(baseUrl).hostname === GEMINI_HOST;
   const nativeUrl = `https://${GEMINI_HOST}/v1beta/models/${encodeURIComponent(String(model).replace(/^models\//, ''))}:generateContent`;
-  return async (system, messages) => {
+  return async (rawSystem, rawMessages) => {
+    const { system, messages } = buildUpstreamBody(rawSystem, rawMessages);
     if (gemini && hasPdf(messages)) {
       const answer = await fetchImpl(nativeUrl, {
         method: 'POST',
