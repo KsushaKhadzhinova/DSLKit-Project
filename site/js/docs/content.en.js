@@ -266,7 +266,7 @@ The Russian and English versions are different pages: the "English" link (and "�
 
 ## Rendering engine
 
-The "Diagram generation engine" choice is read at every run:
+The "Diagram rendering engine" choice is read at every run:
 
 - **Own engine (in the browser)** is the default. It draws by itself, with no network, works offline, supports dragging of blocks and all the notations.
 - **DSLKit server (own API)** sends the code to \`/api/render\` of your server (\`tools/serve.js\` must run) and gets the SVG. See the guide "How to connect your own rendering API".
@@ -850,6 +850,189 @@ A vertical flowchart with a check diamond and the return arrow of the loop.
 - Several "Start" blocks.`,
     },
     {
+      id: 'idef0-dslkit-model',
+      title: 'IDEF0: model of the DSLKit service',
+      body: `## Goal
+
+Describe a whole service in two diagrams, as a course work does: the context A-0 and the decomposition A0.
+
+## Steps
+
+1. In A-0 one box stands for the whole system. Inputs enter from the left, controls (rules, restrictions) from the top, mechanisms (people, systems) from below, outputs leave on the right.
+2. Name the arrows of the context once and keep the same names on the boundary of the decomposition.
+3. In A0 give every box a control and an output; join boxes with \`arrow A1.output -> A2.input</B>, the name of the output must equal the name of the input.
+4. A feedback goes from an output to a control of an earlier box (here the usage data of A3 go to the control of A1).
+5. Number the boxes in a row from 1 and keep 3 to 6 boxes on a decomposition.
+
+\`\`\`
+diagram idef0 "DSLKit: context"
+box A-0 "Provide the diagram-as-code service DSLKit" {
+ input: Registration data
+ input: Diagram idea (DSL description)
+ input: Administration requests
+ control: Tariff terms, legislation
+ control: Notation rules (UML, IDEF0, BPMN)
+ control: Security and storage policy
+ control: Rendering and export settings
+ output: Built diagram (SVG, PNG)
+ output: Saved projects and versions
+ output: Service report
+ mechanism: DSLKit web editor
+ mechanism: API server and database
+ mechanism: Kroki rendering service
+ mechanism: Authorisation module
+}
+\`\`\`
+
+\`\`\`
+diagram idef0 "DSLKit: decomposition"
+box A1 "Register and manage access" {
+ input: Registration data
+ control: Tariff terms, legislation
+ control: Usage and quota data
+ output: Role and tariff limits
+ mechanism: Authorisation module
+}
+box A2 "Write and check DSL code" {
+ input: Diagram idea (DSL description)
+ control: Notation rules (UML, IDEF0, BPMN)
+ control: Role and tariff limits
+ output: Checked code
+ output: Project source code
+ mechanism: DSLKit web editor
+}
+box A3 "Build and export the diagram" {
+ input: Checked code
+ control: Rendering and export settings
+ output: Built diagram (SVG, PNG)
+ output: Diagram
+ output: Usage and quota data
+ mechanism: Kroki rendering service
+}
+box A4 "Store projects and administer" {
+ input: Administration requests
+ input: Project source code
+ input: Diagram
+ control: Security and storage policy
+ output: Saved projects and versions
+ output: Service report
+ mechanism: API server and database
+}
+arrow A1.output -> A2.control
+arrow A2.output -> A3.input
+arrow A2.output -> A4.input
+arrow A3.output -> A4.input
+arrow A3.output -> A1.control
+\`\`\`
+
+## Expected result
+
+A-0: one box with three inputs, four controls, three outputs and four mechanisms. A0: four boxes in a chain with the feedback from the third box to the first.
+
+## Typical mistakes
+
+- Different names of one arrow at its two ends: the warning about the name.
+- A box without a control or without an output.
+- Fewer than 3 or more than 6 boxes on a decomposition.
+- A gap in the numbering of the boxes.`,
+    },
+    {
+      id: 'epc-registration',
+      title: 'eEPC: registration chain',
+      body: `## Goal
+
+Describe a process of the lower level as a chain of events and functions: how a visitor registers and gets access to the editor.
+
+## Steps
+
+1. Start the chain with an \`event</B> and finish it with an event: a function does not start or end a chain.
+2. Alternate events and functions. A decision is made by a function, its result is an event.
+3. Split and join the flow with a connector: \`and</B> (all branches), \`xor</B> (exactly one branch), \`or</B> (one or several).
+4. Give every event and every function one incoming and one outgoing flow, branching goes through a connector.
+5. Return to an earlier step through a merging connector, as the branch of errors does in the example (it returns to the input of the data).
+
+\`\`\`
+diagram epc "Registration"
+event e1 "Registration form opened"
+xor g2 "Merge"
+function f1 "Enter registration data"
+event e2 "Data entered"
+function f2 "Check registration data"
+xor g1 "Result"
+event e3 "Data valid"
+event e4 "Data invalid"
+function f3 "Create account"
+function f4 "Show errors"
+event e5 "Account created"
+event e6 "Errors shown"
+function f5 "Open access to the editor"
+event e7 "Access to the editor opened"
+flow e1 -> g2
+flow g2 -> f1
+flow f1 -> e2
+flow e2 -> f2
+flow f2 -> g1
+flow g1 -> e3
+flow g1 -> e4
+flow e3 -> f3
+flow f3 -> e5
+flow e5 -> f5
+flow f5 -> e7
+flow e4 -> f4
+flow f4 -> e6
+flow e6 -> g2
+\`\`\`
+
+## Expected result
+
+A chain from top to bottom: events and functions alternate, a connector after the check splits the flow into the valid and the invalid branch, the invalid branch returns to the input through a merging connector.
+
+## Typical mistakes
+
+- Two functions or two events in a row: the error "two elements of one kind".
+- A chain that starts or ends with a function.
+- A split with \`xor</B> or \`or</B> right after an event: the decision belongs to a function.
+- Several flows leave one event or one function: use a connector.
+- An element without flows: the warning "not connected to anything".`,
+    },
+    {
+      id: 'org-team-structure',
+      title: 'Organisation chart of a team',
+      body: `## Goal
+
+Show who leads whom in a team: the structure that defines the owners of processes and goals.
+
+## Steps
+
+1. Units are \`unit</B>, people and posts are \`person</B>.
+2. Join them with \`leads boss -> subordinate</B>: the arrow goes from the leader down.
+3. Keep one head on the top: a tree has one root.
+4. Give every element one leader.
+
+\`\`\`
+diagram orgchart "DSLKit team"
+person owner "Product owner"
+person pm "Project manager"
+person be "Back-end developer"
+person fe "Front-end developer"
+person nx "Notation expert (involved)"
+leads owner -> pm
+leads pm -> be
+leads pm -> fe
+leads pm -> nx
+\`\`\`
+
+## Expected result
+
+A tree: the product owner on the top, the project manager below, three specialists under the manager.
+
+## Typical mistakes
+
+- Two leaders for one element: the warning "several bosses".
+- Several roots in one chart: the warning "several tops".
+- A loop of subordination (A leads B, B leads A): an error.`,
+    },
+    {
       id: 'board-tools-guide',
       title: 'How to use the board toolbar',
       body: `## Goal
@@ -992,7 +1175,7 @@ Draw diagrams on your own DSLKit server or on your own Kroki instance.
 ## Option A. The DSLKit server
 
 1. In the root of the repository run \`npm start\` (it is \`node tools/serve.js site 5173\`). The site and the API answer at one address: http://localhost:5173.
-2. In "Settings" → "Diagram generation engine" choose "DSLKit server (own API)".
+2. In "Settings" → "Diagram rendering engine" choose "DSLKit server (own API)".
 3. In the editor press Run: the code goes by a POST request to \`/api/render\`, the server returns the SVG.
 4. Test the API by hand (the body may be plain text or JSON like \`{"source": "..."}\`; the file diagram.dsl holds the diagram code):
 
@@ -1044,7 +1227,7 @@ What is sent: when the AI is connected, the text, code or picture you enter goes
 
 1. Open "Expert" and choose "Diagram review".
 2. Paste the DSLKit code of the diagram and press "Check the diagram".
-3. Read the advice by importance: "Important", "Medium", "Minor". The button "Why this conclusion" shows the rules that fired, and the line number leads to the place in the code.
+3. Read the advice by importance: "Important", "Medium", "Minor". The button "Basis" shows the rules that fired, and the line number leads to the place in the code.
 
 To choose a kind of diagram, press "Which notation to choose", describe the task and answer the questions.
 
@@ -1089,7 +1272,7 @@ Without the key of the AI the wizard understands only simple phrases: check the 
       body: `1. Open the "Expert" page, the base "Which notation to choose".
 2. If you like, describe the task in words and press "Detect from the description": the words found give the first facts.
 3. Answer the questions of the expert with the buttons. Every answer narrows the choice, and the "Conclusion" list shows the notations with their certainty.
-4. Open "Why this conclusion": it lists the rules that fired and their contribution.
+4. Open "Basis": it lists the rules that fired and their contribution.
 5. For a ready diagram switch to the base "Diagram review", paste the code and get recommendations with line numbers.
 
 The result is also in the editor: the "Expert" tab under the code reviews the diagram on the screen.`,

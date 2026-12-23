@@ -61,13 +61,13 @@ export const toGeminiBody = (system, messages) => ({
   generationConfig: { maxOutputTokens: MAX_TOKENS },
 });
 
-export const createAsk = ({ provider = 'anthropic', key, baseUrl = '', model, fetchImpl = globalThis.fetch }) => {
+export const createAsk = ({ provider = 'anthropic', key, baseUrl = '', model, maxTokens = MAX_TOKENS, fetchImpl = globalThis.fetch }) => {
   if (provider === 'anthropic') {
     return async (system, messages) => {
       const answer = await fetchImpl(ANTHROPIC_URL, {
         method: 'POST',
         headers: { 'x-api-key': key, 'anthropic-version': API_VERSION, 'content-type': 'application/json' },
-        body: JSON.stringify({ model, max_tokens: MAX_TOKENS, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages }),
+        body: JSON.stringify({ model, max_tokens: maxTokens, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
         redirect: 'error',
       });
@@ -98,7 +98,7 @@ export const createAsk = ({ provider = 'anthropic', key, baseUrl = '', model, fe
       if (text.trim() === '') throw new Error('upstream empty');
       return text;
     }
-    const payload = JSON.stringify({ model, max_tokens: MAX_TOKENS, messages: toOpenAiMessages(system, messages) });
+    const payload = JSON.stringify({ model, max_tokens: maxTokens, messages: toOpenAiMessages(system, messages) });
     const answer = await fetchImpl(url, {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },

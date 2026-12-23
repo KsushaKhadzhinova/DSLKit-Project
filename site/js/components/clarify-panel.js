@@ -1,7 +1,8 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { aiFetch } from '../storage/ai-fetch.js';
-import { pageLanguage } from '../utils/lang.js';
+import { fillText, pageLanguage } from '../utils/lang.js';
 import { buildQuestions, completeFromAnswers } from '../utils/diagram-questions.js';
+import { joinAnswer, splitAnswer } from '../utils/question-model.js';
 import { readCode, showCode } from './code-lines.js';
 import { bindOverlay } from './overlay.js';
 import { notify } from './toast.js';
@@ -19,6 +20,9 @@ const TEXTS = {
     yes: 'Да',
     no: 'Нет',
     answer: 'Ваш ответ',
+    other: 'Другое',
+    otherText: 'Другой вариант',
+    chooseMany: 'Можно выбрать несколько вариантов.',
     line: 'строка {line}',
     none: 'Вопросов нет: диаграмма выглядит полной.',
     noAnswers: 'Ответов нет: отвечайте на вопросы или закройте окно.',
@@ -29,7 +33,7 @@ const TEXTS = {
     nothing: 'Ответы ничего не изменили, код остался прежним.',
     worse: 'С этими ответами диаграмма стала бы хуже, код не изменён. Попробуйте другие ответы.',
     again: 'Задать вопросы заново',
-    ai: 'ИИ добавил вопросов: {n}.',
+    ai: 'ИИ добавил {n:вопрос|вопроса|вопросов}.',
   },
   en: {
     title: 'Clarify and complete',
@@ -43,6 +47,9 @@ const TEXTS = {
     yes: 'Yes',
     no: 'No',
     answer: 'Your answer',
+    other: 'Other',
+    otherText: 'Your own option',
+    chooseMany: 'You can choose several options.',
     line: 'line {line}',
     none: 'No questions: the diagram looks complete.',
     noAnswers: 'No answers yet: answer the questions or close the window.',
@@ -53,7 +60,7 @@ const TEXTS = {
     nothing: 'The answers changed nothing, the code stays as it was.',
     worse: 'These answers would make the diagram worse, the code is unchanged. Try other answers.',
     again: 'Ask the questions again',
-    ai: 'The AI added {n} questions.',
+    ai: 'The AI added {n:question|questions}.',
   },
 };
 
@@ -65,7 +72,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
   if (!codeLines) return null;
   const view = root.defaultView;
   const lang = pageLanguage(root);
-  const t = (key, params = {}) => TEXTS[lang][key].replace(/\{(\w+)\}/g, (_, name) => params[name]);
+  const t = (key, params = {}) => fillText(TEXTS[lang][key], params, lang);
   const call = fetchImpl ?? aiFetch(view);
   const el = (tag, className, text) => {
     const node = root.createElement(tag);
@@ -83,6 +90,8 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
   let at = 0;
   let answers = {};
   let session = 0;
+  // The answers of the earlier rounds of this page: they go into every request and the questions are not asked twice.
+  let history = [];
 
   // ----- the panel
   const panel = el('section', 'auto clarify');
@@ -121,23 +130,54 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
   // ----- the question on the screen
   const current = () => questions[at];
   const read = () => {
-    if (current()?.kind === 'text') return controls.querySelector('input').value.trim();
-    return controls.querySelector('input:checked')?.value ?? '';
+    const question = current();
+    if (question?.kind === 'text') return controls.querySelector('input').value.trim();
+    if (question?.kind !== 'multi' && !question?.other) return controls.querySelector('input:checked')?.value ?? '';
+    const free = controls.querySelector('.clarify__free')?.value.trim() ?? '';
+    const marked = [...controls.querySelectorAll('input:checked')];
+    const values = marked.filter((node) => node.dataset.other === undefined).map((node) => node.value);
+    if (marked.some((node) => node.dataset.other !== undefined) && free !== '') values.push(free);
+    return question.kind === 'multi' ? joinAnswer(values) : (values[0] ?? '');
   };
   const remember = () => {
     const value = read();
     if (value === '') delete answers[current()?.id];
     else answers[current().id] = value;
   };
-  const choice = (question, name, value, label) => {
+  const choice = (question, name, value, label, type = 'radio', checked = answers[question.id] === value) => {
     const row = el('label', 'clarify__option');
     const input = el('input');
-    input.type = 'radio';
+    input.type = type;
     input.name = name;
     input.value = value;
-    input.checked = answers[question.id] === value;
+    input.checked = checked;
     row.append(input, root.createTextNode(` ${label}`));
     return row;
+  };
+  // "Other": a box of its own and a text field; typing into the field marks the box.
+  const otherRow = (question, name, type, taken) => {
+    const row = choice(question, name, '', t('other'), type, taken !== '');
+    row.firstChild.dataset.other = '';
+    const free = el('input', 'auto__select clarify__free');
+    free.type = 'text';
+    free.maxLength = 120;
+    free.value = taken;
+    free.setAttribute('aria-label', t('otherText'));
+    free.addEventListener('input', () => {
+      row.firstChild.checked = free.value.trim() !== '';
+    });
+    row.append(free);
+    return row;
+  };
+  const optionRows = (question) => {
+    const name = `clarify-${question.id}`;
+    const type = question.kind === 'multi' ? 'checkbox' : 'radio';
+    const saved = answers[question.id] ?? '';
+    const chosen = question.kind === 'multi' ? splitAnswer(saved) : saved === '' ? [] : [saved];
+    const listed = question.options.map((item) => item.value);
+    const rows = question.options.map((item) => choice(question, name, item.value, item.label[lang], type, chosen.includes(item.value)));
+    if (question.other) rows.push(otherRow(question, name, type, chosen.filter((value) => !listed.includes(value)).join(', ')));
+    return rows;
   };
   const render = () => {
     const question = current();
@@ -149,7 +189,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
     if (empty) return;
     bar.max = questions.length;
     bar.value = at + 1;
-    legend.textContent = question.text[lang];
+    legend.textContent = question.kind === 'multi' ? `${question.text[lang]} ${t('chooseMany')}` : question.text[lang];
     where.textContent = question.target.line > 0 ? t('line', { line: question.target.line }) : '';
     where.hidden = where.textContent === '';
     if (question.kind === 'text') {
@@ -167,7 +207,9 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
               { value: 'no', label: { ru: t('no'), en: t('no') } },
             ]
           : question.options;
-      controls.replaceChildren(...list.map((item) => choice(question, `clarify-${question.id}`, item.value, item.label[lang])));
+      controls.replaceChildren(
+        ...(question.kind === 'yesno' ? list.map((item) => choice(question, `clarify-${question.id}`, item.value, item.label[lang])) : optionRows(question)),
+      );
     }
     backButton.disabled = at === 0;
     nextButton.textContent = at === questions.length - 1 ? t('finish') : t('next');
@@ -192,7 +234,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
     const local = () => completeFromAnswers(code, list);
     if (!ai.available) return local();
     try {
-      const remote = await send({ step: 'complete', code, answers: list });
+      const remote = await send({ step: 'complete', code, answers: list, history: history.slice(-60) });
       return remote?.ok ? remote : local();
     } catch {
       return local();
@@ -206,6 +248,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
     const code = readCode(codeLines);
     const result = await complete(list, code);
     if (!result.ok) return say(t(result.reason === 'worse' ? 'worse' : 'nothing'), 'error');
+    history = [...history, ...list.map((item) => ({ text: item.text, answer: item.answer }))];
     showCode(root, codeLines, result.code);
     page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
     againButton.hidden = false;
@@ -230,7 +273,7 @@ export const initClarify = ({ root = document, fetchImpl } = {}) => {
       const status = await call('/api/ai/status');
       ai = { available: status.ok && (await status.json()).available === true };
       if (!ai.available) return 0;
-      const data = await send({ step: 'questions', code });
+      const data = await send({ step: 'questions', code, asked: history.map((item) => item.text).slice(-60) });
       const extra = (data?.questions ?? []).filter((item) => item.id.startsWith('ai-'));
       if (token !== session || extra.length === 0) return 0;
       questions = [...questions, ...extra];

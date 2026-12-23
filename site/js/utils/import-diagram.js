@@ -1,3 +1,4 @@
+import { embeddedResult } from './embedded-source.js';
 import { COLOR } from '../notations/common.js';
 import { NOTATIONS, parseDiagram } from '../notations/index.js';
 
@@ -233,6 +234,7 @@ export const MAX_LINE = 2000;
 
 // The result is { ok: true, kind, dsl, skipped } or { ok: false, reason, name }.
 // A Markdown file keeps its diagram in a fenced block: the first mermaid or plantuml block is the source.
+const STORED = /dslkit-source: ([A-Za-z0-9+/=]+)/;
 const FENCED = /```[ \t]*(?:mermaid|plantuml|puml)[^\n]*\r?\n([\s\S]*?)```/i;
 
 // The default titles of an import, in the language of the page; English is the text of the generators.
@@ -252,7 +254,11 @@ const localized = (result, lang) => {
 export const importDiagram = (source, { lang = 'en' } = {}) => {
   const raw = String(source ?? '');
   const text = FENCED.exec(raw)?.[1] ?? raw;
-  if (text.length > MAX_TEXT || text.split(/\r?\n/).some((line) => line.length > MAX_LINE)) return { ok: false, reason: 'too-long' };
+  if (text.length > MAX_TEXT) return { ok: false, reason: 'too-long' };
+  // A file that DSLKit exported holds its code in a comment: the diagram comes back as it was, with the notation.
+  const stored = embeddedResult(STORED.exec(text)?.[1]);
+  if (stored) return { ok: true, kind: 'dsl', dsl: stored.code, skipped: [] };
+  if (text.split(/\r?\n/).some((line) => line.length > MAX_LINE)) return { ok: false, reason: 'too-long' };
   const lines = linesOf(text);
   if (lines.length === 0) return { ok: false, reason: 'empty' };
   const first = lines[0];

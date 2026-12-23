@@ -1,13 +1,12 @@
+import { readQuestion } from '../site/js/utils/question-model.js';
 import { buildQuestions, checkCompletion, completeFromAnswers, describeQuestion } from '../site/js/utils/diagram-questions.js';
 
 // The mode "clarify" of the AI endpoints: extra questions about a diagram and the completion of the diagram from the answers.
 // The rules of site/js/utils/diagram-questions.js work without a key; the model only adds questions the rules do not know and
 // refines the code with the answers to them. Every code the model returns goes through the project parser and is dropped when it is worse
 // than the code it started from; the answer is then the result of the rules.
-export const CLARIFY_LIMITS = { body: 120_000, code: 20_000, answers: 60, answer: 500, extra: 3, retries: 1 };
+export const CLARIFY_LIMITS = { body: 120_000, code: 20_000, answers: 60, answer: 500, extra: 5, asked: 60, retries: 1 };
 const STEPS = ['questions', 'complete'];
-
-const both = (value) => ({ ru: value, en: value });
 
 // The first JSON array in the text of the model; anything else gives an empty list.
 export const parseExtra = (raw) => {
@@ -23,18 +22,7 @@ export const parseExtra = (raw) => {
   return list
     .filter((item) => item !== null && typeof item === 'object' && typeof item.text === 'string' && item.text.trim() !== '')
     .slice(0, CLARIFY_LIMITS.extra)
-    .map((item, index) => {
-      const options = (Array.isArray(item.options) ? item.options : []).filter((value) => typeof value === 'string' && value.trim() !== '').slice(0, 8);
-      const kind = item.kind === 'choice' && options.length >= 2 ? 'choice' : item.kind === 'yesno' ? 'yesno' : 'text';
-      return {
-        id: `ai-${index + 1}`,
-        kind,
-        text: both(item.text.trim().slice(0, 300)),
-        options: kind === 'choice' ? options.map((value) => ({ value, label: both(value) })) : [],
-        target: { line: 0, id: '' },
-        priority: 5,
-      };
-    });
+    .map((item, index) => readQuestion(item, `ai-${index + 1}`));
 };
 
 // Checks the body; the answer is a message or null.
@@ -44,6 +32,25 @@ export const checkClarify = (body) => {
   if (body.lang !== undefined && !['ru', 'en'].includes(body.lang)) return { code: 'lang', message: 'The language must be ru or en' };
   if (typeof body.code !== 'string' || body.code.trim() === '') return { code: 'code', message: 'The "code" is required' };
   if (body.code.length > CLARIFY_LIMITS.code) return { code: 'too-large', message: `The code is longer than ${CLARIFY_LIMITS.code} characters` };
+  if (body.asked !== undefined) {
+    const fine =
+      Array.isArray(body.asked) && body.asked.length <= CLARIFY_LIMITS.asked && body.asked.every((item) => typeof item === 'string' && item.length <= 300);
+    if (!fine) return { code: 'asked', message: 'The "asked" must be a short list of questions already asked' };
+  }
+  if (body.history !== undefined) {
+    const fine =
+      Array.isArray(body.history) &&
+      body.history.length <= CLARIFY_LIMITS.answers &&
+      body.history.every(
+        (item) =>
+          item !== null &&
+          typeof item === 'object' &&
+          typeof item.text === 'string' &&
+          typeof item.answer === 'string' &&
+          item.answer.length <= CLARIFY_LIMITS.answer,
+      );
+    if (!fine) return { code: 'history', message: 'The "history" must be a short list of { text, answer }' };
+  }
   if (body.step === 'complete') {
     const list = body.answers;
     const fine =
@@ -67,16 +74,36 @@ const rulesAnswer = (body) => {
   return { ...completeFromAnswers(body.code, body.answers, body.notation), source: 'rules' };
 };
 
-const extraQuestions = async (c, body) => {
-  const task = [
-    'Read the DSLKit diagram and write up to 3 short clarifying questions about what is still missing or ambiguous in it.',
-    'Do not repeat what the syntax checker finds (names, start, end, unlabeled links). Answer ONLY a JSON array of objects',
-    `{"text": "...", "kind": "choice" | "text" | "yesno", "options": ["..."]}, no Markdown fence, written in ${body.lang === 'en' ? 'English' : 'Russian'}.`,
+const norm = (text) =>
+  String(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+// A question already asked, in this window or before, is never asked again.
+export const withoutRepeats = (list, asked = []) => {
+  const seen = new Set(asked.map(norm));
+  return list.filter((item) => !seen.has(norm(item.text.en)) && seen.add(norm(item.text.en)));
+};
+
+export const extraPrompt = (body) =>
+  [
+    `Read the DSLKit diagram and write at most ${CLARIFY_LIMITS.extra} short clarifying questions about what is still missing or ambiguous in it.`,
+    'Ask only when the answer would change the diagram; if it is clear enough, answer an empty array [].',
+    'Do not repeat what the syntax checker finds (names, start, end, unlabeled links) and do not ask anything from the list of questions already asked.',
+    'Prefer a choice or multi question with 2 to 6 options over an open one. Answer ONLY a JSON array of objects',
+    `{"text": "...", "kind": "choice" | "multi" | "text" | "yesno", "options": ["..."]}, no Markdown fence, written in ${body.lang === 'en' ? 'English' : 'Russian'}.`,
+    `\nAlready asked:\n${(body.asked ?? []).map((item) => `- ${item}`).join('\n') || '(nothing)'}`,
     `\nDiagram:\n${body.code}`,
   ].join(' ');
-  const text = await c.ask(c.config, c.system(body.lang ?? 'ru'), [{ role: 'user', content: task }]);
-  return parseExtra(text);
+
+const extraQuestions = async (c, body) => {
+  const text = await c.ask(c.config, c.system(body.lang ?? 'ru'), [{ role: 'user', content: extraPrompt(body) }]);
+  return withoutRepeats(parseExtra(text), body.asked);
 };
+
+export const historyText = (history = []) =>
+  history.length === 0 ? '' : `\n\nEarlier answers of the user, keep them true:\n${history.map((item) => `Q: ${item.text}\nA: ${item.answer}`).join('\n')}`;
 
 const refine = async (c, body, base, answers) => {
   const system = c.system(body.lang ?? 'ru');
@@ -84,7 +111,7 @@ const refine = async (c, body, base, answers) => {
   const messages = [
     {
       role: 'user',
-      content: `Complete the DSLKit diagram using the answers of the user. Keep everything that is correct. Answer with the whole code only.\n\nDiagram:\n${base}\n\nAnswers:\n${pairs}`,
+      content: `Complete the DSLKit diagram using the answers of the user. Keep everything that is correct. Answer with the whole code only.\n\nDiagram:\n${base}\n\nAnswers:\n${pairs}${historyText(body.history)}`,
     },
   ];
   for (let attempt = 1; attempt <= CLARIFY_LIMITS.retries + 1; attempt += 1) {

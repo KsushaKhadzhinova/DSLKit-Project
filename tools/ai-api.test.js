@@ -362,7 +362,28 @@ test('only this computer spends the key without an account; elsewhere the accoun
   assert.equal(closed.calls.length + anonymous.calls.length, 0);
   const signed = make([text(GOOD)], env, { authorize: async (req) => req.headers.authorization ?? null });
   const send = (user) => run(signed.handler, { ip: '127.0.0.1', body, headers: { host: 'app.example.com', authorization: user } });
-  for (let i = 0; i < 6; i += 1) assert.equal((await send('first')).status, 200);
+  for (let i = 0; i < 5; i += 1) assert.equal((await send('first')).status, 200);
   assert.equal((await send('first')).status, 429);
   assert.equal((await send('second')).status, 200);
+});
+
+test('an account has its own daily limit kept by the store, a cap on the input and on the answer (security scenario S-11)', async () => {
+  const env = { ANTHROPIC_API_KEY: KEY, AI_USER_DAILY_LIMIT: '2', AI_MAX_INPUT_CHARS: '100', AI_MAX_OUTPUT_TOKENS: '300', AI_ALLOWED_HOSTS: 'app.example.com' };
+  const taken = [];
+  const usage = {
+    take: async (user, limit) => {
+      taken.push(user);
+      const used = taken.filter((item) => item === user).length;
+      return used > limit ? { ok: false, limit, resetAt: '2027-01-01T00:00:00.000Z' } : { ok: true, limit };
+    },
+  };
+  const { handler, calls } = make([text(GOOD), text(GOOD)], env, { authorize: async () => 'u1', usage });
+  const send = (body) => run(handler, { ip: '127.0.0.1', headers: { host: 'app.example.com' }, body });
+  assert.equal((await send({ mode: 'idea', text: 'x'.repeat(101) })).status, 413);
+  assert.equal((await send({ mode: 'idea', text: 'order' })).status, 200);
+  assert.equal(calls[0].body.max_tokens, 300);
+  assert.equal((await send({ mode: 'idea', text: 'order' })).status, 429, 'the third request of the day (the first one was refused for its size but counted)');
+  const refused = await send({ mode: 'idea', text: 'order' });
+  assert.equal(refused.json().error.code, 'user-daily-limit');
+  assert.equal(refused.json().resetAt, '2027-01-01T00:00:00.000Z');
 });
