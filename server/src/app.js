@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
 const { createTokens } = require('./tokens');
+const { createAiUsage } = require('./ai-usage');
 const { createLoginLock } = require('./login-lock');
 const { createRateLimiter } = require('./rate-limit');
 const { securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
@@ -61,7 +62,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   app.use(errorHandler(logger));
   // For the AI proxy that stands next to the API: the account behind a request, or null.
   const identify = (req) => new Promise((resolve) => auth(req, null, (error) => resolve(error ? null : req.user.id)));
-  return { app, identify };
+  return { app, identify, aiUsage: createAiUsage({ db, now }) };
 }
 
 module.exports = { createApp };

@@ -74,3 +74,86 @@ test('refuses other notations and diagrams with errors', () => {
   assert.deepEqual(erdToDdl('diagram dag "T"'), { ok: false, ddl: '', notes: [] });
   assert.equal(erdToDdl(src('diagram erd "X"', 'entity A {', '}')).ok, false);
 });
+
+test('a table that is referenced is created before the table that references it', () => {
+  const code = src(
+    'diagram erd "Order"',
+    'entity Child {',
+    '  id int pk',
+    '  parent_id int -> Parent',
+    '}',
+    'entity Parent {',
+    '  id int pk',
+    '}',
+    'relationship Parent 1:N Child',
+  );
+  const { ddl, notes } = erdToDdl(code, 'en');
+  assert.ok(ddl.indexOf('CREATE TABLE "Parent"') < ddl.indexOf('CREATE TABLE "Child"'));
+  assert.deepEqual(notes, []);
+  assert.doesNotMatch(ddl, /ALTER TABLE/);
+});
+
+test('tables that reference each other are created without the keys, the keys come last with ALTER TABLE', () => {
+  const code = src(
+    'diagram erd "Cycle"',
+    'entity A {',
+    '  id int pk',
+    '  b_id int -> B',
+    '}',
+    'entity B {',
+    '  id int pk',
+    '  a_id int -> A',
+    '}',
+    'entity Self {',
+    '  id int pk',
+    '  up int -> Self',
+    '}',
+  );
+  const { ddl, notes } = erdToDdl(code, 'ru');
+  const alter = ddl.indexOf('ALTER TABLE');
+  assert.ok(alter > ddl.indexOf('CREATE TABLE "B"') && alter > ddl.indexOf('CREATE TABLE "Self"'));
+  assert.match(ddl, /ALTER TABLE "A" ADD CONSTRAINT "A_b_id_fkey" FOREIGN KEY \("b_id"\) REFERENCES "B" \("id"\);/);
+  assert.match(ddl, /FOREIGN KEY \("up"\) REFERENCES "Self" \("id"\)\n\);/);
+  assert.equal(notes.filter((item) => item.includes('ссылаются друг на друга')).length, 1);
+});
+
+test('incompatible key types and unknown types give a note, compatible ones do not', () => {
+  const code = src(
+    'diagram erd "Types"',
+    'entity P {',
+    '  id uuid pk',
+    '  code varchar(10) unique',
+    '}',
+    'entity C {',
+    '  id bigint pk',
+    '  p_id int -> P',
+    '  note strng',
+    '  amount numeric(10,2)',
+    '  weird zzzzzzzz',
+    '}',
+    'entity D {',
+    '  id int pk',
+    '  c_id integer -> C',
+    '}',
+  );
+  const { notes } = erdToDdl(code, 'en');
+  assert.equal(notes.filter((item) => item.includes('incompatible')).length, 1);
+  assert.ok(notes.some((item) => item.includes('C.p_id') && item.includes('uuid')));
+  assert.ok(notes.some((item) => item.includes('type strng') && item.includes('did you mean text')));
+  assert.ok(notes.some((item) => item.includes('zzzzzzzz') && item.includes('did you mean text')));
+  assert.equal(notes.length, 3);
+});
+
+test('a misspelled type gets the nearest known type, text-like and integer-like keys are compatible', () => {
+  const code = src('diagram erd "Near"', 'entity P {', '  id text pk', '  n intger', '}', 'entity C {', '  id int pk', '  p_id varchar(5) -> P', '}');
+  const { notes } = erdToDdl(code, 'en');
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /did you mean integer/);
+});
+
+test('types with parameters, arrays and broken brackets are read by their base name', () => {
+  const code = src('diagram erd "Shapes"', 'entity T {', '  id int pk', '  a numeric(10,2)', '  b integer[]', '  c varchar(', '  d )text(', '}');
+  const { notes } = erdToDdl(code, 'en');
+  assert.equal(notes.length, 2);
+  assert.ok(notes.every((item) => item.includes('is unknown')));
+});

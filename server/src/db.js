@@ -112,6 +112,16 @@ function defineModels(sequelize) {
     { tableName: 'password_resets', updatedAt: false },
   );
 
+  const AiUsage = sequelize.define(
+    'AiUsage',
+    {
+      userId: { type: DataTypes.UUID, allowNull: false, primaryKey: true },
+      day: { type: DataTypes.STRING(10), allowNull: false, primaryKey: true },
+      count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    },
+    { tableName: 'ai_usage', timestamps: false },
+  );
+
   const RequestLog = sequelize.define(
     'RequestLog',
     {
@@ -134,10 +144,11 @@ function defineModels(sequelize) {
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(User, { as: 'user', foreignKey: 'userId' });
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
+  User.hasMany(AiUsage, { foreignKey: 'userId', onDelete: 'CASCADE' });
   User.hasMany(PasswordReset, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
   const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
-  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, RequestLog, WaitlistRequest };
+  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, AiUsage, RequestLog, WaitlistRequest };
 }
 
 function createTransactionRunner(sequelize, serialize) {

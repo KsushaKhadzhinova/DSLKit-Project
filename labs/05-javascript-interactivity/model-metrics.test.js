@@ -52,3 +52,16 @@ test('counts the errors and the warnings and gives the rows in both languages', 
   assert.deepEqual(metricRows({ ...metrics, cyclic: true }, 'ru')[4], ['Есть цикл', 'да']);
   assert.deepEqual(metricRows(metrics, 'en')[4], ['Has a cycle', 'no']);
 });
+
+test('every notation template counts the elements and links that are drawn (IDEF0, Graph, UML Timing, ERD)', async () => {
+  const { NOTATION_KEYS, templateFor } = await import('../../site/js/notations/index.js');
+  for (const key of NOTATION_KEYS) {
+    const metrics = codeMetrics(templateFor(key, 'en'));
+    assert.ok(metrics.nodes > 0, `${key} has elements`);
+  }
+  const idef0 = codeMetrics(templateFor('idef0', 'en'));
+  assert.deepEqual([idef0.nodes, idef0.links], [3, 2]);
+  const graph = codeMetrics(templateFor('graph', 'en'));
+  assert.deepEqual([graph.nodes, graph.links], [4, 5]);
+  assert.equal(codeMetrics(templateFor('uml-timing', 'en')).nodes, 2);
+});

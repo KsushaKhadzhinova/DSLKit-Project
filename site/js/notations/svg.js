@@ -89,8 +89,6 @@ export const SHAPES = {
     `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01" data-paint="1"/><path d="M${p.x} ${p.y}H${p.x + p.w}M${p.x} ${p.y + 4}H${p.x + p.w}M${p.x} ${p.y + p.h - 4}H${p.x + p.w}M${p.x} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="1.5"/>`,
   document: (p) =>
     `<path d="M${p.x} ${p.y}H${p.x + p.w}V${p.y + p.h - 10}Q${p.x + p.w * 0.75} ${p.y + p.h + 8} ${p.cx} ${p.y + p.h - 10}T${p.x} ${p.y + p.h - 10}Z" ${strokeOf(1.5)}/>${inside(p)}`,
-  offpage: (p) =>
-    `<polygon points="${p.x},${p.y} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h * 0.7} ${p.cx},${p.y + p.h} ${p.x},${p.y + p.h * 0.7}" ${strokeOf(1.5)}/>${inside(p)}`,
   cylinder: (p) =>
     `<path d="M${p.x} ${p.y + 8}A${p.w / 2} 8 0 0 1 ${p.x + p.w} ${p.y + 8}V${p.y + p.h - 8}A${p.w / 2} 8 0 0 1 ${p.x} ${p.y + p.h - 8}Z M${p.x} ${p.y + 8}A${p.w / 2} 8 0 0 0 ${p.x + p.w} ${p.y + 8}" ${strokeOf(1.5)}/>${inside(p)}`,
   comment: (p) => `<path d="M${p.x + 14} ${p.y}H${p.x}V${p.y + p.h}H${p.x + 14}" fill="none" stroke="${INK}" stroke-width="1.5"/>${inside(p)}`,
