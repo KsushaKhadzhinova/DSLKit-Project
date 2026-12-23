@@ -149,6 +149,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#2563eb" />
     <script src="js/lang-early.js"></script>
+    <link rel="preload" href="fonts/inter-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body class="page">
@@ -234,6 +235,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
         <figure class="hero__figure">
           <img
             class="hero__image"
+            fetchpriority="high"
             src="images/hero-diagram.svg"
             alt="Редактор DSLKit: слева код на DSL, справа диаграмма IDEF0 с блоками A0 и A1"
             width="809"
