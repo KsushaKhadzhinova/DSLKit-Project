@@ -223,3 +223,8 @@ test('a title that only looks like a default one is kept when the page is Russia
 test('an unknown language keeps the English default title', () => {
   assert.match(importDiagram('flowchart LR\nA --> B', { lang: 'xx' }).dsl, /Imported flowchart/);
 });
+
+test('a DSLKit text with an unknown notation is refused, a known one passes (security scenario S-06)', () => {
+  assert.deepEqual(importDiagram('diagram nonsense "x"\na -> b'), { ok: false, reason: 'bad-header' });
+  assert.equal(importDiagram('diagram bpmn "x"\nstart s').ok, true);
+});

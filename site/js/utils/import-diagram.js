@@ -1,6 +1,6 @@
 import { embeddedResult } from './embedded-source.js';
 import { COLOR } from '../notations/common.js';
-import { NOTATIONS } from '../notations/index.js';
+import { NOTATIONS, parseDiagram } from '../notations/index.js';
 
 // Turns PlantUML and Mermaid text into DSLKit code. Three kinds of diagram are understood:
 // flowcharts (Mermaid), sequence diagrams and state diagrams (both languages). Anything else is reported, never guessed.
@@ -262,7 +262,9 @@ export const importDiagram = (source, { lang = 'en' } = {}) => {
   const lines = linesOf(text);
   if (lines.length === 0) return { ok: false, reason: 'empty' };
   const first = lines[0];
-  if (/^diagram\s+/.test(first)) return { ok: true, kind: 'dsl', dsl: text.trim(), skipped: [] };
+  // A DSLKit text with a header nobody knows must not replace the code of the editor and be reported as imported.
+  if (/^diagram\s+/.test(first))
+    return parseDiagram(text).notation ? { ok: true, kind: 'dsl', dsl: text.trim(), skipped: [] } : { ok: false, reason: 'bad-header' };
   const unsupported = UNSUPPORTED.exec(first);
   if (unsupported) return { ok: false, reason: 'unsupported', name: unsupported[1] };
   const plantuml = /@startuml/i.test(text);
