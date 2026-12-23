@@ -150,3 +150,10 @@ test('a misspelled type gets the nearest known type, text-like and integer-like 
   assert.equal(notes.length, 1);
   assert.match(notes[0], /did you mean integer/);
 });
+
+test('types with parameters, arrays and broken brackets are read by their base name', () => {
+  const code = src('diagram erd "Shapes"', 'entity T {', '  id int pk', '  a numeric(10,2)', '  b integer[]', '  c varchar(', '  d )text(', '}');
+  const { notes } = erdToDdl(code, 'en');
+  assert.equal(notes.length, 2);
+  assert.ok(notes.every((item) => item.includes('is unknown')));
+});

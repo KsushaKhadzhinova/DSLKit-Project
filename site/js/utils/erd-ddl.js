@@ -27,13 +27,14 @@ const NOTES = {
 const note = (code, params, lang) => `-- ${pick(NOTES[code], lang, params)}`;
 
 // The base name of a type as written: `varchar(50)`, `numeric(10, 2)` and `integer[]` are the types varchar, numeric and integer.
-const baseOf = (type) =>
-  typeOf(type)
-    .toLowerCase()
-    .replace(/\(.*\)/, '')
-    .replace(/(\[\])+$/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+const baseOf = (type) => {
+  let text = typeOf(type).toLowerCase();
+  const open = text.indexOf('(');
+  const close = text.lastIndexOf(')');
+  if (open !== -1 && close > open) text = text.slice(0, open) + text.slice(close + 1);
+  while (text.endsWith('[]')) text = text.slice(0, -2);
+  return text.split(' ').filter(Boolean).join(' ');
+};
 
 // The PostgreSQL types (and their usual aliases) that pass without a note.
 const KNOWN = new Set(
