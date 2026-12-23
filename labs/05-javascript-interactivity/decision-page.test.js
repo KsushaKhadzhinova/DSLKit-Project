@@ -279,3 +279,13 @@ test('equal scores are shown as a tie in the ranking and an unsolvable task says
   en.set(en.$('[data-decision-weight="0"]'), '-1');
   assert.match(en.$('.decision__warning').textContent, /number that is 0 or more/);
 });
+
+test('with blocked browser storage the save says it is not kept instead of confirming it', () => {
+  for (const lang of ['ru', 'en']) {
+    const storage = { ...createStorage(createMemoryBackend()), volatile: true };
+    const t = open({ lang, storage });
+    t.set(t.$('[data-decision-name]'), 'Task');
+    t.click('[data-decision-save]');
+    assert.match(t.status(), lang === 'ru' ? /Не сохранено в браузере.*«Task»/ : /Not saved in the browser.*"Task"/);
+  }
+});
