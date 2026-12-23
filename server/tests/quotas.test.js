@@ -222,8 +222,9 @@ describe('limits that deleting, renaming and other letters cannot get around (se
     const codes = [];
     for (let i = 0; i < 6; i += 1) codes.push((await s.api('PATCH', `/api/projects/${id}`, { token: u.token, body: { title: `t${i}` } })).status);
     assert.ok(codes.includes(413), `renames end at the quota: ${codes}`);
+    const size = (column) => (s.db.sequelize.getDialect() === 'postgres' ? `OCTET_LENGTH(${column})` : `LENGTH(CAST(${column} AS BLOB))`);
     const [rows] = await s.db.sequelize.query(
-      `SELECT (SELECT SUM(LENGTH(CAST(source AS BLOB))) FROM projects WHERE "ownerId" = '${u.id}') + (SELECT SUM(LENGTH(CAST(v.source AS BLOB))) FROM project_versions v JOIN projects p ON p.id = v."projectId" WHERE p."ownerId" = '${u.id}') AS used`,
+      `SELECT (SELECT SUM(${size('source')}) FROM projects WHERE "ownerId" = '${u.id}') + (SELECT SUM(${size('v.source')}) FROM project_versions v JOIN projects p ON p.id = v."projectId" WHERE p."ownerId" = '${u.id}') AS used`,
     );
     assert.ok(Number(rows[0].used) <= 20_000);
   });
