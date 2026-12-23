@@ -7,6 +7,7 @@
 Выбран Lemon Squeezy (merchant of record: сам считает и платит НДС/налоги с продаж, DSLKit получает выплаты).
 
 Почему не Paddle:
+
 - Lemon Squeezy проще подключить физлицу: регистрация магазина без юрлица, проверка личности и выплаты на банк или PayPal. Paddle строже проверяет бизнес и сайт, отказы физлицам чаще.
 - Test mode есть у обоих, но у Lemon Squeezy он переключается одной кнопкой, а в API checkout есть флаг `test_mode`. Тестовые ключи и вебхуки работают без отдельной песочницы.
 - API и вебхуки проще: подпись HMAC-SHA256 по сырому телу, заголовок `X-Signature`.
@@ -17,14 +18,14 @@
 
 Все числа в `server/limits.json` (меняются без правки кода; в тестах переопределяются).
 
-| | Free | Pro |
-|---|---|---|
-| Новых диаграмм в день (UTC) | 5 (`projectsPerDay`) | 100 (`proProjectsPerDay`) |
-| Диаграмм всего | 500 (`projectsPerUser`) | 5000 (`proProjectsPerUser`) |
-| Хранилище | 50 МБ (`storageBytesPerUser`) | 500 МБ (`proStorageBytesPerUser`) |
-| ИИ-запросов в сутки | 20 (`aiPerDayFree`) | 200 (`aiPerDayPro`) |
-| ИИ-запросов в минуту | 5 (`aiPerMinuteFree`) | 15 (`aiPerMinutePro`) |
-| Экспорт без ограничений | по текущим правилам | снимается в интерфейсе (этап 2) |
+|                             | Free                          | Pro                               |
+| --------------------------- | ----------------------------- | --------------------------------- |
+| Новых диаграмм в день (UTC) | 5 (`projectsPerDay`)          | 100 (`proProjectsPerDay`)         |
+| Диаграмм всего              | 500 (`projectsPerUser`)       | 5000 (`proProjectsPerUser`)       |
+| Хранилище                   | 50 МБ (`storageBytesPerUser`) | 500 МБ (`proStorageBytesPerUser`) |
+| ИИ-запросов в сутки         | 20 (`aiPerDayFree`)           | 200 (`aiPerDayPro`)               |
+| ИИ-запросов в минуту        | 5 (`aiPerMinuteFree`)         | 15 (`aiPerMinutePro`)             |
+| Экспорт без ограничений     | по текущим правилам           | снимается в интерфейсе (этап 2)   |
 
 Цена предлагается владельцем: ориентир 5 USD в месяц или 48 USD в год. Цена задаётся в Lemon Squeezy (вариант товара), в коде её нет.
 
@@ -34,23 +35,23 @@
 
 ## Маршруты
 
-| Маршрут | Что делает |
-|---|---|
-| `GET /api/billing/plan` | план, статус, срок, лимиты, включена ли оплата |
+| Маршрут                      | Что делает                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `GET /api/billing/plan`      | план, статус, срок, лимиты, включена ли оплата                                   |
 | `POST /api/billing/checkout` | ссылка на оплату Pro (id аккаунта уходит в custom data), 10 запросов за 15 минут |
-| `GET /api/billing/portal` | ссылка на портал управления подпиской |
-| `POST /api/billing/webhook` | события провайдера |
+| `GET /api/billing/portal`    | ссылка на портал управления подпиской                                            |
+| `POST /api/billing/webhook`  | события провайдера                                                               |
 
 Вебхук: подпись HMAC-SHA256 по сырому телу (`X-Signature`, сравнение за постоянное время), без подписи 401. Идемпотентность: id события равен SHA-256 тела (повтор провайдера идентичен), хранится в `billing_events`; повтор отвечает `duplicate: true` и ничего не меняет. Событие тестового режима отклоняется на живом сервере и наоборот (409). Лимит 120 запросов в минуту. В логах только название события, без адресов и данных карт.
 
-| Событие провайдера | Результат |
-|---|---|
+| Событие провайдера                                                                            | Результат                                                  |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `subscription_created`, `_resumed`, `_unpaused`, `subscription_payment_success`, `_recovered` | Pro, статус `active`, срок до конца периода + 3 дня запаса |
-| `subscription_cancelled` | статус `cancelled`, Pro до конца оплаченного периода |
-| `subscription_payment_failed` | статус `past_due`, Pro сохраняется до `expired` |
-| `subscription_expired`, `subscription_paused` | Free |
-| `subscription_payment_refunded`, `order_refunded` | Free сразу, статус `refunded` |
-| `subscription_updated` | по `status` подписки (как выше) |
+| `subscription_cancelled`                                                                      | статус `cancelled`, Pro до конца оплаченного периода       |
+| `subscription_payment_failed`                                                                 | статус `past_due`, Pro сохраняется до `expired`            |
+| `subscription_expired`, `subscription_paused`                                                 | Free                                                       |
+| `subscription_payment_refunded`, `order_refunded`                                             | Free сразу, статус `refunded`                              |
+| `subscription_updated`                                                                        | по `status` подписки (как выше)                            |
 
 ## Что должен сделать владелец (по шагам)
 
