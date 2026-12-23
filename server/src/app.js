@@ -10,6 +10,7 @@ const { createLogMailer } = require('./mailer');
 const { authRoutes } = require('./routes-auth');
 const { projectRoutes } = require('./routes-projects');
 const { waitlistRoutes } = require('./routes-waitlist');
+const { feedbackRoutes } = require('./routes-feedback');
 const { adminRoutes } = require('./routes-admin');
 const { billingRoutes } = require('./routes-billing');
 const { createProvider } = require('./billing/provider');
@@ -68,6 +69,18 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   const provider = createProvider(config.billing, config.siteUrl, billingFetch);
   app.use('/api', billingRoutes({ config, db, authenticate: auth, limit, now, provider, logger }));
   app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
+  app.use(
+    '/api',
+    feedbackRoutes({
+      db,
+      tokens,
+      limit,
+      now,
+      perIp: limits.feedbackRateMax,
+      perUser: limits.feedbackPerUserMax,
+      windowMinutes: limits.feedbackRateWindowMinutes,
+    }),
+  );
   app.use('/api', adminRoutes({ loginLock, db, authenticate: auth, now }));
 
   app.use(notFoundHandler);

@@ -160,7 +160,8 @@ function defineModels(sequelize) {
   User.hasMany(PasswordReset, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
   const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
-  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, AiUsage, BillingEvent, RequestLog, WaitlistRequest };
+  const FeedbackReport = sequelize.define('FeedbackReport', require('./feedback-model').columns, { tableName: 'feedback_reports', timestamps: false });
+  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, AiUsage, BillingEvent, RequestLog, WaitlistRequest, FeedbackReport };
 }
 
 function createTransactionRunner(sequelize, serialize) {
