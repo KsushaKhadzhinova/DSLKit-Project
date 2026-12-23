@@ -39,7 +39,14 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     const lines = before.split('\n');
     return { line: lines.length, column: lines[lines.length - 1].length + 1 };
   };
+  // The block or the arrow that comes from the line of the cursor is marked in the drawing (the way from the text to the picture).
+  const remote = page.querySelector('.canvas__remote');
+  const markLinked = () => {
+    const { line } = position();
+    remote?.querySelectorAll('[data-line]').forEach((item) => item.classList.toggle('notation__item--linked', item.dataset.line === String(line)));
+  };
   const showCursor = () => {
+    markLinked();
     if (!cursor) return;
     const { line, column } = position();
     cursor.textContent = cursor.textContent.replace(CURSOR_PATTERN[lang], CURSOR_TEXT[lang](line, column));
@@ -67,7 +74,20 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     timer = setTimer(run, runDelay(input.value));
     showCursor();
   };
-  input.addEventListener('input', change);
+  // An IME composition (ja, zh, he, ar and others) is unfinished text: nothing is drawn or parsed until it ends, and the text is never touched.
+  let composing = false;
+  input.addEventListener('compositionstart', () => {
+    composing = true;
+    if (timer !== null) clearTimer(timer);
+    timer = null;
+  });
+  input.addEventListener('compositionend', () => {
+    composing = false;
+    change();
+  });
+  input.addEventListener('input', (event) => {
+    if (!composing && !event.isComposing) change();
+  });
 
   // Tab writes an indent, Enter keeps the indent of the line and adds one more after an opening brace.
   const insert = (text) => {
@@ -77,6 +97,7 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
   // Escape releases the Tab key for one press, so a keyboard user is never trapped in the field: Escape, then Tab moves the focus on.
   let released = false;
   input.addEventListener('keydown', (event) => {
+    if (event.isComposing) return;
     const wasReleased = released;
     released = event.key === 'Escape';
     if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !wasReleased) {
@@ -121,6 +142,9 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     }
   });
   ['keyup', 'click', 'focus'].forEach((name) => input.addEventListener(name, showCursor));
+
+  // The drawing is made again after a change: the mark is put on the new elements.
+  if (remote) new view.MutationObserver(markLinked).observe(remote, { childList: true });
 
   // A link of the problems panel puts the cursor on the line of the problem.
   page.addEventListener('click', (event) => {

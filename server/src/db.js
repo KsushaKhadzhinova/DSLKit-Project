@@ -16,6 +16,9 @@ function defineModels(sequelize) {
       failedAttempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       lockedUntil: { type: DataTypes.DATE, allowNull: true },
       passwordChangedAt: { type: DataTypes.DATE, allowNull: true },
+      // New diagrams of the current UTC day: a counter, so deleting a diagram does not give the quota back.
+      createdDay: { type: DataTypes.STRING(10), allowNull: true },
+      createdCount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       searchText: { type: DataTypes.STRING(300), allowNull: false, defaultValue: '' },
     },
     {
@@ -146,7 +149,8 @@ function defineModels(sequelize) {
   User.hasMany(PasswordReset, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
   const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
-  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, AiUsage, RequestLog, WaitlistRequest };
+  const FeedbackReport = sequelize.define('FeedbackReport', require('./feedback-model').columns, { tableName: 'feedback_reports', timestamps: false });
+  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, AiUsage, RequestLog, WaitlistRequest, FeedbackReport };
 }
 
 function createTransactionRunner(sequelize, serialize) {
