@@ -245,6 +245,22 @@ describe('webhook', () => {
   });
 });
 
+describe('webhook rate limit', () => {
+  test('requests over the limit answer 429, signed or not', async () => {
+    const s = await startServer({ env: PAYMENT_TEST_SETUP, limits: { billingWebhookRateMax: 2 } });
+    try {
+      const post = () => s.api('POST', '/api/billing/webhook', { body: {} });
+      assert.equal((await post()).status, 401);
+      assert.equal((await post()).status, 401);
+      const res = await post();
+      assert.equal(res.status, 429);
+      assert.equal(res.body.error.code, 'rate_limited');
+    } finally {
+      await s.close();
+    }
+  });
+});
+
 describe('limits by plan', () => {
   let s;
   before(async () => {

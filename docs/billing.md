@@ -12,7 +12,7 @@
 - Test mode есть у обоих, но у Lemon Squeezy он переключается одной кнопкой, а в API checkout есть флаг `test_mode`. Тестовые ключи и вебхуки работают без отдельной песочницы.
 - API и вебхуки проще: подпись HMAC-SHA256 по сырому телу, заголовок `X-Signature`.
 
-Смена провайдера: весь код провайдера в `server/src/billing/` за интерфейсом из четырёх методов (`createCheckout`, `portalUrl`, `verify`, `parse`). Новый провайдер добавляется файлом рядом с `lemonsqueezy.js` и строкой в `provider.js`. Остальной код знает только пять видов событий: `activate`, `cancel`, `past_due`, `expire`, `refund`.
+Смена провайдера: весь код провайдера в `server/src/billing/` за интерфейсом из четырёх методов (`createCheckout`, `portalUrl`, `signatureMatches`, `parse`). Новый провайдер добавляется файлом рядом с `lemonsqueezy.js` и строкой в `provider.js`. Остальной код знает только пять видов событий: `activate`, `cancel`, `past_due`, `expire`, `refund`.
 
 ## Тарифы и цифры
 

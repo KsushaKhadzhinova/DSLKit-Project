@@ -30,7 +30,7 @@ const STATUS_KINDS = {
   paused: 'expire',
 };
 
-// Provider interface: createCheckout, portalUrl, verify, parse. Another provider (Paddle) implements the same four.
+// Provider interface: createCheckout, portalUrl, signatureMatches, parse. Another provider (Paddle) implements the same four.
 function createLemonSqueezy({ apiKey, storeId, variantId, webhookSecret, live, siteUrl, fetchImpl = fetch }) {
   const headers = { accept: 'application/vnd.api+json', 'content-type': 'application/vnd.api+json', authorization: `Bearer ${apiKey}` };
   async function call(path, init) {
@@ -61,7 +61,7 @@ function createLemonSqueezy({ apiKey, storeId, variantId, webhookSecret, live, s
       return json.data.attributes.urls.customer_portal;
     },
     // HMAC-SHA256 of the raw body with the signing secret, compared in constant time.
-    verify(rawBody, signature) {
+    signatureMatches(rawBody, signature) {
       if (!Buffer.isBuffer(rawBody) || typeof signature !== 'string' || !/^[0-9a-f]{64}$/i.test(signature)) return false;
       const expected = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest();
       return crypto.timingSafeEqual(expected, Buffer.from(signature, 'hex'));

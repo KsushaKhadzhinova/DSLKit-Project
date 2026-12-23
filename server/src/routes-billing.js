@@ -85,7 +85,7 @@ function billingRoutes({ config, db, authenticate, limit, now, provider, logger 
   // Needs the raw body for the signature, which app.js keeps in req.rawBody for this path only.
   router.post('/billing/webhook', hookLimit, async (req, res) => {
     if (!provider) throw disabled();
-    if (!provider.verify(req.rawBody, req.get('x-signature'))) throw new HttpError(401, 'bad_signature', 'Signature is not valid');
+    if (!provider.signatureMatches(req.rawBody, req.get('x-signature'))) throw new HttpError(401, 'bad_signature', 'Signature is not valid');
     const event = provider.parse(req.rawBody, req.body);
     // Events that mean nothing for the plan are accepted so the provider stops retrying them.
     if (!event) return res.json({ received: true, ignored: true });
