@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { readCode, showCode } from '../../site/js/components/code-lines.js';
 import { initDashboard } from '../../site/js/components/dashboard.js';
+import { codeFromHash } from '../../site/js/components/editor-actions.js';
 import { PROJECT_AUTOSAVE_MS, initEditorProjects } from '../../site/js/components/editor-projects.js';
 import { TEMPLATES, TEMPLATES_RU } from '../../site/js/notations/index.js';
 import { createProjectStore, titleOf } from '../../site/js/storage/projects.js';
@@ -778,4 +779,19 @@ test('the file status says sample, draft or project, and a page without the stat
   await english.flush();
   english.save();
   assert.equal(english.document.querySelector('[data-file-kind]'), null);
+});
+
+test('the language link carries a changed starter text, an untouched starter or a project stays a plain link', () => {
+  const t = open({ search: '?template=bpmn' });
+  const link = t.document.querySelector('a[hreflang]');
+  const plain = link.getAttribute('href');
+  link.dispatchEvent(new t.dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(link.getAttribute('href'), plain);
+  showCode(t.document, t.document.querySelector('.code__lines'), 'diagram bpmn "QA Mine"');
+  link.dispatchEvent(new t.dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(codeFromHash(`#${link.getAttribute('href').split('#')[1]}`), 'diagram bpmn "QA Mine"');
+  assert.match(link.getAttribute('href'), /\?template=bpmn#s=/);
+  showCode(t.document, t.document.querySelector('.code__lines'), 'x'.repeat(20000));
+  link.dispatchEvent(new t.dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  assert.equal(link.getAttribute('href').includes('#'), false);
 });
