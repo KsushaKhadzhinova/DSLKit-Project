@@ -111,6 +111,9 @@ services:
       - path: /*
         name: Permissions-Policy
         value: camera=(), microphone=(), geolocation=()
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
 
   # NOT ACTIVE: the editor server (server/) with the site on one address, see docs/DEPLOY-SERVER.md. It stays commented out so that merging
   # never creates a service by itself; the owner uncomments it after confirming the steps of that document.
