@@ -35,3 +35,4 @@ reports/
 /docs/INSTRUCTIONS.md
 /docs/notes/*handover*.md
 /docs/audit/
+sbom.cdx.json
