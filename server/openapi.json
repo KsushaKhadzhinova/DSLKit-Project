@@ -700,6 +700,9 @@
                   "notation": {
                     "type": "string"
                   },
+                  "kind": {
+                    "enum": ["diagram", "board"]
+                  },
                   "description": {
                     "type": "string"
                   },

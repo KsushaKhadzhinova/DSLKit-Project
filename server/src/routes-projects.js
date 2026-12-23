@@ -7,6 +7,12 @@ const { projectAccess } = require('./permissions');
 const { containsText, normalize } = require('./search');
 const limits = require('../limits.json');
 
+// A board keeps its scene in the source and may be larger than the text of a diagram.
+const needSourceFits = (kind, source) => {
+  if (kind !== 'board' && source !== undefined && source.length > limits.sourceMax)
+    throw badRequest('validation_failed', 'Body must be valid', [{ field: 'source', message: `at most ${limits.sourceMax} characters` }]);
+};
+
 const bytesOf = (text) => Buffer.byteLength(text, 'utf8');
 
 const serialize = (p, access, { source = true } = {}) => ({
@@ -14,6 +20,7 @@ const serialize = (p, access, { source = true } = {}) => ({
   title: p.title,
   description: p.description,
   notation: p.notation,
+  kind: p.kind ?? 'diagram',
   ...(source ? { source: p.source } : {}),
   visibility: p.visibility,
   owner: { id: p.owner.id, displayName: p.owner.displayName },
@@ -146,6 +153,7 @@ function projectRoutes({
 
   router.post('/projects', async (req, res) => {
     const input = validateBody(req.body, 'projectCreate');
+    needSourceFits(input.kind, input.source);
     const known = () => Project.findOne({ where: { ownerId: req.user.id, clientId: input.clientId }, include: ownerInclude });
     const existing = async () => {
       const found = await known();
@@ -190,6 +198,7 @@ function projectRoutes({
     if (input.visibility !== undefined) need(access, 'manage');
     if (project.deletedAt) throw conflict('project_trashed', 'The project is in the trash, restore it first');
     const { baseRev, ...fields } = input;
+    needSourceFits(project.kind, fields.source);
     if (baseRev !== undefined && baseRev !== project.rev) {
       const current = serialize(project, access.level);
       return res.status(409).json({ error: { code: 'rev_conflict', message: 'The project was changed by someone else', current } });
