@@ -65,3 +65,14 @@ test('the stored code must be a diagram', () => {
   assert.notEqual(signature(['a'], 1), signature(['a'], 2));
   assert.equal(signature(['b', 'a'], 1), signature(['a', 'b'], 1));
 });
+
+test('labels edited in an exported SVG are not silently overwritten: the import warns, in both languages', async () => {
+  const { svg, window } = drawingOf(TEMPLATES.bpmn);
+  const file = serializeSvg(svg, window, TEMPLATES.bpmn);
+  assert.deepEqual((await importDiagramFile(file)).warnings, []);
+  const edited = file.replace('Check order', 'Check the order twice');
+  const ru = await importDiagramFile(edited, { lang: 'ru' });
+  assert.equal(ru.code, TEMPLATES.bpmn);
+  assert.match(ru.warnings[0], /Подписи в SVG изменены/);
+  assert.match((await importDiagramFile(edited, { lang: 'en' })).warnings[0], /labels in the SVG were changed/);
+});

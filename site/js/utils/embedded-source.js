@@ -2,6 +2,7 @@
 import { parseDiagram } from '../notations/index.js';
 
 export const SVG_SOURCE_ATTRIBUTE = 'data-dslkit-source';
+export const SVG_TEXT_ATTRIBUTE = 'data-dslkit-text';
 export const DRAWIO_SOURCE_ATTRIBUTE = 'dslkit-source';
 export const DRAWIO_SIGNATURE_ATTRIBUTE = 'dslkit-signature';
 
