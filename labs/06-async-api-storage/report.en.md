@@ -726,7 +726,7 @@ export const initDiagramRunner = ({
       softButton.setAttribute('aria-expanded', String(open));
       page.querySelectorAll('.problems__item--soft').forEach((item) => (item.hidden = !open));
     });
-    problemsStatus.before(freeButton, softButton, modeNote);
+    page.querySelector('.problems__tabs').append(freeButton, softButton, modeNote);
   }
 
   const runUnsafe = async ({ refresh = false } = {}) => {
