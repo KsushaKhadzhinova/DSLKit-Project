@@ -7,7 +7,7 @@ const { effectivePlan, limitsFor } = require('../src/plans');
 const { startServer, validProject, randomSecret } = require('./helpers');
 
 const SECRET = randomSecret();
-const BILLING_ENV = {
+const PAYMENT_TEST_SETUP = {
   BILLING_ENABLED: 'true',
   LEMONSQUEEZY_API_KEY: randomSecret(),
   LEMONSQUEEZY_STORE_ID: '11',
@@ -24,9 +24,9 @@ describe('billing config', () => {
   });
   test('enabling payments without keys, or with another provider, is refused', () => {
     assert.throws(() => loadConfig({ ...baseEnv, BILLING_ENABLED: 'true' }), /LEMONSQUEEZY_API_KEY/);
-    assert.throws(() => loadConfig({ ...baseEnv, ...BILLING_ENV, LEMONSQUEEZY_WEBHOOK_SECRET: 'short' }), /LEMONSQUEEZY_WEBHOOK_SECRET/);
-    assert.throws(() => loadConfig({ ...baseEnv, ...BILLING_ENV, BILLING_PROVIDER: 'other' }), /BILLING_PROVIDER/);
-    assert.equal(loadConfig({ ...baseEnv, ...BILLING_ENV, BILLING_LIVE: 'true' }).billing.live, true);
+    assert.throws(() => loadConfig({ ...baseEnv, ...PAYMENT_TEST_SETUP, LEMONSQUEEZY_WEBHOOK_SECRET: 'short' }), /LEMONSQUEEZY_WEBHOOK_SECRET/);
+    assert.throws(() => loadConfig({ ...baseEnv, ...PAYMENT_TEST_SETUP, BILLING_PROVIDER: 'other' }), /BILLING_PROVIDER/);
+    assert.equal(loadConfig({ ...baseEnv, ...PAYMENT_TEST_SETUP, BILLING_LIVE: 'true' }).billing.live, true);
   });
 });
 
@@ -94,7 +94,7 @@ describe('checkout and portal', () => {
         : { data: { attributes: { urls: { customer_portal: 'https://pay.example.test/portal' } } } };
       return { ok: true, status: 200, json: async () => body };
     };
-    s = await startServer({ env: BILLING_ENV, billingFetch });
+    s = await startServer({ env: PAYMENT_TEST_SETUP, billingFetch });
   });
   after(() => s.close());
 
@@ -132,7 +132,7 @@ describe('checkout and portal', () => {
 describe('webhook', () => {
   let s;
   before(async () => {
-    s = await startServer({ env: BILLING_ENV });
+    s = await startServer({ env: PAYMENT_TEST_SETUP });
   });
   after(() => s.close());
 

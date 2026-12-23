@@ -20,6 +20,15 @@ const parseInteger = (name, raw, fallback, min, max) => {
   return n;
 };
 
+// Only the known site domains may be put into the cookie: the value comes from this list, not from the environment text.
+const COOKIE_DOMAINS = ['.dslkit.app', 'dslkit.app'];
+function cookieDomain(requested, production) {
+  if (!requested) return production ? COOKIE_DOMAINS[0] : '';
+  const known = COOKIE_DOMAINS.find((d) => d === requested);
+  if (!known) fail('COOKIE_DOMAIN', `must be one of ${COOKIE_DOMAINS.join(', ')} or empty`);
+  return known;
+}
+
 // Reads the environment once and refuses to start with a weak or missing setup.
 function loadConfig(env, limitsOverride = {}) {
   const production = env.NODE_ENV === 'production';
@@ -78,7 +87,7 @@ function loadConfig(env, limitsOverride = {}) {
     bcryptRounds,
     corsOrigins,
     // Cookie Domain: the site and the API are on sibling hosts of one domain, so the cookie is shared between them.
-    cookieDomain: env.COOKIE_DOMAIN || (production ? '.dslkit.app' : ''),
+    cookieDomain: cookieDomain(env.COOKIE_DOMAIN, production),
     trustProxy: parseInteger('TRUST_PROXY', env.TRUST_PROXY, env.RENDER === 'true' ? 1 : 0, 0, 10),
     limits: { ...defaultLimits, ...limitsOverride },
   };
