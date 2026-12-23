@@ -16,6 +16,7 @@ const TEXT = {
     unknown: 'Формат не распознан: нужен текст Mermaid или PlantUML.',
     'too-long': 'Текст слишком большой для импорта: не больше 200 000 знаков и 2 000 знаков в строке.',
     unsupported: (name) => `Диаграмма «${name}» пока не поддерживается: импортируются блок-схемы, диаграммы последовательности и состояний.`,
+    'bad-header': 'Заголовок «diagram …» не распознан: такой нотации нет, код не заменён.',
     unreadable: 'Не удалось прочитать файл или буфер обмена.',
   },
   en: {
@@ -25,6 +26,7 @@ const TEXT = {
     unknown: 'The format is not recognised: Mermaid or PlantUML text is needed.',
     'too-long': 'The text is too large to import: at most 200,000 characters, and 2,000 characters in a line.',
     unsupported: (name) => `The diagram "${name}" is not supported yet: flowcharts, sequence diagrams and state diagrams are imported.`,
+    'bad-header': 'The "diagram …" header is not recognised: there is no such notation, the code was not replaced.',
     unreadable: 'The file or the clipboard could not be read.',
   },
 };

@@ -1,5 +1,5 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
-import { readCode, showCode } from './code-lines.js';
+import { readCode, revealLine, showCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { pointInDrawing } from './canvas-drag.js';
 import { parseDiagram } from '../notations/index.js';
@@ -446,6 +446,8 @@ export const initEditorPalette = ({ root = document } = {}) => {
     if (node) {
       // The keyboard goes to the pressed block, otherwise Delete would still act on the code field the user was typing in.
       node.focus({ preventScroll: true });
+      // The line of the block is marked in the code (the way from the picture to the text).
+      revealLine(codeLines, Number(node.dataset.line));
       say(t('picked', { id: picked }));
     }
   });
