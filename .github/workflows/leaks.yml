@@ -65,7 +65,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
-      - run: pip install playwright
+      - run: pip install playwright==1.66.1
       - run: playwright install --with-deps chromium
       - name: Start the site on port 5173
         run: |
@@ -83,3 +83,18 @@ jobs:
           name: leaks-results
           path: ${{ runner.temp }}/leaks
           retention-days: 14
+
+  passed:
+    name: Leaks passed
+    # The one check to require in the ruleset: red when any job above failed, was cancelled or was skipped.
+    if: always()
+    needs: [node, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job of this workflow succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null
