@@ -704,7 +704,8 @@ export const initDiagramRunner = ({
   if (problemsStatus) {
     freeButton.type = 'button';
     freeButton.className = 'button button--ghost problems__free';
-    freeButton.setAttribute('aria-label', ui('modeLabel', {}, lang));
+    // The name is the visible text (the mode); the explanation is a tooltip, not a replacement name.
+    freeButton.title = ui('modeLabel', {}, lang);
     softButton.type = 'button';
     softButton.className = 'button button--ghost problems__soft';
     softButton.hidden = true;

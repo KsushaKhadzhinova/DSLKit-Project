@@ -41,6 +41,9 @@ test('free mode: kept in the text, rules fold into hints, syntax errors stay, th
     const button = $('.problems__free');
     assert.equal(button.textContent, strict);
     assert.equal(button.getAttribute('aria-pressed'), 'false');
+    // The accessible name is the visible text: no aria-label may replace it; the explanation is the tooltip.
+    assert.equal(button.hasAttribute('aria-label'), false);
+    assert.equal(button.title, free === 'Free mode' ? 'Diagram mode' : 'Режим диаграммы');
     set(['diagram uml class "A"', 'class A', 'class A']);
     await runner.run();
     assert.ok($$('.problems__item .problems__icon--error').length > 0);
