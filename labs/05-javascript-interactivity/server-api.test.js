@@ -336,3 +336,39 @@ test('the refresh token is never stored; an older stored one is used once and dr
   assert.deepEqual(Object.keys(storage.get('server.session')), ['user']);
   assert.equal(server.refresh.has(legacy), false);
 });
+
+test('a slow server is waited for: sign-in, the list and a save answer after 8 and 40 seconds', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { server, api, storage } = setup();
+  const slow = (ms) =>
+    createServerApi({
+      storage,
+      fetchImpl: (url, init) =>
+        new Promise((resolve, reject) => {
+          init.signal.addEventListener('abort', () => reject(new Error('aborted')));
+          setTimeout(() => resolve(server.fetchImpl(url, init)), ms);
+        }),
+    });
+  const after = async (promise, ms) => {
+    for (let passed = 0; passed < ms; passed += 1000) {
+      t.mock.timers.tick(1000);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    return promise;
+  };
+  await api.register(account);
+  assert.equal((await after(slow(8000).login(account), 8000)).ok, true);
+  let delay = 0;
+  const saving = createServerApi({
+    storage,
+    fetchImpl: (url, init) =>
+      new Promise((resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(new Error('aborted')));
+        setTimeout(() => resolve(server.fetchImpl(url, init)), delay);
+      }),
+  });
+  await after(saving.login(account), 1000);
+  delay = 40_000;
+  assert.equal((await after(saving.list(), 40_000)).ok, true);
+  assert.equal((await after(saving.create({ name: 'A', source: 'diagram dfd', clientId: 'c1' }), 40_000)).ok, true);
+});
