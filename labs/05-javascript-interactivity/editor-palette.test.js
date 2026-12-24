@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { readCode, showCode } from '../../site/js/components/code-lines.js';
+import { initEditorActions } from '../../site/js/components/editor-actions.js';
 import { initEditorPalette } from '../../site/js/components/editor-palette.js';
 import { TEMPLATES } from '../../site/js/notations/index.js';
+import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
 const pages = { ru: readFileSync('site/app/editor.html', 'utf8'), en: readFileSync('site/en/app/editor.html', 'utf8') };
 const SVG = (nodes) => `<svg viewBox="0 0 600 400" width="600" height="400">${nodes}</svg>`;
@@ -255,6 +257,18 @@ test('a pressed block is selected, Delete and the button remove it with its link
   t.fire(t.remote.querySelector('[data-id="2"]'), 'click');
   t.remote.querySelector('[data-id="2"]').dispatchEvent(new t.window.KeyboardEvent('keydown', { bubbles: true, key: 'Backspace' }));
   assert.ok(!t.code().includes('process 2'));
+});
+
+test('a removed block comes back with its links on Ctrl+Z', async () => {
+  const t = setup();
+  initEditorActions({ root: t.document, storage: createStorage(createMemoryBackend()), clipboard: {} });
+  const before = t.code();
+  t.fire(t.remote.querySelector('[data-id="Bank"]'), 'click');
+  t.fire(t.$('.palette__remove'), 'click');
+  assert.ok(!t.code().includes('Bank'));
+  await new Promise((resolve) => t.window.setTimeout(resolve, 0));
+  t.document.body.dispatchEvent(new t.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'z' }));
+  assert.equal(t.code(), before);
 });
 
 test('a block that is gone from the code says so and the Connect mode does not select', () => {
