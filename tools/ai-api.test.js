@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { DEFAULT_MODEL, MAX_TEXT, buildSystemPrompt, createAiHandler, extractCode, handleAi } from './ai-api.js';
+import { buildReference } from './dsl-reference.js';
 
 const GOOD = 'diagram dfd "Shop"\nentity buyer "Buyer"\nprocess p1 "Order"\nflow buyer -> p1 "order"\nflow p1 -> buyer "receipt"';
 const BAD = 'diagram dfd "Shop"\nflow a -> b';
@@ -198,19 +199,19 @@ test('a failure of the API is a 502 without details', async () => {
   }
 });
 
-test('a missing reference file does not stop the request', async () => {
+test('a failing reference does not stop the request', async () => {
   const readReference = () => {
-    throw new Error('no file');
+    throw new Error('no reference');
   };
   const { handler } = make([text(GOOD)], { ANTHROPIC_API_KEY: KEY }, { readReference });
   assert.equal((await run(handler, { body: { mode: 'idea', text: 'x' } })).status, 200);
 });
 
-test('the default reference file is read from the docs', async () => {
+test('the default reference is built from the notations', async () => {
   const api = fakeApi([text(GOOD)]);
   const handler = createAiHandler({ env: { ANTHROPIC_API_KEY: KEY }, fetchImpl: api.fetchImpl });
   assert.equal((await run(handler, { body: { mode: 'idea', text: 'x' } })).status, 200);
-  assert.match(api.calls[0].body.system[0].text, /DSLKit language reference/);
+  assert.ok(api.calls[0].body.system[0].text.includes(buildReference('en').trim()));
 });
 
 test('requests per address are limited in a sliding window', async () => {
