@@ -134,7 +134,7 @@ const refine = async (c, body, base, answers) => {
   return null;
 };
 
-// ctx: { req, res, config, ask, system, readBody, json, fail, rateLimited, dayExhausted, dayInfo } from the handler of ai-api.js.
+// ctx: { req, res, config, ask, system, readBody, json, fail, rateLimited, exhausted } from the handler of ai-api.js.
 export const handleClarify = async (c) => {
   const { req, res, config } = c;
   if (req.method !== 'POST') return c.fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
@@ -153,7 +153,7 @@ export const handleClarify = async (c) => {
   if (config.key === '' || !needsAi) return c.json(res, 200, rules);
   const wait = c.rateLimited();
   if (wait > 0) return c.fail(res, 429, 'rate-limit', 'Too many requests, try again later', { retryAfter: wait }, { 'Retry-After': String(wait) });
-  if (c.dayExhausted(config.daily)) return c.fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up', c.dayInfo(config.daily));
+  if (await c.exhausted()) return true;
   try {
     if (body.step === 'questions')
       return c.json(res, 200, { ...rules, questions: [...rules.questions, ...(await extraQuestions(c, body))], source: 'ai', model: config.model });

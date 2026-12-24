@@ -30,7 +30,9 @@ export const createServerApi = ({
   fetchImpl = globalThis.fetch?.bind(globalThis),
   base = DEFAULT_BASE,
   now = () => Date.now(),
-  timeoutMs = 4000,
+  // Long enough for a slow network or a server that wakes up; the project list and saving carry more and wait longer.
+  timeoutMs = 15_000,
+  projectTimeoutMs = 60_000,
   locks = globalThis.navigator?.locks,
   expectedUserId = null,
 }) => {
@@ -53,7 +55,7 @@ export const createServerApi = ({
   const call = async (path, { method = 'GET', body = undefined, token = undefined, keepalive = false } = {}) => {
     if (typeof fetchImpl !== 'function') return offline;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), path.startsWith('/projects') ? projectTimeoutMs : timeoutMs);
     try {
       const headers = {};
       if (body !== undefined) headers['Content-Type'] = 'application/json';
