@@ -77,11 +77,16 @@ export const initImport = ({ root = document, readClipboard } = {}) => {
     input.value = '';
   });
   // A file dropped on the code is imported like a file chosen in the menu (.dsl, .mmd, .puml, .txt).
+  // Only a drag of files is taken over: selected text dragged inside the editor keeps the browser's own move.
+  const isFileDrag = (event) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
   const area = codeLines.parentElement;
-  area.addEventListener('dragover', (event) => event.preventDefault());
+  area.addEventListener('dragover', (event) => {
+    if (isFileDrag(event)) event.preventDefault();
+  });
   area.addEventListener('drop', async (event) => {
+    if (!isFileDrag(event)) return;
     event.preventDefault();
-    const [file] = event.dataTransfer?.files ?? [];
+    const [file] = event.dataTransfer.files;
     if (file) await importFrom(() => file.text());
   });
   return { load, importFrom };

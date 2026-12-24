@@ -173,6 +173,7 @@ The bar is refreshed on every page of the application.`,
 - **Run** (Ctrl+Enter) draws the diagram. While the code has errors the button is disabled and the reason is written next to it; Ctrl+Enter then moves the focus to the first problem.
 - **Undo / Redo**: a history of up to 100 states of the code; the buttons are disabled when there is no step to take.
 - **Save** (Ctrl+S) saves the project.
+- The close button of a tab asks only when there are unsaved changes; if the save is refused, the file stays open.
 - The board tools: Element, Connect, Rename, Delete (see the section on the toolbar).
 - The menu "⋯": Check, Format, Share (copies the code to the clipboard), Save as a template, the choice of notation, Auto layout (resets manual pos= places), import, export, tour, "Refresh from the server", the autosave switch, theme, account, language. The gear icon leads to the settings.
 

@@ -373,6 +373,7 @@ export const initEditorProjects = ({
       const saidDeleted = saved === false ? TEXTS.storage[lang] : TEXTS.templateDeleted[lang];
       if (note) note.textContent = saidDeleted;
       notify(root, saidDeleted, 'error');
+      setDirty(true);
       return null;
     }
     const saidTemplate = TEXTS.templateSaved[lang].replace('{title}', titleOf(saved, lang));
@@ -441,6 +442,8 @@ export const initEditorProjects = ({
     drafts.set(slotOf(), readCode(codeLines), project?.rev ?? 0);
     if (note) note.textContent = text;
     notify(root, text, 'error', rescue());
+    // The plain autosave of the code hid the marks on the same command: the project is still not saved.
+    setDirty(true);
     return null;
   };
   const askAboutServer = (result) => {
@@ -551,7 +554,9 @@ export const initEditorProjects = ({
     }, PROJECT_AUTOSAVE_MS);
   };
   new view.MutationObserver(schedule).observe(codeLines, { childList: true, subtree: true, characterData: true });
-  page.addEventListener('dslkit:save', save);
+  page.addEventListener('dslkit:save', (event) => {
+    if (!save()) event.preventDefault();
+  });
   // Signing in or out in another tab changes the owner of the projects: the pending change is kept for the old owner, then the page opens again
   // for the new one, so a save never lands in the wrong account.
   view.addEventListener?.('storage', (event) => {
