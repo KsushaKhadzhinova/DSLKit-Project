@@ -21,6 +21,33 @@ test('whereUsed lists the declaration and the uses, not quoted text, other ids o
   assert.equal(whereUsed('a.b -> a.b', 'a.b').length, 1);
 });
 
+test('whereUsed does not count a name that is only in the text of a message', () => {
+  const code = 'actor user\nparticipant api\napi -> api : load user\napi->api:save user\nuser->api: go';
+  assert.deepEqual(
+    whereUsed(code, 'user').map((use) => use.line),
+    [1, 5],
+  );
+  assert.equal(whereUsed('relationship A 1:N B', 'B').length, 1);
+});
+
+test('whereUsed tells apart Cyrillic identifiers that share a beginning', () => {
+  const code = 'vertex Заказ "a"\nvertex Заказчик "b"\nedge Заказ -> Заказчик';
+  assert.deepEqual(
+    whereUsed(code, 'Заказ').map((use) => [use.line, use.role]),
+    [
+      [1, 'declaration'],
+      [3, 'use'],
+    ],
+  );
+  assert.deepEqual(
+    whereUsed(code, 'Заказчик').map((use) => [use.line, use.role]),
+    [
+      [2, 'declaration'],
+      [3, 'use'],
+    ],
+  );
+});
+
 test('the properties panel lists where the picked block is used, as links to the lines, in both languages', () => {
   ['site/app/editor.html', 'site/en/app/editor.html'].forEach((file, index) => {
     const { document, CustomEvent } = new JSDOM(readFileSync(file, 'utf8'), { url: 'http://localhost/' }).window;
