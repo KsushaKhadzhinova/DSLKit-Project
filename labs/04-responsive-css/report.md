@@ -223,6 +223,8 @@ Flexbox и Grid поддерживаются всеми современными
   --color-on-primary: #ffffff;
   --color-primary-text: #1d4ed8;
   --color-diagram-paper: #ffffff;
+  --color-board-sticky: #fde68a;
+  --color-board-sticky-text: #1c1f2e;
   --color-secondary: #e8efff;
   --color-accent: #15803d;
   --color-accent-text: #13763a;
@@ -1388,6 +1390,7 @@ label > span {
 @import url('auth.css');
 @import url('editor.css');
 @import url('expert.css');
+@import url('board.css');
 @import url('report-issue.css');
 @import url('clarify.css');
 @import url('review.css');
