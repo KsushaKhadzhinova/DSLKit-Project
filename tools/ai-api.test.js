@@ -383,8 +383,85 @@ test('an account has its own daily limit kept by the store, a cap on the input a
   assert.equal((await send({ mode: 'idea', text: 'x'.repeat(101) })).status, 413);
   assert.equal((await send({ mode: 'idea', text: 'order' })).status, 200);
   assert.equal(calls[0].body.max_tokens, 300);
-  assert.equal((await send({ mode: 'idea', text: 'order' })).status, 429, 'the third request of the day (the first one was refused for its size but counted)');
+  assert.equal((await send({ mode: 'idea', text: 'order' })).status, 200);
+  assert.equal((await send({ mode: 'idea', text: 'order' })).status, 429, 'the third answered request; the one, refused for its size, was not counted');
   const refused = await send({ mode: 'idea', text: 'order' });
   assert.equal(refused.json().error.code, 'user-daily-limit');
   assert.equal(refused.json().resetAt, '2027-01-01T00:00:00.000Z');
+});
+
+const quota = (limit = 20) => {
+  const state = { used: 0 };
+  const usage = {
+    take: async () => {
+      if (state.used >= limit) return { ok: false, limit, resetAt: '2027-01-01T00:00:00.000Z', day: '2026-12-31' };
+      state.used += 1;
+      return { ok: true, limit, day: '2026-12-31' };
+    },
+    refund: async () => {
+      state.used -= 1;
+    },
+  };
+  return { state, usage };
+};
+const remote = { host: 'app.example.com' };
+const REMOTE_ENV = { ANTHROPIC_API_KEY: KEY, AI_ALLOWED_HOSTS: 'app.example.com', AI_USER_PER_MINUTE: '100', AI_MAX_INPUT_CHARS: '100' };
+const account = (answers, env = REMOTE_ENV, limit = 20) => {
+  const { state, usage } = quota(limit);
+  const made = make(answers, env, { authorize: async () => 'u1', usage });
+  return { ...made, state, send: (extra) => run(made.handler, { headers: remote, body: { mode: 'idea', text: 'order' }, ...extra }) };
+};
+const DOWN = { ok: false, status: 503 };
+
+test('a request that never reaches the provider takes nothing from the daily limit of the account', async () => {
+  const { send, state, calls } = account([text(GOOD)]);
+  const statuses = [];
+  for (const extra of [
+    { method: 'GET', body: undefined },
+    { body: '{' },
+    { body: { mode: 'idea', text: '' } },
+    { body: { mode: 'idea', text: 'x'.repeat(101) } },
+    { url: '/api/ai/clarify', body: { step: 'nope' } },
+  ])
+    statuses.push((await send(extra)).status);
+  assert.deepEqual(statuses, [405, 400, 400, 413, 400]);
+  const noKey = account([text(GOOD)], { ...REMOTE_ENV, ANTHROPIC_API_KEY: '' });
+  assert.equal((await noKey.send()).status, 503);
+  assert.equal((await noKey.send({ url: '/api/ai/clarify', body: { step: 'questions', code: GOOD } })).status, 200);
+  assert.equal(state.used + noKey.state.used + calls.length, 0);
+});
+
+test('a failure of the provider gives the request back in every mode', async () => {
+  const { send, state } = account([DOWN]);
+  assert.equal((await send()).status, 502);
+  assert.equal((await send({ body: { mode: 'review', text: BAD } })).json().aiError, 'upstream');
+  assert.equal((await send({ url: '/api/ai/clarify', body: { step: 'questions', code: GOOD } })).json().fallback, true);
+  assert.equal(state.used, 0);
+});
+
+test('an answer the provider did give stays counted, also when a later attempt fails or the code is wrong', async () => {
+  const later = account([text(BAD), DOWN]);
+  assert.equal((await later.send()).status, 502);
+  assert.equal(later.state.used, 1);
+  const wrong = account([text(BAD)]);
+  assert.equal((await wrong.send()).status, 422);
+  assert.equal(wrong.state.used, 1);
+});
+
+test('the requests given back are limited per account and day, so failures cannot call the provider without end', async () => {
+  const { send, state, calls } = account([DOWN], { ...REMOTE_ENV, AI_USER_DAILY_LIMIT: '2' }, 2);
+  const statuses = [];
+  for (let i = 0; i < 6; i += 1) statuses.push((await send()).status);
+  assert.deepEqual(statuses, [502, 502, 502, 502, 429, 429]);
+  assert.equal(calls.length, 4);
+  assert.equal(state.used, 2);
+});
+
+test('the limit of the whole server is not used by an account that has no requests left, and a failing store breaks nothing', async () => {
+  const empty = account([text(GOOD)], { ...REMOTE_ENV, AI_DAILY_LIMIT: '1' }, 0);
+  assert.equal((await empty.send()).json().error.code, 'user-daily-limit');
+  assert.equal((await empty.send()).json().error.code, 'user-daily-limit');
+  const usage = { take: async () => ({ ok: true, day: '2026-12-31' }), refund: async () => Promise.reject(new Error('db')) };
+  const broken = make([DOWN], REMOTE_ENV, { authorize: async () => 'u1', usage });
+  assert.equal((await run(broken.handler, { headers: remote, body: { mode: 'idea', text: 'order' } })).status, 502);
 });

@@ -80,8 +80,17 @@ test('the AI usage of an account is counted per day in the database (security sc
     const refused = await usage.take(u.id, 2);
     assert.equal(refused.ok, false);
     assert.match(refused.resetAt, /T00:00:00\.000Z$/);
+    await usage.refund(u.id, refused.day);
+    assert.equal((await usage.take(u.id, 2)).ok, true, 'a given back request can be used again');
     s.clock.advance(86_400_000);
     assert.equal((await usage.take(u.id, 2)).ok, true, 'a new UTC day starts a new count');
+    await usage.refund(u.id, '2000-01-01');
+    await usage.refund(u.id, (await usage.take(u.id, 2)).day);
+    await usage.refund(u.id, refused.day);
+    await usage.refund(u.id, refused.day);
+    await usage.refund(u.id, refused.day);
+    const row = await s.db.AiUsage.findOne({ where: { userId: u.id, day: refused.day } });
+    assert.equal(row.count, 0, 'the count never goes below zero');
   } finally {
     await s.close();
   }
