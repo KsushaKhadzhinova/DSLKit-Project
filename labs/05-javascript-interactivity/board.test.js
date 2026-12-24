@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { initBoard, SYNC_DELAY_MS } from '../../site/js/components/board.js';
+import { createAccountStore } from '../../site/js/storage/accounts.js';
 import { createProjectStore, DAILY_LIMIT } from '../../site/js/storage/projects.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
@@ -348,7 +349,10 @@ test('a board changed elsewhere asks what stays', async () => {
 
 const fakeServer = ({ results = [], pulled } = {}) => {
   const calls = [];
-  const note = (name) => (...args) => calls.push([name, ...args]);
+  const note =
+    (name) =>
+    (...args) =>
+      calls.push([name, ...args]);
   return {
     calls,
     ready: async () => pulled?.(),
@@ -395,7 +399,10 @@ test('a conflict or a deletion told by the server is put to the user', async () 
     page.window.dispatchEvent(new page.window.Event('online'));
     await settle();
     assert.equal(page.asked.length, 1, String(answer));
-    assert.ok(server.calls.some(([name]) => name === called), String(answer));
+    assert.ok(
+      server.calls.some(([name]) => name === called),
+      String(answer),
+    );
   }
 });
 
@@ -404,7 +411,9 @@ test('a board of the account arrives with the first pull', async () => {
   const late = open({
     storage,
     query: '?p=far',
-    server: fakeServer({ pulled: () => createProjectStore({ storage }).adopt({ id: 'far', title: 'Far', notation: 'board', kind: 'board', source: '', updated: 1 }) }),
+    server: fakeServer({
+      pulled: () => createProjectStore({ storage }).adopt({ id: 'far', title: 'Far', notation: 'board', kind: 'board', source: '', updated: 1 }),
+    }),
   });
   assert.equal(late.status(), '');
   await late.api.ready;
@@ -415,9 +424,57 @@ test('a board of the account arrives with the first pull', async () => {
 });
 
 test('a page without the optional parts still works', () => {
-  const bare = '<!doctype html><html lang="en"><body><main class="app-page--board"><svg class="board__canvas"><g data-board-camera></g></svg></main></body></html>';
+  const bare =
+    '<!doctype html><html lang="en"><body><main class="app-page--board"><svg class="board__canvas"><g data-board-camera></g></svg></main></body></html>';
   const page = open({ markup: bare });
   page.api.setTool('rect');
   page.tap(page.svg, 1, 1);
   assert.equal(page.projects().length, 1);
+});
+
+test('without a clock and a navigation of its own the page uses the ones of the browser', () => {
+  const { storage } = stored();
+  const diagram = createProjectStore({ storage }).save({ title: 'D', notation: 'graph', source: 'diagram graph "D"' });
+  const { document } = new JSDOM(html, { url: `http://localhost/app/board.html?p=${diagram.id}` }).window;
+  assert.equal(initBoard({ root: document, storage }).project(), null);
+  const fresh = new JSDOM(html, { url: 'http://localhost/app/board.html' }).window.document;
+  const own = createStorage(createMemoryBackend());
+  initBoard({ root: fresh, storage: own });
+  fresh.querySelector('[data-tool="rect"]').click();
+  assert.ok(createProjectStore({ storage: own }).list()[0].updated > 0);
+});
+
+test('the board of a signed in user is stored for that user', async () => {
+  const storage = memory();
+  const { user } = await createAccountStore({ storage }).register({ name: 'Ann', email: 'ann@example.com', password: 'correct horse' });
+  const page = open({ storage });
+  page.tool('rect');
+  page.tap(page.svg, 10, 10);
+  assert.equal(createProjectStore({ storage, owner: user.id }).list().length, 1);
+});
+
+test('a board without a revision is saved, and the pointer is captured where the browser can', () => {
+  const storage = memory();
+  createProjectStore({ storage }).adopt({ id: 'old', title: 'Old', notation: 'board', kind: 'board', source: boardSource([STICKY]), updated: 1 });
+  const page = open({ storage, query: '?p=old' });
+  const captured = [];
+  page.svg.setPointerCapture = (id) => captured.push(id);
+  page.drag(page.item(), [100, 100], [140, 140]);
+  assert.deepEqual(captured, [1]);
+  assert.equal(page.scene().items[0].x, 140);
+});
+
+test('Enter opens no editor on a read only board, and only Ctrl or Cmd with Enter closes one', () => {
+  const storage = memory();
+  const broken = createProjectStore({ storage }).save({ title: 'B', notation: 'board', kind: 'board', source: 'not a board' });
+  const locked = open({ storage, query: `?p=${broken.id}` });
+  locked.key('Enter', {}, locked.svg);
+  assert.equal(locked.field(), null);
+  const frozen = stored();
+  const page = open(frozen);
+  page.key('Enter', {}, page.item());
+  page.key('Enter', {}, page.field());
+  assert.notEqual(page.field(), null);
+  page.key('Enter', { metaKey: true }, page.field());
+  assert.equal(page.field(), null);
 });

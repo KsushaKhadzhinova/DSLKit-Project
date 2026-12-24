@@ -173,7 +173,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   font-family: var(--font-sans);
-  line-height: 1.25;
+  line-height: 1.272;
 }
 
 .board__editor--sticky {

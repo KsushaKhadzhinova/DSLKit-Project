@@ -37,6 +37,16 @@ const KEYS = { v: 'select', h: 'hand', s: 'sticky', t: 'text', r: 'rect', o: 'el
 const CODES = { KeyV: 'select', KeyH: 'hand', KeyS: 'sticky', KeyT: 'text', KeyR: 'rect', KeyO: 'ellipse', KeyD: 'diamond' };
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
+// What the store answers when it refuses a save, and the message for it.
+const REFUSALS = new Map(
+  /** @type {[unknown, string][]} */ ([
+    ['full', 'full'],
+    [null, 'limit'],
+    [false, 'storage'],
+    [undefined, 'gone'],
+  ]),
+);
+
 const TEXTS = {
   types: {
     sticky: { ru: 'Стикер', en: 'Sticky note' },
@@ -81,6 +91,17 @@ const TEXTS = {
   leave: { ru: 'Не отправлять', en: 'Do not send' },
 };
 
+// The page of the board and its canvas; both are missing on other pages.
+const canvasOf = (root) => {
+  const page = /** @type {HTMLElement | null} */ (root.querySelector('.app-page--board'));
+  return { page, svg: /** @type {SVGSVGElement | null} */ (page?.querySelector('.board__canvas')) };
+};
+// The signed in user and the projects of that user.
+const storeOf = (storage, now) => {
+  const user = currentUser(storage);
+  return { user, store: createProjectStore({ storage, now, owner: user?.id ?? null, unlimited: can(user, 'diagram.unlimited') }) };
+};
+
 /** @param {{ root?: Document, storage?: any, now?: () => number, setTimer?: any, clearTimer?: any, navigate?: (url: string) => void, dialogs?: any, server?: any }} [options] */
 export const initBoard = ({
   root = document,
@@ -92,13 +113,11 @@ export const initBoard = ({
   dialogs = createDialogs(root),
   server: serverOf = openServer,
 } = {}) => {
-  const page = /** @type {HTMLElement | null} */ (root.querySelector('.app-page--board'));
-  const svg = /** @type {SVGSVGElement | null} */ (page?.querySelector('.board__canvas'));
+  const { page, svg } = canvasOf(root);
   if (!svg) return null;
   const view = root.defaultView;
   const lang = pageLanguage(root);
-  const user = currentUser(storage);
-  const store = createProjectStore({ storage, now, owner: user?.id ?? null, unlimited: can(user, 'diagram.unlimited') });
+  const { user, store } = storeOf(storage, now);
   const server = serverOf({ root, storage, user, store, now });
   const go = navigate ?? ((url) => view.location.assign(url));
   const params = new view.URLSearchParams(view.location.search);
@@ -211,10 +230,7 @@ export const initBoard = ({
       force,
     });
     if (saved?.conflict) return resolve(saved.conflict);
-    if (saved === 'full') return complain('full');
-    if (saved === null) return complain('limit');
-    if (saved === false) return complain('storage');
-    if (saved === undefined) return complain('gone');
+    if (REFUSALS.has(saved)) return complain(REFUSALS.get(saved));
     project = saved;
     say(pick(TEXTS.saved, lang));
     params.set('p', project.id);
@@ -325,7 +341,6 @@ export const initBoard = ({
   };
   const edit = (id) => {
     const item = itemOf(id);
-    if (readOnly || !item) return;
     finishEdit();
     const field = root.createElement('textarea');
     field.className = `board__editor board__editor--${item.type}`;
@@ -384,7 +399,6 @@ export const initBoard = ({
     pointers.set(event.pointerId, at);
     if (!gesture) return;
     if (gesture.kind === 'pinch') {
-      if (pointers.size < 2) return;
       const now = middle();
       const zoomed = zoomView(scene.view, gesture.k * (now.gap / gesture.gap), now.x, now.y);
       scene.view = panView(zoomed, now.x - gesture.x, now.y - gesture.y);
@@ -460,27 +474,29 @@ export const initBoard = ({
       setTool('select');
       return select(null);
     }
-    if (event.key === 'Enter') {
-      if (id) {
-        event.preventDefault();
-        select(id);
-        edit(id);
-      } else if (event.target === svg && TYPES.includes(tool)) add(tool, centre());
-      return;
-    }
-    const arrow = ARROWS[event.key];
-    if (!arrow) return;
+    if (event.key === 'Enter') return enter(event, id);
+    if (ARROWS[event.key]) arrow(event, id, ARROWS[event.key]);
+  };
+  const enter = (event, id) => {
+    if (id) {
+      event.preventDefault();
+      select(id);
+      edit(id);
+    } else if (event.target === svg && TYPES.includes(tool)) add(tool, centre());
+  };
+  // Arrows move the focused item (by one unit with Shift), or the view when the canvas itself has the focus.
+  const arrow = (event, id, [dx, dy]) => {
     if (id && !readOnly) {
       event.preventDefault();
       select(id);
       const item = itemOf(id);
       const step = event.shiftKey ? 1 : STEP;
-      moveItem(item, item.x + arrow[0] * step, item.y + arrow[1] * step);
+      moveItem(item, item.x + dx * step, item.y + dy * step);
       nodeOf(id).setAttribute('transform', transformOf(item));
       save();
     } else if (event.target === svg) {
       event.preventDefault();
-      scene.view = panView(scene.view, -arrow[0] * STEP * 4, -arrow[1] * STEP * 4);
+      scene.view = panView(scene.view, -dx * STEP * 4, -dy * STEP * 4);
       applyView();
     }
   };
@@ -492,7 +508,7 @@ export const initBoard = ({
   // ---- Wiring ----
   const carryQuery = () =>
     page.querySelectorAll('a[hreflang]').forEach((link) => {
-      link.href = `${link.getAttribute('href').split('?')[0]}${view.location.search}`;
+      link.setAttribute('href', `${link.getAttribute('href').split('?')[0]}${view.location.search}`);
     });
 
   svg.addEventListener('pointerdown', down);
@@ -528,21 +544,28 @@ export const initBoard = ({
 
   const wanted = params.get('p');
   const load = () => {
-    const found = wanted ? store.get(wanted) : null;
+    const found = store.get(wanted);
     // A diagram is edited as text.
     if (found && found.kind !== 'board') return go(`editor.html?p=${encodeURIComponent(found.id)}`);
     if (found) open(found);
     return found;
   };
+  // Opens the board of the address; one of a server account may arrive with the first pull.
+  const start = () => {
+    const found = wanted ? load() : null;
+    const missing = () => complain('notFound');
+    if (!server) {
+      if (wanted && !found) missing();
+      return undefined;
+    }
+    return server.ready(project?.id).then(() => {
+      if (wanted && !found && !project && !load()) missing();
+    });
+  };
   applyView();
   showTool();
   carryQuery();
-  const found = wanted ? load() : null;
-  // A board of a server account may arrive with the first pull.
-  const ready = server?.ready(project?.id).then(() => {
-    if (wanted && !found && !project && !load()) complain('notFound');
-  });
-  if (wanted && !found && !server) complain('notFound');
+  const ready = start();
 
   return { scene: () => scene, project: () => project, setTool, tool: () => tool, fit, ready };
 };

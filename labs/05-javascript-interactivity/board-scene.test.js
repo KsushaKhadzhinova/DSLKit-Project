@@ -83,7 +83,13 @@ test('the view turns screen points into board points and zooms around a point', 
 
 test('the bounds cover the known items only', () => {
   assert.equal(boundsOf([{ type: 'arrow' }]), null);
-  assert.deepEqual(boundsOf([{ type: 'rect', x: 0, y: 5, w: 10, h: 10 }, { type: 'rect', x: -10, y: 0, w: 5, h: 5 }]), { x: -10, y: 0, w: 20, h: 15 });
+  assert.deepEqual(
+    boundsOf([
+      { type: 'rect', x: 0, y: 5, w: 10, h: 10 },
+      { type: 'rect', x: -10, y: 0, w: 5, h: 5 },
+    ]),
+    { x: -10, y: 0, w: 20, h: 15 },
+  );
 });
 
 test('a long text is broken into lines', () => {
@@ -95,7 +101,13 @@ test('a long text is broken into lines', () => {
 test('every type is drawn with its shape and text; a tall text is cut', () => {
   const scene = emptyScene();
   const tags = TYPES.map((type) => shapeOf({ ...createItem(scene, type, 0, 0), text: 'Hi' }).map((node) => node.tag));
-  assert.deepEqual(tags, [['rect', 'text'], ['rect', 'text'], ['rect', 'text'], ['ellipse', 'text'], ['polygon', 'text']]);
+  assert.deepEqual(tags, [
+    ['rect', 'text'],
+    ['rect', 'text'],
+    ['rect', 'text'],
+    ['ellipse', 'text'],
+    ['polygon', 'text'],
+  ]);
   const small = { type: 'rect', w: 100, h: 1, text: 'a\nb\nc' };
   assert.equal(shapeOf(small).length, 2);
   assert.deepEqual(shapeOf({ type: 'arrow' }), []);
