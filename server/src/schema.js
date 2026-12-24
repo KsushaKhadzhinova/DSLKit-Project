@@ -55,6 +55,7 @@ const SCHEMAS = {
   projectCreate: {
     title: { rule: text(1, limits.titleMax), required: true },
     notation: { rule: notation, required: true },
+    mode: { rule: oneOf('strict', 'free'), default: 'strict' },
     kind: { rule: oneOf('diagram', 'board'), default: 'diagram' },
     description: { rule: free(limits.descriptionMax), default: '' },
     source: { rule: free(limits.boardSourceMax), default: '' },
@@ -64,6 +65,7 @@ const SCHEMAS = {
   projectUpdate: {
     title: { rule: text(1, limits.titleMax) },
     notation: { rule: notation },
+    mode: { rule: oneOf('strict', 'free') },
     description: { rule: free(limits.descriptionMax) },
     source: { rule: free(limits.boardSourceMax) },
     visibility: { rule: oneOf('private', 'shared') },

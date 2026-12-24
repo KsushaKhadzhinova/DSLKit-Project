@@ -1,4 +1,5 @@
 node_modules/
+server/.upgrade-base/
 .DS_Store
 *.log
 coverage/
