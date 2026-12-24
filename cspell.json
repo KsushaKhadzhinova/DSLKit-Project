@@ -1,8 +1,12 @@
 {
   "version": "0.2",
-  "language": "en,ru",
+  "language": "en,en-GB,ru",
   "import": ["@cspell/dict-ru_ru/cspell-ext.json"],
-  "dictionaries": ["ru_ru", "softwareTerms", "node", "npm", "html", "css", "typescript"],
+  "dictionaryDefinitions": [
+    { "name": "dslkit-ru", "path": "./cspell/words-ru.txt" },
+    { "name": "dslkit-en", "path": "./cspell/words-en.txt" }
+  ],
+  "dictionaries": ["ru_ru", "en-gb", "dslkit-ru", "dslkit-en", "softwareTerms", "node", "npm", "html", "css", "typescript"],
   "ignorePaths": [
     "node_modules",
     "dist",
@@ -17,6 +21,8 @@
     "labs",
     "docs/audit",
     "docs/research",
+    "docs/testing-kulikov/scripts/out",
+    "cspell",
     "**/*.svg",
     "**/*.har",
     "**/*.json"

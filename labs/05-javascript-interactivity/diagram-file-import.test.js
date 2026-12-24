@@ -407,3 +407,7 @@ test('RT-03: a decompression bomb is refused with a clear message, a normal file
   assert.equal(typeof svg.ok, 'boolean');
   await assert.rejects(vsdxToXml(zipOf('visio/pages/page1.xml', Buffer.from('<a/>'), 8), refuse), { code: 'inflate-limit' });
 });
+
+test('a row of an empty line is one empty cell', () => {
+  assert.deepEqual(splitRow('', ','), ['']);
+});

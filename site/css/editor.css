@@ -1111,6 +1111,10 @@
 }
 
 @media (pointer: coarse) {
+  .problems__free,
+  .problems__soft {
+    min-height: 44px;
+  }
   .editor-activity__button,
   .editor-toolbar__row .button,
   .problems__tab,
@@ -1810,6 +1814,22 @@
   filter: drop-shadow(0 0 3px var(--color-primary));
 }
 .notation__edge.notation__item--linked {
+  stroke: var(--color-primary);
+  stroke-width: 3;
+}
+.canvas__remote .notation__edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.canvas__remote .notation__edge-hit:focus-visible {
+  outline: none;
+  stroke: var(--color-primary);
+  stroke-opacity: 0.35;
+}
+.canvas__remote .notation__edge.notation__edge--picked {
   stroke: var(--color-primary);
   stroke-width: 3;
 }
@@ -3303,4 +3323,13 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 }
 .props__link .props__input {
   min-inline-size: 0;
+}
+
+/* Free mode: the switch and the fold of the rule hints; on a phone the targets are 44 px, on a desktop they keep the height of the bar. */
+.problems__free,
+.problems__soft {
+  white-space: nowrap;
+}
+[data-mode='free'] .problems__free {
+  border-color: var(--color-warning);
 }
