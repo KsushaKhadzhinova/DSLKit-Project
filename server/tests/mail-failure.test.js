@@ -113,8 +113,7 @@ test('the account letters go through the transport with the address, a subject a
 
 test('a confirmation link that cannot be revoked after a mail failure is logged', async () => {
   const lines = [];
-  let s;
-  s = await startServer({
+  const s = await startServer({
     mailer: {
       sendEmailConfirmation: async () => {
         s.db.EmailConfirmation.update = async () => Promise.reject(new Error('database is gone'));
