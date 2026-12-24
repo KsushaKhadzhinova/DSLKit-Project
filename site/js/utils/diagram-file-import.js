@@ -20,6 +20,10 @@ const WORDS = {
     'fallback-graph': 'Правила блок-схемы не выполнены (нет начала или конца), диаграмма нарисована как граф.',
     'cut-nodes': 'Элементов слишком много, оставлено {n}.',
     'csv-directed': 'Строки таблицы прочитаны как направленные связи.',
+    'csv-quote': 'Кавычка в строке {line} не закрыта, она прочитана как обычный знак.',
+    'cut-labels': 'Подписи длиннее {max} знаков обрезаны ({n}): {list}.',
+    'repeated-nodes': 'Узлы с повторным id пропущены ({n}): {list}.',
+    more: 'и ещё {n}',
     'no-inflate': 'Сжатое содержимое draw.io не удалось распаковать: сохраните файл без сжатия (Файл, Свойства, Сжатый XML выключить).',
     'too-large-inflate': 'Сжатое содержимое draw.io после распаковки больше 8 МБ, файл отклонён: сохраните файл без сжатия или уменьшите диаграмму.',
     'svg-text-edited': 'Подписи в SVG изменены после экспорта: восстановлен код из метаданных файла, правки подписей не учтены.',
@@ -32,6 +36,10 @@ const WORDS = {
     'fallback-graph': 'The flowchart rules are not met (no start or end), so the diagram is drawn as a graph.',
     'cut-nodes': 'Too many elements, {n} are kept.',
     'csv-directed': 'The table rows are read as directed links.',
+    'csv-quote': 'The quote in line {line} is not closed, it is read as an ordinary character.',
+    'cut-labels': 'Labels longer than {max} characters are cut ({n}): {list}.',
+    'repeated-nodes': 'Nodes with a repeated id are skipped ({n}): {list}.',
+    more: 'and {n} more',
     'no-inflate': 'The compressed content of draw.io could not be unpacked: save the file uncompressed (File, Properties, turn Compressed XML off).',
     'too-large-inflate':
       'The compressed content of draw.io is larger than 8 MB when unpacked, the file is refused: save the file uncompressed or make the diagram smaller.',
@@ -168,22 +176,51 @@ const stripTags = (text) => {
   return out;
 };
 const HTML_ENTITIES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"' };
-export const cleanLabel = (raw) =>
-  decode(stripTags(String(raw ?? '').replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, ' ')))
-    .replace(/&(nbsp|amp|lt|gt|quot);/g, (_, name) => HTML_ENTITIES[name])
-    .replace(/[\\"]/g, "'")
+// A label of JSON, CSV and DOT is plain text: `<`, `>` and `\` are letters of it.
+const plainText = (raw) =>
+  String(raw ?? '')
+    .replace(/"/g, "'")
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_LABEL);
+    .trim();
+// A label of draw.io, SVG and the XML formats may hold HTML.
+const htmlText = (raw) =>
+  plainText(
+    decode(stripTags(String(raw ?? '').replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, ' ')))
+      .replace(/&(nbsp|amp|lt|gt|quot);/g, (_, name) => HTML_ENTITIES[name])
+      .replace(/\\/g, "'"),
+  );
+export const cleanLabel = (raw) => htmlText(raw).slice(0, MAX_LABEL);
 
-const newModel = (hint = null) => ({ hint, title: '', nodes: new Map(), edges: [], warnings: [], directed: true });
+// The first names of a list, each one short, and the number of the rest.
+const listOf = (lang, items) => {
+  const shown = items.slice(0, 5).map((item) => (item.length > 30 ? `${item.slice(0, 30)}…` : item));
+  if (items.length > shown.length) shown.push(say(lang, 'more', { n: items.length - shown.length }));
+  return shown.join(', ');
+};
+// Cuts long labels and remembers which ones, for the warning.
+const cutter = () => {
+  const cut = [];
+  const fit = (label) => {
+    if (label.length > MAX_LABEL) cut.push(label);
+    return label.slice(0, MAX_LABEL);
+  };
+  const report = (lang) => (cut.length > 0 ? [say(lang, 'cut-labels', { max: MAX_LABEL, n: cut.length, list: listOf(lang, cut) })] : []);
+  return { fit, report };
+};
+
+const newModel = (hint = null, clean = htmlText) => ({ hint, clean, title: '', nodes: new Map(), edges: [], repeated: [], warnings: [], directed: true });
 const addNode = (model, id, props = {}) => {
   const key = String(id);
   if (!model.nodes.has(key) && model.nodes.size < MAX_NODES) model.nodes.set(key, { id: key, label: '', kind: undefined, ...props });
   return model.nodes.get(key);
 };
+// A node that a file declares: the second one with the same id is not drawn, and the warning names it.
+const declareNode = (model, id, props) => {
+  if (model.nodes.has(String(id))) model.repeated.push(String(id));
+  else addNode(model, id, props);
+};
 const addEdge = (model, from, to, label = '', directed = true) => {
-  model.edges.push({ from: String(from), to: String(to), label: cleanLabel(label), directed });
+  model.edges.push({ from: String(from), to: String(to), label: model.clean(label), directed });
 };
 const number = (value) => {
   const parsed = Number.parseFloat(value);
@@ -245,7 +282,8 @@ const uniqueIds = (nodes) => {
     }),
   );
 };
-const quoted = (text) => (text === '' ? '' : ` "${text}"`);
+// A backslash is escaped as the DSL expects it, so it stays in the label.
+const quoted = (text) => (text === '' ? '' : ` "${text.replace(/\\/g, '\\\\')}"`);
 
 const emitFlow = (notation, nodes, edges, ids, model) => {
   const kindMap = notation === 'bpmn' ? toBpmn : toGost;
@@ -270,9 +308,14 @@ const emitGraph = (nodes, edges, ids, model) => {
 
 export const emitModel = (model, lang) => {
   const warnings = [...model.warnings];
-  const nodes = [...model.nodes.values()];
-  if (nodes.length === 0) return { ok: false, reason: 'no-structure', warnings };
-  const edges = model.edges.filter((edge) => model.nodes.has(edge.from) && model.nodes.has(edge.to));
+  if (model.nodes.size === 0) return { ok: false, reason: 'no-structure', warnings };
+  const { fit, report } = cutter();
+  const title = fit(model.title ?? '');
+  const nodes = [...model.nodes.values()].map((node) => ({ ...node, label: fit(node.label) }));
+  const edges = model.edges.filter((edge) => model.nodes.has(edge.from) && model.nodes.has(edge.to)).map((edge) => ({ ...edge, label: fit(edge.label) }));
+  warnings.push(...report(lang));
+  const repeated = model.repeated ?? [];
+  if (repeated.length > 0) warnings.push(say(lang, 'repeated-nodes', { n: repeated.length, list: listOf(lang, repeated) }));
   if (edges.length < model.edges.length) warnings.push(say(lang, 'skipped-links', { n: model.edges.length - edges.length }));
   if (model.nodes.size >= MAX_NODES) warnings.push(say(lang, 'cut-nodes', { n: MAX_NODES }));
   const ids = uniqueIds(nodes);
@@ -291,10 +334,11 @@ export const emitModel = (model, lang) => {
   const explicit = model.hint;
   const flowLike = nodes.some((node) => node.kind !== undefined && node.kind !== 'process');
   const notation = explicit ?? (flowLike ? 'gost' : 'graph');
-  if (notation === 'graph') return { ok: true, notation, code: emitGraph(nodes, edges, ids, model), warnings };
-  const code = emitFlow(notation, nodes, edges, ids, model);
+  const fitted = { ...model, title };
+  if (notation === 'graph') return { ok: true, notation, code: emitGraph(nodes, edges, ids, fitted), warnings };
+  const code = emitFlow(notation, nodes, edges, ids, fitted);
   if (explicit === null && parseDiagram(code).problems.some((item) => item.severity === 'error' && item.code !== 'gost-decision-label')) {
-    return { ok: true, notation: 'graph', code: emitGraph(nodes, edges, ids, model), warnings: [...warnings, say(lang, 'fallback-graph')] };
+    return { ok: true, notation: 'graph', code: emitGraph(nodes, edges, ids, fitted), warnings: [...warnings, say(lang, 'fallback-graph')] };
   }
   return { ok: true, notation, code, warnings };
 };
@@ -347,7 +391,7 @@ const fromMxGraph = (graph, lang, file = {}) => {
   const edgeLabels = new Map();
   cells
     .filter((cell) => cell.vertex === '1' && /edgeLabel/.test(cell.style ?? '') && byId.get(cell.parent)?.edge === '1')
-    .forEach((cell) => edgeLabels.set(cell.parent, cleanLabel(cell.value)));
+    .forEach((cell) => edgeLabels.set(cell.parent, htmlText(cell.value)));
   cells
     .filter((cell) => cell.vertex === '1' && !/edgeLabel/.test(cell.style ?? ''))
     .forEach((cell) => {
@@ -366,7 +410,7 @@ const fromMxGraph = (graph, lang, file = {}) => {
       const geo = kid(cell.node, 'mxGeometry');
       const { x, y } = absolute(cell);
       addNode(model, cell.id, {
-        label: cleanLabel(cell.value),
+        label: htmlText(cell.value),
         kind: bpmn ? bpmnKind(cell.style) : classify(cell.style),
         x: x + (number(geo?.attrs.width) ?? 0) / 2,
         y: y + (number(geo?.attrs.height) ?? 0) / 2,
@@ -449,7 +493,7 @@ const graphvizSvg = (svg) => {
   groups
     .filter((group) => classes(group).includes('node') && kid(group, 'title'))
     .forEach((group) => {
-      const texts = kids(group, 'text').map((item) => cleanLabel(textOf(item)));
+      const texts = kids(group, 'text').map((item) => htmlText(textOf(item)));
       addNode(model, textOf(kid(group, 'title')).trim(), { label: texts.join(' ') });
     });
   groups
@@ -469,12 +513,12 @@ const mermaidSvg = (svg) => {
   nodes.forEach((group) => {
     const id = MERMAID_NODE.exec(group.attrs.id)[1];
     const shape = all(group, 'polygon').length > 0 ? 'decision' : all(group, 'circle').length > 0 ? 'terminal' : 'process';
-    addNode(model, id, { label: cleanLabel(textOf(group)), kind: shape, ...translateOf(group) });
+    addNode(model, id, { label: htmlText(textOf(group)), kind: shape, ...translateOf(group) });
   });
   const labels = new Map(
     all(svg, 'g')
       .filter((group) => /^L[-_]/.test(group.attrs['data-id'] ?? ''))
-      .map((group) => [group.attrs['data-id'], cleanLabel(textOf(group))]),
+      .map((group) => [group.attrs['data-id'], htmlText(textOf(group))]),
   );
   all(svg, 'path').forEach((path) => {
     const rest = /(?:^|-)L[-_](.+)[-_]\d+$/.exec(path.attrs.id ?? '')?.[1];
@@ -508,13 +552,13 @@ const first = (object, names) => {
 const HINTS = { bpmn: 'bpmn', flowchart: 'gost', gost: 'gost', graph: 'graph' };
 
 const excalidraw = (elements) => {
-  const model = newModel();
+  const model = newModel(null, plainText);
   const texts = new Map();
   elements.filter((item) => item.type === 'text' && item.containerId).forEach((item) => texts.set(item.containerId, item.text));
   const shapes = elements.filter((item) => ['rectangle', 'diamond', 'ellipse'].includes(item.type) && !item.isDeleted);
   shapes.forEach((item) => {
     const kind = { rectangle: 'process', diamond: 'decision', ellipse: 'terminal' }[item.type];
-    addNode(model, item.id, { label: cleanLabel(texts.get(item.id)), kind, x: item.x + (item.width ?? 0) / 2, y: item.y + (item.height ?? 0) / 2 });
+    addNode(model, item.id, { label: plainText(texts.get(item.id)), kind, x: item.x + (item.width ?? 0) / 2, y: item.y + (item.height ?? 0) / 2 });
   });
   elements
     .filter((item) => item.type === 'arrow' && !item.isDeleted)
@@ -523,11 +567,11 @@ const excalidraw = (elements) => {
 };
 
 const lucid = (page) => {
-  const model = newModel();
+  const model = newModel(null, plainText);
   page.shapes.forEach((shape) => {
     const box = shape.boundingBox ?? {};
-    addNode(model, shape.id, {
-      label: cleanLabel(shape.text ?? shape.textAreas?.[0]?.text),
+    declareNode(model, shape.id, {
+      label: plainText(shape.text ?? shape.textAreas?.[0]?.text),
       kind: classify(shape.type),
       x: box.x + (box.w ?? 0) / 2,
       y: box.y + (box.h ?? 0) / 2,
@@ -553,14 +597,14 @@ const jsonFile = (data) => {
   const edges = (cy ? cy.edges : (data?.edges ?? data?.links)) ?? [];
   if (!Array.isArray(nodes) || !Array.isArray(edges) || nodes.length === 0) return null;
   const hint = HINTS[String(first(data, ['notation', 'diagram', 'type']) ?? '').toLowerCase()] ?? null;
-  const model = newModel(hint);
-  model.title = cleanLabel(first(data, ['title', 'name']));
+  const model = newModel(hint, plainText);
+  model.title = plainText(first(data, ['title', 'name']));
   model.directed = data.directed !== false;
   nodes.forEach((raw, index) => {
     const item = raw?.data ?? raw ?? {};
     const shape = first(item, ['shape', 'type', 'kind']);
-    addNode(model, first(item, ['id', 'key', 'name']) ?? index, {
-      label: cleanLabel(first(item, ['label', 'text', 'name', 'title']) ?? ''),
+    declareNode(model, first(item, ['id', 'key', 'name']) ?? index, {
+      label: plainText(first(item, ['label', 'text', 'name', 'title']) ?? ''),
       kind: shape === undefined ? undefined : classify(shape),
       x: number(item.x ?? item.position?.x ?? raw?.position?.x),
       y: number(item.y ?? item.position?.y ?? raw?.position?.y),
@@ -617,7 +661,7 @@ const bpmnFile = (root) => {
   flowNodes.forEach(([item, kind]) => {
     const box = bounds.get(item.attrs.id) ?? {};
     addNode(model, item.attrs.id, {
-      label: cleanLabel(item.attrs.name),
+      label: htmlText(item.attrs.name),
       kind,
       x: number(box.x) === undefined ? undefined : number(box.x) + (number(box.width) ?? 0) / 2,
       y: number(box.y) === undefined ? undefined : number(box.y) + (number(box.height) ?? 0) / 2,
@@ -639,8 +683,9 @@ const xmiFile = (root, lang) => {
   const names = new Map(classes_.map((item) => [item.attrs.id, item.attrs.name]));
   const idOf = new Map();
   const taken = new Set();
+  const { fit, report } = cutter();
   const code = (item) => {
-    const base = cleanLabel(item.attrs.name).replace(/[^\w\u00C0-\u024F\u0400-\u04FF.]+/g, '_') || 'C';
+    const base = fit(htmlText(item.attrs.name)).replace(/[^\w\u00C0-\u024F\u0400-\u04FF.]+/g, '_') || 'C';
     let id = base;
     for (let n = 2; taken.has(id); n += 1) id = `${base}_${n}`;
     taken.add(id);
@@ -655,10 +700,10 @@ const xmiFile = (root, lang) => {
     lines.push(`${keyword} ${id} {`);
     kids(item, 'ownedAttribute').forEach((attr) => {
       if (attr.attrs.association && names.has(attr.attrs.type)) relations.push([item.attrs.id, attr.attrs.type, attr.attrs.name ?? '']);
-      else if (attr.attrs.name) lines.push(`  + ${cleanLabel(attr.attrs.name).replace(/[^\w\u00C0-\u024F\u0400-\u04FF]+/g, '_')}`);
+      else if (attr.attrs.name) lines.push(`  + ${fit(htmlText(attr.attrs.name)).replace(/[^\w\u00C0-\u024F\u0400-\u04FF]+/g, '_')}`);
     });
     kids(item, 'ownedOperation').forEach((operation) => {
-      if (operation.attrs.name) lines.push(`  + ${cleanLabel(operation.attrs.name).replace(/[^\w\u00C0-\u024F\u0400-\u04FF]+/g, '_')}()`);
+      if (operation.attrs.name) lines.push(`  + ${fit(htmlText(operation.attrs.name)).replace(/[^\w\u00C0-\u024F\u0400-\u04FF]+/g, '_')}()`);
     });
     lines.push('}');
     kids(item, 'generalization').forEach((general) => relations.push([item.attrs.id, general.attrs.general, '', '--|>']));
@@ -673,8 +718,8 @@ const xmiFile = (root, lang) => {
     });
   relations
     .filter(([from, to]) => idOf.has(from) && idOf.has(to))
-    .forEach(([from, to, label, arrow = '-->']) => lines.push(`${idOf.get(from)} ${arrow} ${idOf.get(to)}${label ? ` : ${cleanLabel(label)}` : ''}`));
-  return { notation: 'uml class', code: lines.join('\n'), warnings: [say(lang, 'class-members')] };
+    .forEach(([from, to, label, arrow = '-->']) => lines.push(`${idOf.get(from)} ${arrow} ${idOf.get(to)}${label ? ` : ${fit(htmlText(label))}` : ''}`));
+  return { notation: 'uml class', code: lines.join('\n'), warnings: [say(lang, 'class-members'), ...report(lang)] };
 };
 
 // ---------- GraphML and GEXF ----------
@@ -689,7 +734,7 @@ const graphml = (root) => {
   };
   const model = newModel('graph');
   const defaultDirected = graph.attrs.edgedefault !== 'undirected';
-  all(graph, 'node').forEach((node) => addNode(model, node.attrs.id, { label: cleanLabel(labelOf(node)) }));
+  all(graph, 'node').forEach((node) => declareNode(model, node.attrs.id, { label: htmlText(labelOf(node)) }));
   all(graph, 'edge').forEach((edge) =>
     addEdge(model, edge.attrs.source, edge.attrs.target, labelOf(edge), edge.attrs.directed ? edge.attrs.directed === 'true' : defaultDirected),
   );
@@ -699,7 +744,7 @@ const gexf = (root) => {
   const graph = all(root, 'graph')[0];
   if (!graph) return null;
   const model = newModel('graph');
-  all(graph, 'node').forEach((node) => addNode(model, node.attrs.id, { label: cleanLabel(node.attrs.label) }));
+  all(graph, 'node').forEach((node) => declareNode(model, node.attrs.id, { label: htmlText(node.attrs.label) }));
   all(graph, 'edge').forEach((edge) =>
     addEdge(model, edge.attrs.source, edge.attrs.target, edge.attrs.label, (edge.attrs.type ?? graph.attrs.defaultedgetype) === 'directed'),
   );
@@ -724,7 +769,7 @@ const visioFile = (root) => {
   });
   shapes.forEach((shape) => {
     const id = shape.attrs.ID;
-    const label = cleanLabel(textOf(kid(shape, 'Text') ?? { text: '', children: [] }));
+    const label = htmlText(textOf(kid(shape, 'Text') ?? { text: '', children: [] }));
     const connector = connectors.get(id);
     if (connector) return addEdge(model, connector.from, connector.to, label);
     if (kid(shape, 'Shapes')) return undefined;
@@ -767,20 +812,48 @@ export const vsdxToXml = async (bytes, inflate = inflateRaw) => {
 };
 
 // ---------- DOT ----------
-const DOT_TOKEN = /"((?:[^"\\]|\\.)*)"|(->|--)|([\w\u00C0-\u024F\u0400-\u04FF.]+)|([{}[\];,=:])/g;
+// `\n`, `\l` and `\r` end a line of a label, a backslash before a quote or a backslash is an escape; any other backslash stays.
+const DOT_ESCAPE = /\\(["\\nlr]|\r?\n)/g;
+const DOT_ESCAPES = { '"': '"', '\\': '\\', n: ' ', l: ' ', r: ' ' };
+const DOT_TOKEN = /"((?:[^"\\]|\\[\s\S])*)"|(->|--)|([\w\u00C0-\u024F\u0400-\u04FF.]+)|([{}[\];,=:])/g;
+// An HTML label of DOT stands between `<` and the matching `>`: it becomes a quoted plain label. Quoted strings are passed over.
+const htmlStrings = (text) => {
+  let out = '';
+  let done = 0;
+  let start = -1;
+  let depth = 0;
+  let quoted_ = false;
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at];
+    if (depth === 0 && char === '\\' && quoted_) at += 1;
+    else if (depth === 0 && char === '"') quoted_ = !quoted_;
+    else if (quoted_) continue;
+    else if (char === '<') {
+      if (depth === 0) start = at;
+      depth += 1;
+    } else if (char === '>' && depth > 0) {
+      depth -= 1;
+      if (depth === 0) {
+        out += `${text.slice(done, start)}"${htmlText(text.slice(start + 1, at))}"`;
+        done = at + 1;
+      }
+    }
+  }
+  return out + text.slice(done);
+};
 const dotFile = (source) => {
-  const text = source
+  const plain = source
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/^\s*#.*$/gm, '')
-    .replace(/\/\/.*$/gm, '')
-    .replace(/<(<[\s\S]*?>)>/g, (_, html) => `"${stripTags(html)}"`);
+    .replace(/\/\/.*$/gm, '');
+  const text = htmlStrings(plain);
   const tokens = [...text.matchAll(DOT_TOKEN)].map((hit) => ({
-    value: hit[1] !== undefined ? hit[1].replace(/\\(["\\])/g, '$1').replace(/\\n/g, ' ') : hit[0],
+    value: hit[1] !== undefined ? hit[1].replace(DOT_ESCAPE, (_, char) => DOT_ESCAPES[char] ?? '') : hit[0],
     word: hit[1] === undefined,
   }));
   let at = 0;
   const peek = () => tokens[at]?.word && tokens[at].value;
-  const model = newModel('graph');
+  const model = newModel('graph', plainText);
   const head = tokens.findIndex((token) => token.word && token.value === '{');
   const kind = tokens.slice(0, head).find((token) => token.word && /^(di)?graph$/i.test(token.value));
   if (head < 0 || !kind) return null;
@@ -789,7 +862,7 @@ const dotFile = (source) => {
     .slice(0, head)
     .filter((token) => !/^(strict|(di)?graph)$/i.test(token.value))
     .map((token) => token.value)[0];
-  model.title = cleanLabel(title ?? '');
+  model.title = plainText(title);
   at = head + 1;
   const attrs = () => {
     const found = {};
@@ -819,7 +892,7 @@ const dotFile = (source) => {
     const name = tokens[at].value;
     at += 1;
     if (peek() === ':') at += 2;
-    addNode(model, name, { label: name });
+    addNode(model, name, { label: plainText(name) });
     return [name];
   };
   function statement() {
@@ -829,7 +902,7 @@ const dotFile = (source) => {
       return [];
     }
     if (tokens[at + 1]?.value === '=' && tokens[at + 1].word) {
-      if (tokens[at].value === 'label') model.title = model.title || cleanLabel(tokens[at + 2]?.value);
+      if (tokens[at].value === 'label') model.title = model.title || plainText(tokens[at + 2]?.value);
       at += 3;
       return [];
     }
@@ -841,7 +914,7 @@ const dotFile = (source) => {
       groups.push(endpoint());
     }
     const props = attrs();
-    if (groups.length === 1 && props.label !== undefined) addNode(model, groups[0][0], { label: props.label }).label = cleanLabel(props.label);
+    if (groups.length === 1 && props.label !== undefined) addNode(model, groups[0][0]).label = plainText(props.label);
     groups
       .slice(0, -1)
       .forEach((from, index) => from.forEach((a) => groups[index + 1].forEach((b) => addEdge(model, a, b, props.label ?? '', operators[index] === '->'))));
@@ -855,48 +928,89 @@ const dotFile = (source) => {
 };
 
 // ---------- CSV / TSV edge lists ----------
-export const splitRow = (line, delimiter) => {
-  const cells = [];
+// The end of a quoted cell that opens at `from`: the place of the quote that is followed by the delimiter or the end of the line, or -1.
+const quoteEnd = (text, from, delimiter) => {
+  let at = text.indexOf('"', from + 1);
+  while (at >= 0 && text[at + 1] === '"') at = text.indexOf('"', at + 2);
+  if (at < 0) return -1;
+  let after = at + 1;
+  while (text[after] !== delimiter && (text[after] === ' ' || text[after] === '\t' || text[after] === '\r')) after += 1;
+  if (after >= text.length || text[after] === delimiter || text[after] === '\n') return at;
+  // Text after the closing quote is kept, but a quote that swallowed the next lines was never meant to open a cell.
+  return text.slice(from, at).includes('\n') ? -1 : at;
+};
+// The rows of a table as RFC 4180 reads them: a quoted cell may hold the delimiter, a line break and a doubled quote. A quote opens a cell
+// only at its start. A quote that is not closed is an ordinary character, and `unclosed` names its line.
+const csvRows = (text, delimiter) => {
+  const rows = [];
+  let cells = [];
   let cell = '';
-  let quoted_ = false;
-  for (let at = 0; at < line.length; at += 1) {
-    const char = line[at];
-    if (char === '"' && quoted_ && line[at + 1] === '"') {
-      cell += '"';
-      at += 1;
-    } else if (char === '"') quoted_ = !quoted_;
-    else if (char === delimiter && !quoted_) {
-      cells.push(cell.trim());
-      cell = '';
+  let line = 1;
+  let unclosed = 0;
+  const endCell = () => {
+    cells.push(cell.trim());
+    cell = '';
+  };
+  const endRow = () => {
+    endCell();
+    if (cells.length > 1 || cells[0] !== '') rows.push(cells);
+    cells = [];
+  };
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at];
+    if (char === '"' && cell.trim() === '') {
+      // After the first broken quote a cell is looked for on its own line only, so a broken file is still read in one pass.
+      const lineEnd = unclosed ? text.indexOf('\n', at) : -1;
+      const part = lineEnd < 0 ? text : text.slice(0, lineEnd);
+      const end = quoteEnd(part, at, delimiter);
+      if (end >= 0) {
+        const value = text.slice(at + 1, end);
+        cell = value.replace(/""/g, '"').replace(/\r\n/g, '\n');
+        line += value.split('\n').length - 1;
+        at = end;
+      } else {
+        unclosed ||= line;
+        cell += char;
+      }
+    } else if (char === delimiter) endCell();
+    else if (char === '\n') {
+      endRow();
+      line += 1;
     } else cell += char;
   }
-  return [...cells, cell.trim()];
+  endRow();
+  return { rows, unclosed };
 };
+export const splitRow = (line, delimiter) => csvRows(line, delimiter).rows[0] ?? [''];
+// The delimiter is looked for in the first row, outside its quotes.
 export const delimiterOf = (text, fileName = '') => {
   if (/\.tsv$/i.test(fileName)) return '\t';
-  const head = text.split(/\r?\n/)[0];
-  return ['\t', ';', ','].find((char) => head.includes(char)) ?? ',';
+  const seen = new Set();
+  let quoted_ = false;
+  for (const char of String(text)) {
+    if (char === '"') quoted_ = !quoted_;
+    else if (!quoted_ && char === '\n') break;
+    else if (!quoted_) seen.add(char);
+  }
+  return ['\t', ';', ','].find((char) => seen.has(char)) ?? ',';
 };
 const csvFile = (text, fileName, lang) => {
-  const delimiter = delimiterOf(text, fileName);
-  const rows = text
-    .split(/\r?\n/)
-    .filter((line) => line.trim() !== '')
-    .map((line) => splitRow(line, delimiter));
+  const { rows, unclosed } = csvRows(text, delimiterOf(text, fileName));
   const names = rows[0]?.map((cell) => cell.toLowerCase()) ?? [];
   const find = (words) => names.findIndex((name) => words.includes(name));
   const from = find(['source', 'from', 'src', 'start', 'parent', 'откуда']);
   const to = find(['target', 'to', 'dst', 'end', 'child', 'куда']);
   const header = from >= 0 && to >= 0;
   const columns = header ? [from, to, find(['label', 'name', 'text', 'подпись'])] : [0, 1, 2];
-  const model = newModel('graph');
+  const model = newModel('graph', plainText);
   rows.slice(header ? 1 : 0).forEach((row) => {
     if (row.length < 2 || row[columns[0]] === '' || row[columns[1]] === undefined || row[columns[1]] === '') return;
-    addNode(model, row[columns[0]], { label: cleanLabel(row[columns[0]]) });
-    addNode(model, row[columns[1]], { label: cleanLabel(row[columns[1]]) });
+    addNode(model, row[columns[0]], { label: plainText(row[columns[0]]) });
+    addNode(model, row[columns[1]], { label: plainText(row[columns[1]]) });
     addEdge(model, row[columns[0]], row[columns[1]], columns[2] >= 0 ? (row[columns[2]] ?? '') : '');
   });
   model.warnings.push(say(lang, 'csv-directed'));
+  if (unclosed) model.warnings.push(say(lang, 'csv-quote', { line: unclosed }));
   return model;
 };
 
@@ -944,10 +1058,9 @@ export const FORMAT_LIST = ['draw.io', 'SVG', 'JSON', 'BPMN', 'XMI', 'GraphML', 
 const looksLikeTable = (text) => {
   const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
   if (lines.length < 2 || lines.length > 100000) return false;
-  const delimiter = ['\t', ';', ','].find((char) => lines[0].includes(char));
-  if (!delimiter) return false;
-  const count = lines[0].split(delimiter).length;
-  return count <= 3 && lines.every((line) => line.length < 200 && line.split(delimiter).length === count);
+  const delimiter = delimiterOf(text);
+  const count = splitRow(lines[0], delimiter).length;
+  return count > 1 && count <= 3 && lines.every((line) => line.length < 200 && splitRow(line, delimiter).length === count);
 };
 
 // The format of a file from its content first, from its extension when the content does not tell:
