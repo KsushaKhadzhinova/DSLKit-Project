@@ -24,6 +24,7 @@ const TABLES = [
   'project_versions',
   'waitlist_requests',
   'password_resets',
+  'billing_events',
 ];
 
 async function shape(sequelize) {

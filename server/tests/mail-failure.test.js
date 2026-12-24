@@ -8,6 +8,7 @@ const REQUEST = '/api/auth/password-reset/request';
 describe('password reset when the mail provider refuses (T022)', () => {
   let s;
   let fail = true;
+  let firstUser;
   before(async () => {
     const mailer = {
       sendEmailConfirmation: async (mail) => void s.letters.push({ ...mail, kind: 'confirm' }),
@@ -21,7 +22,8 @@ describe('password reset when the mail provider refuses (T022)', () => {
 
   test('the unsent link is revoked and the first answer is the usual 202', async () => {
     const user = await s.signup();
-    const known = await s.api('POST', REQUEST, { body: { email: user.email } });
+    firstUser = user;
+    const known = await s.api('POST', REQUEST, { body: { email: firstUser.email } });
     assert.equal(known.status, 202);
     // The revocation runs after the 202 is sent; wait for it instead of a fixed 50 ms that fails on a slow runner.
     let rows = [];
@@ -35,17 +37,17 @@ describe('password reset when the mail provider refuses (T022)', () => {
   });
 
   test('afterwards every address, known or not, gets the same honest 503 until the pause ends', async () => {
-    const user = await s.signup();
-    const known = await s.api('POST', REQUEST, { body: { email: user.email } });
+    // Registration needs a letter too, so during the pause the account of the first test is used.
+    const known = await s.api('POST', REQUEST, { body: { email: firstUser.email } });
     const unknown = await s.api('POST', REQUEST, { body: { email: uniqueEmail('nobody') } });
     assert.equal(known.status, 503);
     assert.equal(unknown.status, 503);
     assert.deepEqual(known.body, unknown.body);
     assert.equal(known.body.error.code, 'mail_unavailable');
-    assert.equal(await s.db.PasswordReset.count({ where: { userId: user.id } }), 0);
+    assert.equal(await s.db.PasswordReset.count({ where: { userId: firstUser.id, usedAt: null } }), 0);
     fail = false;
     s.clock.advance(6 * 60_000);
-    assert.equal((await s.api('POST', REQUEST, { body: { email: user.email } })).status, 202);
+    assert.equal((await s.api('POST', REQUEST, { body: { email: firstUser.email } })).status, 202);
   });
 });
 

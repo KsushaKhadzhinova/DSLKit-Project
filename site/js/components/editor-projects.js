@@ -220,11 +220,16 @@ export const initEditorProjects = ({
     label(opened.notation.toUpperCase());
     // The tab carries the name of the diagram, not a fixed file name.
     if (opened.title) tabName(opened.title);
-    if ((params.has('p') || params.has('tpl') || params.has('my')) && !start && note) note.textContent = TEXTS.notFound[lang];
+    // The autosave writes into the status line a moment later, so the reason also stays in a notification until the user closes it.
+    const missing = (params.has('p') || params.has('tpl') || params.has('my')) && !start;
+    if (missing && note) note.textContent = TEXTS.notFound[lang];
+    // A project of a server account may arrive with the first pull: the notification waits for it.
+    if (missing && !(server && params.has('p'))) notify(root, TEXTS.notFound[lang], 'error');
     // A link that cannot be read must not look like a normal start with the sample.
     const unreadable =
       (params.has('template') && templateFor(key, tl) === undefined) || (view.location.hash.startsWith('#s=') && codeFromHash(view.location.hash) === null);
     if (unreadable && !start && note) note.textContent = TEXTS.badLink[lang];
+    if (unreadable && !start) notify(root, TEXTS.badLink[lang], 'error');
   }
   // The list of notations names the notation of the open code, not the one of the sample in the markup.
   const notationList = page.querySelector('[data-notation-select]');
@@ -559,11 +564,14 @@ export const initEditorProjects = ({
     if (note?.textContent === TEXTS.notFound[lang]) note.textContent = '';
     run();
   };
+  const lost = !project && !start && params.has('p');
   server?.ready(project?.id).then((result) => {
-    if (!result.ok) return;
-    findAgain();
-    renderTree();
-    askAboutServer(result);
+    if (result.ok) {
+      findAgain();
+      renderTree();
+      askAboutServer(result);
+    }
+    if (lost && !store.get(params.get('p'))) notify(root, TEXTS.notFound[lang], 'error');
   });
 
   // A share link must not replace work by itself. The address loses the code at once, so initEditorActions, which runs next, does not apply it.

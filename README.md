@@ -6,6 +6,14 @@
 
 Состояние проекта, правила работы, карта веток и план собраны в [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md) (английская версия `docs/PROJECT-STATE.en.md`). Разборы работ для защиты лежат в [`docs/study/`](docs/study/README.md). Установленные навыки для ИИ-агентов (Accelerator) описаны в `docs/ACCELERATOR.md` (английская версия `docs/ACCELERATOR.en.md`).
 
+## Участие и сообщество
+
+- Как вносить изменения: [`CONTRIBUTING.md`](CONTRIBUTING.md) (English: [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md))
+- Кодекс поведения: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) (English: [`CODE_OF_CONDUCT.en.md`](CODE_OF_CONDUCT.en.md))
+- Вопросы и поддержка: [`SUPPORT.md`](SUPPORT.md) (English: [`SUPPORT.en.md`](SUPPORT.en.md))
+- Уязвимости: [`SECURITY.ru.md`](SECURITY.ru.md) (English: [`SECURITY.md`](SECURITY.md))
+- Лицензия: MIT, файл [`LICENSE`](LICENSE)
+
 ## Технологии
 
 - HTML5, CSS3 (БЭМ, CSS-переменные, Flexbox, Grid), JavaScript ES2022
@@ -70,3 +78,11 @@ DSLKit is a web IDE for diagrams as code. You need Node.js 24 with npm and Git. 
 1. Site: `npm install`, then `npm run dev` (http://localhost:5173) and `npm test`. `npm run check:env` also expects `git config --global user.name` and `user.email`.
 2. Editor server (separate dependencies): `cd server`, `npm install`, copy `.env.example` to `.env`, set `JWT_SECRET` (at least 32 characters), `npm start`. See [`server/README.en.md`](server/README.en.md).
 3. React app (separate dependencies): `cd react-app`, `npm install`, `npm test`, `npm run dev`.
+
+## Community
+
+- Contributing: [`CONTRIBUTING.en.md`](CONTRIBUTING.en.md) (Russian: [`CONTRIBUTING.md`](CONTRIBUTING.md))
+- Code of Conduct: [`CODE_OF_CONDUCT.en.md`](CODE_OF_CONDUCT.en.md) (Russian: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md))
+- Questions and support: [`SUPPORT.en.md`](SUPPORT.en.md) (Russian: [`SUPPORT.md`](SUPPORT.md))
+- Security: [`SECURITY.md`](SECURITY.md) (Russian: [`SECURITY.ru.md`](SECURITY.ru.md))
+- License: MIT, see [`LICENSE`](LICENSE)

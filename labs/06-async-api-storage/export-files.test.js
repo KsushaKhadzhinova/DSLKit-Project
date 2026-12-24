@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { jpegSize, pdfFromJpeg } from '../../site/js/utils/pdf-file.js';
+import { jpegSize, MAX_PAGE_POINTS, pdfFromJpeg } from '../../site/js/utils/pdf-file.js';
 import { crc32, zipFiles } from '../../site/js/utils/zip-writer.js';
 
 const text = (bytes) => new TextDecoder().decode(bytes);
@@ -57,4 +57,10 @@ test('the page stream is valid: cm has exactly six numbers and the matrix fills 
   assert.equal(numbers.length, 6);
   assert.deepEqual(numbers.map(Number), [400, 0, 0, 300, 0, 0]);
   assert.deepEqual(tokens.slice(at + 1), ['/Im0', 'Do', 'Q']);
+});
+
+test('a PDF page larger than the viewer limit is scaled down with the same proportions', () => {
+  const pdf = text(pdfFromJpeg({ jpeg: JPEG, width: 28940, height: 14470 }));
+  assert.match(pdf, new RegExp(`/MediaBox \\[0 0 ${MAX_PAGE_POINTS} ${MAX_PAGE_POINTS / 2}\\]`));
+  assert.match(pdf, new RegExp(`q ${MAX_PAGE_POINTS} 0 0 ${MAX_PAGE_POINTS / 2} 0 0 cm`));
 });

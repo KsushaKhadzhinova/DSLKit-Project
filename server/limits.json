@@ -6,8 +6,9 @@
   "titleMax": 80,
   "descriptionMax": 500,
   "sourceMax": 200000,
+  "boardSourceMax": 2000000,
   "notationMax": 40,
-  "bodyBytes": "1300kb",
+  "bodyBytes": "6200kb",
   "projectsPerUser": 500,
   "pageSizeDefault": 20,
   "pageSizeMax": 50,
@@ -51,5 +52,16 @@
   "versionsKept": 30,
   "refreshGraceSeconds": 30,
   "projectsPerDay": 5,
-  "storageBytesPerUser": 50000000
+  "storageBytesPerUser": 50000000,
+  "aiPerDayFree": 20,
+  "aiPerMinuteFree": 5,
+  "proProjectsPerUser": 5000,
+  "proProjectsPerDay": 100,
+  "proStorageBytesPerUser": 500000000,
+  "aiPerDayPro": 200,
+  "aiPerMinutePro": 15,
+  "billingRateMax": 10,
+  "billingRateWindowMinutes": 15,
+  "billingWebhookRateMax": 120,
+  "billingWebhookRateWindowMinutes": 1
 }

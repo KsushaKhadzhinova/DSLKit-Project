@@ -69,3 +69,11 @@ test('the site address defaults to the public site in production and to the loca
   assert.equal(loadConfig({ ...db, NODE_ENV: 'test' }).siteUrl, 'http://localhost:5173');
   assert.equal(loadConfig({ ...db, NODE_ENV: 'production', SITE_URL: 'https://example.test/' }).siteUrl, 'https://example.test');
 });
+
+test('the cookie domain must be a known site domain', () => {
+  const base = { NODE_ENV: 'test', JWT_SECRET: 'x'.repeat(40) };
+  assert.equal(loadConfig(base).cookieDomain, '');
+  assert.equal(loadConfig({ ...base, NODE_ENV: 'production', DB_DIALECT: 'sqlite' }).cookieDomain, '.dslkit.app');
+  assert.equal(loadConfig({ ...base, COOKIE_DOMAIN: 'dslkit.app' }).cookieDomain, 'dslkit.app');
+  assert.throws(() => loadConfig({ ...base, COOKIE_DOMAIN: 'evil.example' }), /COOKIE_DOMAIN/);
+});

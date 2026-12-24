@@ -1,0 +1,64 @@
+name: Bug report / Сообщение об ошибке
+description: Something does not work as described. / Что-то работает не так, как описано.
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за сообщение. Не вставляйте пароли, ключи и значения из `.env` — это публичная страница.
+        Thanks for the report. Do not paste passwords, keys or `.env` values — this page is public.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened? / Что произошло?
+      description: The actual behaviour. / Фактическое поведение.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Шаги для воспроизведения
+      description: Numbered steps from a clean start. / Пронумерованные шаги с чистого старта.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See the error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour / Ожидаемое поведение
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where in the project? / Где в проекте?
+      description: Page, file or lab, for example `site/index.html` or `server/`. / Страница, файл или лабораторная.
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version / Версия Node.js
+      placeholder: '24.x (node -v)'
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system / Браузер и система
+      placeholder: 'Chrome 130, Windows 11'
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots / Логи или скриншоты
+      description: Console output or the terminal output. Remove any secrets first. / Вывод консоли или терминала. Сначала уберите секреты.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks / Проверки
+      options:
+        - label: I searched the existing issues. / Я искал(а) среди существующих задач.
+          required: true
+        - label: This is not a security vulnerability (those are reported privately). / Это не уязвимость безопасности (они сообщаются приватно).
+          required: true

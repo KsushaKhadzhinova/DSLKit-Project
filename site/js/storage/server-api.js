@@ -187,7 +187,8 @@ export const createServerApi = ({
     register: async ({ email, password, displayName, language }) => {
       const result = await call('/auth/register', { method: 'POST', body: { email, password, displayName, language } });
       if (!result.ok) return result;
-      if (!validSession(result.data)) return { ok: true, pending: true };
+      if (result.data?.status === 'confirmation_sent') return { ok: true, pending: true };
+      if (!validSession(result.data)) return offline;
       take(result.data);
       return { ok: true, user: result.data.user };
     },

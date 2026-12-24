@@ -21,6 +21,11 @@ function defineModels(sequelize) {
       // New diagrams of the current UTC day: a counter, so deleting a diagram does not give the quota back.
       createdDay: { type: DataTypes.STRING(10), allowNull: true },
       createdCount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      plan: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'free' },
+      planStatus: { type: DataTypes.STRING(12), allowNull: false, defaultValue: 'none' },
+      planUntil: { type: DataTypes.DATE, allowNull: true },
+      billingCustomerId: { type: DataTypes.STRING(64), allowNull: true },
+      billingSubscriptionId: { type: DataTypes.STRING(64), allowNull: true },
       searchText: { type: DataTypes.STRING(300), allowNull: false, defaultValue: '' },
     },
     {
@@ -40,6 +45,7 @@ function defineModels(sequelize) {
       title: { type: DataTypes.STRING(80), allowNull: false },
       description: { type: DataTypes.STRING(500), allowNull: false, defaultValue: '' },
       notation: { type: DataTypes.STRING(40), allowNull: false },
+      kind: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'diagram' },
       source: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
       visibility: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'private' },
       searchText: { type: DataTypes.STRING(1000), allowNull: false, defaultValue: '' },
@@ -158,13 +164,36 @@ function defineModels(sequelize) {
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(User, { as: 'user', foreignKey: 'userId' });
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
+  const BillingEvent = sequelize.define(
+    'BillingEvent',
+    {
+      id: { type: DataTypes.STRING(64), primaryKey: true },
+      type: { type: DataTypes.STRING(40), allowNull: false },
+      userId: { type: DataTypes.UUID, allowNull: true },
+    },
+    { tableName: 'billing_events', updatedAt: false },
+  );
+
   User.hasMany(AiUsage, { foreignKey: 'userId', onDelete: 'CASCADE' });
   User.hasMany(PasswordReset, { foreignKey: 'userId', onDelete: 'CASCADE' });
   User.hasMany(EmailConfirmation, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
   const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
   const FeedbackReport = sequelize.define('FeedbackReport', require('./feedback-model').columns, { tableName: 'feedback_reports', timestamps: false });
-  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, EmailConfirmation, AiUsage, RequestLog, WaitlistRequest, FeedbackReport };
+  return {
+    User,
+    Project,
+    ProjectVersion,
+    ProjectMember,
+    RefreshToken,
+    PasswordReset,
+    EmailConfirmation,
+    AiUsage,
+    BillingEvent,
+    RequestLog,
+    WaitlistRequest,
+    FeedbackReport,
+  };
 }
 
 function createTransactionRunner(sequelize, serialize) {

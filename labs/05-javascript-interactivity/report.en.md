@@ -135,6 +135,7 @@ import { initAppSearch } from './components/app-search.js';
 import { initAuthForm, initAuthMenu } from './components/auth.js';
 import { initAuthGate } from './components/auth-gate.js';
 import { initPasswordReset } from './components/password-reset.js';
+import { initEmailConfirm } from './components/email-confirm.js';
 import { initBurger } from './components/burger.js';
 import { initCanvasDrag } from './components/canvas-drag.js';
 import { initDashboard } from './components/dashboard.js';
@@ -196,6 +197,7 @@ export const COMPONENTS = [
   initPricing,
   initAuthForm,
   initPasswordReset,
+  initEmailConfirm,
   initNativeValidation,
   initDashboard,
   initQuota,

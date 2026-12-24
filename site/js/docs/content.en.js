@@ -176,6 +176,8 @@ The bar is refreshed on every page of the application.`,
 - The board tools: Element, Connect, Rename, Delete (see the section on the toolbar).
 - The menu "⋯": Check, Format, Share (copies the code to the clipboard), Save as a template, the choice of notation, Auto layout (resets manual pos= places), import, export, tour, "Refresh from the server", the autosave switch, theme, account, language. The gear icon leads to the settings.
 
+- The tour: a short one (4 steps) opens by default; the menu "⋯" and the link [Extended tutorial](editor.html?tour=full) start the full one (11 steps). Progress and the choice are remembered.
+
 ## The left column
 
 The activity bar: Files (the explorer with the project list and the quota), Templates (the list of notations), Search (Ctrl+F), Git, AI assistant. Pressing a file in the explorer opens the project.
@@ -344,7 +346,7 @@ Check the network and the engine chosen in the settings. For the "DSLKit server"
 
 ## Sign-up does not work
 
-The browser must offer safe storage: https or localhost. Private mode and a full storage also prevent saving.
+The browser must offer safe storage: https or localhost. Private mode and a full storage also prevent saving. If the account is made on the server, confirm the email first: open the link from the letter (valid for 24 hours). Sign-in does not work before that.
 
 ## A block cannot be dragged
 

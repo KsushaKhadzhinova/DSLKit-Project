@@ -35,12 +35,13 @@ const HIGH_LIMITS = {
   registerRateMax: 100000,
   refreshRateMax: 100000,
   generalRateMax: 100000,
+  billingRateMax: 100000,
   projectsPerDay: 100000,
   passwordResetRequestRateMax: 100000,
   passwordResetConfirmRateMax: 100000,
 };
 
-async function startServer({ env = {}, limits = {}, mailer } = {}) {
+async function startServer({ env = {}, limits = {}, mailer, billingFetch } = {}) {
   const mails = [];
   const letters = [];
   const clock = {
@@ -69,7 +70,7 @@ async function startServer({ env = {}, limits = {}, mailer } = {}) {
     sendEmailConfirmation: async (mail) => void letters.push({ ...mail, kind: 'confirm' }),
     sendRegistrationNotice: async (mail) => void letters.push({ ...mail, kind: 'notice' }),
   };
-  const { app } = createApp({ config, db, now: () => clock.now, logger: { error() {}, info() {} }, mailer: mailer ?? capture });
+  const { app, quotaFor } = createApp({ config, db, now: () => clock.now, logger: { error() {}, info() {} }, mailer: mailer ?? capture, billingFetch });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -118,7 +119,7 @@ async function startServer({ env = {}, limits = {}, mailer } = {}) {
     await db.sequelize.close().catch(() => {});
     if (pg) await pg.drop();
   };
-  return { api, app, base, clock, config, db, mails, letters, signup, confirmToken, close };
+  return { api, app, base, clock, config, db, mails, letters, quotaFor, signup, confirmToken, close };
 }
 
 const validProject = (over = {}) => ({ title: 'Flow', description: 'demo', notation: 'flowchart', source: 'a -> b', visibility: 'private', ...over });

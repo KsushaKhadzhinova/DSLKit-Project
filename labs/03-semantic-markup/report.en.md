@@ -149,6 +149,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#2563eb" />
     <script src="js/lang-early.js"></script>
+    <link rel="preload" href="fonts/inter-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body class="page">
@@ -234,6 +235,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
         <figure class="hero__figure">
           <img
             class="hero__image"
+            fetchpriority="high"
             src="images/hero-diagram.svg"
             alt="Редактор DSLKit: слева код на DSL, справа диаграмма IDEF0 с блоками A0 и A1"
             width="809"
@@ -723,6 +725,8 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/app/login.html',
     'app/reset.html',
     'en/app/reset.html',
+    'app/confirm.html',
+    'en/app/confirm.html',
     'app/register.html',
     'en/app/register.html',
     'app/docs.html',
@@ -737,7 +741,7 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/request-received.html',
   ])
     assert.ok(names.includes(page), page);
-  assert.equal(names.length, 42);
+  assert.equal(names.length, 44);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);

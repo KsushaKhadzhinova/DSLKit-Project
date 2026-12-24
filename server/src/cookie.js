@@ -16,10 +16,11 @@ function readRefreshCookie(req) {
 // A custom header cannot be sent by a plain form or image from another site (it needs a CORS preflight, which only allowed origins pass).
 const isCookieClient = (req) => req.get(HEADER) === MARK;
 
-function attributes(config, maxAge) {
-  const parts = [`Path=/api/auth`, `Max-Age=${maxAge}`, 'HttpOnly', 'SameSite=Lax'];
-  if (config.production) parts.push('Secure');
-  if (config.cookieDomain) parts.push(`Domain=${config.cookieDomain}`);
+// Only plain flags and numbers from the config reach the header; the token is the only variable text.
+function attributes({ production, cookieDomain }, maxAge) {
+  const parts = [`Path=/api/auth`, `Max-Age=${Number(maxAge)}`, 'HttpOnly', 'SameSite=Lax'];
+  if (production === true) parts.push('Secure');
+  if (cookieDomain) parts.push(`Domain=${cookieDomain}`);
   return parts.join('; ');
 }
 
