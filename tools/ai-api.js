@@ -1,10 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { NOTATION_KEYS, formatProblem, parseDiagram } from '../site/js/notations/index.js';
 import { handleClarify } from './ai-questions.js';
 import { PROVIDERS, checkBaseUrl, createAsk } from './ai-provider.js';
 import { reviewWithAi } from './ai-review.js';
+import { buildReference } from './dsl-reference.js';
 import { listNotations } from './render-api.js';
 import { VISION_SIGNATURES, VISION_TASK, VISION_TYPES, retryMessage, visionBlock, visionIssues } from './ai-vision.js';
 
@@ -26,7 +24,6 @@ const DEFAULT_IMAGE_MB = 5;
 const RATE_LIMIT = 6;
 const RATE_WINDOW_MS = 60_000;
 const LANGS = ['ru', 'en'];
-const REFERENCE_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'DSL-REFERENCE.en.md');
 const MAX_REFERENCE = 40_000;
 
 // The first bytes of a real picture of each kind: the declared type must match the content.
@@ -130,7 +127,8 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, readReference, authorize, usage } = {}) => {
   const hits = new Map();
   const day = { key: '', count: 0 };
-  const reference = readReference ?? (() => readFileSync(REFERENCE_FILE, 'utf8'));
+  // Built in memory from the notations: no file content ever goes into the request to the provider.
+  const reference = readReference ?? (() => buildReference('en'));
   const clean = (value) => (typeof value === 'string' ? value.trim() : '');
   const settings = () => {
     const provider = clean(env.AI_PROVIDER).toLowerCase() || 'anthropic';
