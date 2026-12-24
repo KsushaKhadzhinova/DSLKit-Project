@@ -232,6 +232,34 @@ describe('auth', () => {
     assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: tokens.at(-1) } })).status, 200);
   });
 
+  const refresh = (refreshToken) => s.api('POST', '/api/auth/refresh', { body: { refreshToken } });
+  async function loginAgain(u) {
+    return (await s.api('POST', '/api/auth/login', { body: { email: u.email, password: u.password } })).body.refreshToken;
+  }
+  async function rotateTimes(token, times) {
+    let current = token;
+    for (let i = 0; i < times; i++) {
+      const r = await refresh(current);
+      assert.equal(r.status, 200);
+      current = r.body.refreshToken;
+    }
+    return current;
+  }
+
+  test('many refreshes on one device do not sign out another', async () => {
+    const phone = await s.signup();
+    await rotateTimes(await loginAgain(phone), 15);
+    assert.equal((await refresh(phone.refreshToken)).status, 200);
+  });
+
+  test('reusing a token rotated long ago still revokes every session', async () => {
+    const u = await s.signup();
+    const latest = await rotateTimes(u.refreshToken, 15);
+    s.clock.advance(31_000);
+    assert.equal((await refresh(u.refreshToken)).status, 401);
+    assert.equal((await refresh(latest)).status, 401);
+  });
+
   describe('access token', () => {
     test('/api/me returns the own profile including the email', async () => {
       const u = await s.signup();

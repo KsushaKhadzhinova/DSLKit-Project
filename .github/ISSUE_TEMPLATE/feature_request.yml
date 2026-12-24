@@ -1,0 +1,42 @@
+name: Feature request / Предложение функции
+description: An idea for the site, the editor or the documentation. / Идея для сайта, редактора или документации.
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or need / Проблема или потребность
+      description: What is hard or missing today, and for whom? / Что сейчас неудобно или отсутствует и для кого?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution / Предлагаемое решение
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered / Рассмотренные альтернативы
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Область
+      options:
+        - Site (site/) / Сайт
+        - Editor and server (server/) / Редактор и сервер
+        - React app (react-app/) / React-приложение
+        - Documentation / Документация
+        - Other / Другое
+    validations:
+      required: true
+  - type: checkboxes
+    id: language
+    attributes:
+      label: Language / Язык
+      description: Texts are kept in Russian and English together. / Тексты ведутся на русском и английском вместе.
+      options:
+        - label: I understand that RU and EN texts change together. / Я понимаю, что тексты на русском и английском меняются вместе.
+          required: true
