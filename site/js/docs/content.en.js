@@ -210,6 +210,7 @@ One second after you stop typing the diagram and the problems update themselves;
 - **Connect** turns on the link mode. Choose the link type in the list, press the source block, then the target block. Esc cancels the mode. A block cannot be linked to itself.
 - **Rename** (or a double click on a block) opens a field over the block: Enter keeps the label, Esc cancels. If the element has no label its name is changed in the code.
 - **Delete** (or Delete / Backspace on a selected block) removes the block with its links.
+- A **link** (arrow) is selected by a click, or by Tab and Enter: its code line is marked. **Delete** removes the link, **F2** or a double click changes its label; the Rename and Delete buttons act on it too. Not for IDEF0, sequence and Gantt diagrams.
 
 Every change passes a strict gate: if it would create a new error of the notation it is refused, and the status line tells why.
 
