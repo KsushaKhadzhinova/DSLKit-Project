@@ -1,6 +1,7 @@
 import { NOTATIONS, formatProblem, parseDiagram } from '../notations/index.js';
 import { ID } from '../notations/common.js';
 import { declares, setNodePosition } from './node-position.js';
+import { wholeName, withoutLabel } from './where-used.js';
 import { languageIndex, pick } from './lang.js';
 
 // Names of the elements for the palette; a keyword without a name is shown as it is written in the code.
@@ -337,7 +338,7 @@ export const removeElement = (code, id) => {
     const close = lines.findIndex((line, index) => index > at && line.trim() === '}');
     end = close < 0 ? lines.length - 1 : close;
   }
-  const word = new RegExp(`(?<![\\w.\\u00C0-\\u024F\\u0400-\\u04FF-])${escapeRegExp(id)}(?![\\w\\u00C0-\\u024F\\u0400-\\u04FF-])`);
+  const word = wholeName(id);
   const holder = HOLDER(id);
   const event = EVENT_OF(id);
   const members = [];
@@ -349,7 +350,7 @@ export const removeElement = (code, id) => {
       return true;
     }
     const text = unquoted(line).trim();
-    const joins = (LINK_MARKS.test(text) || LINK_WORDS.test(text) || event.test(text)) && !text.startsWith('//') && word.test(text);
+    const joins = (LINK_MARKS.test(text) || LINK_WORDS.test(text) || event.test(text)) && !text.startsWith('//') && word.test(withoutLabel(text));
     if (joins) links += 1;
     return !joins;
   });
@@ -387,7 +388,7 @@ const IDENTIFIER = new RegExp(`^${ID}$`);
 export const renameId = (code, id, name) => {
   if (!IDENTIFIER.test(name) || !code.split('\n').some((line) => declares(line, id))) return null;
   if (name.toLowerCase() !== id.toLowerCase() && taken(code, name)) return null;
-  const word = new RegExp(`(?<![\\w.\\u00C0-\\u024F\\u0400-\\u04FF-])${escapeRegExp(id)}(?![\\w\\u00C0-\\u024F\\u0400-\\u04FF-])`, 'g');
+  const word = wholeName(id, 'g');
   const swap = (part) => part.replace(word, () => name);
   const quoted = (text) =>
     text
@@ -398,8 +399,8 @@ export const renameId = (code, id, name) => {
     .split('\n')
     .map((line) => {
       if (line.trim().startsWith('//')) return line;
-      const message = /^(.*?->.*?)(\s:\s.*)$/.exec(line);
-      return message ? quoted(message[1]) + message[2] : quoted(line);
+      const head = withoutLabel(line);
+      return quoted(head) + line.slice(head.length);
     })
     .join('\n');
 };

@@ -151,7 +151,7 @@ export const parseDiagram = (source) => {
   const model = NOTATIONS[key].parse(lines.slice(1), header, source);
   model.notation = key;
   model.problems.unshift(...extra);
-  model.problems.push(...strictProblems(key, model), ...conformanceProblems(key, model));
+  if (!model.free) model.problems.push(...strictProblems(key, model), ...conformanceProblems(key, model));
   return sortProblems(model);
 };
 

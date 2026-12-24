@@ -191,6 +191,7 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 ## The bottom panel
 
 - **Problems**: the list of errors and warnings; the "file:line" link puts the cursor on the line; the "Fix" button hands the error to the assistant.
+- **Free mode**: the button «Strict notation / Free mode» above the problem list switches the notation check off for one diagram. Any block and link is accepted (an unknown block is drawn as a plain one), rules become folded hints, syntax errors stay. The mode is a field of the project (\`mode\`) and shows in the text as \`// dslkit-mode: free\`. Such a diagram does not conform to the standard of its notation. Going back to strict shows the number of violations and changes nothing.
 - **Assistant**: an offline rule-based helper (no network, no external AI): "Fix errors", "Explain the diagram", "Format".
 - **Output**: the log of runs (the last 50).
 - **Versions**: the history of the diagram. A version is kept by every Save, by the Commit button and by the autosave (at most once in five minutes); the button **Restore** brings the code of that version back.
@@ -209,9 +210,11 @@ One second after you stop typing the diagram and the problems update themselves;
 - **Element** opens a menu of shapes for the current notation. Press a shape to add it (the layout picks the place) or drag it onto the canvas: the block appears where you release the pointer, and moves down if the place is taken.
 - **Connect** turns on the link mode. Choose the link type in the list, press the source block, then the target block. Esc cancels the mode. A block cannot be linked to itself.
 - **Rename** (or a double click on a block) opens a field over the block: Enter keeps the label, Esc cancels. If the element has no label its name is changed in the code.
-- **Delete** (or Delete / Backspace on a selected block) removes the block with its links.
+- **Delete** (or Delete / Backspace on a selected block) removes the block with its links; messages that only mention its name in the text after the colon stay. The Undo button or Ctrl+Z (with the cursor outside the code field) brings it back.
+- **Where used** in the properties panel of the selected block lists the lines that declare it and the links it takes part in; a click on a line goes to it in the code. Mentions in labels and message texts do not count.
 
 Every change passes a strict gate: if it would create a new error of the notation it is refused, and the status line tells why.
+
 
 ## Dragging blocks
 
