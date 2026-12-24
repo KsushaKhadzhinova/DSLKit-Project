@@ -75,7 +75,7 @@ test('a long line of unfinished links is read quickly', () => {
   assert.ok(Date.now() - started < 3000);
 });
 
-test('an unclosed pipe is kept as text, and a colour in a style statement does not hide the next statement', () => {
+test('a link with an unclosed pipe draws no edge, and a colour in a style statement does not hide the next statement', () => {
   const result = importDiagram('flowchart LR\nA --> |x B');
   assert.equal(result.ok, true);
   assert.equal(result.dsl.includes('edge A -> B "x"'), false);
