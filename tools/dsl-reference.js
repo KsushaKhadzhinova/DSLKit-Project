@@ -35,7 +35,7 @@ const TEXT = {
     },
     imports: 'Импорт файлов и картинок',
     importsIntro:
-      'Мастер «Автоматическое построение» принимает файлы до 10 МБ. Формат определяется по содержимому, затем по расширению. Структурные форматы читает детерминированный импортёр без ключа ИИ (site/js/utils/diagram-file-import.js), картинки и PDF читает только ИИ сервера.',
+      'Мастер «Автоматическое построение» принимает файлы до 10 МБ. Формат определяется по содержимому, затем по расширению. Структурные форматы читает детерминированный импортёр без ключа ИИ (site/js/utils/diagram-file-import.js), картинки и PDF читает только ИИ сервера. Связи Mermaid всех видов (`--o`, `--x`, `<-->`, `==>`, `-.->`) становятся обычными связями: вид наконечника и двусторонность не переносятся. CSV читается по RFC 4180. Обрезанные до 80 знаков подписи, узлы с повторным id и незакрытая кавычка CSV перечисляются в замечаниях.',
     importsRows: [
       ['draw.io (.drawio, .dio, сжатое и несжатое), SVG (экспорт draw.io, Graphviz, Mermaid)', 'блок-схема ГОСТ, BPMN или граф, положения pos=XxY сохраняются'],
       ['JSON (nodes и edges, Cytoscape, Excalidraw, Lucid)', 'граф или блок-схема ГОСТ'],
@@ -80,7 +80,7 @@ const TEXT = {
     },
     imports: 'Importing files and pictures',
     importsIntro:
-      'The wizard "Automatic build" takes files up to 10 MB. The format is found by the content first, then by the extension. Structured formats are read by the deterministic importer without an AI key (site/js/utils/diagram-file-import.js); pictures and PDF are read only by the AI of the server.',
+      'The wizard "Automatic build" takes files up to 10 MB. The format is found by the content first, then by the extension. Structured formats are read by the deterministic importer without an AI key (site/js/utils/diagram-file-import.js); pictures and PDF are read only by the AI of the server. Mermaid links of every form (`--o`, `--x`, `<-->`, `==>`, `-.->`) become plain links: the arrowhead and the double direction are not carried over. CSV is read by RFC 4180. Labels cut to 80 characters, nodes with a repeated id and an unclosed CSV quote are listed in the notes.',
     importsRows: [
       ['draw.io (.drawio, .dio, compressed or not), SVG (export of draw.io, Graphviz, Mermaid)', 'GOST flowchart, BPMN or graph, positions pos=XxY are kept'],
       ['JSON (nodes and edges, Cytoscape, Excalidraw, Lucid)', 'graph or GOST flowchart'],

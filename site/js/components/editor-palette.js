@@ -1,6 +1,8 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { readCode, revealLine, showCode } from './code-lines.js';
 import { notify } from './toast.js';
+import { openBoardField } from './board-field.js';
+import { initEdgeSelection } from './editor-edges.js';
 import { pointInDrawing } from './canvas-drag.js';
 import { parseDiagram } from '../notations/index.js';
 import { addElement, connectElements, gate, glyphFor, labelOf, linksFor, paletteFor, removeElement, renameElement, renameId } from '../utils/palette.js';
@@ -388,12 +390,13 @@ export const initEditorPalette = ({ root = document } = {}) => {
 
   // Delete: a block pressed on the board is selected, Delete or the button removes it with the links that touch it.
   let picked = null;
+  const enableTools = (on) => [editButton, removeButton].forEach((node) => node.setAttribute('aria-disabled', String(!on)));
   const markPicked = () => {
     remote.querySelectorAll('.notation__node--picked').forEach((node) => node.classList.remove('notation__node--picked'));
     const found = [...remote.querySelectorAll(NODE)].find((node) => node.dataset.id === picked);
     found?.classList.add('notation__node--picked');
     if (!found) picked = null;
-    [editButton, removeButton].forEach((node) => node.setAttribute('aria-disabled', String(!found)));
+    enableTools(Boolean(found));
     // The properties panel shows the block that is selected here: the selection has one owner, this module.
     page.dispatchEvent(new view.CustomEvent('dslkit:pick', { bubbles: true, detail: { id: picked } }));
   };
@@ -426,8 +429,28 @@ export const initEditorPalette = ({ root = document } = {}) => {
     return say(t('arranged', { count: nodes.length }));
   };
   arrangeButtons.forEach((button) => button.addEventListener('click', () => arrange(button.dataset.mode)));
+  // A link and a block are never selected at the same time.
+  const edges = initEdgeSelection({
+    root,
+    remote,
+    codeLines,
+    lang,
+    write,
+    say,
+    connecting,
+    onSelect: () => {
+      picked = null;
+      chosen.clear();
+      markPicked();
+      markGroup();
+      enableTools(true);
+    },
+  });
   remote.addEventListener('click', (event) => {
     if (connecting()) return;
+    const link = event.target.closest('.notation__edge-hit');
+    if (link) return edges.select(link);
+    edges.clear();
     const node = event.target.closest(NODE);
     if (node && event.shiftKey) {
       const id = node.dataset.id;
@@ -458,7 +481,7 @@ export const initEditorPalette = ({ root = document } = {}) => {
       removeSelected(node.dataset.id);
     }
   });
-  removeButton.addEventListener('click', () => removeSelected(picked));
+  removeButton.addEventListener('click', () => (edges.selected() ? edges.remove() : removeSelected(picked)));
 
   // Copy and paste: Ctrl+C remembers the selected block, Ctrl+V writes a copy of it (without its links) under a new identifier.
   let copied = null;
@@ -492,37 +515,21 @@ export const initEditorPalette = ({ root = document } = {}) => {
     if (id === null || !node) return say(t('nothingPicked'));
     // An element without a label (class, actor, participant) is named by its identifier, which is renamed everywhere in the code.
     const label = labelOf(code(), id);
-    const current = label ?? id;
-    const rect = node.getBoundingClientRect();
-    const field = el('input', 'board-edit');
-    field.value = current.replace(/\n/g, ' ');
-    field.setAttribute('aria-label', t('label'));
-    field.style.left = `${rect.left}px`;
-    field.style.top = `${rect.top + rect.height / 2 - 16}px`;
-    field.style.width = `${Math.max(rect.width, 140)}px`;
-    root.body.append(field);
-    field.focus();
-    field.select();
-    let done = false;
-    const finish = (keep) => {
-      if (done) return;
-      done = true;
-      field.remove();
-      if (!keep || field.value.trim() === '' || field.value === current) return;
-      const name = field.value.trim();
-      const text = label === null ? renameId(code(), id, name) : renameElement(code(), id, name);
-      if (text === null) return say(t('badName', { name }));
-      write(text);
-      say(t('renamed', { id }));
-    };
-    field.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') finish(true);
-      if (event.key === 'Escape') finish(false);
+    openBoardField({
+      root,
+      target: node,
+      value: label ?? id,
+      label: t('label'),
+      done: (name) => {
+        const text = label === null ? renameId(code(), id, name) : renameElement(code(), id, name);
+        if (text === null) return say(t('badName', { name }));
+        write(text);
+        return say(t('renamed', { id }));
+      },
     });
-    field.addEventListener('blur', () => finish(true));
     return id;
   };
-  editButton.addEventListener('click', () => rename(picked));
+  editButton.addEventListener('click', () => (edges.selected() ? edges.rename() : rename(picked)));
   remote.addEventListener('dblclick', (event) => {
     const node = connecting() ? null : event.target.closest(NODE);
     if (!node) return;
@@ -536,6 +543,7 @@ export const initEditorPalette = ({ root = document } = {}) => {
     clearSelection();
     refresh();
     markPicked();
+    if (edges.sync()) enableTools(true);
   });
   refresh();
   return { refresh, add, rename, notation: () => notation, connecting, picked: () => picked };

@@ -160,7 +160,7 @@ export const createCanvasView = ({ root, page }) => {
       return;
     }
     if (event.button !== 0 || !remote.querySelector('svg')) return;
-    if (event.target.closest?.('.notation__node') && !spaceHeld) return;
+    if (event.target.closest?.('.notation__node, .notation__edge-hit') && !spaceHeld) return;
     hand = { x: event.clientX, y: event.clientY, left: remote.scrollLeft, top: remote.scrollTop, moved: false };
     remote.dataset.panning = '';
     remote.setPointerCapture?.(event.pointerId);

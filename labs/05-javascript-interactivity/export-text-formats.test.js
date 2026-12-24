@@ -183,10 +183,11 @@ test('different ids that clean to the same text stay different in the exports (D
   assert.match(NOTATIONS['uml-timing'].generators.plantuml(parseDiagram(timing)), /a_b_2/);
 });
 
-test('Mermaid flowchart edges that DSLKit cannot keep are skipped, not turned into broken vertices (DV-64)', () => {
+test('Mermaid flowchart links of other forms never become broken vertices (DV-64)', () => {
   const result = importDiagram('flowchart LR\nA --o B\nC <--> D\nE ~~~ F\nG --> H');
-  assert.deepEqual(result.skipped, ['--o', '<-->', '~~~']);
+  assert.deepEqual(result.skipped, ['~~~']);
   assert.doesNotMatch(result.dsl, /--o|<|~~~/);
+  assert.match(result.dsl, /edge A -> B\nedge C -> D/);
   assert.match(result.dsl, /edge G -> H/);
 });
 
