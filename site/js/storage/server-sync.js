@@ -1,4 +1,7 @@
-const TITLE_MAX = 80;
+import { clipTitle } from './projects.js';
+
+// The server does not take an empty title: a project without one is sent under this name and is read back as untitled.
+const NO_TITLE = 'Untitled';
 
 const dictionary = (value) => (value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {});
 
@@ -23,12 +26,12 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     if (!pending.some((item) => item.op === op && item.id === id)) storage.set(queueKey, [...items, { op, id, ...extra }]);
   };
 
-  const body = (project) => ({ title: project.title.trim().slice(0, TITLE_MAX) || 'Untitled', notation: project.notation, source: project.source });
+  const body = (project) => ({ title: clipTitle(project.title) || NO_TITLE, notation: project.notation, source: project.source });
   const stamp = (text) => Date.parse(text) || now();
   const localShape = (remote, localId, before) => {
     const item = {
       id: localId,
-      title: remote.title,
+      title: remote.title === NO_TITLE ? '' : remote.title,
       notation: remote.notation,
       source: remote.source,
       created: stamp(remote.createdAt),

@@ -203,6 +203,8 @@ function projectRoutes({
       const current = serialize(project, access.level);
       return res.status(409).json({ error: { code: 'rev_conflict', message: 'The project was changed by someone else', current } });
     }
+    // A save that changes nothing (Ctrl+S again) keeps the revision: versions that repeat the same content would push the older ones out.
+    if (Object.entries(fields).every(([key, value]) => project[key] === value)) return res.json({ project: serialize(project, access.level) });
     const next = { ...fields, rev: project.rev + 1 };
     next.searchText = normalize(`${next.title ?? project.title} ${next.description ?? project.description}`);
     const saved = await db.transaction(async (transaction) => {

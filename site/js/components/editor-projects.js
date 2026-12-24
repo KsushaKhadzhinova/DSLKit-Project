@@ -4,7 +4,7 @@ import { notify } from './toast.js';
 import { TEMPLATE_LANGS, parseDiagram, templateFor } from '../notations/index.js';
 import { currentUser } from '../storage/accounts.js';
 import { can } from '../auth/permissions.js';
-import { createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
+import { clipTitle, copyTitle, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { createDraftStore } from '../storage/drafts.js';
 import { createDialogs } from './dialog.js';
 import { codeFromHash, packCode } from './editor-actions.js';
@@ -93,6 +93,10 @@ const SAFETY = {
   conflict: {
     ru: 'Проект изменён в другой вкладке или окне. Что сделать с вашим текстом?',
     en: 'The project was changed in another tab or window. What should happen to your text?',
+  },
+  templateConflict: {
+    ru: 'Шаблон изменён в другой вкладке или окне. Что сделать с вашим текстом?',
+    en: 'The template was changed in another tab or window. What should happen to your text?',
   },
   diffTitle: { ru: 'Отличается название: «{theirs}» вместо «{mine}».', en: 'The title differs: "{theirs}" instead of "{mine}".' },
   diffSource: { ru: 'Отличается текст диаграммы.', en: 'The diagram text differs.' },
@@ -354,10 +358,10 @@ export const initEditorProjects = ({
   const describe = () => {
     const source = readCode(codeLines);
     const model = parseDiagram(source);
-    return { source, title: model.title, notation: model.notation ?? 'idef0' };
+    return { source, title: clipTitle(model.title), notation: model.notation ?? 'idef0' };
   };
-  const saveTemplate = (id) => {
-    const saved = templates.save({ id, ...describe() });
+  // What the user sees after the template store answered: the saved template or a refusal with its reason.
+  const reportTemplate = (saved) => {
     if (!saved) {
       const saidDeleted = saved === false ? TEXTS.storage[lang] : TEXTS.templateDeleted[lang];
       if (note) note.textContent = saidDeleted;
@@ -369,15 +373,30 @@ export const initEditorProjects = ({
     notify(root, saidTemplate, 'success');
     return saved;
   };
+  // The open template after a save; a copy has a new id, the address follows it.
+  const keepTemplate = (answer) => {
+    const saved = reportTemplate(answer);
+    if (saved === null) return null;
+    drafts.clear(slotOf());
+    if (saved.id !== template.id) {
+      params.set('tpl', saved.id);
+      view.history.replaceState(null, '', `${view.location.pathname}?${params}`);
+      carryQuery();
+    }
+    template = saved;
+    lastSaved = saved.source;
+    name(titleOf(template, lang));
+    return template;
+  };
   const save = () => {
     if (template) {
-      const saved = saveTemplate(template.id);
-      if (saved === null) return null;
-      template = saved;
-      lastSaved = template.source;
-      drafts.clear(slotOf());
-      name(titleOf(template, lang));
-      return template;
+      const mine = describe();
+      const saved = templates.save({ id: template.id, ...mine, baseRev: template.rev ?? 0 });
+      if (saved?.conflict) {
+        resolveTemplateConflict(saved.conflict, mine);
+        return null;
+      }
+      return keepTemplate(saved);
     }
     const { source, title, notation } = describe();
     return finish(store.save({ id: project?.id, title, notation, source, baseRev: project ? (project.rev ?? 0) : undefined }), { source, title, notation });
@@ -463,31 +482,50 @@ export const initEditorProjects = ({
       .join(' ');
   // Another tab saved the project after this one opened it: the user picks what survives. Nothing is written before the answer.
   let asking = false;
-  const resolveConflict = async (theirs, mine, remote = null) => {
-    if (asking) return;
+  // Keeps the text in a draft and asks what to do with it; null when the window is closed without a choice.
+  const askConflict = async (question, theirs, mine, rev) => {
     asking = true;
-    drafts.set(slotOf(), mine.source, project.rev);
-    const answer = await dialogs.choose(`${SAFETY.conflict[lang]} ${differences(theirs, mine)}`, [
+    drafts.set(slotOf(), mine.source, rev);
+    const answer = await dialogs.choose(`${question} ${differences(theirs, mine)}`, [
       { label: SAFETY.mine[lang], value: 'mine' },
       { label: SAFETY.theirs[lang], value: 'theirs' },
       { label: SAFETY.copy[lang], value: 'copy' },
     ]);
     asking = false;
+    return answer;
+  };
+  // The stored text takes the place of the one in the editor.
+  const showTheirs = (theirs) => {
+    lastSaved = theirs.source;
+    drafts.clear(slotOf());
+    showCode(root, codeLines, theirs.source);
+    name(titleOf(theirs, lang));
+    run();
+  };
+  const resolveTemplateConflict = async (theirs, mine) => {
+    if (asking) return;
+    const answer = await askConflict(SAFETY.templateConflict[lang], theirs, mine, template.rev ?? 0);
+    if (answer === 'mine') keepTemplate(templates.save({ id: theirs.id, ...mine, force: true }));
+    else if (answer === 'copy') keepTemplate(templates.save({ ...mine, title: copyTitle(mine.title, SAFETY.copySuffix[lang]) }));
+    else if (answer === 'theirs') {
+      template = theirs;
+      showTheirs(theirs);
+    }
+  };
+  const resolveConflict = async (theirs, mine, remote = null) => {
+    if (asking) return;
+    const answer = await askConflict(SAFETY.conflict[lang], theirs, mine, project.rev);
     if (answer === 'mine') {
       if (remote) server.sync.rebase(project.id, remote.remoteRev);
       finish(store.save({ id: project.id, ...mine, force: true }), mine);
     } else if (answer === 'copy') {
-      const copy = store.save({ ...mine, title: `${mine.title}${SAFETY.copySuffix[lang]}` });
+      const copy = store.save({ ...mine, title: copyTitle(mine.title, SAFETY.copySuffix[lang]) });
       if (remote) server.sync.accept(project.id, theirs, remote.remoteRev);
       finish(copy, mine);
     } else if (answer === 'theirs') {
       if (remote) server.sync.accept(project.id, theirs, remote.remoteRev);
       project = remote ? store.raw(project.id) : theirs;
-      lastSaved = theirs.source;
-      drafts.clear(slotOf());
-      showCode(root, codeLines, theirs.source);
-      name(titleOf(theirs, lang));
-      run();
+      showTheirs(theirs);
     }
   };
 
@@ -546,7 +584,7 @@ export const initEditorProjects = ({
     maybeSave();
   });
   page.addEventListener('click', (event) => {
-    if (event.target.closest('[data-action="save-template"]')) saveTemplate();
+    if (event.target.closest('[data-action="save-template"]')) reportTemplate(templates.save(describe()));
   });
 
   // A link ?p=<id> opened in a new profile finds nothing before the first pull: after the pull the project is looked for again,

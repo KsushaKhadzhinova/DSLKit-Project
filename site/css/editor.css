@@ -2721,6 +2721,12 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
   border-color: var(--color-primary);
 }
 
+.dialog__hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
 .dialog__actions {
   display: flex;
   flex-wrap: wrap;

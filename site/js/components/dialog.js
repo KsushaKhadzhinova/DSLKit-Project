@@ -9,7 +9,7 @@ const TEXTS = {
   close: { ru: 'Закрыть окно', en: 'Close the window' },
 };
 
-const open = (root, { message, value = null, accept, choices = null }) =>
+const open = (root, { message, value = null, accept, choices = null, maxLength, hint }) =>
   new Promise((resolve) => {
     const lang = pageLanguage(root);
     const opener = root.activeElement;
@@ -35,6 +35,15 @@ const open = (root, { message, value = null, accept, choices = null }) =>
       field.value = value;
       field.setAttribute('aria-labelledby', 'dialog-message');
       form.append(field);
+      if (maxLength) field.maxLength = maxLength;
+      if (hint) {
+        const note = root.createElement('p');
+        note.className = 'dialog__hint';
+        note.id = 'dialog-hint';
+        note.textContent = hint;
+        field.setAttribute('aria-describedby', note.id);
+        form.append(note);
+      }
     }
     const actions = root.createElement('div');
     actions.className = 'dialog__actions';
@@ -103,9 +112,9 @@ const open = (root, { message, value = null, accept, choices = null }) =>
     field?.select?.();
   });
 
-// prompt(message, value) answers with the text or null, confirm(message) with true or false.
+// prompt(message, value, { maxLength, hint }) answers with the text or null, confirm(message) with true or false.
 export const createDialogs = (root = document) => ({
-  prompt: (message, value = '') => open(root, { message, value, accept: (text, yes) => (yes ? text : null) }),
+  prompt: (message, value = '', limits = {}) => open(root, { ...limits, message, value, accept: (text, yes) => (yes ? text : null) }),
   confirm: (message) => open(root, { message, accept: (_, yes) => yes }),
   // choose(message, [{ label, value }, ...]) answers with the value of the pressed button, or null when the window is closed without a choice.
   choose: (message, choices) => open(root, { message, choices, accept: () => null }),

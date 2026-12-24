@@ -6,7 +6,7 @@ import { openServer } from './server-session.js';
 import { scopedKey } from '../storage/scope.js';
 import { can } from '../auth/permissions.js';
 import { notify } from './toast.js';
-import { TRASH_DAYS, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
+import { TITLE_MAX, TRASH_DAYS, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { formatDateTime, pageLanguage, pluralForm } from '../utils/lang.js';
 import { fillPreview } from './project-preview.js';
 
@@ -30,6 +30,7 @@ const LABELS = {
     noneTemplates: 'Шаблонов не найдено. Сохраните проект как шаблон или создайте новый.',
     trashed: (time, left) => `Удалён ${time}, будет стёрт через ${left} дн.`,
     rename: 'Переименовать',
+    nameHint: (max) => `Не больше ${max} символов.`,
     remove: 'В корзину',
     restore: 'Восстановить',
     purge: 'Удалить навсегда',
@@ -85,6 +86,7 @@ const LABELS = {
     noneTemplates: 'No templates found. Save a project as a template or create a new one.',
     trashed: (time, left) => `Deleted ${time}, erased in ${left} ${left === 1 ? 'day' : 'days'}`,
     rename: 'Rename',
+    nameHint: (max) => `Up to ${max} characters.`,
     remove: 'Move to trash',
     restore: 'Restore',
     purge: 'Delete forever',
@@ -434,10 +436,11 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     notify(root, labels.storage, 'error');
     return false;
   };
+  const nameLimit = { maxLength: TITLE_MAX, hint: labels.nameHint(TITLE_MAX) };
   // Rename, trash and the deletions ask first, in a dialog of the page; the answer goes to `run`.
   const act = (action, item) => {
     const ask = {
-      rename: () => dialogs.prompt(labels.askName, title(item)),
+      rename: () => dialogs.prompt(labels.askName, title(item), nameLimit),
       'remove-template': () => dialogs.confirm(labels.askRemoveTemplate(title(item))),
       remove: () => dialogs.confirm(labels.askTrash(title(item))),
       purge: () => dialogs.confirm(labels.askPurge(title(item))),
@@ -537,7 +540,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     });
   });
   newTemplate?.addEventListener('click', () => {
-    then(dialogs.prompt(labels.askNewTemplate, ''), (name) => {
+    then(dialogs.prompt(labels.askNewTemplate, '', nameLimit), (name) => {
       if (name === null || name.trim() === '') return;
       const template = templates.save({ title: name, notation: 'idef0', source: templateFor('idef0', lang) });
       if (!template) {
