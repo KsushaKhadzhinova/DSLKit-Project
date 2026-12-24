@@ -187,24 +187,34 @@ const pipeLabel = (text, from) => {
   return null;
 };
 
+// Follows quotes and brackets: `top` is false for a character inside them or one that opens or closes them.
+const nesting = () => {
+  let depth = 0;
+  let quoted = false;
+  const top = (char) => {
+    if (char === '"') quoted = !quoted;
+    else if (quoted) return false;
+    else if (OPENING.includes(char)) depth += 1;
+    else if (CLOSING.includes(char)) depth = Math.max(0, depth - 1);
+    else return depth === 0;
+    return false;
+  };
+  return { top, broken: () => quoted || depth > 0 };
+};
+
 // `A & B -->|yes| C` becomes groups [[A, B], [C]] and labels ['yes']. `broken` means a quote or a bracket that is not closed.
 const chainOf = (statement) => {
   const groups = [[]];
   const labels = [];
   const open = new Set();
-  let depth = 0;
-  let quoted = false;
+  const nest = nesting();
   let invisible = false;
   let start = 0;
   const cut = (end) => groups[groups.length - 1].push(statement.slice(start, end));
   for (let at = 0; at < statement.length; at += 1) {
     const char = statement[at];
-    if (char === '"') quoted = !quoted;
-    else if (quoted) continue;
-    else if (OPENING.includes(char)) depth += 1;
-    else if (CLOSING.includes(char)) depth = Math.max(0, depth - 1);
-    else if (depth > 0) continue;
-    else if (char === '&' && at > 0 && spaceAt(statement, at - 1) && spaceAt(statement, at + 1)) {
+    if (!nest.top(char)) continue;
+    if (char === '&' && at > 0 && spaceAt(statement, at - 1) && spaceAt(statement, at + 1)) {
       cut(at);
       start = at + 1;
     } else {
@@ -220,7 +230,7 @@ const chainOf = (statement) => {
     }
   }
   cut(statement.length);
-  return { groups, labels, invisible, broken: quoted || depth > 0 };
+  return { groups, labels, invisible, broken: nest.broken() };
 };
 
 // Mermaid flowchart: nodes with a shape and a label, links with an optional label.
