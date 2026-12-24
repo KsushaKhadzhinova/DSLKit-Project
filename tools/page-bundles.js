@@ -10,6 +10,7 @@ const editor = /app-page--editor/;
 export const NEEDS = {
   initBurger: /burger__input/,
   initBackLink: /app-topbar|header__inner/,
+  initBoard: /app-page--board/,
   initAuthGate: /data-requires-auth/,
   initAuthMenu: /data-auth/,
   initAccordion: /id="faq"/,

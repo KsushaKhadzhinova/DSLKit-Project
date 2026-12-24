@@ -1817,6 +1817,22 @@
   stroke: var(--color-primary);
   stroke-width: 3;
 }
+.canvas__remote .notation__edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.canvas__remote .notation__edge-hit:focus-visible {
+  outline: none;
+  stroke: var(--color-primary);
+  stroke-opacity: 0.35;
+}
+.canvas__remote .notation__edge.notation__edge--picked {
+  stroke: var(--color-primary);
+  stroke-width: 3;
+}
 .notation__node--picked rect,
 .notation__node--picked ellipse,
 .notation__node--picked polygon,

@@ -87,6 +87,11 @@ export const initEditorProjects = ({
 
   const shownSource = (item) => (item.mode === 'free' ? withMode(item.source, true) : item.source);
   let project = params.has('p') ? store.get(params.get('p')) : null;
+  // A board is not text: its address leads to the page of boards.
+  if (project?.kind === 'board') {
+    go(`board.html?p=${encodeURIComponent(project.id)}`);
+    project = null;
+  }
   // ?tpl=<id> changes a template of the user, ?my=<id> starts a new diagram from it.
   let template = params.has('tpl') ? templates.get(params.get('tpl')) : null;
   const start = template ?? (params.has('my') ? templates.get(params.get('my')) : null);
@@ -239,7 +244,7 @@ export const initEditorProjects = ({
   const renderTree = () => {
     showQuota(quotaText, quotaBar, store.createdOn(), lang, can(user, 'diagram.unlimited'));
     if (!tree) return;
-    const items = store.list();
+    const items = store.list().filter((item) => item.kind !== 'board');
     const labelOf = (item) => {
       const plain = fileName(titleOf(item, lang));
       return items.filter((other) => fileName(titleOf(other, lang)) === plain).length > 1 ? fileName(`${titleOf(item, lang)} ${item.notation}`) : plain;
@@ -299,6 +304,7 @@ export const initEditorProjects = ({
       const saidDeleted = saved === false ? TEXTS.storage[lang] : TEXTS.templateDeleted[lang];
       if (note) note.textContent = saidDeleted;
       notify(root, saidDeleted, 'error');
+      setDirty(true);
       return null;
     }
     const saidTemplate = TEXTS.templateSaved[lang].replace('{title}', titleOf(saved, lang));
@@ -382,6 +388,8 @@ export const initEditorProjects = ({
     drafts.set(slotOf(), readCode(codeLines), project?.rev ?? 0);
     if (note) note.textContent = text;
     notify(root, text, 'error', rescue());
+    // The plain autosave of the code hid the marks on the same command: the project is still not saved.
+    setDirty(true);
     return null;
   };
   const askAboutServer = (result) => {
@@ -511,7 +519,9 @@ export const initEditorProjects = ({
     }, PROJECT_AUTOSAVE_MS);
   };
   new view.MutationObserver(schedule).observe(codeLines, { childList: true, subtree: true, characterData: true });
-  page.addEventListener('dslkit:save', save);
+  page.addEventListener('dslkit:save', (event) => {
+    if (!save()) event.preventDefault();
+  });
   // Signing in or out in another tab changes the owner of the projects: the pending change is kept for the old owner, then the page opens again
   // for the new one, so a save never lands in the wrong account.
   view.addEventListener?.('storage', (event) => {

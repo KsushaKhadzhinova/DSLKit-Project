@@ -128,6 +128,7 @@ import { watchPageErrors } from './utils/page-errors.js';
 import { initAnalytics } from './analytics.js';
 import { initAccordion } from './components/accordion.js';
 import { initBackLink } from './components/back-link.js';
+import { initBoard } from './components/board.js';
 import { initAutomation } from './components/automation.js';
 import { initClarify } from './components/clarify-panel.js';
 import { initReviewPanel } from './components/review-panel.js';
@@ -186,6 +187,7 @@ export const COMPONENTS = [
   initToasts,
   initBurger,
   initBackLink,
+  initBoard,
   initAuthGate,
   initAuthMenu,
   initAccordion,
@@ -655,6 +657,7 @@ const LABELS = {
     changed: (time) => `Изменён ${time}`,
     sample: 'Общий пример',
     published: 'опубликован',
+    board: 'Доска',
     saveTemplate: 'Сохранить как шаблон',
     edit: 'Изменить шаблон',
     removeTemplate: 'Удалить шаблон',
@@ -711,6 +714,7 @@ const LABELS = {
     changed: (time) => `Changed ${time}`,
     sample: 'Shared example',
     published: 'published',
+    board: 'Board',
     saveTemplate: 'Save as a template',
     edit: 'Edit the template',
     removeTemplate: 'Delete the template',
@@ -846,10 +850,14 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     const headingBox = el('h2', 'project-card__title');
     const link = el('a', 'project-card__link', titleOf(project, lang));
     if (trashed) link.setAttribute('aria-disabled', 'true');
+    else if (project.kind === 'board') link.href = `board.html?p=${encodeURIComponent(project.id)}`;
     else link.href = `editor.html?${kind === 'template' ? 'my' : 'p'}=${encodeURIComponent(project.id)}`;
+    if (project.kind === 'board') item.dataset.kind = 'board';
     headingBox.append(link);
     const tag = el('p', 'project-card__notation');
-    tag.append(el('span', 'project-card__tag', NOTATIONS[project.notation]?.short ?? project.notation.toUpperCase()));
+    tag.append(
+      el('span', 'project-card__tag', project.kind === 'board' ? labels.board : (NOTATIONS[project.notation]?.short ?? project.notation.toUpperCase())),
+    );
     if (project.published) tag.append(' ', el('span', 'badge', labels.published));
     const stamp = trashed
       ? labels.trashed(time(project.trashedAt), Math.min(TRASH_DAYS, Math.max(0, Math.ceil(TRASH_DAYS - (now() - project.trashedAt) / 86400000))))
@@ -876,6 +884,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     const actions = el('div', 'project-card__actions');
     actions.hidden = true;
     if (item.dataset.trashed) actions.append(button('restore', labels.restore), button('purge', labels.purge));
+    else if (item.dataset.kind === 'board') actions.append(button('rename', labels.rename), button('remove', labels.remove));
     else if (item.dataset.project) actions.append(button('rename', labels.rename), button('template', labels.saveTemplate), button('remove', labels.remove));
     else if (item.dataset.template)
       actions.append(button('rename', labels.rename), button('edit', labels.edit), button('remove-template', labels.removeTemplate));
@@ -993,7 +1002,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     const source = item.dataset.project || item.dataset.template ? sources.get(item) : templateFor(item.dataset.notation, exampleLang);
     if (!box || item.dataset.previewed === 'yes') return;
     item.dataset.previewed = 'yes';
-    fillPreview(box, source, lang);
+    fillPreview(box, source, lang, item.dataset.kind);
   };
 
   const render = () => {
@@ -1331,14 +1340,14 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
   const { select, current, tabName, panels, closeButton } = tabsApi;
 
   const markSaved = () => {
-    page.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot').forEach((dot) => dot.remove());
+    page.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot').forEach((dot) => (dot.hidden = true));
     page.querySelectorAll('.visually-hidden').forEach((note) => {
-      if (['не сохранено', 'unsaved'].includes(note.textContent.trim())) note.remove();
+      if (['не сохранено', 'unsaved'].includes(note.textContent.trim())) note.hidden = true;
     });
   };
 
   // Closing the last open file leaves the editor: the project list is shown.
-  const announce = (name) => page.dispatchEvent(new root.defaultView.CustomEvent(name, { bubbles: true }));
+  const announce = (name) => page.dispatchEvent(new root.defaultView.CustomEvent(name, { bubbles: true, cancelable: true }));
   const discard = () => {
     const index = current();
     tabs[index].hidden = true;
@@ -1348,7 +1357,16 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
     else announce('dslkit:close');
   };
 
+  // The file has unsaved changes when a dot or a note of the tab is shown; a file without them closes at once.
+  const unsaved = () =>
+    [...page.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot')].some((dot) => !dot.hidden) ||
+    [...page.querySelectorAll('.visually-hidden')].some((note) => !note.hidden && ['не сохранено', 'unsaved'].includes(note.textContent.trim()));
+
   closeButton?.addEventListener('click', () => {
+    if (!unsaved()) {
+      discard();
+      return;
+    }
     if (!dialog) return;
     dialog.returnValue = '';
     if (dialogText) {
@@ -1364,9 +1382,11 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
   });
   dialog?.addEventListener('close', () => {
     if (dialog.returnValue === 'save') {
-      announce('dslkit:save');
-      markSaved();
-      discard();
+      // A save that is refused (limit, full storage, conflict) cancels the event: the file stays open with the reason.
+      if (announce('dslkit:save')) {
+        markSaved();
+        discard();
+      }
     } else if (dialog.returnValue === 'discard') discard();
     dialog.returnValue = '';
   });

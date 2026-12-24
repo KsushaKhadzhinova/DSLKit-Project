@@ -45,6 +45,7 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     };
     if (remote.mode === 'free') item.mode = 'free';
     if (remote.trashedAt) item.trashedAt = stamp(remote.trashedAt);
+    if (remote.kind === 'board') item.kind = 'board';
     if (before?.published) item.published = true;
     return item;
   };
@@ -59,7 +60,8 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     let entry = entries()[localId];
     if (!entry) {
       const wanted = body(project);
-      const created = await api.create({ ...wanted, clientId: localId });
+      // The kind goes only with the creation, the server does not let it change.
+      const created = await api.create({ ...wanted, ...(project.kind === 'board' ? { kind: 'board' } : {}), clientId: localId });
       if (!created.ok) return failure(created);
       const { id, rev } = created.project;
       const current = !created.existing || Object.entries(wanted).every(([key, value]) => created.project[key] === value);

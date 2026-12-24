@@ -68,7 +68,8 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
   // A new project is refused (null) once the daily limit of the beta is used up, unless the user has no limit.
   // 'full': the store holds 200 projects (the trash counts), nothing is dropped to make room.
   // false: the browser refused the write (the storage is full or off). undefined: the id is in the trash.
-  const save = ({ id, title, notation, source, mode, baseRev, force = false }) => {
+  // `kind` is set when the project is created and never changes; a diagram has none.
+  const save = ({ id, title, notation, source, mode = undefined, kind = undefined, baseRev, force = false }) => {
     let projects = read();
     const at = projects.findIndex((item) => item.id === id && item.trashedAt === undefined);
     if (at < 0 && !unlimited && createdOn() >= DAILY_LIMIT) return null;
@@ -97,6 +98,8 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
       updated: stamp,
       rev: at >= 0 ? (projects[at].rev ?? 0) + 1 : 1,
     };
+    const stored = at >= 0 ? projects[at].kind : kind;
+    if (stored === 'board') project.kind = stored;
     if (mode === 'free') project.mode = 'free';
     if (at >= 0 && projects[at].published) project.published = true;
     if (at >= 0 && projects[at].seed) project.seed = true;

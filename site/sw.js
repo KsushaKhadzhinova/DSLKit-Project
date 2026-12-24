@@ -1,7 +1,7 @@
 // DSLKit service worker: the pages and files of the site work without a network after the first visit.
 // Only files of this site are cached. Requests to other servers, such as the Kroki diagram service, always go to the network.
 // In the production build (npm run build) this version and the list below are generated from the files of dist and the version is a hash of their content.
-const VERSION = 'dslkit-v12';
+const VERSION = 'dslkit-v13';
 const SHELL = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ const SHELL = [
   'en/offline.html',
   'app/dashboard.html',
   'app/editor.html',
+  'app/board.html',
   'app/settings.html',
   'app/welcome.html',
   'app/login.html',
@@ -22,6 +23,7 @@ const SHELL = [
   'app/decision.html',
   'en/app/dashboard.html',
   'en/app/editor.html',
+  'en/app/board.html',
   'en/app/settings.html',
   'en/app/welcome.html',
   'en/app/login.html',
@@ -71,8 +73,12 @@ const forgetOldCaches = async () => {
 const PRIVATE = /(^|,)\s*(no-store|private)/i;
 const NETWORK_WAIT = 4000;
 
+// A page is the same file whatever its query (?p=, ?t=), and it is read with ignoreSearch, so it is kept once, under its path.
+const withoutQuery = (address) => address.split('?')[0];
+
 const keep = async (request, response) => {
-  if (response.ok && !PRIVATE.test(response.headers.get('Cache-Control') ?? '')) (await caches.open(VERSION)).put(request, response.clone());
+  const key = request.mode === 'navigate' ? withoutQuery(request.url) : request;
+  if (response.ok && !PRIVATE.test(response.headers.get('Cache-Control') ?? '')) (await caches.open(VERSION)).put(key, response.clone());
   return response;
 };
 
