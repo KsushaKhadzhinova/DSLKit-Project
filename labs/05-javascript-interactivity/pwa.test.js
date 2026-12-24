@@ -147,7 +147,7 @@ test('a page is kept under its path without the query, so ?p= addresses do not p
   const worker = load();
   for (const id of ['a', 'b', 'c']) await worker.dispatch('fetch', { request: request(`app/editor.html?p=${id}`, { mode: 'navigate' }) }).answer;
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual([...worker.caches.stores.get('dslkit-v12').keys()], [`${ORIGIN}/app/editor.html`]);
+  assert.deepEqual([...worker.caches.stores.get('dslkit-v13').keys()], [`${ORIGIN}/app/editor.html`]);
   assert.equal(await textOf(await worker.caches.match(request('app/editor.html'))), `fresh ${ORIGIN}/app/editor.html?p=c`);
 });
 
