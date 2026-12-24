@@ -12,6 +12,7 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
     id: p.id,
     title: p.title,
     notation: p.notation,
+    mode: p.mode ?? 'strict',
     ...(source ? { source: p.source } : {}),
     rev: p.rev,
     clientId: p.clientId ?? null,
