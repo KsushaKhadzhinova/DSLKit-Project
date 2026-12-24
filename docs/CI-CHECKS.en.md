@@ -112,9 +112,30 @@ The job `Smoke test of the published site` of `pages.yml` opens, after the deplo
 
 The rollback restores the static site only. The server and the database are rolled back separately. The service worker of a visitor picks up the old version at the next visit.
 
+## Gates of the pipeline itself
+
+| Gate                           | Where                                    | What breaks the build                                                                                                                                                                             | Locally                                                                                                                         |
+| ------------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Upgrade of the server database | `Editor server`                          | an already applied migration was edited or removed; a PostgreSQL database built by the previous code, with data, does not take the new migrations; the new models need a column no migration adds | copy `server/{src,migrations,limits.json}` of the base commit into `server/.upgrade-base`, then `node ci/migration-upgrade.mjs` |
+| ESLint warning cap             | `npm run lint`                           | more than 86 warnings. After removing warnings lower the number in `package.json`                                                                                                                 | `npm run lint`                                                                                                                  |
+| Workflow rules                 | `npm test`, `tools/ci-workflows.test.js` | a job without `timeout-minutes`; `continue-on-error` outside the advisory workflows; a script run straight from the network; unpinned Playwright; an aggregate job that misses a job              | `node --test tools/ci-workflows.test.js`                                                                                        |
+
+`Production smoke` (`production-smoke.yml`, twice a day and by hand) asks dslkit.app and api.dslkit.app with plain GET requests. It does not run on pull requests.
+
 ### What to make required (the owner decides)
 
-The ruleset of `main` was not changed. Recommended to add: `Workflow security (zizmor)`, `Slow regular expressions (ReDoS ratchet)`, `Server load smoke test`, `Dependency audit (all tools, high and critical)`. The last one can turn red without a change of the code, when a new advisory appears. Add `Responsive layout` after it is green. Do not require `Smoke test of the published site`: it does not run on pull requests. Of the existing checks these are not required: `Bundle size budget`, `Accessibility (axe-core, Lighthouse)`, `Types of site/js (tsc --checkJs)`, `actionlint (workflows)`.
+The ruleset of `main` was not changed. `CI passed`, `Quality passed`, `Checks passed` and `Leaks passed` are red when any job of their workflow failed, was cancelled or was skipped, so requiring them covers every job and matrix copy and stays correct when jobs are added. Recommended list:
+
+- `CI passed`
+- `Quality passed`
+- `Checks passed`
+- `Leaks passed`
+- `Repository guard`
+- `Secrets scan of the whole history (gitleaks)`
+- `CodeQL (JavaScript)`
+- `Dependency review of the pull request`
+
+The names required today stay valid; they become redundant next to `CI passed`. `Checks passed` contains the dependency audit, which can turn red without a change of the code when a new advisory appears. Do not require the smoke checks of the published sites: they do not run on pull requests.
 
 ## What is not checked automatically
 
