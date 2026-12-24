@@ -5,7 +5,10 @@ on:
   pull_request:
     paths:
       - '**/*.md'
+      - 'site/**/*.{html,txt}'
+      - 'docs/**/*.md'
       - 'site/js/**'
+      - 'cspell/**'
       - 'tools/**'
       - 'ci/**'
       - 'cspell.json'

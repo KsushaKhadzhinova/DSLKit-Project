@@ -1209,7 +1209,7 @@
 | 111 | C4 — контекст и контейнерыC4             | button/button  | c4                    | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 112 | Схема компьютерной сетиNetwork           | button/button  | network               | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 113 | Дерево решенийDecision                   | button/button  | decision              | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 114 | eEPC — цепочка процессов по событиямeEPC | button/button  | epc                   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 114 | eEPC — цепочка процессов по событиям eEPC | button/button  | epc                   | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 115 | Шаблон диаграммы                         | select         |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 116 | Код                                      | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 117 | Холст                                    | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |
@@ -1936,7 +1936,7 @@
 | 111 | C4 — контекст и контейнерыC4             | button/button  | c4                    | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 112 | Схема компьютерной сетиNetwork           | button/button  | network               | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 113 | Дерево решенийDecision                   | button/button  | decision              | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 114 | eEPC — цепочка процессов по событиямeEPC | button/button  | epc                   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 114 | eEPC — цепочка процессов по событиям eEPC | button/button  | epc                   | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 115 | Шаблон диаграммы                         | select         |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 116 | Код                                      | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 117 | Холст                                    | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |

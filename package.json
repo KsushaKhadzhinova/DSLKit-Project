@@ -37,7 +37,7 @@
     "lint": "eslint .",
     "lint:dead": "npx --yes knip@6.57.0",
     "lint:css": "npx --yes stylelint@18.2.0 \"site/**/*.css\"",
-    "lint:spell": "npx --yes cspell@10.7.0 --no-progress \"site/js/**\" \"tools/**\" \"ci/**\" \"*.md\" \"docs/**/*.md\"",
+    "lint:spell": "npx --yes cspell@10.7.0 --no-progress \"site/js/**\" \"tools/**\" \"ci/**\" \"*.md\" \"docs/**/*.md\" \"site/**/*.{html,txt}\"",
     "lint:dup": "npx --yes jscpd@5.4.4",
     "lint:size": "eslint site/js tools ci",
     "sbom": "node tools/sbom.js",
