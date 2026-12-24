@@ -26,6 +26,7 @@
     <link rel="icon" href="../images/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#2563eb" />
+    <link rel="preload" href="../fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../css/style.css" />
   </head>
   <body class="page">
@@ -111,6 +112,7 @@
         <figure class="hero__figure">
           <img
             class="hero__image"
+            fetchpriority="high"
             src="../images/hero-diagram.en.svg"
             alt="The DSLKit editor: DSL code on the left, an IDEF0 diagram with blocks A0 and A1 on the right"
             width="809"
