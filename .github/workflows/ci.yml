@@ -85,9 +85,11 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
+      # The whole history: the upgrade check needs the server of the commit this branch started from.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
@@ -105,6 +107,16 @@ jobs:
         env:
           TEST_PG_URL: postgres://postgres@localhost:5432/postgres
         run: npm test
+      - name: A PostgreSQL database of the previous version takes the new migrations
+        env:
+          TEST_PG_URL: postgres://postgres@localhost:5432/postgres
+        run: |
+          set -euo pipefail
+          base=$(git merge-base origin/main HEAD)
+          if [ "$base" = "$(git rev-parse HEAD)" ]; then base=$(git rev-parse HEAD^); fi
+          mkdir server/.upgrade-base
+          git archive "$base:server" src migrations limits.json | tar -x -C server/.upgrade-base
+          node ci/migration-upgrade.mjs server/.upgrade-base
       - name: Known vulnerabilities in the production libraries
         working-directory: server
         run: npm audit --omit=dev --audit-level=high
@@ -212,7 +224,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
-      - run: pip install playwright
+      - run: pip install playwright==1.66.1
       - run: playwright install --with-deps ${{ matrix.browser }}
       - name: Start the site on port 5173
         run: |
@@ -247,3 +259,18 @@ jobs:
           name: e2e-results-${{ matrix.browser }}
           path: ${{ runner.temp }}/e2e
           retention-days: 14
+
+  passed:
+    name: CI passed
+    # The one check to require in the ruleset: red when any job above failed, was cancelled or was skipped.
+    if: always()
+    needs: [test, work-folders, editor-server, course-app, build, react, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job of this workflow succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null

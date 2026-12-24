@@ -356,10 +356,13 @@ export const initEditorProjects = ({
   page.addEventListener('dslkit:close', () => go('dashboard.html'));
 
   // The code of the editor with its title and notation, the same for a project and for a template.
+  // The stored name stays until the title in the code is changed: "My projects" may have renamed it, and code without a header has no title.
   const describe = () => {
     const source = readCode(codeLines);
     const model = parseDiagram(source);
-    return { source, title: model.title, notation: model.notation ?? 'idef0' };
+    const stored = template ?? project;
+    const title = stored && model.title === parseDiagram(stored.source).title ? stored.title : model.title;
+    return { source, title, notation: model.notation ?? 'idef0' };
   };
   const saveTemplate = (id) => {
     const saved = templates.save({ id, ...describe() });
@@ -381,6 +384,7 @@ export const initEditorProjects = ({
       template = saved;
       lastSaved = template.source;
       drafts.clear(slotOf());
+      setDirty(false);
       name(titleOf(template, lang));
       return template;
     }
@@ -401,6 +405,7 @@ export const initEditorProjects = ({
     drafts.clear(slotOf());
     project = saved;
     lastSaved = source;
+    setDirty(false);
     name(titleOf(project, lang));
     params.set('p', project.id);
     params.delete('template');
@@ -490,6 +495,7 @@ export const initEditorProjects = ({
       project = remote ? store.raw(project.id) : theirs;
       lastSaved = theirs.source;
       drafts.clear(slotOf());
+      setDirty(false);
       showCode(root, codeLines, theirs.source);
       name(titleOf(theirs, lang));
       run();
