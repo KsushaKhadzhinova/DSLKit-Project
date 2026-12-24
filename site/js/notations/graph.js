@@ -1,6 +1,7 @@
 import { ID, LETTERS, STR, parseAttrs, problem, quoteDot, unquote } from './common.js';
 import { SHAPES, renderLayout } from './svg.js';
 import { renderFlow } from './flow-render.js';
+import { isFreeSource } from './free-mode.js';
 import { inkOn, isColor, normalizeColor } from '../utils/color.js';
 
 const ATTRS = `((?:\\s+[\\w${LETTERS}.-]+(?:=[\\w${LETTERS}.#-]+)?)*)`;
@@ -17,7 +18,46 @@ export const defineGraph = (spec) => {
   const init = spec.init ?? identity;
   const edgeLabel = spec.edgeLabel ?? ((edge) => edge.label);
 
-  const parse = (lines, header) => {
+  // Free mode takes any keyword: an unknown block is drawn as the first kind of the notation, an unknown link as its first kind of link.
+  const anyNodeRe = new RegExp(`^([\\w${LETTERS}-]+)\\s+(${ID})(?:\\s+${STR})?${ATTRS}\\s*$`);
+  const anyEdgeRe = new RegExp(`^(?:([\\w${LETTERS}-]+)\\s+)?(${ID})\\s*->\\s*(${ID})(?:\\s+${STR})?${ATTRS}\\s*$`);
+  const parseFree = (lines, header) => {
+    const model = { notation: spec.notation, kind: header.kind, title: header.title, nodes: [], edges: [], problems: [], free: true };
+    const nodeKind = Object.values(spec.nodes)[0];
+    const edgeKind = Object.values(spec.edges)[0];
+    const byId = new Map();
+    const add = (id, kind, label, attrs, n) => {
+      const node = init({ id, kind, label, attrs, line: n });
+      byId.set(id, node);
+      model.nodes.push(node);
+    };
+    const edges = [];
+    lines.forEach(({ n, text }) => {
+      let match;
+      if ((match = nodeRe.exec(text)) || (match = anyNodeRe.exec(text))) {
+        if (byId.has(match[2])) model.problems.push(problem(n, 'error', 'duplicate', { id: match[2], first: byId.get(match[2]).line }));
+        else add(match[2], spec.nodes[match[1]] ?? nodeKind, unquote(match[3] ?? match[2]), parseAttrs(match[4]), n);
+      } else if ((match = anyEdgeRe.exec(text))) {
+        edges.push({
+          from: match[2],
+          to: match[3],
+          label: unquote(match[4] ?? ''),
+          kind: spec.edges[match[1]] ?? edgeKind,
+          attrs: parseAttrs(match[5]),
+          line: n,
+        });
+      } else model.problems.push(problem(n, 'error', 'syntax', { text }));
+    });
+    edges.forEach((edge) => {
+      [edge.from, edge.to].filter((id) => !byId.has(id)).forEach((id) => add(id, nodeKind, id, {}, edge.line));
+      model.edges.push(edge);
+    });
+    model.empty = model.nodes.length === 0;
+    return model;
+  };
+
+  const parse = (lines, header, source = '') => {
+    if (isFreeSource(source)) return parseFree(lines, header);
     const model = { notation: spec.notation, kind: header.kind, title: header.title, nodes: [], edges: [], problems: [] };
     const pending = [];
     const byId = new Map();
