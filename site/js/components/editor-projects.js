@@ -156,6 +156,11 @@ export const initEditorProjects = ({
 
   const shownSource = (item) => (item.mode === 'free' ? withMode(item.source, true) : item.source);
   let project = params.has('p') ? store.get(params.get('p')) : null;
+  // A board is not text: its address leads to the page of boards.
+  if (project?.kind === 'board') {
+    go(`board.html?p=${encodeURIComponent(project.id)}`);
+    project = null;
+  }
   // ?tpl=<id> changes a template of the user, ?my=<id> starts a new diagram from it.
   let template = params.has('tpl') ? templates.get(params.get('tpl')) : null;
   const start = template ?? (params.has('my') ? templates.get(params.get('my')) : null);
@@ -308,7 +313,7 @@ export const initEditorProjects = ({
   const renderTree = () => {
     showQuota(quotaText, quotaBar, store.createdOn(), lang, can(user, 'diagram.unlimited'));
     if (!tree) return;
-    const items = store.list();
+    const items = store.list().filter((item) => item.kind !== 'board');
     const labelOf = (item) => {
       const plain = fileName(titleOf(item, lang));
       return items.filter((other) => fileName(titleOf(other, lang)) === plain).length > 1 ? fileName(`${titleOf(item, lang)} ${item.notation}`) : plain;

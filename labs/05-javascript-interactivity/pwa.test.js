@@ -83,8 +83,8 @@ test('the worker installs the shell of the site, one missing file does not stop 
   worker.dispatch('install');
   await worker.settle();
   const names = [...worker.caches.stores.keys()];
-  assert.deepEqual(names, ['dslkit-v12']);
-  const saved = [...worker.caches.stores.get('dslkit-v12').keys()];
+  assert.deepEqual(names, ['dslkit-v13']);
+  const saved = [...worker.caches.stores.get('dslkit-v13').keys()];
   assert.ok(saved.includes(`${ORIGIN}/app/editor.html`));
   assert.ok(saved.includes(`${ORIGIN}/js/script.js`));
   assert.ok(!saved.includes(`${ORIGIN}/app/welcome.html`), 'the failing file is skipped');
@@ -108,10 +108,10 @@ test('the worker installs the shell of the site, one missing file does not stop 
 test('on activation the caches of older versions are deleted and the open pages are claimed', async () => {
   const worker = load();
   worker.caches.stores.set('dslkit-v10', new Map([[request('api/projects').url, new Response('private')]]));
-  worker.caches.stores.set('dslkit-v12', new Map());
+  worker.caches.stores.set('dslkit-v13', new Map());
   worker.dispatch('activate');
   await worker.settle();
-  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v12']);
+  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v13']);
   assert.equal(worker.calls.claim, 1);
 });
 
@@ -147,7 +147,7 @@ test('a page is kept under its path without the query, so ?p= addresses do not p
   const worker = load();
   for (const id of ['a', 'b', 'c']) await worker.dispatch('fetch', { request: request(`app/editor.html?p=${id}`, { mode: 'navigate' }) }).answer;
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual([...worker.caches.stores.get('dslkit-v12').keys()], [`${ORIGIN}/app/editor.html`]);
+  assert.deepEqual([...worker.caches.stores.get('dslkit-v13').keys()], [`${ORIGIN}/app/editor.html`]);
   assert.equal(await textOf(await worker.caches.match(request('app/editor.html'))), `fresh ${ORIGIN}/app/editor.html?p=c`);
 });
 
@@ -186,7 +186,7 @@ test('without a network a page comes from the kept copy, else the offline page o
   await online.dispatch('install');
   await online.settle();
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v12', new Map(online.caches.stores.get('dslkit-v12')));
+  worker.caches.stores.set('dslkit-v13', new Map(online.caches.stores.get('dslkit-v13')));
   const again = await worker.dispatch('fetch', { request: request('app/editor.html?x=2', { mode: 'navigate' }) }).answer;
   assert.equal(await textOf(again), `fresh ${ORIGIN}/app/editor.html`, 'one copy for every query: the newest one');
   const none = await worker.dispatch('fetch', { request: request('app/unknown.html', { mode: 'navigate' }) }).answer;
@@ -231,7 +231,7 @@ test('a kept file still works when the network is gone, a file that was never ke
   const online = load();
   await online.dispatch('fetch', { request: request('js/script.js') }).answer;
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v12', new Map(online.caches.stores.get('dslkit-v12')));
+  worker.caches.stores.set('dslkit-v13', new Map(online.caches.stores.get('dslkit-v13')));
   const kept = await worker.dispatch('fetch', { request: request('js/script.js') }).answer;
   assert.equal(await textOf(kept), `fresh ${ORIGIN}/js/script.js`);
   await assert.rejects(worker.dispatch('fetch', { request: request('js/other.js') }).answer, TypeError);

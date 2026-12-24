@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script src="../js/lang-early.js"></script>
+    <script src="../js/early.js"></script>
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="Доска DSLKit: стикеры, фигуры и текст на бесконечном холсте." />
+    <title>Доска – DSLKit</title>
+    <link rel="icon" href="../images/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="theme-color" content="#2563eb" />
+    <link rel="stylesheet" href="../css/style.css" />
+  </head>
+  <body class="app-page app-page--board">
+    <noscript>
+      <div class="editor-noscript" role="alert">
+        <strong>Нужен JavaScript</strong>
+        <p>Доска работает только с включённым JavaScript.</p>
+      </div>
+    </noscript>
+    <a class="skip-link" href="#main">Перейти к основному содержимому</a>
+
+    <header class="board__bar">
+      <a class="board__home" href="dashboard.html">
+        <img src="../images/logo.svg" alt="" width="24" height="24" />
+        <span>Мои проекты</span>
+      </a>
+      <h1 class="visually-hidden">Доска</h1>
+      <label class="visually-hidden" for="board-title">Название доски</label>
+      <input id="board-title" class="board__title" type="text" maxlength="80" placeholder="Без названия" autocomplete="off" data-board-title />
+      <p class="board__status" role="status" data-board-status></p>
+      <div class="board__zoom" role="group" aria-label="Масштаб">
+        <button type="button" class="board__button" data-zoom-out aria-label="Уменьшить" title="Уменьшить">−</button>
+        <span class="board__level" data-zoom-level>100%</span>
+        <button type="button" class="board__button" data-zoom-in aria-label="Увеличить" title="Увеличить">+</button>
+        <button type="button" class="board__button" data-zoom-fit aria-label="Показать всё" title="Показать всё">
+          <svg
+            class="icon"
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" />
+          </svg>
+        </button>
+      </div>
+      <a class="header__lang" href="../en/app/board.html" hreflang="en" lang="en">English</a>
+      <button type="button" class="board__button" data-theme-switch aria-label="Сменить тему" title="Сменить тему">
+        <svg
+          class="icon"
+          aria-hidden="true"
+          focusable="false"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M16 11.5A6.5 6.5 0 018.5 4 6.5 6.5 0 1016 11.5z" />
+        </svg>
+      </button>
+    </header>
+
+    <main id="main" class="board">
+      <div class="board__tools" role="group" aria-label="Инструменты доски">
+        <button type="button" class="board__button" data-tool="select" aria-pressed="true" aria-label="Выбор" title="Выбор (V)">
+          <svg
+            class="icon"
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 3l10 8h-5l-2 6z" />
+          </svg>
+        </button>
+        <button type="button" class="board__button" data-tool="hand" aria-pressed="false" aria-label="Рука" title="Рука (H)">
+          <svg
+            class="icon"
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 10V5a1.5 1.5 0 013 0V4a1.5 1.5 0 013 0v2a1.5 1.5 0 013 0v7a5 5 0 01-5 5h-1a5 5 0 01-4-2l-2-4a1.5 1.5 0 013-1z" />
+          </svg>
+        </button>
+        <button type="button" class="board__button" data-tool="sticky" aria-pressed="false" aria-label="Стикер" title="Стикер (S)">
+          <svg
+            class="icon"
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 4h12v8l-4 4H4zM12 16v-4h4" />
+          </svg>
+        </button>
+        <button type="button" class="board__button" data-tool="text" aria-pressed="false" aria-label="Текст" title="Текст (T)">
+          <svg
+            class="icon"
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 5h10M10 5v11M8 16h4" />
+          </svg>
+        </button>
+        <button type="button" class="board__button" data-tool="rect" aria-pressed="false" aria-label="Прямоугольник" title="Прямоугольник (R)">
+          <svg
+            class="icon"
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 5h14v10H3z" />
+          </svg>
+        </button>
+        <button type="button" class="board__button" data-tool="ellipse" aria-pressed="false" aria-label="Эллипс" title="Эллипс (O)">
+          <svg
+            class="icon"
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M10 4c4 0 7 2.7 7 6s-3 6-7 6-7-2.7-7-6 3-6 7-6z" />
+          </svg>
+        </button>
+        <button type="button" class="board__button" data-tool="diamond" aria-pressed="false" aria-label="Ромб" title="Ромб (D)">
+          <svg
+            class="icon"
+            aria-hidden="true"
+            focusable="false"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M10 3l7 7-7 7-7-7z" />
+          </svg>
+        </button>
+      </div>
+      <svg class="board__canvas" tabindex="0" role="group" aria-label="Холст доски. Пробел и перетаскивание — сдвиг, Ctrl и колесо — масштаб.">
+        <defs>
+          <pattern id="board-grid" data-board-grid patternUnits="userSpaceOnUse" width="24" height="24">
+            <circle class="board__dot" cx="1" cy="1" r="1" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#board-grid)" />
+        <g data-board-camera></g>
+      </svg>
+    </main>
+    <script type="module" src="../js/script.js"></script>
+  </body>
+</html>

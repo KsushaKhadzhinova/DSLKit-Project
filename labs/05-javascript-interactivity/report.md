@@ -128,6 +128,7 @@ import { watchPageErrors } from './utils/page-errors.js';
 import { initAnalytics } from './analytics.js';
 import { initAccordion } from './components/accordion.js';
 import { initBackLink } from './components/back-link.js';
+import { initBoard } from './components/board.js';
 import { initAutomation } from './components/automation.js';
 import { initClarify } from './components/clarify-panel.js';
 import { initReviewPanel } from './components/review-panel.js';
@@ -186,6 +187,7 @@ export const COMPONENTS = [
   initToasts,
   initBurger,
   initBackLink,
+  initBoard,
   initAuthGate,
   initAuthMenu,
   initAccordion,
@@ -655,6 +657,7 @@ const LABELS = {
     changed: (time) => `Изменён ${time}`,
     sample: 'Общий пример',
     published: 'опубликован',
+    board: 'Доска',
     saveTemplate: 'Сохранить как шаблон',
     edit: 'Изменить шаблон',
     removeTemplate: 'Удалить шаблон',
@@ -710,6 +713,7 @@ const LABELS = {
     changed: (time) => `Changed ${time}`,
     sample: 'Shared example',
     published: 'published',
+    board: 'Board',
     saveTemplate: 'Save as a template',
     edit: 'Edit the template',
     removeTemplate: 'Delete the template',
@@ -844,10 +848,14 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     const headingBox = el('h2', 'project-card__title');
     const link = el('a', 'project-card__link', titleOf(project, lang));
     if (trashed) link.setAttribute('aria-disabled', 'true');
+    else if (project.kind === 'board') link.href = `board.html?p=${encodeURIComponent(project.id)}`;
     else link.href = `editor.html?${kind === 'template' ? 'my' : 'p'}=${encodeURIComponent(project.id)}`;
+    if (project.kind === 'board') item.dataset.kind = 'board';
     headingBox.append(link);
     const tag = el('p', 'project-card__notation');
-    tag.append(el('span', 'project-card__tag', NOTATIONS[project.notation]?.short ?? project.notation.toUpperCase()));
+    tag.append(
+      el('span', 'project-card__tag', project.kind === 'board' ? labels.board : (NOTATIONS[project.notation]?.short ?? project.notation.toUpperCase())),
+    );
     if (project.published) tag.append(' ', el('span', 'badge', labels.published));
     const stamp = trashed
       ? labels.trashed(time(project.trashedAt), Math.min(TRASH_DAYS, Math.max(0, Math.ceil(TRASH_DAYS - (now() - project.trashedAt) / 86400000))))
@@ -874,6 +882,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     const actions = el('div', 'project-card__actions');
     actions.hidden = true;
     if (item.dataset.trashed) actions.append(button('restore', labels.restore), button('purge', labels.purge));
+    else if (item.dataset.kind === 'board') actions.append(button('rename', labels.rename), button('remove', labels.remove));
     else if (item.dataset.project) actions.append(button('rename', labels.rename), button('template', labels.saveTemplate), button('remove', labels.remove));
     else if (item.dataset.template)
       actions.append(button('rename', labels.rename), button('edit', labels.edit), button('remove-template', labels.removeTemplate));
@@ -991,7 +1000,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     const source = item.dataset.project || item.dataset.template ? sources.get(item) : templateFor(item.dataset.notation, exampleLang);
     if (!box || item.dataset.previewed === 'yes') return;
     item.dataset.previewed = 'yes';
-    fillPreview(box, source, lang);
+    fillPreview(box, source, lang, item.dataset.kind);
   };
 
   const render = () => {

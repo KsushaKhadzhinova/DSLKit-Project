@@ -6,8 +6,9 @@ export const DEFAULT_BASE = '/api';
 // The published site is static, its API runs on its own address. A page opened anywhere else keeps the same-origin default.
 export const PUBLIC_API_BASE = 'https://api.dslkit.app/api';
 const PUBLIC_HOSTS = new Set(['dslkit.app', 'www.dslkit.app']);
+const configuredBase = (win) => win.DSLKIT_API_BASE ?? win.document?.querySelector('meta[name="dslkit-api-base"]')?.getAttribute('content');
 export const resolveBase = (win = globalThis) => {
-  const configured = win.DSLKIT_API_BASE ?? win.document?.querySelector('meta[name="dslkit-api-base"]')?.getAttribute('content');
+  const configured = configuredBase(win);
   const raw = typeof configured === 'string' && configured !== '' ? configured : PUBLIC_HOSTS.has(win.location?.hostname) ? PUBLIC_API_BASE : configured;
   if (typeof raw !== 'string' || raw === '') return DEFAULT_BASE;
   if (raw.startsWith('/') && !raw.startsWith('//')) return raw.replace(/\/+$/, '') || DEFAULT_BASE;
