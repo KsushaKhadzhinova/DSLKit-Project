@@ -30,9 +30,15 @@ function createTokens({ config, db, now }) {
   async function issueRefresh(userId) {
     const token = crypto.randomBytes(48).toString('base64url');
     await db.RefreshToken.create({ userId, tokenHash: sha256(token), expiresAt: new Date(now() + limits.refreshTokenDays * 86400_000) });
-    // Keep only the newest N sessions per user.
-    const keep = await db.RefreshToken.findAll({ where: { userId }, attributes: ['id'], order: [['id', 'DESC']], limit: limits.maxRefreshTokensPerUser });
-    await db.RefreshToken.destroy({ where: { userId, id: { [Op.notIn]: keep.map((r) => r.id) } } });
+    // Keep only the newest N sessions per user. Only usable tokens count: rotated and revoked rows stay until they expire
+    // (retention.js), because presenting one of them is how theft is noticed.
+    const live = await db.RefreshToken.findAll({
+      where: { userId, revokedAt: null, expiresAt: { [Op.gt]: new Date(now()) } },
+      attributes: ['id'],
+      order: [['id', 'DESC']],
+    });
+    const excess = live.slice(limits.maxRefreshTokensPerUser).map((r) => r.id);
+    if (excess.length) await db.RefreshToken.destroy({ where: { id: excess } });
     return token;
   }
 
