@@ -55,8 +55,12 @@ const dashboard = ({ storage, connect, prompt = () => null } = {}) => {
   return { window, document, api, act, titles };
 };
 
-const editor = (storage, search) => {
-  const { window } = new JSDOM(pages.editor, { url: `http://localhost/app/editor.html${search}` });
+// The editor with the autosave switched off: a change stays a draft until Save.
+const manual = pages.editor.replace('role="switch" aria-checked="true"', 'role="switch" aria-checked="false"');
+assert.notEqual(manual, pages.editor);
+
+const editor = (storage, search, html = pages.editor) => {
+  const { window } = new JSDOM(html, { url: `http://localhost/app/editor.html${search}` });
   const { document } = window;
   const api = initEditorProjects({ root: document, storage, seed: false, setTimer: () => 0, clearTimer: () => {}, navigate: () => {} });
   const lines = document.querySelector('.code__lines');
@@ -171,7 +175,7 @@ test('the "unsaved" mark goes away after a save and stays after a refused one', 
 
   const templates = createTemplateStore({ storage });
   const template = templates.save({ title: 'T', notation: 'graph', source: 'diagram graph "T"' });
-  const opened = editor(storage, `?tpl=${template.id}`);
+  const opened = editor(storage, `?tpl=${template.id}`, manual);
   opened.type('diagram graph "T"\n// more');
   await opened.autosave();
   templates.remove(template.id);
@@ -182,16 +186,10 @@ test('the "unsaved" mark goes away after a save and stays after a refused one', 
 test('the "unsaved" mark goes away after a template is saved', async () => {
   const storage = memory();
   const template = createTemplateStore({ storage }).save({ title: 'T', notation: 'graph', source: 'diagram graph "T"' });
-  const { window } = new JSDOM(pages.editor.replace('aria-checked="true"', 'aria-checked="false"'), {
-    url: `http://localhost/app/editor.html?tpl=${template.id}`,
-  });
-  const { document } = window;
-  initEditorProjects({ root: document, storage, seed: false, setTimer: () => 0, clearTimer: () => {} });
-  showCode(document, document.querySelector('.code__lines'), 'diagram graph "T"\n// more');
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  window.dispatchEvent(new window.Event('pagehide'));
-  const dot = document.querySelector('.editor-tabs__dot');
-  assert.equal(dot.hidden, false);
-  document.querySelector('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:save', { bubbles: true }));
-  assert.equal(dot.hidden, true);
+  const opened = editor(storage, `?tpl=${template.id}`, manual);
+  opened.type('diagram graph "T"\n// more');
+  await opened.autosave();
+  assert.ok(opened.dots().every((hidden) => !hidden));
+  opened.save();
+  assert.ok(opened.dots().every(Boolean));
 });
