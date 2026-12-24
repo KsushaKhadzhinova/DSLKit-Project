@@ -134,3 +134,23 @@ describe('revisions, trash, versions and client ids', () => {
     assert.equal(no.headers.get('access-control-allow-origin'), null);
   });
 });
+
+test('a save that changes nothing keeps the revision and the older versions', async (t) => {
+  const server = await startServer();
+  t.after(server.close);
+  const user = await server.signup();
+  const body = validProject();
+  const made = await server.api('POST', '/api/projects', { token: user.token, body });
+  const path = `/api/projects/${made.body.project.id}`;
+  for (const again of [body, { source: body.source, baseRev: 1 }, { baseRev: 1 }]) {
+    const res = await server.api('PATCH', path, { token: user.token, body: again });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.project.rev, 1);
+  }
+  const versions = await server.api('GET', `${path}/versions`, { token: user.token });
+  assert.equal(versions.body.items.length, 1);
+  const stale = await server.api('PATCH', path, { token: user.token, body: { source: body.source, baseRev: 9 } });
+  assert.equal(stale.status, 409);
+  const changed = await server.api('PATCH', path, { token: user.token, body: { source: 'b -> c', baseRev: 1 } });
+  assert.equal(changed.body.project.rev, 2);
+});
