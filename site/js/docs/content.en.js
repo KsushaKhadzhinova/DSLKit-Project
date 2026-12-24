@@ -191,6 +191,7 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 ## The bottom panel
 
 - **Problems**: the list of errors and warnings; the "file:line" link puts the cursor on the line; the "Fix" button hands the error to the assistant.
+- **Free mode**: the button «Strict notation / Free mode» above the problem list switches the notation check off for one diagram. Any block and link is accepted (an unknown block is drawn as a plain one), rules become folded hints, syntax errors stay. The mode is a field of the project (\`mode\`) and shows in the text as \`// dslkit-mode: free\`. Such a diagram does not conform to the standard of its notation. Going back to strict shows the number of violations and changes nothing.
 - **Assistant**: an offline rule-based helper (no network, no external AI): "Fix errors", "Explain the diagram", "Format".
 - **Output**: the log of runs (the last 50).
 - **Versions**: the history of the diagram. A version is kept by every Save, by the Commit button and by the autosave (at most once in five minutes); the button **Restore** brings the code of that version back.
@@ -213,6 +214,7 @@ One second after you stop typing the diagram and the problems update themselves;
 - A **link** (arrow) is selected by a click, or by Tab and Enter: its code line is marked. **Delete** removes the link, **F2** or a double click changes its label; the Rename and Delete buttons act on it too. Not for IDEF0, sequence and Gantt diagrams.
 
 Every change passes a strict gate: if it would create a new error of the notation it is refused, and the status line tells why.
+
 
 ## Dragging blocks
 

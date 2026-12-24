@@ -21,6 +21,10 @@ export const showProblems = ({ root, page, problems, lang, file }) => {
       const li = root.createElement('li');
       li.className = 'problems__item';
       li.id = `problem-${index + 1}`;
+      if (item.soft) {
+        li.classList.add('problems__item--soft');
+        li.hidden = true;
+      }
       li.innerHTML = `${ICONS[item.severity]}<span class="problems__severity visually-hidden"></span><span class="problems__message"></span><a class="problems__location"></a>`;
       li.querySelector('.problems__severity').textContent = ui(item.severity, {}, lang);
       li.querySelector('.problems__message').textContent = formatProblem(item, lang);

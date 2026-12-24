@@ -1111,6 +1111,10 @@
 }
 
 @media (pointer: coarse) {
+  .problems__free,
+  .problems__soft {
+    min-height: 44px;
+  }
   .editor-activity__button,
   .editor-toolbar__row .button,
   .problems__tab,
@@ -3319,4 +3323,13 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 }
 .props__link .props__input {
   min-inline-size: 0;
+}
+
+/* Free mode: the switch and the fold of the rule hints; on a phone the targets are 44 px, on a desktop they keep the height of the bar. */
+.problems__free,
+.problems__soft {
+  white-space: nowrap;
+}
+[data-mode='free'] .problems__free {
+  border-color: var(--color-warning);
 }

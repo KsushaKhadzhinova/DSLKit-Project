@@ -112,9 +112,30 @@ Job `Smoke test of the published site` в `pages.yml` после деплоя о
 
 Откат возвращает только статический сайт. Сервер и база данных откатываются отдельно. У посетителей service worker подхватит старую версию при следующем открытии.
 
+## Ворота самого конвейера
+
+| Ворота                        | Где                                      | Что ломает сборку                                                                                                                                                                                       | Локально                                                                                                                           |
+| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Обновление базы сервера       | `Editor server`                          | изменена или удалена уже применённая миграция; база PostgreSQL, построенная прежним кодом и с данными, не принимает новые миграции; новым моделям нужен столбец, которого не добавляет ни одна миграция | скопировать `server/{src,migrations,limits.json}` базового коммита в `server/.upgrade-base`, затем `node ci/migration-upgrade.mjs` |
+| Потолок предупреждений ESLint | `npm run lint`                           | предупреждений больше 86. После исправления уменьшите число в `package.json`                                                                                                                            | `npm run lint`                                                                                                                     |
+| Правила workflow              | `npm test`, `tools/ci-workflows.test.js` | job без `timeout-minutes`; `continue-on-error` вне рекомендательных workflow; скрипт, запускаемый прямо из сети; незакреплённая версия Playwright; сводный job, в котором пропущен job                  | `node --test tools/ci-workflows.test.js`                                                                                           |
+
+`Production smoke` (`production-smoke.yml`, два раза в день и вручную) опрашивает dslkit.app и api.dslkit.app обычными запросами GET. На pull request не запускается.
+
 ### Что сделать обязательным (решает владелец)
 
-Правило защиты `main` не менялось. Рекомендуется добавить: `Workflow security (zizmor)`, `Slow regular expressions (ReDoS ratchet)`, `Server load smoke test`, `Dependency audit (all tools, high and critical)`. Последняя может покраснеть без изменений в коде, когда выходит новое предупреждение. `Responsive layout` добавить после того, как она станет зелёной. `Smoke test of the published site` обязательной не делать: на pull request она не запускается. Из уже существующих не обязательны: `Bundle size budget`, `Accessibility (axe-core, Lighthouse)`, `Types of site/js (tsc --checkJs)`, `actionlint (workflows)`.
+Правило защиты `main` не менялось. `CI passed`, `Quality passed`, `Checks passed` и `Leaks passed` краснеют, когда любой job их workflow упал, отменён или пропущен, поэтому их обязательность покрывает все job и копии matrix и не устаревает при добавлении новых. Рекомендуемый список:
+
+- `CI passed`
+- `Quality passed`
+- `Checks passed`
+- `Leaks passed`
+- `Repository guard`
+- `Secrets scan of the whole history (gitleaks)`
+- `CodeQL (JavaScript)`
+- `Dependency review of the pull request`
+
+Обязательные сейчас имена остаются рабочими, рядом с `CI passed` они становятся лишними. В `Checks passed` входит аудит зависимостей: он может покраснеть без изменений в коде, когда выходит новое предупреждение. Проверки опубликованных сайтов обязательными не делать: на pull request они не запускаются.
 
 ## Что не проверяется автоматически
 

@@ -23,7 +23,12 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     if (!pending.some((item) => item.op === op && item.id === id)) storage.set(queueKey, [...items, { op, id, ...extra }]);
   };
 
-  const body = (project) => ({ title: project.title.trim().slice(0, TITLE_MAX) || 'Untitled', notation: project.notation, source: project.source });
+  const body = (project) => ({
+    title: project.title.trim().slice(0, TITLE_MAX) || 'Untitled',
+    notation: project.notation,
+    mode: project.mode ?? 'strict',
+    source: project.source,
+  });
   const stamp = (text) => Date.parse(text) || now();
   const localShape = (remote, localId, before) => {
     const item = {
@@ -35,6 +40,7 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
       updated: stamp(remote.updatedAt),
       rev: (before?.rev ?? 0) + 1,
     };
+    if (remote.mode === 'free') item.mode = 'free';
     if (remote.trashedAt) item.trashedAt = stamp(remote.trashedAt);
     if (before?.published) item.published = true;
     return item;
