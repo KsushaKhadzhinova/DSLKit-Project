@@ -111,4 +111,5 @@ test('the default navigation, a second click while sending, and an empty answer 
 
   const empty = createServerApi({ storage: memory(), fetchImpl: async () => new Response('', { status: 200 }) });
   assert.equal((await empty.register(person)).error, 'offline');
+  assert.equal((await empty.login(person)).error, 'offline');
 });

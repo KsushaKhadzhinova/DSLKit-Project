@@ -19,4 +19,4 @@ async function up(q, transaction) {
   );
 }
 
-module.exports = { name: '012-email-confirmation', up };
+module.exports = { name: '013-email-confirmation', up };
