@@ -1093,162 +1093,162 @@
 
 ## app/editor.html — RU, гость
 
-| №   | Элемент                                  | Тип            | href / действие       | Результат                                                                      | Ошибки консоли |
-| --- | ---------------------------------------- | -------------- | --------------------- | ------------------------------------------------------------------------------ | -------------- |
-| 0   | Перейти к основному содержимому          | a              | #main                 | URL -> /app/editor.html#main                                                   |                |
-| 1   | DSLKit                                   | a              | dashboard.html        | URL -> /app/login.html \| HTTP 200 /app/dashboard.html, 200 /app/login.html    |                |
-| 2   | Запустить                                | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 3   | Отменить                                 | button/button  | undo                  | DOM changed \| storage changed                                                 |                |
-| 4   | Повторить                                | button/button  | redo                  | DOM changed \| storage changed                                                 |                |
-| 5   | Сохранить                                | button/button  | save                  | URL -> /app/editor.html?p=pmvuk1ne00                                           |                |
-| 6   | Добавить элемент                         | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 7   | Блок функции                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 8   | Блок с механизмом                        | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 9   | Соединить                                | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 10  | Тип связи                                | select         |                       | DOM changed \| storage changed                                                 |                |
-| 11  | Переименовать выбранный (двойной щелчок  | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 12  | Удалить выбранный                        | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 13  | Ещё действия                             | summary        |                       | DOM changed \| storage changed                                                 |                |
-| 14  | Проверить                                | button/button  | check                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 15  | Форматировать                            | button/button  | format                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 16  | Автораскладка                            | button/button  | layout                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 17  | Диаграмма: IDEF0                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 18  | Поделиться                               | button/button  | share                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 19  | Сохранить как шаблон                     | button/button  | save-template         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 20  | Импорт из файла                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 21  | Импорт из буфера                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 22  | Файл с диаграммой                        | input/file     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 23  | Экспорт                                  | summary        |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 24  | Экспорт SVG                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 25  | Экспорт PNG                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 26  | Экспорт JPEG                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 27  | Экспорт draw.io                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 28  | Экспорт HTML                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 29  | Документация по коду                     | a              | docs.html?kind=code   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 30  | Показать тур                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 31  | Обновить с сервера                       | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 32  | Автосохранение                           | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 33  | Тема                                     | button/button  | theme                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 34  | Войти                                    | a              | login.html            | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 35  | Регистрация                              | a              | register.html         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 36  | Выйти                                    | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 37  | English                                  | a              | ../en/app/editor.html | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 38  | Настройки                                | a              | settings.html         | URL -> /app/settings.html \| HTTP 200 /app/settings.html                       |                |
-| 39  | Меню                                     | button/button  | sidebar               | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 40  | Запустить                                | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 41  | Файлы                                    | button/button  | files                 | DOM changed \| storage changed                                                 |                |
-| 42  | Шаблоны                                  | button/button  | templates             | DOM changed \| storage changed                                                 |                |
-| 43  | Поиск                                    | button/button  | search                | DOM changed \| storage changed                                                 |                |
-| 44  | Git                                      | button/button  | git                   | DOM changed \| storage changed                                                 |                |
-| 45  | AI-помощник                              | button/button  | ai                    | DOM changed \| storage changed                                                 |                |
-| 46  | Настройки                                | a              | settings.html         | URL -> /app/settings.html \| HTTP 200 /app/settings.html                       |                |
-| 47  | Новая диаграмма (не сохранена)           | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 48  | order-process.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk19t90 \| HTTP 200 /app/editor.html?p=smvuk19t90 |                |
-| 49  | order-handling.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk19t91 \| HTTP 200 /app/editor.html?p=smvuk19t91 |                |
-| 50  | shop.dsl                                 | button/button  |                       | URL -> /app/editor.html?p=smvuk19t92 \| HTTP 200 /app/editor.html?p=smvuk19t92 |                |
-| 51  | shop.dsl                                 | button/button  |                       | URL -> /app/editor.html?p=smvuk19t93 \| HTTP 200 /app/editor.html?p=smvuk19t93 |                |
-| 52  | online-order.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk19t94 \| HTTP 200 /app/editor.html?p=smvuk19t94 |                |
-| 53  | producer-and-consumer.dsl                | button/button  |                       | URL -> /app/editor.html?p=smvuk19t95 \| HTTP 200 /app/editor.html?p=smvuk19t95 |                |
-| 54  | order-information.dsl                    | button/button  |                       | URL -> /app/editor.html?p=smvuk19t96 \| HTTP 200 /app/editor.html?p=smvuk19t96 |                |
-| 55  | orders.dsl                               | button/button  |                       | URL -> /app/editor.html?p=smvuk19t97 \| HTTP 200 /app/editor.html?p=smvuk19t97 |                |
-| 56  | order-fulfilment.dsl                     | button/button  |                       | URL -> /app/editor.html?p=smvuk19t98 \| HTTP 200 /app/editor.html?p=smvuk19t98 |                |
-| 57  | vehicles.dsl                             | button/button  |                       | URL -> /app/editor.html?p=smvuk19t99 \| HTTP 200 /app/editor.html?p=smvuk19t99 |                |
-| 58  | organisation.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9a \| HTTP 200 /app/editor.html?p=smvuk19t9a |                |
-| 59  | сумма-чисел.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9b \| HTTP 200 /app/editor.html?p=smvuk19t9b |                |
-| 60  | roads.dsl                                | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9c \| HTTP 200 /app/editor.html?p=smvuk19t9c |                |
-| 61  | build-pipeline.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9d \| HTTP 200 /app/editor.html?p=smvuk19t9d |                |
-| 62  | order-snapshot.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9e \| HTTP 200 /app/editor.html?p=smvuk19t9e |                |
-| 63  | shop-services.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9f \| HTTP 200 /app/editor.html?p=smvuk19t9f |                |
-| 64  | car.dsl                                  | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9g \| HTTP 200 /app/editor.html?p=smvuk19t9g |                |
-| 65  | shop-deployment.dsl                      | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9h \| HTTP 200 /app/editor.html?p=smvuk19t9h |                |
-| 66  | shop-modules.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9i \| HTTP 200 /app/editor.html?p=smvuk19t9i |                |
-| 67  | shop-profile.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9j \| HTTP 200 /app/editor.html?p=smvuk19t9j |                |
-| 68  | online-shop.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9k \| HTTP 200 /app/editor.html?p=smvuk19t9k |                |
-| 69  | order-flow.dsl                           | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9l \| HTTP 200 /app/editor.html?p=smvuk19t9l |                |
-| 70  | player.dsl                               | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9m \| HTTP 200 /app/editor.html?p=smvuk19t9m |                |
-| 71  | checkout.dsl                             | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9n \| HTTP 200 /app/editor.html?p=smvuk19t9n |                |
-| 72  | checkout.dsl                             | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9o \| HTTP 200 /app/editor.html?p=smvuk19t9o |                |
-| 73  | crossing.dsl                             | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9p \| HTTP 200 /app/editor.html?p=smvuk19t9p |                |
-| 74  | checkout-overview.dsl                    | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9q \| HTTP 200 /app/editor.html?p=smvuk19t9q |                |
-| 75  | learning-plan.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9r \| HTTP 200 /app/editor.html?p=smvuk19t9r |                |
-| 76  | project-team.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9s \| HTTP 200 /app/editor.html?p=smvuk19t9s |                |
-| 77  | dslkit-context.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9t \| HTTP 200 /app/editor.html?p=smvuk19t9t |                |
-| 78  | office-network.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9u \| HTTP 200 /app/editor.html?p=smvuk19t9u |                |
-| 79  | choose-a-database.dsl                    | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9v \| HTTP 200 /app/editor.html?p=smvuk19t9v |                |
-| 80  | order-handling.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9w \| HTTP 200 /app/editor.html?p=smvuk19t9w |                |
-| 81  | Шаблон диаграммы                         | input/search   |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 82  | IDEF0 — функциональное моделированиеIDEF | button/button  | idef0                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 83  | DFD — диаграмма потоков данныхDFD        | button/button  | dfd                   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 84  | ERD — диаграмма «сущность — связь»ERD    | button/button  | erd                   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 85  | IDEF1 — информационное моделированиеIDEF | button/button  | idef1                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 86  | IDEF1X — моделирование данныхIDEF1X      | button/button  | idef1x                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 87  | IDEF3 — потоки работIDEF3                | button/button  | idef3                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 88  | IDEF4 — объектно-ориентированное проекти | button/button  | idef4                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 89  | IDEF5 — онтологическое описаниеIDEF5     | button/button  | idef5                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 90  | BPMN — бизнес-процессыBPMN               | button/button  | bpmn                  | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 91  | Сети ПетриPetri                          | button/button  | petri                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 92  | Блок-схемы по ГОСТ 19.701-90ГОСТ         | button/button  | gost                  | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 93  | ГрафыGraph                               | button/button  | graph                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 94  | DAG — ориентированный ациклический графD | button/button  | dag                   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 95  | UML — диаграмма классовUML · Class       | button/button  | uml-class             | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 96  | UML — диаграмма объектовUML · Object     | button/button  | uml-object            | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 97  | UML — диаграмма компонентовUML · Compone | button/button  | uml-component         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 98  | UML — составная структураUML · Composite | button/button  | uml-composite         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 99  | UML — диаграмма развёртыванияUML · Deplo | button/button  | uml-deployment        | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 100 | UML — диаграмма пакетовUML · Package     | button/button  | uml-package           | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 101 | UML — диаграмма профилейUML · Profile    | button/button  | uml-profile           | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 102 | UML — диаграмма вариантов использованияU | button/button  | uml-usecase           | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 103 | UML — диаграмма деятельностиUML · Activi | button/button  | uml-activity          | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 104 | UML — диаграмма состоянийUML · State     | button/button  | uml-state             | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 105 | UML — диаграмма последовательностиUML ·  | button/button  | uml-sequence          | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 106 | UML — диаграмма коммуникацииUML · Commun | button/button  | uml-communication     | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 107 | UML — диаграмма синхронизацииUML · Timin | button/button  | uml-timing            | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 108 | UML — обзор взаимодействийUML · Overview | button/button  | uml-overview          | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 109 | Ментальная картаMind map                 | button/button  | mindmap               | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 110 | Организационная структураOrg chart       | button/button  | orgchart              | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 111 | C4 — контекст и контейнерыC4             | button/button  | c4                    | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 112 | Схема компьютерной сетиNetwork           | button/button  | network               | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 113 | Дерево решенийDecision                   | button/button  | decision              | NOT-CLICKABLE (hidden in this state)                                           |                |
+| №   | Элемент                                   | Тип            | href / действие       | Результат                                                                      | Ошибки консоли |
+| --- | ----------------------------------------- | -------------- | --------------------- | ------------------------------------------------------------------------------ | -------------- |
+| 0   | Перейти к основному содержимому           | a              | #main                 | URL -> /app/editor.html#main                                                   |                |
+| 1   | DSLKit                                    | a              | dashboard.html        | URL -> /app/login.html \| HTTP 200 /app/dashboard.html, 200 /app/login.html    |                |
+| 2   | Запустить                                 | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 3   | Отменить                                  | button/button  | undo                  | DOM changed \| storage changed                                                 |                |
+| 4   | Повторить                                 | button/button  | redo                  | DOM changed \| storage changed                                                 |                |
+| 5   | Сохранить                                 | button/button  | save                  | URL -> /app/editor.html?p=pmvuk1ne00                                           |                |
+| 6   | Добавить элемент                          | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 7   | Блок функции                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 8   | Блок с механизмом                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 9   | Соединить                                 | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 10  | Тип связи                                 | select         |                       | DOM changed \| storage changed                                                 |                |
+| 11  | Переименовать выбранный (двойной щелчок   | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 12  | Удалить выбранный                         | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 13  | Ещё действия                              | summary        |                       | DOM changed \| storage changed                                                 |                |
+| 14  | Проверить                                 | button/button  | check                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 15  | Форматировать                             | button/button  | format                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 16  | Автораскладка                             | button/button  | layout                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 17  | Диаграмма: IDEF0                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 18  | Поделиться                                | button/button  | share                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 19  | Сохранить как шаблон                      | button/button  | save-template         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 20  | Импорт из файла                           | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 21  | Импорт из буфера                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 22  | Файл с диаграммой                         | input/file     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 23  | Экспорт                                   | summary        |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 24  | Экспорт SVG                               | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 25  | Экспорт PNG                               | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 26  | Экспорт JPEG                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 27  | Экспорт draw.io                           | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 28  | Экспорт HTML                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 29  | Документация по коду                      | a              | docs.html?kind=code   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 30  | Показать тур                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 31  | Обновить с сервера                        | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 32  | Автосохранение                            | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 33  | Тема                                      | button/button  | theme                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 34  | Войти                                     | a              | login.html            | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 35  | Регистрация                               | a              | register.html         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 36  | Выйти                                     | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 37  | English                                   | a              | ../en/app/editor.html | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 38  | Настройки                                 | a              | settings.html         | URL -> /app/settings.html \| HTTP 200 /app/settings.html                       |                |
+| 39  | Меню                                      | button/button  | sidebar               | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 40  | Запустить                                 | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 41  | Файлы                                     | button/button  | files                 | DOM changed \| storage changed                                                 |                |
+| 42  | Шаблоны                                   | button/button  | templates             | DOM changed \| storage changed                                                 |                |
+| 43  | Поиск                                     | button/button  | search                | DOM changed \| storage changed                                                 |                |
+| 44  | Git                                       | button/button  | git                   | DOM changed \| storage changed                                                 |                |
+| 45  | AI-помощник                               | button/button  | ai                    | DOM changed \| storage changed                                                 |                |
+| 46  | Настройки                                 | a              | settings.html         | URL -> /app/settings.html \| HTTP 200 /app/settings.html                       |                |
+| 47  | Новая диаграмма (не сохранена)            | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 48  | order-process.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk19t90 \| HTTP 200 /app/editor.html?p=smvuk19t90 |                |
+| 49  | order-handling.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk19t91 \| HTTP 200 /app/editor.html?p=smvuk19t91 |                |
+| 50  | shop.dsl                                  | button/button  |                       | URL -> /app/editor.html?p=smvuk19t92 \| HTTP 200 /app/editor.html?p=smvuk19t92 |                |
+| 51  | shop.dsl                                  | button/button  |                       | URL -> /app/editor.html?p=smvuk19t93 \| HTTP 200 /app/editor.html?p=smvuk19t93 |                |
+| 52  | online-order.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk19t94 \| HTTP 200 /app/editor.html?p=smvuk19t94 |                |
+| 53  | producer-and-consumer.dsl                 | button/button  |                       | URL -> /app/editor.html?p=smvuk19t95 \| HTTP 200 /app/editor.html?p=smvuk19t95 |                |
+| 54  | order-information.dsl                     | button/button  |                       | URL -> /app/editor.html?p=smvuk19t96 \| HTTP 200 /app/editor.html?p=smvuk19t96 |                |
+| 55  | orders.dsl                                | button/button  |                       | URL -> /app/editor.html?p=smvuk19t97 \| HTTP 200 /app/editor.html?p=smvuk19t97 |                |
+| 56  | order-fulfilment.dsl                      | button/button  |                       | URL -> /app/editor.html?p=smvuk19t98 \| HTTP 200 /app/editor.html?p=smvuk19t98 |                |
+| 57  | vehicles.dsl                              | button/button  |                       | URL -> /app/editor.html?p=smvuk19t99 \| HTTP 200 /app/editor.html?p=smvuk19t99 |                |
+| 58  | organisation.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9a \| HTTP 200 /app/editor.html?p=smvuk19t9a |                |
+| 59  | сумма-чисел.dsl                           | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9b \| HTTP 200 /app/editor.html?p=smvuk19t9b |                |
+| 60  | roads.dsl                                 | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9c \| HTTP 200 /app/editor.html?p=smvuk19t9c |                |
+| 61  | build-pipeline.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9d \| HTTP 200 /app/editor.html?p=smvuk19t9d |                |
+| 62  | order-snapshot.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9e \| HTTP 200 /app/editor.html?p=smvuk19t9e |                |
+| 63  | shop-services.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9f \| HTTP 200 /app/editor.html?p=smvuk19t9f |                |
+| 64  | car.dsl                                   | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9g \| HTTP 200 /app/editor.html?p=smvuk19t9g |                |
+| 65  | shop-deployment.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9h \| HTTP 200 /app/editor.html?p=smvuk19t9h |                |
+| 66  | shop-modules.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9i \| HTTP 200 /app/editor.html?p=smvuk19t9i |                |
+| 67  | shop-profile.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9j \| HTTP 200 /app/editor.html?p=smvuk19t9j |                |
+| 68  | online-shop.dsl                           | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9k \| HTTP 200 /app/editor.html?p=smvuk19t9k |                |
+| 69  | order-flow.dsl                            | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9l \| HTTP 200 /app/editor.html?p=smvuk19t9l |                |
+| 70  | player.dsl                                | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9m \| HTTP 200 /app/editor.html?p=smvuk19t9m |                |
+| 71  | checkout.dsl                              | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9n \| HTTP 200 /app/editor.html?p=smvuk19t9n |                |
+| 72  | checkout.dsl                              | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9o \| HTTP 200 /app/editor.html?p=smvuk19t9o |                |
+| 73  | crossing.dsl                              | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9p \| HTTP 200 /app/editor.html?p=smvuk19t9p |                |
+| 74  | checkout-overview.dsl                     | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9q \| HTTP 200 /app/editor.html?p=smvuk19t9q |                |
+| 75  | learning-plan.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9r \| HTTP 200 /app/editor.html?p=smvuk19t9r |                |
+| 76  | project-team.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9s \| HTTP 200 /app/editor.html?p=smvuk19t9s |                |
+| 77  | dslkit-context.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9t \| HTTP 200 /app/editor.html?p=smvuk19t9t |                |
+| 78  | office-network.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9u \| HTTP 200 /app/editor.html?p=smvuk19t9u |                |
+| 79  | choose-a-database.dsl                     | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9v \| HTTP 200 /app/editor.html?p=smvuk19t9v |                |
+| 80  | order-handling.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk19t9w \| HTTP 200 /app/editor.html?p=smvuk19t9w |                |
+| 81  | Шаблон диаграммы                          | input/search   |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 82  | IDEF0 — функциональное моделированиеIDEF  | button/button  | idef0                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 83  | DFD — диаграмма потоков данныхDFD         | button/button  | dfd                   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 84  | ERD — диаграмма «сущность — связь»ERD     | button/button  | erd                   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 85  | IDEF1 — информационное моделированиеIDEF  | button/button  | idef1                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 86  | IDEF1X — моделирование данныхIDEF1X       | button/button  | idef1x                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 87  | IDEF3 — потоки работIDEF3                 | button/button  | idef3                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 88  | IDEF4 — объектно-ориентированное проекти  | button/button  | idef4                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 89  | IDEF5 — онтологическое описаниеIDEF5      | button/button  | idef5                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 90  | BPMN — бизнес-процессыBPMN                | button/button  | bpmn                  | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 91  | Сети ПетриPetri                           | button/button  | petri                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 92  | Блок-схемы по ГОСТ 19.701-90ГОСТ          | button/button  | gost                  | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 93  | ГрафыGraph                                | button/button  | graph                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 94  | DAG — ориентированный ациклический графD  | button/button  | dag                   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 95  | UML — диаграмма классовUML · Class        | button/button  | uml-class             | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 96  | UML — диаграмма объектовUML · Object      | button/button  | uml-object            | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 97  | UML — диаграмма компонентовUML · Compone  | button/button  | uml-component         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 98  | UML — составная структураUML · Composite  | button/button  | uml-composite         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 99  | UML — диаграмма развёртыванияUML · Deplo  | button/button  | uml-deployment        | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 100 | UML — диаграмма пакетовUML · Package      | button/button  | uml-package           | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 101 | UML — диаграмма профилейUML · Profile     | button/button  | uml-profile           | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 102 | UML — диаграмма вариантов использованияU  | button/button  | uml-usecase           | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 103 | UML — диаграмма деятельностиUML · Activi  | button/button  | uml-activity          | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 104 | UML — диаграмма состоянийUML · State      | button/button  | uml-state             | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 105 | UML — диаграмма последовательностиUML ·   | button/button  | uml-sequence          | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 106 | UML — диаграмма коммуникацииUML · Commun  | button/button  | uml-communication     | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 107 | UML — диаграмма синхронизацииUML · Timin  | button/button  | uml-timing            | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 108 | UML — обзор взаимодействийUML · Overview  | button/button  | uml-overview          | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 109 | Ментальная картаMind map                  | button/button  | mindmap               | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 110 | Организационная структураOrg chart        | button/button  | orgchart              | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 111 | C4 — контекст и контейнерыC4              | button/button  | c4                    | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 112 | Схема компьютерной сетиNetwork            | button/button  | network               | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 113 | Дерево решенийDecision                    | button/button  | decision              | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 114 | eEPC — цепочка процессов по событиям eEPC | button/button  | epc                   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 115 | Шаблон диаграммы                         | select         |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 116 | Код                                      | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 117 | Холст                                    | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 118 | order.dsl                                | button/button  | tab-order             | DOM changed \| storage changed                                                 |                |
-| 119 | Закрыть файл order.dsl                   | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 120 | Код DSL                                  | textarea       |                       | DOM changed                                                                    |                |
-| 121 | A1                                       | g              |                       | DOM changed \| storage changed                                                 |                |
-| 122 | A2                                       | g              |                       | DOM changed \| storage changed                                                 |                |
-| 123 | A3                                       | g              |                       | DOM changed \| storage changed                                                 |                |
-| 124 | Увеличить                                | button/button  | zoom-in               | DOM changed \| storage changed                                                 |                |
-| 125 | Уменьшить                                | button/button  | zoom-out              | DOM changed \| storage changed                                                 |                |
-| 126 | Вписать диаграмму в экран                | button/button  | zoom-fit              | DOM changed \| storage changed                                                 |                |
-| 127 | Проблемы: 0                              | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 128 | AI-помощник                              | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 129 | Вывод                                    | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 130 | Версии                                   | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 131 | Спросите помощника                       | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 132 | Отправить                                | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 133 | Исправить ошибки                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 134 | Объяснить диаграмму                      | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 135 | Форматировать                            | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 136 | Показать ошибки                          | button/button  | problems              | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 137 | Код                                      | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 138 | Холст                                    | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 139 | Файлы                                    | button/button  | sidebar               | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 140 | Настройки                                | a              | settings.html         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 141 | Сохранить                                | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 142 | Закрыть без сохранения                   | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 143 | Отмена                                   | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 144 | Закрыть панель                           | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 145 | Найти                                    | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 146 | on                                       | input/checkbox |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 147 | Заменить на                              | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 148 | Заменить всё                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 149 | Сообщение коммита                        | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 150 | Закоммитить                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 151 | Скопировать diff                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 152 | Пропустить                               | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 153 | Далее                                    | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 115 | Шаблон диаграммы                          | select         |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 116 | Код                                       | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 117 | Холст                                     | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 118 | order.dsl                                 | button/button  | tab-order             | DOM changed \| storage changed                                                 |                |
+| 119 | Закрыть файл order.dsl                    | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 120 | Код DSL                                   | textarea       |                       | DOM changed                                                                    |                |
+| 121 | A1                                        | g              |                       | DOM changed \| storage changed                                                 |                |
+| 122 | A2                                        | g              |                       | DOM changed \| storage changed                                                 |                |
+| 123 | A3                                        | g              |                       | DOM changed \| storage changed                                                 |                |
+| 124 | Увеличить                                 | button/button  | zoom-in               | DOM changed \| storage changed                                                 |                |
+| 125 | Уменьшить                                 | button/button  | zoom-out              | DOM changed \| storage changed                                                 |                |
+| 126 | Вписать диаграмму в экран                 | button/button  | zoom-fit              | DOM changed \| storage changed                                                 |                |
+| 127 | Проблемы: 0                               | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 128 | AI-помощник                               | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 129 | Вывод                                     | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 130 | Версии                                    | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 131 | Спросите помощника                        | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 132 | Отправить                                 | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 133 | Исправить ошибки                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 134 | Объяснить диаграмму                       | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 135 | Форматировать                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 136 | Показать ошибки                           | button/button  | problems              | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 137 | Код                                       | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 138 | Холст                                     | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 139 | Файлы                                     | button/button  | sidebar               | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 140 | Настройки                                 | a              | settings.html         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 141 | Сохранить                                 | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 142 | Закрыть без сохранения                    | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 143 | Отмена                                    | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 144 | Закрыть панель                            | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 145 | Найти                                     | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 146 | on                                        | input/checkbox |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 147 | Заменить на                               | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 148 | Заменить всё                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 149 | Сообщение коммита                         | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 150 | Закоммитить                               | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 151 | Скопировать diff                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 152 | Пропустить                                | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 153 | Далее                                     | button/button  |                       | DOM changed \| storage changed                                                 |                |
 
 ## app/login.html — RU, гость
 
@@ -1820,162 +1820,162 @@
 
 ## app/editor.html — RU, вошедший пользователь
 
-| №   | Элемент                                  | Тип            | href / действие       | Результат                                                                      | Ошибки консоли |
-| --- | ---------------------------------------- | -------------- | --------------------- | ------------------------------------------------------------------------------ | -------------- |
-| 0   | Перейти к основному содержимому          | a              | #main                 | URL -> /app/editor.html#main                                                   |                |
-| 1   | DSLKit                                   | a              | dashboard.html        | URL -> /app/dashboard.html \| HTTP 200 /app/dashboard.html                     |                |
-| 2   | Запустить                                | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 3   | Отменить                                 | button/button  | undo                  | DOM changed \| storage changed                                                 |                |
-| 4   | Повторить                                | button/button  | redo                  | DOM changed \| storage changed                                                 |                |
-| 5   | Сохранить                                | button/button  | save                  | URL -> /app/editor.html?p=pmvukfn0b0                                           |                |
-| 6   | Добавить элемент                         | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 7   | Блок функции                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 8   | Блок с механизмом                        | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 9   | Соединить                                | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 10  | Тип связи                                | select         |                       | DOM changed \| storage changed                                                 |                |
-| 11  | Переименовать выбранный (двойной щелчок  | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 12  | Удалить выбранный                        | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 13  | Ещё действия                             | summary        |                       | DOM changed \| storage changed                                                 |                |
-| 14  | Проверить                                | button/button  | check                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 15  | Форматировать                            | button/button  | format                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 16  | Автораскладка                            | button/button  | layout                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 17  | Диаграмма: IDEF0                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 18  | Поделиться                               | button/button  | share                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 19  | Сохранить как шаблон                     | button/button  | save-template         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 20  | Импорт из файла                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 21  | Импорт из буфера                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 22  | Файл с диаграммой                        | input/file     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 23  | Экспорт                                  | summary        |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 24  | Экспорт SVG                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 25  | Экспорт PNG                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 26  | Экспорт JPEG                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 27  | Экспорт draw.io                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 28  | Экспорт HTML                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 29  | Документация по коду                     | a              | docs.html?kind=code   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 30  | Показать тур                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 31  | Обновить с сервера                       | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 32  | Автосохранение                           | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 33  | Тема                                     | button/button  | theme                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 34  | Войти                                    | a              | login.html            | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 35  | Регистрация                              | a              | register.html         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 36  | Выйти                                    | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 37  | English                                  | a              | ../en/app/editor.html | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 38  | Настройки                                | a              | settings.html         | URL -> /app/settings.html \| HTTP 200 /app/settings.html                       |                |
-| 39  | Меню                                     | button/button  | sidebar               | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 40  | Запустить                                | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 41  | Файлы                                    | button/button  | files                 | DOM changed \| storage changed                                                 |                |
-| 42  | Шаблоны                                  | button/button  | templates             | DOM changed \| storage changed                                                 |                |
-| 43  | Поиск                                    | button/button  | search                | DOM changed \| storage changed                                                 |                |
-| 44  | Git                                      | button/button  | git                   | DOM changed \| storage changed                                                 |                |
-| 45  | AI-помощник                              | button/button  | ai                    | DOM changed                                                                    |                |
-| 46  | Настройки                                | a              | settings.html         | URL -> /app/settings.html \| HTTP 200 /app/settings.html                       |                |
-| 47  | Новая диаграмма (не сохранена)           | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 48  | order-process.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk7et30 \| HTTP 200 /app/editor.html?p=smvuk7et30 |                |
-| 49  | order-handling.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk7et31 \| HTTP 200 /app/editor.html?p=smvuk7et31 |                |
-| 50  | shop.dsl                                 | button/button  |                       | URL -> /app/editor.html?p=smvuk7et32 \| HTTP 200 /app/editor.html?p=smvuk7et32 |                |
-| 51  | shop.dsl                                 | button/button  |                       | URL -> /app/editor.html?p=smvuk7et33 \| HTTP 200 /app/editor.html?p=smvuk7et33 |                |
-| 52  | online-order.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk7et34 \| HTTP 200 /app/editor.html?p=smvuk7et34 |                |
-| 53  | producer-and-consumer.dsl                | button/button  |                       | URL -> /app/editor.html?p=smvuk7et35 \| HTTP 200 /app/editor.html?p=smvuk7et35 |                |
-| 54  | order-information.dsl                    | button/button  |                       | URL -> /app/editor.html?p=smvuk7et36 \| HTTP 200 /app/editor.html?p=smvuk7et36 |                |
-| 55  | orders.dsl                               | button/button  |                       | URL -> /app/editor.html?p=smvuk7et37 \| HTTP 200 /app/editor.html?p=smvuk7et37 |                |
-| 56  | order-fulfilment.dsl                     | button/button  |                       | URL -> /app/editor.html?p=smvuk7et38 \| HTTP 200 /app/editor.html?p=smvuk7et38 |                |
-| 57  | vehicles.dsl                             | button/button  |                       | URL -> /app/editor.html?p=smvuk7et39 \| HTTP 200 /app/editor.html?p=smvuk7et39 |                |
-| 58  | organisation.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3a \| HTTP 200 /app/editor.html?p=smvuk7et3a |                |
-| 59  | сумма-чисел.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3b \| HTTP 200 /app/editor.html?p=smvuk7et3b |                |
-| 60  | roads.dsl                                | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3c \| HTTP 200 /app/editor.html?p=smvuk7et3c |                |
-| 61  | build-pipeline.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3d \| HTTP 200 /app/editor.html?p=smvuk7et3d |                |
-| 62  | order-snapshot.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3e \| HTTP 200 /app/editor.html?p=smvuk7et3e |                |
-| 63  | shop-services.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3f \| HTTP 200 /app/editor.html?p=smvuk7et3f |                |
-| 64  | car.dsl                                  | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3g \| HTTP 200 /app/editor.html?p=smvuk7et3g |                |
-| 65  | shop-deployment.dsl                      | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3h \| HTTP 200 /app/editor.html?p=smvuk7et3h |                |
-| 66  | shop-modules.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3i \| HTTP 200 /app/editor.html?p=smvuk7et3i |                |
-| 67  | shop-profile.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3j \| HTTP 200 /app/editor.html?p=smvuk7et3j |                |
-| 68  | online-shop.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3k \| HTTP 200 /app/editor.html?p=smvuk7et3k |                |
-| 69  | order-flow.dsl                           | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3l \| HTTP 200 /app/editor.html?p=smvuk7et3l |                |
-| 70  | player.dsl                               | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3m \| HTTP 200 /app/editor.html?p=smvuk7et3m |                |
-| 71  | checkout.dsl                             | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3n \| HTTP 200 /app/editor.html?p=smvuk7et3n |                |
-| 72  | checkout.dsl                             | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3o \| HTTP 200 /app/editor.html?p=smvuk7et3o |                |
-| 73  | crossing.dsl                             | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3p \| HTTP 200 /app/editor.html?p=smvuk7et3p |                |
-| 74  | checkout-overview.dsl                    | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3q \| HTTP 200 /app/editor.html?p=smvuk7et3q |                |
-| 75  | learning-plan.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3r \| HTTP 200 /app/editor.html?p=smvuk7et3r |                |
-| 76  | project-team.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3s \| HTTP 200 /app/editor.html?p=smvuk7et3s |                |
-| 77  | dslkit-context.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3t \| HTTP 200 /app/editor.html?p=smvuk7et3t |                |
-| 78  | office-network.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3u \| HTTP 200 /app/editor.html?p=smvuk7et3u |                |
-| 79  | choose-a-database.dsl                    | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3v \| HTTP 200 /app/editor.html?p=smvuk7et3v |                |
-| 80  | order-handling.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3w \| HTTP 200 /app/editor.html?p=smvuk7et3w |                |
-| 81  | Шаблон диаграммы                         | input/search   |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 82  | IDEF0 — функциональное моделированиеIDEF | button/button  | idef0                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 83  | DFD — диаграмма потоков данныхDFD        | button/button  | dfd                   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 84  | ERD — диаграмма «сущность — связь»ERD    | button/button  | erd                   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 85  | IDEF1 — информационное моделированиеIDEF | button/button  | idef1                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 86  | IDEF1X — моделирование данныхIDEF1X      | button/button  | idef1x                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 87  | IDEF3 — потоки работIDEF3                | button/button  | idef3                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 88  | IDEF4 — объектно-ориентированное проекти | button/button  | idef4                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 89  | IDEF5 — онтологическое описаниеIDEF5     | button/button  | idef5                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 90  | BPMN — бизнес-процессыBPMN               | button/button  | bpmn                  | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 91  | Сети ПетриPetri                          | button/button  | petri                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 92  | Блок-схемы по ГОСТ 19.701-90ГОСТ         | button/button  | gost                  | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 93  | ГрафыGraph                               | button/button  | graph                 | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 94  | DAG — ориентированный ациклический графD | button/button  | dag                   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 95  | UML — диаграмма классовUML · Class       | button/button  | uml-class             | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 96  | UML — диаграмма объектовUML · Object     | button/button  | uml-object            | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 97  | UML — диаграмма компонентовUML · Compone | button/button  | uml-component         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 98  | UML — составная структураUML · Composite | button/button  | uml-composite         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 99  | UML — диаграмма развёртыванияUML · Deplo | button/button  | uml-deployment        | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 100 | UML — диаграмма пакетовUML · Package     | button/button  | uml-package           | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 101 | UML — диаграмма профилейUML · Profile    | button/button  | uml-profile           | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 102 | UML — диаграмма вариантов использованияU | button/button  | uml-usecase           | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 103 | UML — диаграмма деятельностиUML · Activi | button/button  | uml-activity          | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 104 | UML — диаграмма состоянийUML · State     | button/button  | uml-state             | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 105 | UML — диаграмма последовательностиUML ·  | button/button  | uml-sequence          | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 106 | UML — диаграмма коммуникацииUML · Commun | button/button  | uml-communication     | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 107 | UML — диаграмма синхронизацииUML · Timin | button/button  | uml-timing            | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 108 | UML — обзор взаимодействийUML · Overview | button/button  | uml-overview          | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 109 | Ментальная картаMind map                 | button/button  | mindmap               | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 110 | Организационная структураOrg chart       | button/button  | orgchart              | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 111 | C4 — контекст и контейнерыC4             | button/button  | c4                    | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 112 | Схема компьютерной сетиNetwork           | button/button  | network               | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 113 | Дерево решенийDecision                   | button/button  | decision              | NOT-CLICKABLE (hidden in this state)                                           |                |
+| №   | Элемент                                   | Тип            | href / действие       | Результат                                                                      | Ошибки консоли |
+| --- | ----------------------------------------- | -------------- | --------------------- | ------------------------------------------------------------------------------ | -------------- |
+| 0   | Перейти к основному содержимому           | a              | #main                 | URL -> /app/editor.html#main                                                   |                |
+| 1   | DSLKit                                    | a              | dashboard.html        | URL -> /app/dashboard.html \| HTTP 200 /app/dashboard.html                     |                |
+| 2   | Запустить                                 | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 3   | Отменить                                  | button/button  | undo                  | DOM changed \| storage changed                                                 |                |
+| 4   | Повторить                                 | button/button  | redo                  | DOM changed \| storage changed                                                 |                |
+| 5   | Сохранить                                 | button/button  | save                  | URL -> /app/editor.html?p=pmvukfn0b0                                           |                |
+| 6   | Добавить элемент                          | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 7   | Блок функции                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 8   | Блок с механизмом                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 9   | Соединить                                 | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 10  | Тип связи                                 | select         |                       | DOM changed \| storage changed                                                 |                |
+| 11  | Переименовать выбранный (двойной щелчок   | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 12  | Удалить выбранный                         | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 13  | Ещё действия                              | summary        |                       | DOM changed \| storage changed                                                 |                |
+| 14  | Проверить                                 | button/button  | check                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 15  | Форматировать                             | button/button  | format                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 16  | Автораскладка                             | button/button  | layout                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 17  | Диаграмма: IDEF0                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 18  | Поделиться                                | button/button  | share                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 19  | Сохранить как шаблон                      | button/button  | save-template         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 20  | Импорт из файла                           | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 21  | Импорт из буфера                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 22  | Файл с диаграммой                         | input/file     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 23  | Экспорт                                   | summary        |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 24  | Экспорт SVG                               | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 25  | Экспорт PNG                               | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 26  | Экспорт JPEG                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 27  | Экспорт draw.io                           | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 28  | Экспорт HTML                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 29  | Документация по коду                      | a              | docs.html?kind=code   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 30  | Показать тур                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 31  | Обновить с сервера                        | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 32  | Автосохранение                            | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 33  | Тема                                      | button/button  | theme                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 34  | Войти                                     | a              | login.html            | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 35  | Регистрация                               | a              | register.html         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 36  | Выйти                                     | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 37  | English                                   | a              | ../en/app/editor.html | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 38  | Настройки                                 | a              | settings.html         | URL -> /app/settings.html \| HTTP 200 /app/settings.html                       |                |
+| 39  | Меню                                      | button/button  | sidebar               | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 40  | Запустить                                 | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 41  | Файлы                                     | button/button  | files                 | DOM changed \| storage changed                                                 |                |
+| 42  | Шаблоны                                   | button/button  | templates             | DOM changed \| storage changed                                                 |                |
+| 43  | Поиск                                     | button/button  | search                | DOM changed \| storage changed                                                 |                |
+| 44  | Git                                       | button/button  | git                   | DOM changed \| storage changed                                                 |                |
+| 45  | AI-помощник                               | button/button  | ai                    | DOM changed                                                                    |                |
+| 46  | Настройки                                 | a              | settings.html         | URL -> /app/settings.html \| HTTP 200 /app/settings.html                       |                |
+| 47  | Новая диаграмма (не сохранена)            | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 48  | order-process.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk7et30 \| HTTP 200 /app/editor.html?p=smvuk7et30 |                |
+| 49  | order-handling.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk7et31 \| HTTP 200 /app/editor.html?p=smvuk7et31 |                |
+| 50  | shop.dsl                                  | button/button  |                       | URL -> /app/editor.html?p=smvuk7et32 \| HTTP 200 /app/editor.html?p=smvuk7et32 |                |
+| 51  | shop.dsl                                  | button/button  |                       | URL -> /app/editor.html?p=smvuk7et33 \| HTTP 200 /app/editor.html?p=smvuk7et33 |                |
+| 52  | online-order.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk7et34 \| HTTP 200 /app/editor.html?p=smvuk7et34 |                |
+| 53  | producer-and-consumer.dsl                 | button/button  |                       | URL -> /app/editor.html?p=smvuk7et35 \| HTTP 200 /app/editor.html?p=smvuk7et35 |                |
+| 54  | order-information.dsl                     | button/button  |                       | URL -> /app/editor.html?p=smvuk7et36 \| HTTP 200 /app/editor.html?p=smvuk7et36 |                |
+| 55  | orders.dsl                                | button/button  |                       | URL -> /app/editor.html?p=smvuk7et37 \| HTTP 200 /app/editor.html?p=smvuk7et37 |                |
+| 56  | order-fulfilment.dsl                      | button/button  |                       | URL -> /app/editor.html?p=smvuk7et38 \| HTTP 200 /app/editor.html?p=smvuk7et38 |                |
+| 57  | vehicles.dsl                              | button/button  |                       | URL -> /app/editor.html?p=smvuk7et39 \| HTTP 200 /app/editor.html?p=smvuk7et39 |                |
+| 58  | organisation.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3a \| HTTP 200 /app/editor.html?p=smvuk7et3a |                |
+| 59  | сумма-чисел.dsl                           | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3b \| HTTP 200 /app/editor.html?p=smvuk7et3b |                |
+| 60  | roads.dsl                                 | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3c \| HTTP 200 /app/editor.html?p=smvuk7et3c |                |
+| 61  | build-pipeline.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3d \| HTTP 200 /app/editor.html?p=smvuk7et3d |                |
+| 62  | order-snapshot.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3e \| HTTP 200 /app/editor.html?p=smvuk7et3e |                |
+| 63  | shop-services.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3f \| HTTP 200 /app/editor.html?p=smvuk7et3f |                |
+| 64  | car.dsl                                   | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3g \| HTTP 200 /app/editor.html?p=smvuk7et3g |                |
+| 65  | shop-deployment.dsl                       | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3h \| HTTP 200 /app/editor.html?p=smvuk7et3h |                |
+| 66  | shop-modules.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3i \| HTTP 200 /app/editor.html?p=smvuk7et3i |                |
+| 67  | shop-profile.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3j \| HTTP 200 /app/editor.html?p=smvuk7et3j |                |
+| 68  | online-shop.dsl                           | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3k \| HTTP 200 /app/editor.html?p=smvuk7et3k |                |
+| 69  | order-flow.dsl                            | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3l \| HTTP 200 /app/editor.html?p=smvuk7et3l |                |
+| 70  | player.dsl                                | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3m \| HTTP 200 /app/editor.html?p=smvuk7et3m |                |
+| 71  | checkout.dsl                              | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3n \| HTTP 200 /app/editor.html?p=smvuk7et3n |                |
+| 72  | checkout.dsl                              | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3o \| HTTP 200 /app/editor.html?p=smvuk7et3o |                |
+| 73  | crossing.dsl                              | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3p \| HTTP 200 /app/editor.html?p=smvuk7et3p |                |
+| 74  | checkout-overview.dsl                     | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3q \| HTTP 200 /app/editor.html?p=smvuk7et3q |                |
+| 75  | learning-plan.dsl                         | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3r \| HTTP 200 /app/editor.html?p=smvuk7et3r |                |
+| 76  | project-team.dsl                          | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3s \| HTTP 200 /app/editor.html?p=smvuk7et3s |                |
+| 77  | dslkit-context.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3t \| HTTP 200 /app/editor.html?p=smvuk7et3t |                |
+| 78  | office-network.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3u \| HTTP 200 /app/editor.html?p=smvuk7et3u |                |
+| 79  | choose-a-database.dsl                     | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3v \| HTTP 200 /app/editor.html?p=smvuk7et3v |                |
+| 80  | order-handling.dsl                        | button/button  |                       | URL -> /app/editor.html?p=smvuk7et3w \| HTTP 200 /app/editor.html?p=smvuk7et3w |                |
+| 81  | Шаблон диаграммы                          | input/search   |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 82  | IDEF0 — функциональное моделированиеIDEF  | button/button  | idef0                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 83  | DFD — диаграмма потоков данныхDFD         | button/button  | dfd                   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 84  | ERD — диаграмма «сущность — связь»ERD     | button/button  | erd                   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 85  | IDEF1 — информационное моделированиеIDEF  | button/button  | idef1                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 86  | IDEF1X — моделирование данныхIDEF1X       | button/button  | idef1x                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 87  | IDEF3 — потоки работIDEF3                 | button/button  | idef3                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 88  | IDEF4 — объектно-ориентированное проекти  | button/button  | idef4                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 89  | IDEF5 — онтологическое описаниеIDEF5      | button/button  | idef5                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 90  | BPMN — бизнес-процессыBPMN                | button/button  | bpmn                  | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 91  | Сети ПетриPetri                           | button/button  | petri                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 92  | Блок-схемы по ГОСТ 19.701-90ГОСТ          | button/button  | gost                  | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 93  | ГрафыGraph                                | button/button  | graph                 | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 94  | DAG — ориентированный ациклический графD  | button/button  | dag                   | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 95  | UML — диаграмма классовUML · Class        | button/button  | uml-class             | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 96  | UML — диаграмма объектовUML · Object      | button/button  | uml-object            | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 97  | UML — диаграмма компонентовUML · Compone  | button/button  | uml-component         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 98  | UML — составная структураUML · Composite  | button/button  | uml-composite         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 99  | UML — диаграмма развёртыванияUML · Deplo  | button/button  | uml-deployment        | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 100 | UML — диаграмма пакетовUML · Package      | button/button  | uml-package           | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 101 | UML — диаграмма профилейUML · Profile     | button/button  | uml-profile           | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 102 | UML — диаграмма вариантов использованияU  | button/button  | uml-usecase           | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 103 | UML — диаграмма деятельностиUML · Activi  | button/button  | uml-activity          | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 104 | UML — диаграмма состоянийUML · State      | button/button  | uml-state             | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 105 | UML — диаграмма последовательностиUML ·   | button/button  | uml-sequence          | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 106 | UML — диаграмма коммуникацииUML · Commun  | button/button  | uml-communication     | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 107 | UML — диаграмма синхронизацииUML · Timin  | button/button  | uml-timing            | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 108 | UML — обзор взаимодействийUML · Overview  | button/button  | uml-overview          | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 109 | Ментальная картаMind map                  | button/button  | mindmap               | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 110 | Организационная структураOrg chart        | button/button  | orgchart              | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 111 | C4 — контекст и контейнерыC4              | button/button  | c4                    | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 112 | Схема компьютерной сетиNetwork            | button/button  | network               | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 113 | Дерево решенийDecision                    | button/button  | decision              | NOT-CLICKABLE (hidden in this state)                                           |                |
 | 114 | eEPC — цепочка процессов по событиям eEPC | button/button  | epc                   | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 115 | Шаблон диаграммы                         | select         |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 116 | Код                                      | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 117 | Холст                                    | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 118 | order.dsl                                | button/button  | tab-order             | DOM changed \| storage changed                                                 |                |
-| 119 | Закрыть файл order.dsl                   | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 120 | Код DSL                                  | textarea       |                       | DOM changed \| storage changed                                                 |                |
-| 121 | A1                                       | g              |                       | DOM changed \| storage changed                                                 |                |
-| 122 | A2                                       | g              |                       | DOM changed \| storage changed                                                 |                |
-| 123 | A3                                       | g              |                       | DOM changed \| storage changed                                                 |                |
-| 124 | Увеличить                                | button/button  | zoom-in               | DOM changed                                                                    |                |
-| 125 | Уменьшить                                | button/button  | zoom-out              | DOM changed                                                                    |                |
-| 126 | Вписать диаграмму в экран                | button/button  | zoom-fit              | DOM changed                                                                    |                |
-| 127 | Проблемы: 0                              | button/button  |                       | NO VISIBLE EFFECT **(нет действия)**                                           |                |
-| 128 | AI-помощник                              | button/button  |                       | DOM changed                                                                    |                |
-| 129 | Вывод                                    | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 130 | Версии                                   | button/button  |                       | DOM changed                                                                    |                |
-| 131 | Спросите помощника                       | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 132 | Отправить                                | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 133 | Исправить ошибки                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 134 | Объяснить диаграмму                      | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 135 | Форматировать                            | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 136 | Показать ошибки                          | button/button  | problems              | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 137 | Код                                      | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 138 | Холст                                    | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 139 | Файлы                                    | button/button  | sidebar               | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 140 | Настройки                                | a              | settings.html         | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 141 | Сохранить                                | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 142 | Закрыть без сохранения                   | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 143 | Отмена                                   | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 144 | Закрыть панель                           | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 145 | Найти                                    | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 146 | on                                       | input/checkbox |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 147 | Заменить на                              | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 148 | Заменить всё                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 149 | Сообщение коммита                        | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 150 | Закоммитить                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 151 | Скопировать diff                         | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
-| 152 | Пропустить                               | button/button  |                       | DOM changed \| storage changed                                                 |                |
-| 153 | Далее                                    | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 115 | Шаблон диаграммы                          | select         |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 116 | Код                                       | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 117 | Холст                                     | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 118 | order.dsl                                 | button/button  | tab-order             | DOM changed \| storage changed                                                 |                |
+| 119 | Закрыть файл order.dsl                    | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 120 | Код DSL                                   | textarea       |                       | DOM changed \| storage changed                                                 |                |
+| 121 | A1                                        | g              |                       | DOM changed \| storage changed                                                 |                |
+| 122 | A2                                        | g              |                       | DOM changed \| storage changed                                                 |                |
+| 123 | A3                                        | g              |                       | DOM changed \| storage changed                                                 |                |
+| 124 | Увеличить                                 | button/button  | zoom-in               | DOM changed                                                                    |                |
+| 125 | Уменьшить                                 | button/button  | zoom-out              | DOM changed                                                                    |                |
+| 126 | Вписать диаграмму в экран                 | button/button  | zoom-fit              | DOM changed                                                                    |                |
+| 127 | Проблемы: 0                               | button/button  |                       | NO VISIBLE EFFECT **(нет действия)**                                           |                |
+| 128 | AI-помощник                               | button/button  |                       | DOM changed                                                                    |                |
+| 129 | Вывод                                     | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 130 | Версии                                    | button/button  |                       | DOM changed                                                                    |                |
+| 131 | Спросите помощника                        | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 132 | Отправить                                 | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 133 | Исправить ошибки                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 134 | Объяснить диаграмму                       | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 135 | Форматировать                             | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 136 | Показать ошибки                           | button/button  | problems              | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 137 | Код                                       | button/button  | code                  | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 138 | Холст                                     | button/button  | canvas                | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 139 | Файлы                                     | button/button  | sidebar               | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 140 | Настройки                                 | a              | settings.html         | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 141 | Сохранить                                 | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 142 | Закрыть без сохранения                    | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 143 | Отмена                                    | button/submit  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 144 | Закрыть панель                            | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 145 | Найти                                     | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 146 | on                                        | input/checkbox |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 147 | Заменить на                               | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 148 | Заменить всё                              | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 149 | Сообщение коммита                         | input/text     |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 150 | Закоммитить                               | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 151 | Скопировать diff                          | button/button  |                       | NOT-CLICKABLE (hidden in this state)                                           |                |
+| 152 | Пропустить                                | button/button  |                       | DOM changed \| storage changed                                                 |                |
+| 153 | Далее                                     | button/button  |                       | DOM changed \| storage changed                                                 |                |
 
 ## app/editor.html (меню ⋯ и панели) — RU, вошедший пользователь
 

@@ -31,6 +31,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
+      - name: Install dependencies (the Russian dictionary is one of them)
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run cspell
         shell: bash
         run: npm run lint:spell 2>&1 | tee cspell-report.txt
