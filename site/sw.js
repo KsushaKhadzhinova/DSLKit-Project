@@ -71,8 +71,12 @@ const forgetOldCaches = async () => {
 const PRIVATE = /(^|,)\s*(no-store|private)/i;
 const NETWORK_WAIT = 4000;
 
+// A page is the same file whatever its query (?p=, ?t=), and it is read with ignoreSearch, so it is kept once, under its path.
+const withoutQuery = (address) => address.split('?')[0];
+
 const keep = async (request, response) => {
-  if (response.ok && !PRIVATE.test(response.headers.get('Cache-Control') ?? '')) (await caches.open(VERSION)).put(request, response.clone());
+  const key = request.mode === 'navigate' ? withoutQuery(request.url) : request;
+  if (response.ok && !PRIVATE.test(response.headers.get('Cache-Control') ?? '')) (await caches.open(VERSION)).put(key, response.clone());
   return response;
 };
 
