@@ -175,6 +175,31 @@ test('the search panel opens from the activity bar, finds, jumps and replaces', 
   }
 });
 
+test('the search results follow the code: a click on a line that is gone does nothing, a run refreshes the list', () => {
+  const { $, press, type, put, document, window } = setup();
+  const errors = [];
+  window.addEventListener('error', (event) => errors.push(event.error));
+  press('[data-panel="search"]');
+  put('box A\nbox B');
+  type($('.editor-tools .editor-tools__view input'), 'box');
+  const stale = document.querySelectorAll('.editor-tools__hit')[1];
+  put('box A');
+  press(stale);
+  assert.deepEqual(errors, []);
+  assert.equal(document.querySelectorAll('.code__line--found').length, 0);
+  document.querySelector('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:run', { bubbles: true }));
+  assert.equal($('.editor-tools__status').textContent, 'Найдено: 1');
+  assert.equal(document.querySelectorAll('.editor-tools__hit').length, 1);
+});
+
+test('a run with an empty search box leaves the status as it is', () => {
+  const { $, press, document, window } = setup();
+  press('[data-panel="search"]');
+  const before = $('.editor-tools__status').textContent;
+  document.querySelector('.app-page--editor').dispatchEvent(new window.CustomEvent('dslkit:run', { bubbles: true }));
+  assert.equal($('.editor-tools__status').textContent, before);
+});
+
 test('git: commit, status line, compare, restore, copy the diff', async () => {
   const written = [];
   const { $, press, type, code, put, storage, document, window } = setup({

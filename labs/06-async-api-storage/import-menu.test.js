@@ -124,16 +124,33 @@ test('a file dropped on the code is imported, a drop without a file is ignored',
   const context = setup();
   const area = context.document.querySelector('.code__lines').parentElement;
   const over = new context.window.Event('dragover', { cancelable: true, bubbles: true });
+  over.dataTransfer = { types: ['Files'] };
   area.dispatchEvent(over);
   assert.equal(over.defaultPrevented, true);
   const drop = new context.window.Event('drop', { cancelable: true, bubbles: true });
-  drop.dataTransfer = { files: [new context.window.File(['graph LR' + String.fromCharCode(10) + 'A --> B'], 'x.mmd')] };
+  drop.dataTransfer = { types: ['Files'], files: [new context.window.File(['graph LR' + String.fromCharCode(10) + 'A --> B'], 'x.mmd')] };
   area.dispatchEvent(drop);
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.match(context.code(), /^diagram graph/);
-  const empty = new context.window.Event('drop', { cancelable: true, bubbles: true });
-  area.dispatchEvent(empty);
   const none = new context.window.Event('drop', { cancelable: true, bubbles: true });
   none.dataTransfer = { files: [] };
   area.dispatchEvent(none);
+});
+
+test('a drag of text inside the editor keeps the browser default, so the selected text can be moved', () => {
+  const context = setup();
+  const before = context.code();
+  const area = context.document.querySelector('.code__lines').parentElement;
+  const plain = new context.window.Event('dragover', { cancelable: true, bubbles: true });
+  area.dispatchEvent(plain);
+  assert.equal(plain.defaultPrevented, false, 'no data transfer at all');
+  const text = new context.window.Event('dragover', { cancelable: true, bubbles: true });
+  text.dataTransfer = { types: ['text/plain'] };
+  area.dispatchEvent(text);
+  assert.equal(text.defaultPrevented, false);
+  const drop = new context.window.Event('drop', { cancelable: true, bubbles: true });
+  drop.dataTransfer = { types: ['text/plain'], files: [] };
+  area.dispatchEvent(drop);
+  assert.equal(drop.defaultPrevented, false);
+  assert.equal(context.code(), before);
 });

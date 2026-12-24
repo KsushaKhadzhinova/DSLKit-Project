@@ -1307,14 +1307,14 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
   const { select, current, tabName, panels, closeButton } = tabsApi;
 
   const markSaved = () => {
-    page.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot').forEach((dot) => dot.remove());
+    page.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot').forEach((dot) => (dot.hidden = true));
     page.querySelectorAll('.visually-hidden').forEach((note) => {
-      if (['не сохранено', 'unsaved'].includes(note.textContent.trim())) note.remove();
+      if (['не сохранено', 'unsaved'].includes(note.textContent.trim())) note.hidden = true;
     });
   };
 
   // Closing the last open file leaves the editor: the project list is shown.
-  const announce = (name) => page.dispatchEvent(new root.defaultView.CustomEvent(name, { bubbles: true }));
+  const announce = (name) => page.dispatchEvent(new root.defaultView.CustomEvent(name, { bubbles: true, cancelable: true }));
   const discard = () => {
     const index = current();
     tabs[index].hidden = true;
@@ -1324,7 +1324,16 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
     else announce('dslkit:close');
   };
 
+  // The file has unsaved changes when a dot or a note of the tab is shown; a file without them closes at once.
+  const unsaved = () =>
+    [...page.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot')].some((dot) => !dot.hidden) ||
+    [...page.querySelectorAll('.visually-hidden')].some((note) => !note.hidden && ['не сохранено', 'unsaved'].includes(note.textContent.trim()));
+
   closeButton?.addEventListener('click', () => {
+    if (!unsaved()) {
+      discard();
+      return;
+    }
     if (!dialog) return;
     dialog.returnValue = '';
     if (dialogText) {
@@ -1340,9 +1349,11 @@ const initCloseDialog = ({ page, root, tabs, tabsApi }) => {
   });
   dialog?.addEventListener('close', () => {
     if (dialog.returnValue === 'save') {
-      announce('dslkit:save');
-      markSaved();
-      discard();
+      // A save that is refused (limit, full storage, conflict) cancels the event: the file stays open with the reason.
+      if (announce('dslkit:save')) {
+        markSaved();
+        discard();
+      }
     } else if (dialog.returnValue === 'discard') discard();
     dialog.returnValue = '';
   });

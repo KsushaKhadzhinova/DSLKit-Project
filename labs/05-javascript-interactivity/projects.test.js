@@ -808,3 +808,12 @@ test('the reason why a link did not open stays in a notification when the autosa
   assert.deepEqual(toasts('?template=none'), ['error: Ссылка повреждена или такого образца нет, открыт пример.']);
   assert.deepEqual(toasts(''), []);
 });
+
+test('a refused save cancels the save event and shows the unsaved dot again', () => {
+  const t = open({ storage: { ...memory(), set: () => false } });
+  const dot = t.document.querySelector('.editor-tabs__dot');
+  const event = new t.dom.window.CustomEvent('dslkit:save', { bubbles: true, cancelable: true });
+  t.document.querySelector('.app-page--editor').dispatchEvent(event);
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(dot.hidden, false);
+});
