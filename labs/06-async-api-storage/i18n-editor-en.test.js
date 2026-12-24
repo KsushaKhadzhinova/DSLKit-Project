@@ -21,7 +21,7 @@ test('the English editor speaks English: the close button, the saved marks and t
   document.querySelector('.editor-toolbar__switch').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   assert.match(status.textContent, /Autosave: off/);
   const dialog = document.querySelector('#close-tab-modal');
-  const hasUnsavedNote = () => [...document.querySelectorAll('.visually-hidden')].some((note) => note.textContent.trim() === 'unsaved');
+  const hasUnsavedNote = () => [...document.querySelectorAll('.visually-hidden')].some((note) => !note.hidden && note.textContent.trim() === 'unsaved');
   assert.equal(hasUnsavedNote(), true);
   dialog.returnValue = 'save';
   dialog.dispatchEvent(new window.Event('close'));

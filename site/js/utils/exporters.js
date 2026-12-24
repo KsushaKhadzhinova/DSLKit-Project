@@ -49,6 +49,8 @@ export const sizeOf = (svg) => {
 // The text of a stand-alone SVG file: the namespace and a size are always present, so any viewer can open it.
 export const serializeSvg = (svg, window, source) => {
   const copy = svg.cloneNode(true);
+  // The wide invisible lines that take the pointer in the editor are not part of the picture.
+  copy.querySelectorAll('.notation__edge-hit').forEach((node) => node.remove());
   const { width, height } = sizeOf(svg);
   copy.setAttribute('xmlns', SVG_NAMESPACE);
   copy.setAttribute('width', String(width));

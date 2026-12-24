@@ -173,6 +173,7 @@ The bar is refreshed on every page of the application.`,
 - **Run** (Ctrl+Enter) draws the diagram. While the code has errors the button is disabled and the reason is written next to it; Ctrl+Enter then moves the focus to the first problem.
 - **Undo / Redo**: a history of up to 100 states of the code; the buttons are disabled when there is no step to take.
 - **Save** (Ctrl+S) saves the project.
+- The close button of a tab asks only when there are unsaved changes; if the save is refused, the file stays open.
 - The board tools: Element, Connect, Rename, Delete (see the section on the toolbar).
 - The menu "⋯": Check, Format, Share (copies the code to the clipboard), Save as a template, the choice of notation, Auto layout (resets manual pos= places), import, export, tour, "Refresh from the server", the autosave switch, theme, account, language. The gear icon leads to the settings.
 
@@ -211,6 +212,7 @@ One second after you stop typing the diagram and the problems update themselves;
 - **Connect** turns on the link mode. Choose the link type in the list, press the source block, then the target block. Esc cancels the mode. A block cannot be linked to itself.
 - **Rename** (or a double click on a block) opens a field over the block: Enter keeps the label, Esc cancels. If the element has no label its name is changed in the code.
 - **Delete** (or Delete / Backspace on a selected block) removes the block with its links; messages that only mention its name in the text after the colon stay. The Undo button or Ctrl+Z (with the cursor outside the code field) brings it back.
+- A **link** (arrow) is selected by a click, or by Tab and Enter: its code line is marked. **Delete** removes the link, **F2** or a double click changes its label; the Rename and Delete buttons act on it too. Not for IDEF0, sequence and Gantt diagrams.
 - **Where used** in the properties panel of the selected block lists the lines that declare it and the links it takes part in; a click on a line goes to it in the code. Mentions in labels and message texts do not count.
 
 Every change passes a strict gate: if it would create a new error of the notation it is refused, and the status line tells why.

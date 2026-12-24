@@ -113,16 +113,50 @@ test('the close button opens the dialog with showModal when it exists and with t
   assert.equal(dialog.showModal.mock.callCount(), 1);
 });
 
+test('a file without unsaved changes closes at once, the dialog is not shown', () => {
+  const { window, document } = setup();
+  const dialog = document.querySelector('#close-tab-modal');
+  dialog.showModal = mock.fn();
+  // The same marks that the project component hides when the file is saved: the dots and the "not saved" notes.
+  document.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot').forEach((dot) => (dot.hidden = true));
+  document.querySelectorAll('.visually-hidden').forEach((note) => {
+    if (note.textContent.trim() === 'не сохранено') note.hidden = true;
+  });
+  click(window, document.querySelector('.editor-tabs__close'));
+  assert.equal(dialog.showModal.mock.callCount(), 0);
+  assert.equal(tab(document, 'tab-order').hidden, true);
+  assert.equal(tab(document, 'tab-rules').getAttribute('aria-selected'), 'true');
+});
+
+test('a visible unsaved note alone still asks before the file closes', () => {
+  const { window, document } = setup();
+  const dialog = document.querySelector('#close-tab-modal');
+  dialog.showModal = mock.fn();
+  document.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot').forEach((dot) => (dot.hidden = true));
+  click(window, document.querySelector('.editor-tabs__close'));
+  assert.equal(dialog.showModal.mock.callCount(), 1);
+  assert.equal(tab(document, 'tab-order').hidden, false);
+});
+
+test('a refused save keeps the file open with its marks', () => {
+  const { window, document } = setup();
+  const dialog = document.querySelector('#close-tab-modal');
+  document.querySelector('.app-page--editor').addEventListener('dslkit:save', (event) => event.preventDefault());
+  dialog.returnValue = 'save';
+  dialog.dispatchEvent(new window.Event('close'));
+  assert.equal(tab(document, 'tab-order').hidden, false);
+});
+
 test('choosing Save removes the unsaved marks', () => {
   const { window, document } = setup();
   const dialog = document.querySelector('#close-tab-modal');
   assert.ok(document.querySelector('.editor-tabs__dot'));
   dialog.returnValue = 'save';
   dialog.dispatchEvent(new window.Event('close'));
-  assert.equal(document.querySelector('.editor-tabs__dot'), null);
-  assert.equal(document.querySelector('.editor-topbar__dot'), null);
+  assert.equal(document.querySelector('.editor-tabs__dot').hidden, true);
+  assert.equal(document.querySelector('.editor-topbar__dot').hidden, true);
   assert.equal(
-    [...document.querySelectorAll('.visually-hidden')].some((note) => note.textContent.trim() === 'не сохранено'),
+    [...document.querySelectorAll('.visually-hidden')].some((note) => !note.hidden && note.textContent.trim() === 'не сохранено'),
     false,
   );
 });
@@ -286,7 +320,7 @@ test('a missing problems link, dialog, close button, switch, status and main do 
 test('a close button without a dialog does nothing', () => {
   const window = new JSDOM(`<!doctype html><html><body>
     <div class="app-page--editor">
-      <div class="editor-tabs__list"><button role="tab" id="t1" aria-controls="p1" aria-selected="true"><span>a.dsl</span></button></div>
+      <div class="editor-tabs__list"><button role="tab" id="t1" aria-controls="p1" aria-selected="true"><span>a.dsl</span><span class="editor-tabs__dot"></span></button></div>
       <div id="p1" role="tabpanel"></div>
       <button class="editor-tabs__close" aria-label="close"></button>
     </div></body></html>`).window;
