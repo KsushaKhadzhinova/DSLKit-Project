@@ -165,3 +165,31 @@ test('keep mine for a template deleted while the window was open is refused', as
   assert.equal(page.templates.list().length, 0);
   assert.match(page.document.querySelector('.editor-status__saved').textContent, /удалён/);
 });
+
+test('a template saved before revisions existed can be renamed, saved and asked about', async () => {
+  const storage = memory();
+  const templates = createTemplateStore({ storage });
+  const made = templates.save({ title: 'Kept', notation: 'idef0', source: SOURCE });
+  const forgetRevision = () => {
+    const key = 'templates';
+    storage.set(
+      key,
+      storage.get(key, []).map(({ rev: _, ...item }) => item),
+    );
+    assert.equal(templates.get(made.id).rev, undefined);
+  };
+  forgetRevision();
+  assert.equal(templates.rename(made.id, 'Renamed').rev, 1);
+  forgetRevision();
+  assert.equal(templates.save({ id: made.id, title: 'Kept', notation: 'idef0', source: SOURCE, baseRev: 0 }).rev, 1);
+  forgetRevision();
+  const dom = new JSDOM(editorPage, { url: `http://localhost/app/editor.html?tpl=${made.id}` });
+  const { document } = dom.window;
+  let asked = 0;
+  const dialogs = { choose: async () => ((asked += 1), null) };
+  initEditorProjects({ root: document, storage, navigate: () => {}, setTimer: () => 1, clearTimer: () => {}, dialogs });
+  templates.save({ id: made.id, title: 'Kept', notation: 'idef0', source: `${SOURCE}\n// theirs` });
+  showCode(document, document.querySelector('.code__lines'), `${SOURCE}\n// mine`);
+  await save({ document, dom });
+  assert.equal(asked, 1);
+});
