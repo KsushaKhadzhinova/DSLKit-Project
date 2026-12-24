@@ -20,6 +20,21 @@ const TEXTS = {
 const HIT = '.notation__edge-hit';
 const SVG = 'http://www.w3.org/2000/svg';
 
+// A thin line is hard to press, so a wide invisible copy takes the pointer and the keyboard focus.
+const addHits = (root, remote, code, name) => {
+  remote.querySelectorAll('path.notation__edge[data-line]').forEach((path) => {
+    if (path.nextElementSibling?.matches(HIT)) return;
+    const hit = root.createElementNS(SVG, 'path');
+    hit.setAttribute('class', 'notation__edge-hit');
+    hit.setAttribute('d', path.getAttribute('d'));
+    hit.setAttribute('data-line', path.dataset.line);
+    hit.setAttribute('tabindex', '0');
+    hit.setAttribute('role', 'button');
+    hit.setAttribute('aria-label', name(String(code[path.dataset.line - 1]).trim()));
+    path.after(hit);
+  });
+};
+
 // Links of the drawing can be selected with the mouse, a finger or the keyboard, then deleted or relabelled.
 // The owner of the selection tools (editor-palette) learns about a selection from onSelect.
 export const initEdgeSelection = ({ root, remote, codeLines, lang, write, say, connecting, onSelect }) => {
@@ -37,27 +52,10 @@ export const initEdgeSelection = ({ root, remote, codeLines, lang, write, say, c
     remote.querySelectorAll(`[data-line="${selected.line}"].notation__edge`).forEach((node) => node.classList.add('notation__edge--picked'));
   };
 
-  // A thin line is hard to press, so a wide invisible copy takes the pointer and the keyboard focus.
   const decorate = () => {
-    const code = lines();
-    remote.querySelectorAll('path.notation__edge[data-line]').forEach((path) => {
-      if (path.nextElementSibling?.matches(HIT)) return;
-      const hit = root.createElementNS(SVG, 'path');
-      hit.setAttribute('class', 'notation__edge-hit');
-      hit.setAttribute('d', path.getAttribute('d'));
-      hit.setAttribute('data-line', path.dataset.line);
-      hit.setAttribute('tabindex', '0');
-      hit.setAttribute('role', 'button');
-      hit.setAttribute('aria-label', t('link', { code: String(code[path.dataset.line - 1]).trim() }));
-      path.after(hit);
-    });
+    addHits(root, remote, lines(), (code) => t('link', { code }));
     mark();
-    if (refocus) {
-      const f = remote.querySelector(refocus);
-      console.log('RF', refocus, f?.outerHTML.slice(0, 120));
-      f?.focus();
-      console.log('AE', root.activeElement?.outerHTML.slice(0, 80));
-    }
+    if (refocus) remote.querySelector(refocus)?.focus();
     refocus = null;
   };
 
