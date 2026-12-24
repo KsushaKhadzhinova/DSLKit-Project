@@ -132,6 +132,20 @@ test('removing keeps comments and quoted words, and reports an unknown element',
   assert.equal(removeElement('entity X.Y', 'X.Y').code, '');
 });
 
+test('removing keeps the messages that only mention the name in their text, and removes the ones that join it', () => {
+  const code = ['actor user', 'participant api', 'participant db', 'api -> db : load user', 'user -> api : go'].join('\n');
+  const result = removeElement(code, 'user');
+  assert.equal(result.links, 1);
+  assert.equal(result.code, 'participant api\nparticipant db\napi -> db : load user');
+  const tight = removeElement('actor user\nparticipant api\napi->api:load user\nuser->api:go', 'user');
+  assert.equal(tight.links, 1);
+  assert.equal(tight.code, 'participant api\napi->api:load user');
+  assert.equal(removeElement('vertex a-b\nvertex a\nedge a-b -- c', 'a').links, 0);
+  assert.equal(removeElement('vertex a\nedge a--b', 'a').links, 1);
+  assert.equal(renameId('actor user\nuser->api:ask user', 'user', 'buyer'), 'actor buyer\nbuyer->api:ask user');
+  assert.equal(removeElement('entity A\nentity B\nrelationship A 1:N B', 'B').links, 1);
+});
+
 const HARD = new Set(['flow-multi-start', 'mm-root']);
 const COUNTS = {
   idef0: 2,
