@@ -63,3 +63,15 @@ test('stampCspMeta adds the policy once to every page, nested ones included', ()
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('render.yaml keeps fonts for a year and images for a day on the public site, and the front pages preload the body font', () => {
+  const yaml = readFileSync(new URL('../render.yaml', import.meta.url), 'utf8');
+  const site = yaml.slice(yaml.indexOf('name: dslkit-site'));
+  assert.match(site, /path: \/fonts\/\*\n\s+name: Cache-Control\n\s+value: public, max-age=31536000, immutable/);
+  assert.match(site, /path: \/images\/\*\n\s+name: Cache-Control\n\s+value: public, max-age=86400, stale-while-revalidate=604800/);
+  const ru = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const en = readFileSync(new URL('../site/en/index.html', import.meta.url), 'utf8');
+  assert.ok(ru.includes('rel="preload" href="fonts/inter-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin'));
+  assert.ok(en.includes('rel="preload" href="../fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin'));
+  assert.ok(ru.includes('fetchpriority="high"') && en.includes('fetchpriority="high"'));
+});

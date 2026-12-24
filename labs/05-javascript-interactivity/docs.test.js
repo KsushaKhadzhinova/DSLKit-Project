@@ -238,3 +238,27 @@ test('the admin code turns the admin role on and says so', async () => {
   assert.equal(status(), 'Роль «администратор» включена: дневного лимита диаграмм нет.');
   assert.equal(window.document.querySelector('[data-docs-edit]').hidden, true);
 });
+
+test('a texts chunk that does not load shows a reason and a retry button that loads again', async () => {
+  const window = new JSDOM(readFileSync('site/en/app/docs.html', 'utf8'), { url: 'http://localhost/en/app/docs.html' }).window;
+  const storage = createStorage(createMemoryBackend());
+  let calls = 0;
+  const load = async () => {
+    calls += 1;
+    if (calls === 1) throw new Error('offline');
+    return { en: EN };
+  };
+  initDocs({ root: window.document, storage, load });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const article = window.document.querySelector('.docs__article');
+  assert.match(article.textContent, /could not be loaded/);
+  assert.equal(article.getAttribute('role'), 'alert');
+  article.querySelector('button').click();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(calls, 2);
+  assert.equal(window.document.querySelector('.docs__article h2').textContent, EN.project[0].title);
+  const ru = new JSDOM(readFileSync('site/app/docs.html', 'utf8'), { url: 'http://localhost/app/docs.html' }).window;
+  initDocs({ root: ru.document, storage, load: async () => Promise.reject(new Error('x')) });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.match(ru.document.querySelector('.docs__article').textContent, /Не удалось загрузить документацию/);
+});

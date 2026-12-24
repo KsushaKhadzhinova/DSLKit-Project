@@ -20,6 +20,15 @@ const parseInteger = (name, raw, fallback, min, max) => {
   return n;
 };
 
+// Only the known site domains may be put into the cookie: the value comes from this list, not from the environment text.
+const COOKIE_DOMAINS = ['.dslkit.app', 'dslkit.app'];
+function cookieDomain(requested, production) {
+  if (!requested) return production ? COOKIE_DOMAINS[0] : '';
+  const known = COOKIE_DOMAINS.find((d) => d === requested);
+  if (!known) fail('COOKIE_DOMAIN', `must be one of ${COOKIE_DOMAINS.join(', ')} or empty`);
+  return known;
+}
+
 // Reads the environment once and refuses to start with a weak or missing setup.
 function loadConfig(env, limitsOverride = {}) {
   const production = env.NODE_ENV === 'production';
@@ -42,7 +51,29 @@ function loadConfig(env, limitsOverride = {}) {
   const siteUrl = (env.SITE_URL || (production ? 'https://dslkit.app' : 'http://localhost:5173')).replace(/\/+$/, '');
   if (!/^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(siteUrl)) fail('SITE_URL', 'must be an http or https address');
 
+  // Payments are off unless BILLING_ENABLED=true; they run in the provider's test mode unless BILLING_LIVE=true.
+  const billing = {
+    enabled: env.BILLING_ENABLED === 'true',
+    live: env.BILLING_LIVE === 'true',
+    provider: env.BILLING_PROVIDER || 'lemonsqueezy',
+    apiKey: env.LEMONSQUEEZY_API_KEY || '',
+    storeId: env.LEMONSQUEEZY_STORE_ID || '',
+    variantId: env.LEMONSQUEEZY_VARIANT_ID || '',
+    webhookSecret: env.LEMONSQUEEZY_WEBHOOK_SECRET || '',
+  };
+  if (billing.enabled) {
+    if (billing.provider !== 'lemonsqueezy') fail('BILLING_PROVIDER', 'must be lemonsqueezy');
+    for (const [name, value] of [
+      ['LEMONSQUEEZY_API_KEY', billing.apiKey],
+      ['LEMONSQUEEZY_STORE_ID', billing.storeId],
+      ['LEMONSQUEEZY_VARIANT_ID', billing.variantId],
+    ])
+      if (!value) fail(name, 'is required when BILLING_ENABLED=true');
+    if (billing.webhookSecret.length < 16) fail('LEMONSQUEEZY_WEBHOOK_SECRET', 'must be at least 16 characters when BILLING_ENABLED=true');
+  }
+
   return {
+    billing,
     production,
     siteUrl,
     port: parseInteger('PORT', env.PORT, 4100, 0, 65535),
@@ -56,7 +87,7 @@ function loadConfig(env, limitsOverride = {}) {
     bcryptRounds,
     corsOrigins,
     // Cookie Domain: the site and the API are on sibling hosts of one domain, so the cookie is shared between them.
-    cookieDomain: env.COOKIE_DOMAIN || (production ? '.dslkit.app' : ''),
+    cookieDomain: cookieDomain(env.COOKIE_DOMAIN, production),
     trustProxy: parseInteger('TRUST_PROXY', env.TRUST_PROXY, env.RENDER === 'true' ? 1 : 0, 0, 10),
     limits: { ...defaultLimits, ...limitsOverride },
   };

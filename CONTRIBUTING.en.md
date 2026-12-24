@@ -10,3 +10,5 @@ Russian version: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 6. Secrets only in `.env` on your own machine. Russian and English texts change together.
 
 What CI checks: [`docs/CI-CHECKS.en.md`](docs/CI-CHECKS.en.md).
+
+Taking part means following the [Code of Conduct](CODE_OF_CONDUCT.en.md). Questions and bug reports: [`SUPPORT.en.md`](SUPPORT.en.md). Vulnerabilities: [`SECURITY.md`](SECURITY.md).

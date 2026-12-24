@@ -39,3 +39,38 @@
     /* the page still works without this script */
   }
 })();
+
+// A script or a chunk of the page that the network refused: without this the page looks ready but does nothing. A short message and a retry button.
+(function () {
+  try {
+    document.addEventListener(
+      'error',
+      function (event) {
+        /** @type {any} */
+        const node = event.target;
+        if (!node || node.tagName !== 'SCRIPT' || node.type !== 'module' || document.querySelector('.load-failed')) return;
+        const ru = (document.documentElement.lang || 'ru').slice(0, 2) !== 'en';
+        const box = document.createElement('div');
+        box.className = 'load-failed';
+        box.setAttribute('role', 'alert');
+        box.style.cssText =
+          'position:fixed;top:0;left:0;right:0;z-index:99999;padding:12px;text-align:center;background:#fee2e2;color:#7f1d1d;font:16px sans-serif';
+        const text = document.createElement('span');
+        text.textContent = ru ? 'Не удалось загрузить страницу. ' : 'The page could not be loaded. ';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = ru ? 'Повторить' : 'Retry';
+        retry.onclick = function () {
+          location.reload();
+        };
+        box.appendChild(text);
+        box.appendChild(retry);
+        document.documentElement.appendChild(box);
+        document.documentElement.classList.remove('editor-booting');
+      },
+      true,
+    );
+  } catch (error) {
+    /* the page still works without this guard */
+  }
+})();
