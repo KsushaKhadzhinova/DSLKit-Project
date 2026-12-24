@@ -46,9 +46,12 @@ if (process.env.TEST_PG_URL) {
   env = { DB_DIALECT: 'postgres', DATABASE_URL: url.href };
 }
 
+const opened = [];
 async function open(code) {
   const config = code.loadConfig({ NODE_ENV: 'test', JWT_SECRET: randomBytes(32).toString('hex'), BCRYPT_ROUNDS: '4', DB_SYNC: 'false', ...env });
-  return code.createDatabase(config);
+  const db = await code.createDatabase(config);
+  opened.push(db.sequelize);
+  return db;
 }
 
 try {
@@ -57,19 +60,20 @@ try {
   const first = await oldCode.runMigrations(before.sequelize);
   const user = await before.User.create({ email: 'upgrade@example.test', passwordHash: 'x', displayName: 'Upgrade' });
   await before.Project.create({ title: 'Before the upgrade', notation: 'flowchart', ownerId: user.id });
-  await before.sequelize.close();
 
   const newCode = load(head);
   const after = await open(newCode);
   const added = await newCode.runMigrations(after.sequelize);
   // Reading through the new models selects every column they declare, so a column without a migration fails here.
-  for (const [name, model] of Object.entries(after)) if (typeof model?.findAll === 'function') await model.findAll({ limit: 1 }).catch((e) => Promise.reject(new Error(`${name}: ${e.message}`)));
+  for (const [name, model] of Object.entries(after))
+    if (typeof model?.findAll === 'function') await model.findAll({ limit: 1 }).catch((e) => Promise.reject(new Error(`${name}: ${e.message}`)));
   if ((await after.User.count()) !== 1 || (await after.Project.count()) !== 1) throw new Error('the rows of the old database are gone');
   const again = await newCode.runMigrations(after.sequelize);
   if (again.length) throw new Error(`a second start applied ${again.join(', ')} again`);
-  await after.sequelize.close();
   console.log(`${env.DB_DIALECT}: ${first.length} old migrations, then ${added.length} new (${added.join(', ') || 'none'}); data kept.`);
 } finally {
+  // Closed here also after a failure: an open file cannot be removed on Windows, and that error would hide the real one.
+  await Promise.all(opened.map((sequelize) => sequelize.close().catch(() => {})));
   if (admin) {
     await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
     await admin.end();
