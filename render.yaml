@@ -93,6 +93,13 @@ services:
       - path: /en/manifest.webmanifest
         name: Content-Type
         value: application/manifest+json
+      # The font files never change under one name: the browser keeps them for a year. Images may change, so they are kept for a day and refreshed in the background.
+      - path: /fonts/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /images/*
+        name: Cache-Control
+        value: public, max-age=86400, stale-while-revalidate=604800
       - path: /*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self'; connect-src 'self' https://api.dslkit.app https://kroki.io https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"

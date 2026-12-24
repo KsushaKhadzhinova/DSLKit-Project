@@ -565,6 +565,8 @@
 
 .project-card__title {
   font-size: var(--step-1);
+  /* A long name without spaces wraps instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 .project-card__link {

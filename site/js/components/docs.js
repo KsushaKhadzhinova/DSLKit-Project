@@ -23,6 +23,8 @@ const TEXTS = {
     roleOff: 'Вы вышли из роли.',
     roleWrong: 'Код неверный.',
     roleSignIn: 'Сначала войдите в аккаунт.',
+    loadFailed: 'Не удалось загрузить документацию. ',
+    retry: 'Повторить',
   },
   en: {
     saved: 'The section is saved.',
@@ -37,6 +39,8 @@ const TEXTS = {
     roleOff: 'You left the role.',
     roleWrong: 'The code is wrong.',
     roleSignIn: 'Sign in first.',
+    loadFailed: 'The documentation could not be loaded. ',
+    retry: 'Retry',
   },
 };
 
@@ -44,13 +48,30 @@ const TEXTS = {
 const LOADERS = { ru: () => import('../docs/content.ru.js'), en: () => import('../docs/content.en.js') };
 export const loadDocs = async (lang) => ({ [lang]: (await LOADERS[lang]()).DOCS });
 
+// The chunk of the texts did not arrive: a visible reason and a button that tries again.
+const showLoadError = (root, retry) => {
+  const article = root.querySelector('.docs__article');
+  const t = TEXTS[pageLanguage(root)];
+  const button = root.createElement('button');
+  button.type = 'button';
+  button.textContent = t.retry;
+  button.addEventListener('click', retry);
+  article.replaceChildren(t.loadFailed, button);
+  article.setAttribute('role', 'alert');
+};
+
 // The documentation page: sections of three kinds (program, guides, code) read from site/js/docs, and the editing of a section for the developer role.
 // Without the texts in `defaults` the page loads the ones of its language first.
 export const initDocs = (options = {}) => {
   const { root = document } = options;
   if (!root.querySelector('.docs__article')) return null;
   if (options.defaults) return mountDocs({ ...options, root });
-  loadDocs(pageLanguage(root)).then((defaults) => mountDocs({ ...options, root, defaults }));
+  const start = () =>
+    (options.load ?? loadDocs)(pageLanguage(root)).then(
+      (defaults) => mountDocs({ ...options, root, defaults }),
+      () => showLoadError(root, start),
+    );
+  start();
   return { loading: true };
 };
 
