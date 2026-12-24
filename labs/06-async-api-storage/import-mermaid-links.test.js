@@ -74,3 +74,10 @@ test('a long line of unfinished links is read quickly', () => {
   importDiagram(`flowchart LR\n${`${'a -- '.repeat(399)}\n`.repeat(90)}`);
   assert.ok(Date.now() - started < 3000);
 });
+
+test('an unclosed pipe is kept as text, and a colour in a style statement does not hide the next statement', () => {
+  const result = importDiagram('flowchart LR\nA --> |x B');
+  assert.equal(result.ok, true);
+  assert.equal(result.dsl.includes('edge A -> B "x"'), false);
+  check([['A --> B; linkStyle 0 stroke:#333; B --> C', ['A', 'B', 'C'], ['A -> B', 'B -> C'], ['linkStyle']]]);
+});

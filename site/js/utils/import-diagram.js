@@ -94,7 +94,8 @@ const runOf = (text, at, char) => {
   return end - at;
 };
 const headAt = (text, at) => at < text.length && '>ox'.includes(text[at]);
-// `#quot;` and `#35;` are character codes, their `;` separates nothing.
+// `#quot;` and `#35;` are character codes, their `;` separates nothing. In a style statement `#f00;` is a colour, and its `;` does.
+const STYLE_STATEMENT = /^\s*(?:style|linkStyle|classDef)\b/;
 const endsEntity = (text, at) => {
   let start = at;
   while (start > 0 && /\w/.test(text[start - 1])) start -= 1;
@@ -114,7 +115,7 @@ const statementsOf = (line) => {
     else if (OPENING.includes(char)) depth += 1;
     else if (CLOSING.includes(char)) depth = Math.max(0, depth - 1);
     else if (char === '|' && depth === 0) piped = !piped;
-    else if (char === ';' && depth === 0 && !piped && !endsEntity(line, at)) {
+    else if (char === ';' && depth === 0 && !piped && (STYLE_STATEMENT.test(line.slice(start, at)) || !endsEntity(line, at))) {
       found.push(line.slice(start, at));
       start = at + 1;
     }

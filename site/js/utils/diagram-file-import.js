@@ -816,12 +816,37 @@ export const vsdxToXml = async (bytes, inflate = inflateRaw) => {
 const DOT_ESCAPE = /\\(["\\nlr]|\r?\n)/g;
 const DOT_ESCAPES = { '"': '"', '\\': '\\', n: ' ', l: ' ', r: ' ' };
 const DOT_TOKEN = /"((?:[^"\\]|\\[\s\S])*)"|(->|--)|([\w\u00C0-\u024F\u0400-\u04FF.]+)|([{}[\];,=:])/g;
+// An HTML label of DOT stands between `<` and the matching `>`: it becomes a quoted plain label. Quoted strings are passed over.
+const htmlStrings = (text) => {
+  let out = '';
+  let done = 0;
+  let start = -1;
+  let depth = 0;
+  let quoted_ = false;
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at];
+    if (depth === 0 && char === '\\' && quoted_) at += 1;
+    else if (depth === 0 && char === '"') quoted_ = !quoted_;
+    else if (quoted_) continue;
+    else if (char === '<') {
+      if (depth === 0) start = at;
+      depth += 1;
+    } else if (char === '>' && depth > 0) {
+      depth -= 1;
+      if (depth === 0) {
+        out += `${text.slice(done, start)}"${htmlText(text.slice(start + 1, at))}"`;
+        done = at + 1;
+      }
+    }
+  }
+  return out + text.slice(done);
+};
 const dotFile = (source) => {
-  const text = source
+  const plain = source
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/^\s*#.*$/gm, '')
-    .replace(/\/\/.*$/gm, '')
-    .replace(/<(<[\s\S]*?>)>/g, (_, html) => `"${htmlText(html)}"`);
+    .replace(/\/\/.*$/gm, '');
+  const text = htmlStrings(plain);
   const tokens = [...text.matchAll(DOT_TOKEN)].map((hit) => ({
     value: hit[1] !== undefined ? hit[1].replace(DOT_ESCAPE, (_, char) => DOT_ESCAPES[char] ?? '') : hit[0],
     word: hit[1] === undefined,
