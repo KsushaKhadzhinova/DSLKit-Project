@@ -9,7 +9,7 @@ const TEXTS = {
   close: { ru: 'Закрыть окно', en: 'Close the window' },
 };
 
-const open = (root, { message, value = null, accept, choices = null, maxLength, hint }) =>
+const open = (root, { message, value = null, accept, choices = null, maxLength = 0, hint = '' }) =>
   new Promise((resolve) => {
     const lang = pageLanguage(root);
     const opener = root.activeElement;

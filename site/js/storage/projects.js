@@ -33,6 +33,8 @@ export const TRASH_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 
 // A stored project differs from a saved copy in the title, the notation or the code: a rename in another tab is a change too.
+// Whether the stored copy was saved again since the revision the caller started from.
+const changedSince = (stored, baseRev) => baseRev !== undefined && (stored.rev ?? 0) !== baseRev;
 const differs = (stored, copy) => clipTitle(stored.title) !== copy.title || stored.notation !== copy.notation || stored.source !== copy.source;
 
 export const createProjectStore = ({ storage, now = () => Date.now(), owner = null, unlimited = false }) => {
@@ -66,13 +68,19 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
   // A new project is refused (null) once the daily limit of the beta is used up, unless the user has no limit.
   // 'full': the store holds 200 projects (the trash counts), nothing is dropped to make room.
   // false: the browser refused the write (the storage is full or off). undefined: the id is in the trash.
-  const save = ({ id, title, notation, source, baseRev, force = false }) => {
+  const save = ({ id, title, notation, source, mode, baseRev, force = false }) => {
     let projects = read();
     const at = projects.findIndex((item) => item.id === id && item.trashedAt === undefined);
     if (at < 0 && !unlimited && createdOn() >= DAILY_LIMIT) return null;
     // An id that is in the trash or gone (another tab trashed or deleted the project) is not brought back to life by a save.
     if (at < 0 && id !== undefined && projects.some((item) => item.id === id)) return undefined;
-    if (at >= 0 && !force && baseRev !== undefined && (projects[at].rev ?? 0) !== baseRev && differs(projects[at], { title: clipTitle(title), notation, source }))
+    if (
+      at >= 0 &&
+      !force &&
+      baseRev !== undefined &&
+      (projects[at].rev ?? 0) !== baseRev &&
+      differs(projects[at], { title: clipTitle(title), notation, source })
+    )
       return { conflict: projects[at] };
     if (at < 0 && projects.length >= LIMIT) {
       // What stayed in the trash for 30 days is gone anyway: it makes room before the store says it is full.
@@ -89,6 +97,7 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
       updated: stamp,
       rev: at >= 0 ? (projects[at].rev ?? 0) + 1 : 1,
     };
+    if (mode === 'free') project.mode = 'free';
     if (at >= 0 && projects[at].published) project.published = true;
     if (at >= 0 && projects[at].seed) project.seed = true;
     if (at >= 0) projects[at] = project;
@@ -199,7 +208,7 @@ export const createTemplateStore = ({ storage, now = () => Date.now(), owner = n
     const items = read();
     const at = items.findIndex((item) => item.id === id);
     if (id !== undefined && at < 0) return null;
-    if (at >= 0 && !force && baseRev !== undefined && (items[at].rev ?? 0) !== baseRev && differs(items[at], { title: clipTitle(title), notation, source }))
+    if (at >= 0 && !force && changedSince(items[at], baseRev) && differs(items[at], { title: clipTitle(title), notation, source }))
       return { conflict: items[at] };
     const stamp = now();
     const template = {

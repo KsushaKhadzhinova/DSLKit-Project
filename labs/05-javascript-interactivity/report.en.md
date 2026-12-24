@@ -639,8 +639,9 @@ import { openServer } from './server-session.js';
 import { scopedKey } from '../storage/scope.js';
 import { can } from '../auth/permissions.js';
 import { notify } from './toast.js';
-import { TRASH_DAYS, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
+import { TITLE_MAX, TRASH_DAYS, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { formatDateTime, pageLanguage, pluralForm } from '../utils/lang.js';
+import { parseHeader, sourceLines } from '../notations/common.js';
 import { fillPreview } from './project-preview.js';
 
 const FILTERS = ['all', ...NOTATION_KEYS];
@@ -663,6 +664,7 @@ const LABELS = {
     noneTemplates: 'Шаблонов не найдено. Сохраните проект как шаблон или создайте новый.',
     trashed: (time, left) => `Удалён ${time}, будет стёрт через ${left} дн.`,
     rename: 'Переименовать',
+    nameHint: (max) => `Не больше ${max} символов.`,
     remove: 'В корзину',
     restore: 'Восстановить',
     purge: 'Удалить навсегда',
@@ -718,6 +720,7 @@ const LABELS = {
     noneTemplates: 'No templates found. Save a project as a template or create a new one.',
     trashed: (time, left) => `Deleted ${time}, erased in ${left} ${left === 1 ? 'day' : 'days'}`,
     rename: 'Rename',
+    nameHint: (max) => `Up to ${max} characters.`,
     remove: 'Move to trash',
     restore: 'Restore',
     purge: 'Delete forever',
@@ -765,6 +768,17 @@ const normalize = (saved) => ({
   query: typeof saved?.query === 'string' ? saved.query : '',
   sort: SORTS.includes(saved?.sort) ? saved.sort : 'newest',
 });
+
+// The title written in the header of the code is the name the editor saves, so a rename writes it there too. Code without a header stays as it is.
+const retitle = (source, title) => {
+  const first = sourceLines(source)[0];
+  if (!first || !parseHeader(first.text)) return source;
+  const lines = source.split('\n');
+  const start = /^\s*diagram\s+[\w-]+(?:\s+[\w-]+)?/.exec(lines[first.n - 1])[0];
+  const escaped = title.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  lines[first.n - 1] = `${start} "${escaped}"`;
+  return lines.join('\n');
+};
 
 // A dialog answers with a promise; a replaced (test) dialog may answer at once, and then nothing waits.
 const then = (value, next) => (typeof value?.then === 'function' ? value.then(next) : next(value));
@@ -1028,12 +1042,14 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       else count.textContent = own ? labels.noneTemplates : empty?.hidden === false ? '' : labels.none;
     }
     showQuota(quotaText, quotaBar, store.createdOn(), lang, can(user, 'diagram.unlimited'));
-    storage.set(scopedKey(storage, 'dashboard'), state);
   };
+  // Only what the user of this tab chose is written: a render that follows another tab must not write, or two tabs would answer each other for ever.
+  const remember = () => storage.set(scopedKey(storage, 'dashboard'), state);
 
   const update = (change) => {
     state = normalize({ ...state, ...change });
     render();
+    remember();
   };
   const show = (name) => {
     if (!SECTIONS.includes(name)) return false;
@@ -1067,10 +1083,11 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     notify(root, labels.storage, 'error');
     return false;
   };
+  const nameLimit = { maxLength: TITLE_MAX, hint: labels.nameHint(TITLE_MAX) };
   // Rename, trash and the deletions ask first, in a dialog of the page; the answer goes to `run`.
   const act = (action, item) => {
     const ask = {
-      rename: () => dialogs.prompt(labels.askName, title(item)),
+      rename: () => dialogs.prompt(labels.askName, title(item), nameLimit),
       'remove-template': () => dialogs.confirm(labels.askRemoveTemplate(title(item))),
       remove: () => dialogs.confirm(labels.askTrash(title(item))),
       purge: () => dialogs.confirm(labels.askPurge(title(item))),
@@ -1084,6 +1101,10 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
       const name = answer;
       const done = item.dataset.template ? templates.rename(id, name ?? '') : store.rename(id, name ?? '');
       if (done === false) return storageFailed();
+      if (done) {
+        const source = retitle(done.source, done.title);
+        if (!(item.dataset.template ? templates.save({ ...done, source }) : store.adopt({ ...done, source }))) return storageFailed();
+      }
       if (done && !item.dataset.template) server?.sync.changed(id);
       if (done === null) {
         if (name !== null && name.trim() === '') {
@@ -1170,7 +1191,7 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
     });
   });
   newTemplate?.addEventListener('click', () => {
-    then(dialogs.prompt(labels.askNewTemplate, ''), (name) => {
+    then(dialogs.prompt(labels.askNewTemplate, '', nameLimit), (name) => {
       if (name === null || name.trim() === '') return;
       const template = templates.save({ title: name, notation: 'idef0', source: templateFor('idef0', lang) });
       if (!template) {
@@ -1200,13 +1221,16 @@ export const initDashboard = ({ root = document, storage, now = () => Date.now()
   });
 
   // Another tab may have changed the projects, the templates or the trash: the list follows at once, so no card acts on a stale entry.
-  view.addEventListener('storage', () => {
+  // The key has the prefix of the storage; it is null when the whole storage was cleared.
+  view.addEventListener('storage', (event) => {
+    if (event.key && !/^dslkit\.(projects|templates)(\.|$)/.test(event.key)) return;
     store.purgeExpired();
     rebuild();
     render();
   });
 
   render();
+  remember();
 
   server?.ready().then(async (result) => {
     if (!result.ok) return;

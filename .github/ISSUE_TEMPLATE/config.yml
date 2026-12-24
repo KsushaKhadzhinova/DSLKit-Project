@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability / Уязвимость безопасности
+    url: https://github.com/KsushaKhadzhinova/DSLKit-Project/security/advisories/new
+    about: 'Report privately, not as a public issue. / Сообщайте приватно, а не публичной задачей.'
+  - name: Support and questions / Поддержка и вопросы
+    url: https://github.com/KsushaKhadzhinova/DSLKit-Project/blob/main/SUPPORT.en.md
+    about: 'How to ask a question (Russian: SUPPORT.md). / Как задать вопрос (английская версия: SUPPORT.en.md).'

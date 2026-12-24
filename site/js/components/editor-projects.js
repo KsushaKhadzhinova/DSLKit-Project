@@ -1,5 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { readCode, showCode } from './code-lines.js';
+import { isFreeSource, withMode } from '../notations/free-mode.js';
 import { notify } from './toast.js';
 import { TEMPLATE_LANGS, parseDiagram, templateFor } from '../notations/index.js';
 import { currentUser } from '../storage/accounts.js';
@@ -9,6 +10,7 @@ import { createDraftStore } from '../storage/drafts.js';
 import { createDialogs } from './dialog.js';
 import { codeFromHash, packCode } from './editor-actions.js';
 import { openServer } from './server-session.js';
+import { GUEST, SAFETY } from './editor-safety-texts.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = {
@@ -42,80 +44,6 @@ const TEXTS = {
     ru: 'Этот проект удалён в другой вкладке. Правка не сохранена, сохраните её как новый проект.',
     en: 'This project was deleted in another tab. The change is not saved; save it as a new project.',
   },
-};
-const SAFETY = {
-  gone: {
-    trashed: {
-      ru: 'Этот проект перенесён в корзину на другом устройстве. Ваши правки не отправлены.',
-      en: 'This project was moved to the trash on another device. Your changes were not sent.',
-    },
-    deleted: {
-      ru: 'Этот проект удалён насовсем на другом устройстве. Ваши правки не отправлены.',
-      en: 'This project was deleted for good on another device. Your changes were not sent.',
-    },
-  },
-  goneKeep: {
-    trashed: { ru: 'Восстановить проект с моими правками', en: 'Restore the project with my changes' },
-    deleted: { ru: 'Сохранить как новый проект', en: 'Save as a new project' },
-  },
-  goneLeave: { ru: 'Не отправлять (текст остаётся в редакторе)', en: 'Do not send (the text stays in the editor)' },
-  goneFailed: { ru: 'Не удалось отправить проект. Текст остался в редакторе.', en: 'The project could not be sent. The text stays in the editor.' },
-  full: {
-    ru: 'Не сохранено: в хранилище уже 200 проектов (корзина тоже считается). Удалите ненужные проекты или очистите корзину; ничего не удалено автоматически.',
-    en: 'Not saved: the store already holds 200 projects (the trash counts too). Delete projects you do not need or empty the trash; nothing was deleted automatically.',
-  },
-  draftKept: { ru: 'Черновик сохранён в браузере', en: 'Draft kept in the browser' },
-  draftEvicted: {
-    ru: 'Черновиков больше 30: самый старый удалён.',
-    en: 'More than 30 drafts: the oldest one was removed.',
-  },
-  draftLost: {
-    ru: 'Черновик не сохранён: хранилище браузера переполнено или отключено. Текст остался в редакторе, скопируйте его или экспортируйте.',
-    en: 'The draft is not kept: the browser storage is full or off. The text stays in the editor, copy it or export it.',
-  },
-  draftOlder: {
-    ru: 'Найден несохранённый черновик от {time}. Восстановить его? Текст в редакторе будет заменён.',
-    en: 'An unsaved draft from {time} is found. Restore it? The text in the editor will be replaced.',
-  },
-  draftNewer: {
-    ru: 'Найден несохранённый черновик от {time}, но проект сохранён позже (в другой вкладке). Восстановить черновик? Более новый сохранённый текст будет заменён.',
-    en: 'An unsaved draft from {time} is found, but the project was saved later (in another tab). Restore the draft? The newer saved text will be replaced.',
-  },
-  download: { ru: 'Скачать код', en: 'Download the code' },
-  restore: { ru: 'Восстановить черновик', en: 'Restore the draft' },
-  discard: { ru: 'Удалить черновик', en: 'Discard the draft' },
-  shared: {
-    ru: 'Открыть диаграмму из ссылки? Несохранённый черновик от {time} будет удалён.',
-    en: 'Open the diagram of the link? The unsaved draft from {time} will be deleted.',
-  },
-  openShared: { ru: 'Открыть из ссылки', en: 'Open the link' },
-  keepDraft: { ru: 'Оставить черновик', en: 'Keep my draft' },
-  conflict: {
-    ru: 'Проект изменён в другой вкладке или окне. Что сделать с вашим текстом?',
-    en: 'The project was changed in another tab or window. What should happen to your text?',
-  },
-  templateConflict: {
-    ru: 'Шаблон изменён в другой вкладке или окне. Что сделать с вашим текстом?',
-    en: 'The template was changed in another tab or window. What should happen to your text?',
-  },
-  diffTitle: { ru: 'Отличается название: «{theirs}» вместо «{mine}».', en: 'The title differs: "{theirs}" instead of "{mine}".' },
-  diffSource: { ru: 'Отличается текст диаграммы.', en: 'The diagram text differs.' },
-  diffNotation: { ru: 'Отличается нотация.', en: 'The notation differs.' },
-  mine: { ru: 'Оставить мой', en: 'Keep mine' },
-  theirs: { ru: 'Взять чужой', en: 'Take theirs' },
-  copy: { ru: 'Сохранить копией', en: 'Save a copy' },
-  copySuffix: { ru: ' (копия)', en: ' (copy)' },
-  volatile: {
-    ru: 'Хранилище браузера отключено (приватный режим?): проекты живут только до закрытия вкладки. Экспортируйте работу.',
-    en: 'The browser storage is off (private mode?): projects live only until the tab is closed. Export your work.',
-  },
-};
-const GUEST = {
-  hint: {
-    ru: 'Сохранено только в этом браузере. Создайте аккаунт, и эти проекты перейдут в него.',
-    en: 'Saved in this browser only. Create an account and these projects move into it.',
-  },
-  link: { ru: 'Создать аккаунт', en: 'Create an account' },
 };
 export const PROJECT_AUTOSAVE_MS = 1000;
 
@@ -157,6 +85,7 @@ export const initEditorProjects = ({
   const run = () => page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
   const go = navigate ?? ((url) => view.location.assign(url));
 
+  const shownSource = (item) => (item.mode === 'free' ? withMode(item.source, true) : item.source);
   let project = params.has('p') ? store.get(params.get('p')) : null;
   // ?tpl=<id> changes a template of the user, ?my=<id> starts a new diagram from it.
   let template = params.has('tpl') ? templates.get(params.get('tpl')) : null;
@@ -209,9 +138,10 @@ export const initEditorProjects = ({
   };
   setDirty(false);
   if (project) {
-    showCode(root, codeLines, project.source);
+    // The mode of the project is a field; the editor carries it as the comment line of the text.
+    lastSaved = shownSource(project);
+    showCode(root, codeLines, lastSaved);
     name(titleOf(project, lang));
-    lastSaved = project.source;
   } else {
     const key = params.get('template');
     // templateFor looks only at own keys, so an address such as ?template=__proto__ or ?template=constructor does not reach an
@@ -355,10 +285,13 @@ export const initEditorProjects = ({
   page.addEventListener('dslkit:close', () => go('dashboard.html'));
 
   // The code of the editor with its title and notation, the same for a project and for a template.
+  // The stored name stays until the title in the code is changed: "My projects" may have renamed it, and code without a header has no title.
   const describe = () => {
     const source = readCode(codeLines);
     const model = parseDiagram(source);
-    return { source, title: clipTitle(model.title), notation: model.notation ?? 'idef0' };
+    const stored = template ?? project;
+    const title = stored && model.title === parseDiagram(stored.source).title ? stored.title : model.title;
+    return { source, title: clipTitle(title), notation: model.notation ?? 'idef0' };
   };
   // What the user sees after the template store answered: the saved template or a refusal with its reason.
   const reportTemplate = (saved) => {
@@ -385,6 +318,7 @@ export const initEditorProjects = ({
     }
     template = saved;
     lastSaved = saved.source;
+    setDirty(false);
     name(titleOf(template, lang));
     return template;
   };
@@ -399,7 +333,17 @@ export const initEditorProjects = ({
       return keepTemplate(saved);
     }
     const { source, title, notation } = describe();
-    return finish(store.save({ id: project?.id, title, notation, source, baseRev: project ? (project.rev ?? 0) : undefined }), { source, title, notation });
+    return finish(
+      store.save({
+        id: project?.id,
+        title,
+        notation,
+        source,
+        mode: isFreeSource(source) ? 'free' : 'strict',
+        baseRev: project ? (project.rev ?? 0) : undefined,
+      }),
+      { source, title, notation },
+    );
   };
   // What the user sees after the store answered: the saved project, a refusal with its reason, or the question of a conflict.
   const finish = (saved, { source, title, notation }) => {
@@ -415,6 +359,7 @@ export const initEditorProjects = ({
     drafts.clear(slotOf());
     project = saved;
     lastSaved = source;
+    setDirty(false);
     name(titleOf(project, lang));
     params.set('p', project.id);
     params.delete('template');
@@ -498,6 +443,7 @@ export const initEditorProjects = ({
   const showTheirs = (theirs) => {
     lastSaved = theirs.source;
     drafts.clear(slotOf());
+    setDirty(false);
     showCode(root, codeLines, theirs.source);
     name(titleOf(theirs, lang));
     run();
@@ -595,9 +541,9 @@ export const initEditorProjects = ({
     if (!found || readCode(codeLines) !== baseline) return;
     project = found;
     baseline = null;
-    showCode(root, codeLines, found.source);
+    lastSaved = shownSource(found);
+    showCode(root, codeLines, lastSaved);
     name(titleOf(found, lang));
-    lastSaved = found.source;
     setDirty(false);
     if (note?.textContent === TEXTS.notFound[lang]) note.textContent = '';
     run();

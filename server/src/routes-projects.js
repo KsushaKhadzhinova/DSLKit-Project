@@ -21,6 +21,7 @@ const serialize = (p, access, { source = true } = {}) => ({
   title: p.title,
   description: p.description,
   notation: p.notation,
+  mode: p.mode ?? 'strict',
   kind: p.kind ?? 'diagram',
   ...(source ? { source: p.source } : {}),
   visibility: p.visibility,
