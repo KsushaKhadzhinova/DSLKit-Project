@@ -183,7 +183,16 @@ export const createServerApi = ({
     available,
     signedIn: () => saved() !== null,
     user: () => saved()?.user ?? null,
-    register: ({ email, password, displayName }) => session('/auth/register', { email, password, displayName }),
+    // The server answers 202 and no session: the account waits for the link in the letter. An older server that signs in at once still works.
+    register: async ({ email, password, displayName, language }) => {
+      const result = await call('/auth/register', { method: 'POST', body: { email, password, displayName, language } });
+      if (!result.ok) return result;
+      if (!validSession(result.data)) return { ok: true, pending: true };
+      take(result.data);
+      return { ok: true, user: result.data.user };
+    },
+    confirmEmail: ({ token }) => session('/auth/confirm-email', { token }),
+    resendConfirmation: ({ email, language }) => call('/auth/confirm-email/resend', { method: 'POST', body: { email, language } }),
     login: ({ email, password }) => session('/auth/login', { email, password }),
     adminList: (key, number) => page('/' + key, { page: String(number) }),
     submitWaitlist: (body) => call('/waitlist', { method: 'POST', body }),

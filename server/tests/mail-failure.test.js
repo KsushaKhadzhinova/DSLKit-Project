@@ -10,6 +10,7 @@ describe('password reset when the mail provider refuses (T022)', () => {
   let fail = true;
   before(async () => {
     const mailer = {
+      sendEmailConfirmation: async (mail) => void s.letters.push({ ...mail, kind: 'confirm' }),
       sendPasswordReset: async () => {
         if (fail) throw Object.assign(new Error('refused for victim@example.test key re_secret'), { name: 'MailProviderRefused', status: 403 });
       },
@@ -61,6 +62,7 @@ describe('log of the failure', () => {
     );
     const db = await createDatabase(config);
     const mailer = {
+      sendEmailConfirmation: async () => {},
       sendPasswordReset: async () => Promise.reject(Object.assign(new Error('x victim@example.test'), { name: 'MailProviderRefused', status: 429 })),
     };
     const { app } = createApp({ config, db, logger: { error: (m) => lines.push(m), info() {} }, mailer });

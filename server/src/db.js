@@ -16,6 +16,8 @@ function defineModels(sequelize) {
       failedAttempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       lockedUntil: { type: DataTypes.DATE, allowNull: true },
       passwordChangedAt: { type: DataTypes.DATE, allowNull: true },
+      // Empty until the link from the letter is used: such an account cannot sign in.
+      emailVerifiedAt: { type: DataTypes.DATE, allowNull: true },
       // New diagrams of the current UTC day: a counter, so deleting a diagram does not give the quota back.
       createdDay: { type: DataTypes.STRING(10), allowNull: true },
       createdCount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
@@ -112,6 +114,18 @@ function defineModels(sequelize) {
     { tableName: 'password_resets', updatedAt: false },
   );
 
+  const EmailConfirmation = sequelize.define(
+    'EmailConfirmation',
+    {
+      id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+      userId: { type: DataTypes.UUID, allowNull: false },
+      tokenHash: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+      expiresAt: { type: DataTypes.DATE, allowNull: false },
+      usedAt: { type: DataTypes.DATE, allowNull: true },
+    },
+    { tableName: 'email_confirmations', updatedAt: false },
+  );
+
   const AiUsage = sequelize.define(
     'AiUsage',
     {
@@ -146,10 +160,11 @@ function defineModels(sequelize) {
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
   User.hasMany(AiUsage, { foreignKey: 'userId', onDelete: 'CASCADE' });
   User.hasMany(PasswordReset, { foreignKey: 'userId', onDelete: 'CASCADE' });
+  User.hasMany(EmailConfirmation, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
   const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
   const FeedbackReport = sequelize.define('FeedbackReport', require('./feedback-model').columns, { tableName: 'feedback_reports', timestamps: false });
-  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, AiUsage, RequestLog, WaitlistRequest, FeedbackReport };
+  return { User, Project, ProjectVersion, ProjectMember, RefreshToken, PasswordReset, EmailConfirmation, AiUsage, RequestLog, WaitlistRequest, FeedbackReport };
 }
 
 function createTransactionRunner(sequelize, serialize) {

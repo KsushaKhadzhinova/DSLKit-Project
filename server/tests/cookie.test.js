@@ -9,7 +9,9 @@ const pair = (c) => c.split(';')[0];
 
 async function register(s, headers = {}) {
   const email = uniqueEmail('cookie');
-  const res = await s.api('POST', '/api/auth/register', { headers, body: { email, password: strongPassword(), displayName: 'Cookie' } });
+  const registered = await s.api('POST', '/api/auth/register', { headers, body: { email, password: strongPassword(), displayName: 'Cookie' } });
+  assert.equal(registered.status, 202);
+  const res = await s.api('POST', '/api/auth/confirm-email', { headers, body: { token: s.confirmToken(email) } });
   return { res, email };
 }
 
@@ -17,7 +19,7 @@ test('the refresh token is set as an HttpOnly cookie and kept out of the body fo
   const plain = await startServer();
   try {
     const { res } = await register(plain, MARK);
-    assert.equal(res.status, 201);
+    assert.equal(res.status, 200);
     assert.equal(res.body.refreshToken, undefined);
     const cookie = cookieOf(res);
     assert.match(cookie, /HttpOnly/);

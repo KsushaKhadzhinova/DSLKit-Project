@@ -8,7 +8,7 @@ test('a password with Cyrillic letters and a digit is accepted (DV-05)', async (
   t.after(() => s.close());
   const password = 'Пароль-2026-тест';
   const res = await s.api('POST', '/api/auth/register', { body: { email: uniqueEmail(), password, displayName: 'Ксения' } });
-  assert.equal(res.status, 201);
+  assert.equal(res.status, 202);
   const noDigit = await s.api('POST', '/api/auth/register', { body: { email: uniqueEmail(), password: 'ПарольБезЦифры', displayName: 'X' } });
   assert.equal(noDigit.status, 400);
 });

@@ -13,15 +13,15 @@ describe('auth', () => {
 
   const reg = (over = {}) => ({ email: uniqueEmail(), password: strongPassword(), displayName: 'Ann', ...over });
 
-  test('register creates a user with role "user", returns tokens and no password data', async () => {
+  test('register answers 202 and no session, and the account waits for its link', async () => {
     const body = reg();
     const res = await s.api('POST', '/api/auth/register', { body });
-    assert.equal(res.status, 201);
-    assert.equal(res.body.user.role, 'user');
-    assert.equal(res.body.user.email, body.email.toLowerCase());
-    assert.ok(res.body.accessToken && res.body.refreshToken);
-    assert.ok(res.body.expiresIn > 0);
-    assert.doesNotMatch(res.text, /passwordHash|\$2[aby]\$/);
+    assert.equal(res.status, 202);
+    assert.deepEqual(res.body, { status: 'confirmation_sent' });
+    assert.doesNotMatch(res.text, /passwordHash|\$2[aby]\$|accessToken|refreshToken/);
+    const row = await s.db.User.findOne({ where: { email: body.email.toLowerCase() } });
+    assert.equal(row.role, 'user');
+    assert.equal(row.emailVerifiedAt, null);
   });
 
   test('the stored password is a bcrypt hash, not the password', async () => {
@@ -38,15 +38,6 @@ describe('auth', () => {
       assert.equal(res.status, 400, JSON.stringify(extra));
       assert.equal(res.body.error.code, 'validation_failed');
     }
-  });
-
-  test('registering a taken email, in any letter case, is refused and the account is untouched', async () => {
-    const body = reg();
-    await s.api('POST', '/api/auth/register', { body });
-    const again = await s.api('POST', '/api/auth/register', { body: { ...body, password: strongPassword(), email: body.email.toUpperCase() } });
-    assert.equal(again.status, 409);
-    assert.equal(again.body.error.code, 'email_taken');
-    assert.equal((await s.api('POST', '/api/auth/login', { body: { email: body.email, password: body.password } })).status, 200);
   });
 
   const invalid = [
@@ -178,10 +169,13 @@ describe('auth', () => {
     assert.equal((await s.api('POST', '/api/auth/refresh', { body: { refreshToken: u.refreshToken } })).status, 401);
   });
 
-  test('parallel registrations of one email give one account, the rest are told it is taken', async () => {
+  test('parallel registrations of one email give one account and the same answer', async () => {
     const body = reg();
     const results = await Promise.all(Array.from({ length: 4 }, () => s.api('POST', '/api/auth/register', { body })));
-    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409, 409]);
+    assert.deepEqual(
+      results.map((r) => r.status),
+      [202, 202, 202, 202],
+    );
     assert.equal(await s.db.User.count({ where: { email: body.email.toLowerCase() } }), 1);
   });
 

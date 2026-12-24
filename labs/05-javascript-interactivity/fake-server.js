@@ -4,7 +4,7 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
   const refresh = new Map();
   const access = new Map();
   let serial = 0;
-  const state = { down: false, calls: [], failWith: null, accessSeconds: 600 };
+  const state = { down: false, calls: [], failWith: null, accessSeconds: 600, confirmRequired: false, links: [] };
   const id = () => `00000000-0000-4000-8000-${String(++serial).padStart(12, '0')}`;
   const json = (status, data) => new Response(data === null ? null : JSON.stringify(data), { status });
   const fail = (status, code, extra = {}) => json(status, { error: { code, message: code, ...extra } });
@@ -46,10 +46,26 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
       if (body.password.length < 8) return fail(400, 'validation_failed');
       const user = { id: id(), email: body.email, displayName: body.displayName, role: body.role ?? 'user', password: body.password };
       users.push(user);
+      // The server of the confirmation flow: 202 without a session, the link of the letter is kept in state.links.
+      if (state.confirmRequired) {
+        user.pending = true;
+        state.links.push({ email: user.email, token: `t${id()}`.replace(/[^\w-]/g, '-').padEnd(40, 'x') });
+        return json(202, { status: 'confirmation_sent' });
+      }
       return json(201, session(user));
     }
+    if (path === '/auth/confirm-email') {
+      const link = state.links.find((l) => l.token === body.token && !l.used);
+      if (!link) return fail(400, 'invalid_confirm_token');
+      link.used = true;
+      const user = users.find((u) => u.email === link.email);
+      user.pending = false;
+      return json(200, session(user));
+    }
+    if (path === '/auth/confirm-email/resend') return json(202, { status: 'confirmation_sent' });
     if (path === '/auth/login') {
       const user = users.find((u) => u.email === body.email && u.password === body.password);
+      if (user?.pending) return fail(403, 'email_not_confirmed');
       return user ? json(200, session(user)) : fail(401, 'invalid_credentials');
     }
     if (path === '/auth/refresh') {

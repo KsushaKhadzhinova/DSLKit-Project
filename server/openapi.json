@@ -36,7 +36,7 @@
     },
     "/api/auth/register": {
       "post": {
-        "summary": "Create an account",
+        "summary": "Start a registration: the same answer for a new, a waiting and a taken address; the link goes to the mailbox",
         "requestBody": {
           "required": true,
           "content": {
@@ -54,6 +54,12 @@
                   },
                   "displayName": {
                     "type": "string"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": ["ru", "en"],
+                    "default": "ru",
+                    "description": "Language of the letter and of the link page"
                   }
                 }
               }
@@ -61,7 +67,77 @@
           }
         },
         "responses": {
-          "201": {
+          "202": {
+            "description": "Accepted: check the mailbox. A new address gets a confirmation link, a taken one gets a notice of the attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["confirmation_sent"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "mail_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/confirm-email": {
+      "post": {
+        "summary": "Confirm the address by the e-mailed token: activates the account and signs in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Session",
             "content": {
               "application/json": {
@@ -80,17 +156,7 @@
             }
           },
           "400": {
-            "description": "validation_failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "email_taken",
+            "description": "validation_failed or invalid_confirm_token (unknown, used or expired link)",
             "content": {
               "application/json": {
                 "schema": {
@@ -101,6 +167,81 @@
           },
           "429": {
             "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/confirm-email/resend": {
+      "post": {
+        "summary": "Send the confirmation link again (always 202; one letter per account in the pause)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["email"],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": ["ru", "en"],
+                    "default": "ru"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["confirmation_sent"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "mail_unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -176,6 +317,16 @@
           },
           "429": {
             "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "email_not_confirmed: the password is right but the link of the letter was not used yet",
             "content": {
               "application/json": {
                 "schema": {
@@ -1704,11 +1855,40 @@
     "/api/feedback": {
       "post": {
         "summary": "Problem report; an optional bearer token links it to the account (honeypot field \"website\" must stay empty)",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
         "responses": {
-          "202": { "description": "Received" },
-          "400": { "description": "validation_failed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
-          "429": { "description": "rate_limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+          "202": {
+            "description": "Received"
+          },
+          "400": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
         }
       }
     },

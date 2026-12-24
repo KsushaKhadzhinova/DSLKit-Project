@@ -59,23 +59,112 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
     return cookie;
   }
 
+  const mailGate = () => {
+    // Answered the same for every address, so it reveals nothing; without mail the letter would never come.
+    if (config.production && !mailConfigured) throw new HttpError(503, 'mail_unavailable', 'E-mail is not available on this server');
+    if (now() < mailDownUntil) throw new HttpError(503, 'mail_unavailable', 'The letter could not be sent just now, try again in a few minutes');
+  };
+  const linkBase = (language) => `${config.siteUrl}${language === 'en' ? '/en' : ''}/app`;
+  // The letter goes out after the answer; a failure marks the provider down and the link that never left is revoked.
+  function sendLater(send, label, onFail) {
+    Promise.resolve()
+      .then(send)
+      .then(() => {
+        mailDownUntil = 0;
+      })
+      .catch(async (error) => {
+        mailDownUntil = now() + MAIL_DOWN_MS;
+        logger.error(`${label} mail failed: ${describeMailError(error)}`);
+        await onFail?.().catch(() => logger.error(`${label} link could not be revoked`));
+      });
+  }
+  // One letter per account in the pause, whatever address asks: a victim cannot be flooded and their link stays valid.
+  async function hasLiveConfirmation(userId) {
+    const fresh = new Date(now() + (limits.emailConfirmTokenMinutes - limits.emailConfirmPauseMinutes) * 60_000);
+    return Boolean(await db.EmailConfirmation.findOne({ where: { userId, usedAt: null, expiresAt: { [Op.gt]: fresh } } }));
+  }
+  async function sendConfirmation(user, language) {
+    const token = crypto.randomBytes(32).toString('base64url');
+    const expiresAt = new Date(now() + limits.emailConfirmTokenMinutes * 60_000);
+    const row = await db.transaction(async (transaction) => {
+      await db.EmailConfirmation.update({ usedAt: new Date(now()) }, { where: { userId: user.id, usedAt: null }, transaction });
+      return db.EmailConfirmation.create({ userId: user.id, tokenHash: sha256(token), expiresAt }, { transaction });
+    });
+    sendLater(
+      () => mailer.sendEmailConfirmation({ to: user.email, link: `${linkBase(language)}/confirm.html#token=${token}`, expiresAt, language }),
+      'Email confirmation',
+      () => db.EmailConfirmation.update({ usedAt: new Date(now()) }, { where: { id: row.id, usedAt: null } }),
+    );
+  }
+  // The address of a taken account hears about the attempt, at most once in the pause.
+  const noticed = new Map();
+  function sendNotice(user, language) {
+    const t = now();
+    const pause = limits.emailConfirmPauseMinutes * 60_000;
+    for (const [id, at] of noticed) if (t - at >= pause) noticed.delete(id);
+    if (noticed.has(user.id)) return;
+    noticed.set(user.id, t);
+    sendLater(() => mailer.sendRegistrationNotice({ to: user.email, link: `${linkBase(language)}/login.html`, language }), 'Registration notice');
+  }
+
   router.post('/auth/register', limit({ name: 'register', max: limits.registerRateMax, windowMinutes: limits.registerRateWindowMinutes }), async (req, res) => {
     const input = validateBody(req.body, 'register');
-    // A taken email is refused openly: a made-up success left the person in an account that does not exist, and was told apart anyway.
-    // Guessing addresses is held back by the limit of this route.
-    const taken = () => conflict('email_taken', 'This email is already registered');
+    mailGate();
     const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds);
-    if (await db.User.findOne({ where: { email: input.email } })) throw taken();
-    let user;
-    try {
-      // The role is never taken from input: every self-registered account is a plain user.
-      user = await db.User.create({ email: input.email, passwordHash, displayName: input.displayName, role: 'user' });
-    } catch (err) {
-      if (err instanceof UniqueConstraintError) throw taken();
-      throw err;
+    const existing = await db.User.findOne({ where: { email: input.email } });
+    // The answer is the same whether the address is new, waiting for its link or taken: nothing here tells which.
+    if (existing?.emailVerifiedAt) sendNotice(existing, input.language);
+    else if (existing) {
+      // A second try for an address that never confirmed replaces the first one, unless its letter is still fresh.
+      if (!(await hasLiveConfirmation(existing.id))) {
+        await existing.update({ passwordHash, displayName: input.displayName });
+        await sendConfirmation(existing, input.language);
+      }
+    } else {
+      let user = null;
+      try {
+        // The role is never taken from input: every self-registered account is a plain user, inactive until the link is used.
+        user = await db.User.create({ email: input.email, passwordHash, displayName: input.displayName, role: 'user' });
+      } catch (err) {
+        if (!(err instanceof UniqueConstraintError)) throw err;
+      }
+      if (user) await sendConfirmation(user, input.language);
     }
-    res.status(201).json(await session(req, res, user));
+    res.status(202).json({ status: 'confirmation_sent' });
   });
+
+  router.post(
+    '/auth/confirm-email',
+    limit({ name: 'email-confirm', max: limits.emailConfirmRateMax, windowMinutes: limits.emailConfirmRateWindowMinutes }),
+    async (req, res) => {
+      const input = validateBody(req.body, 'confirmEmail');
+      const bad = () => badRequest('invalid_confirm_token', 'The confirmation link is invalid or expired');
+      const row = await db.EmailConfirmation.findOne({ where: { tokenHash: sha256(input.token) } });
+      if (!row || row.usedAt || row.expiresAt.getTime() <= now()) throw bad();
+      const done = await db.transaction(async (transaction) => {
+        const [won] = await db.EmailConfirmation.update({ usedAt: new Date(now()) }, { where: { id: row.id, usedAt: null }, transaction });
+        if (won !== 1) return false;
+        await db.EmailConfirmation.update({ usedAt: new Date(now()) }, { where: { userId: row.userId, usedAt: null }, transaction });
+        await db.User.update({ emailVerifiedAt: new Date(now()) }, { where: { id: row.userId, emailVerifiedAt: null }, transaction, hooks: false });
+        return true;
+      });
+      const user = done && (await db.User.findByPk(row.userId));
+      if (!user) throw bad();
+      res.json(await session(req, res, user));
+    },
+  );
+
+  router.post(
+    '/auth/confirm-email/resend',
+    limit({ name: 'email-resend', max: limits.emailConfirmResendRateMax, windowMinutes: limits.emailConfirmResendRateWindowMinutes }),
+    async (req, res) => {
+      const input = validateBody(req.body, 'confirmResend');
+      mailGate();
+      const user = await db.User.findOne({ where: { email: input.email } });
+      if (user && !user.emailVerifiedAt && !(await hasLiveConfirmation(user.id))) await sendConfirmation(user, input.language);
+      res.status(202).json({ status: 'confirmation_sent' });
+    },
+  );
 
   router.post('/auth/login', limit({ name: 'login', max: limits.loginRateMax, windowMinutes: limits.loginRateWindowMinutes }), async (req, res) => {
     const input = validateBody(req.body, 'login');
@@ -98,6 +187,8 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
       await registerFailure(user.id, req.ip, t);
       throw invalid();
     }
+    // Only the owner of the password learns this; a wrong password gets the usual answer above.
+    if (!user.emailVerifiedAt) throw new HttpError(403, 'email_not_confirmed', 'Confirm the email first: the link is in the letter');
     loginLock.succeed(user.id, req.ip);
     if (user.failedAttempts || user.lockedUntil) await user.update({ failedAttempts: 0, lockedUntil: null });
     res.json(await session(req, res, user));
@@ -189,6 +280,8 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
           { passwordHash, passwordChangedAt: new Date(now()), failedAttempts: 0, lockedUntil: null },
           { where: { id: row.userId }, transaction, hooks: false },
         );
+        // The letter reached the mailbox of the owner, so it also confirms the address.
+        await db.User.update({ emailVerifiedAt: new Date(now()) }, { where: { id: row.userId, emailVerifiedAt: null }, transaction, hooks: false });
         await tokens.revokeAllRefresh(row.userId, transaction);
         loginLock.clear(row.userId);
         return true;

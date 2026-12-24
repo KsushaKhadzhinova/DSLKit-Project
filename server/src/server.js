@@ -5,7 +5,7 @@ const { createDatabase } = require('./db');
 const { createApp } = require('./app');
 const { bootstrapAdmin } = require('./bootstrap-admin');
 const { purgeOldRecords } = require('./retention');
-const { resetLetter } = require('./mail-text');
+const { resetLetter, confirmLetter, noticeLetter } = require('./mail-text');
 const { waitlistMailer, deliverWaitlist } = require('./waitlist-mail');
 const { deliverFeedback } = require('./feedback-mail');
 
@@ -17,6 +17,8 @@ async function main() {
   if (boot.created) console.log('First administrator created');
   const passwordMailer = mailer && {
     sendPasswordReset: (mail) => mailer.send({ to: mail.to, ...resetLetter(mail) }),
+    sendEmailConfirmation: (mail) => mailer.send({ to: mail.to, ...confirmLetter(mail) }),
+    sendRegistrationNotice: (mail) => mailer.send({ to: mail.to, ...noticeLetter(mail) }),
   };
   const { app, identify, aiUsage } = createApp({ config, db, mailer: passwordMailer || undefined });
   if (config.production && !mailer) console.warn('RESEND_API_KEY is not set: password reset and application letters are not sent');

@@ -7,6 +7,9 @@ const MESSAGES = {
   ru: {
     invalid: 'Неверная почта или пароль. Проверьте данные и попробуйте ещё раз.',
     exists: 'Аккаунт с такой почтой уже есть. Войдите или укажите другой адрес.',
+    pending: 'Проверьте почту: если адрес подходит, на него отправлено письмо со ссылкой. Откройте её, чтобы войти. Письма нет? Проверьте «Спам» или запросите ссылку ещё раз на странице подтверждения.',
+    unconfirmed: 'Почта ещё не подтверждена. Откройте ссылку из письма или запросите новую на странице подтверждения.',
+    mailDown: 'Письмо сейчас не отправить. Попробуйте через несколько минут.',
     unsupported: 'Браузер не поддерживает безопасное хранение пароля. Откройте сайт по https или на localhost.',
     storage: 'Не удалось сохранить данные: хранилище браузера недоступно или заполнено.',
     policy: 'Пароль не принят: {reasons}.',
@@ -19,6 +22,9 @@ const MESSAGES = {
   en: {
     invalid: 'The email or the password is wrong. Check the data and try again.',
     exists: 'An account with this email already exists. Sign in or use another address.',
+    pending: 'Check your mail: if the address is suitable, a letter with a link has been sent. Open it to sign in. No letter? Check the spam folder or request the link again on the confirmation page.',
+    unconfirmed: 'The email is not confirmed yet. Open the link from the letter or request a new one on the confirmation page.',
+    mailDown: 'The letter cannot be sent just now. Try again in a few minutes.',
     unsupported: 'The browser cannot store a password safely. Open the site over https or on localhost.',
     storage: 'The data could not be saved: the browser storage is unavailable or full.',
     policy: 'The password is not accepted: {reasons}.',
@@ -57,7 +63,7 @@ export const waitText = (ms, lang) => {
 const serverOf = (root, storage, now) =>
   createServerApi({ storage, fetchImpl: root.defaultView.fetch?.bind(root.defaultView), base: resolveBase(root.defaultView), now });
 
-const SERVER_ERRORS = { email_taken: 'exists', rate_limited: 'busy' };
+const SERVER_ERRORS = { email_not_confirmed: 'unconfirmed', mail_unavailable: 'mailDown', rate_limited: 'busy' };
 const fromServer = (answer) => SERVER_ERRORS[answer.error] ?? 'server';
 
 const goTo = (root) => (url) => root.defaultView.location.assign(url);
@@ -188,7 +194,8 @@ export const initAuthForm = ({
   const server = serverOf(root, storage, now);
   const viaServer = async (values) => {
     if (!(await server.available())) return null;
-    const answer = await server[mode]({ email: values.email.trim(), password: values.password, displayName: values.name?.trim() });
+    const answer = await server[mode]({ email: values.email.trim(), password: values.password, displayName: values.name?.trim(), language: lang });
+    if (answer.ok && answer.pending) return { ok: true, pending: true };
     if (answer.ok) return store.adoptServerUser({ user: answer.user, remember: values.remember !== false });
     if (answer.error === 'offline' || (mode === 'login' && answer.error === 'invalid_credentials')) return null;
     return { ok: false, error: fromServer(answer) };
@@ -235,6 +242,11 @@ export const initAuthForm = ({
     }
     clearPasswords();
     if (codeInput) codeInput.value = '';
+    if (result.pending) {
+      // The same words for every address: the page cannot tell a new one from a taken one.
+      showSummary(messages.pending);
+      return false;
+    }
     if (!result.ok) {
       if (result.error === 'locked') countdown(result.retryAfterMs);
       else showSummary(messages[result.error]);

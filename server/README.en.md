@@ -52,7 +52,9 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 | Method and path                            | Access         | Purpose                                                              |
 | ------------------------------------------ | -------------- | -------------------------------------------------------------------- |
 | `GET /health`                              | anyone         | liveness                                                             |
-| `POST /auth/register`                      | anyone         | register (always role `user`)                                        |
+| `POST /auth/register`                      | anyone                  | starts a registration: the 202 answer is the same for a new and a taken address; a new one gets a confirmation link, a taken one a notice of the attempt |
+| `POST /auth/confirm-email`                 | anyone                  | the link of the letter (24 hours, once): activates the account and returns a session |
+| `POST /auth/confirm-email/resend`          | anyone                  | sends the link again; the 202 answer is always the same, one letter per account in 2 minutes, rate limited |
 | `POST /auth/login`                         | anyone         | sign in, returns access (10 min) and refresh (7 days) tokens         |
 | `POST /auth/refresh`                       | anyone         | refresh with rotation                                                |
 | `POST /auth/logout`                        | anyone         | revoke a refresh token                                               |
