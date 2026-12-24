@@ -94,3 +94,39 @@ test('/api/ready asks the database, /api/health stays cheap', async () => {
     await s.close().catch(() => {});
   }
 });
+
+test('the account letters go through the transport with the address, a subject and the link', async () => {
+  const { accountMailer } = require('../src/mail-text');
+  const sent = [];
+  const mailer = accountMailer({ send: async (mail) => void sent.push(mail) });
+  const mail = { to: 'a@example.test', link: 'https://dslkit.app/x', expiresAt: new Date(0), language: 'en' };
+  await mailer.sendPasswordReset(mail);
+  await mailer.sendEmailConfirmation(mail);
+  await mailer.sendRegistrationNotice(mail);
+  assert.equal(sent.length, 3);
+  for (const letter of sent) {
+    assert.equal(letter.to, mail.to);
+    assert.ok(letter.subject);
+    assert.ok(letter.text.includes(mail.link));
+  }
+});
+
+test('a confirmation link that cannot be revoked after a mail failure is logged', async () => {
+  const lines = [];
+  let s;
+  s = await startServer({
+    mailer: {
+      sendEmailConfirmation: async () => {
+        s.db.EmailConfirmation.update = async () => Promise.reject(new Error('database is gone'));
+        throw new Error('refused');
+      },
+    },
+    logger: { error: (line) => lines.push(line), info() {} },
+  });
+  const email = uniqueEmail('lost');
+  const answer = await s.api('POST', '/api/auth/register', { body: { email, password: require('./helpers').strongPassword(), displayName: 'Lost' } });
+  assert.equal(answer.status, 202);
+  for (let i = 0; i < 100 && !lines.some((l) => l.includes('could not be revoked')); i += 1) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(lines.some((l) => l.includes('could not be revoked')));
+  await s.close();
+});

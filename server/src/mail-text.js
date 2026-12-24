@@ -53,4 +53,10 @@ function noticeLetter({ link, language }) {
   return { subject: words.subject, text: words.text(link) };
 }
 
-module.exports = { resetLetter, confirmLetter, noticeLetter };
+// The three account letters on top of a plain transport.
+function accountMailer(mailer) {
+  const post = (letter) => (mail) => mailer.send({ to: mail.to, ...letter(mail) });
+  return { sendPasswordReset: post(resetLetter), sendEmailConfirmation: post(confirmLetter), sendRegistrationNotice: post(noticeLetter) };
+}
+
+module.exports = { resetLetter, confirmLetter, noticeLetter, accountMailer };
