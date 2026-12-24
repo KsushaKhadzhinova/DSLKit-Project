@@ -84,6 +84,144 @@ const withMeta = (meta, nodes, edges) => {
   return out.join('\n');
 };
 
+// A flowchart line is read by hand, character by character: a `;`, a `&` or an arrow counts only outside quotes, brackets and |labels|.
+const OPENING = '([{';
+const CLOSING = ')]}';
+const spaceAt = (text, at) => at >= text.length || text[at].trim() === '';
+const runOf = (text, at, char) => {
+  let end = at;
+  while (text[end] === char) end += 1;
+  return end - at;
+};
+const headAt = (text, at) => at < text.length && '>ox'.includes(text[at]);
+// `#quot;` and `#35;` are character codes, their `;` separates nothing.
+const endsEntity = (text, at) => {
+  let start = at;
+  while (start > 0 && /\w/.test(text[start - 1])) start -= 1;
+  return start < at && text[start - 1] === '#';
+};
+
+const statementsOf = (line) => {
+  const found = [];
+  let depth = 0;
+  let quoted = false;
+  let piped = false;
+  let start = 0;
+  for (let at = 0; at < line.length; at += 1) {
+    const char = line[at];
+    if (char === '"') quoted = !quoted;
+    else if (quoted) continue;
+    else if (OPENING.includes(char)) depth += 1;
+    else if (CLOSING.includes(char)) depth = Math.max(0, depth - 1);
+    else if (char === '|' && depth === 0) piped = !piped;
+    else if (char === ';' && depth === 0 && !piped && !endsEntity(line, at)) {
+      found.push(line.slice(start, at));
+      start = at + 1;
+    }
+  }
+  return [...found, line.slice(start)].map((item) => item.trim()).filter((item) => item !== '');
+};
+
+// The end of a link that holds its text, `-- text -->`, `== text ==>` or `-. text .->`; `mark` is the sign of that end.
+const closingLink = (text, from, mark) => {
+  let quoted = false;
+  for (let at = from; at < text.length; at += 1) {
+    if (text[at] === '"') quoted = !quoted;
+    if (quoted || text[at] !== mark) continue;
+    const length = runOf(text, at, mark);
+    const after = at + length;
+    if (mark === '.' && text[after] === '-') return { at, end: after + (headAt(text, after + 1) ? 2 : 1) };
+    if (mark !== '.' && length >= 2 && headAt(text, after)) return { at, end: after + 1 };
+    if (mark !== '.' && length >= 3) return { at, end: after };
+    at = after - 1;
+  }
+  return null;
+};
+
+// The link that starts at `at`, or null. `open` remembers the signs that have no closing link further on, so a long line is searched once.
+const bodyAt = (text, at, open) => {
+  const textLink = (from, mark) => {
+    if (open.has(mark)) return null;
+    const close = closingLink(text, from, mark);
+    if (!close) open.add(mark);
+    return close && { end: close.end, label: text.slice(from, close.at).trim() };
+  };
+  if (text.startsWith('~~~', at)) return { end: at + runOf(text, at, '~'), invisible: true };
+  if (text.startsWith('-.', at)) {
+    const after = at + 1 + runOf(text, at + 1, '.');
+    if (text[after] === '-') return { end: after + (headAt(text, after + 1) ? 2 : 1) };
+    return textLink(at + 2, '.');
+  }
+  if (!text.startsWith('--', at) && !text.startsWith('==', at)) return null;
+  const mark = text[at];
+  const length = runOf(text, at, mark);
+  const after = at + length;
+  if (!headAt(text, after)) return length > 2 ? { end: after } : textLink(after, mark);
+  // `--orders-->` is a link with the text "orders", `--o B` is a link with a circle.
+  const round = length === 2 && text[after] !== '>' && !spaceAt(text, after + 1) && text[after + 1] !== '|';
+  return (round && textLink(after, mark)) || { end: after + 1 };
+};
+
+const linkAt = (text, at, open) => {
+  const head = text[at];
+  if (head === '<') return bodyAt(text, at + 1, open);
+  // `o--o` and `x--x`: the same sign stands at both ends, after a space and after the node on the left.
+  if ((head === 'o' || head === 'x') && at > 0 && spaceAt(text, at - 1) && text.slice(0, at).trim() !== '') {
+    const link = bodyAt(text, at + 1, open);
+    if (link && text[link.end - 1] === head) return link;
+  }
+  return bodyAt(text, at, open);
+};
+
+// The `|label|` that may follow a link.
+const pipeLabel = (text, from) => {
+  let start = from;
+  while (start < text.length && spaceAt(text, start)) start += 1;
+  if (text[start] !== '|') return null;
+  let quoted = false;
+  for (let at = start + 1; at < text.length; at += 1) {
+    if (text[at] === '"') quoted = !quoted;
+    else if (text[at] === '|' && !quoted) return { label: text.slice(start + 1, at), end: at + 1 };
+  }
+  return null;
+};
+
+// `A & B -->|yes| C` becomes groups [[A, B], [C]] and labels ['yes']. `broken` means a quote or a bracket that is not closed.
+const chainOf = (statement) => {
+  const groups = [[]];
+  const labels = [];
+  const open = new Set();
+  let depth = 0;
+  let quoted = false;
+  let invisible = false;
+  let start = 0;
+  const cut = (end) => groups[groups.length - 1].push(statement.slice(start, end));
+  for (let at = 0; at < statement.length; at += 1) {
+    const char = statement[at];
+    if (char === '"') quoted = !quoted;
+    else if (quoted) continue;
+    else if (OPENING.includes(char)) depth += 1;
+    else if (CLOSING.includes(char)) depth = Math.max(0, depth - 1);
+    else if (depth > 0) continue;
+    else if (char === '&' && at > 0 && spaceAt(statement, at - 1) && spaceAt(statement, at + 1)) {
+      cut(at);
+      start = at + 1;
+    } else {
+      const link = linkAt(statement, at, open);
+      if (!link) continue;
+      cut(at);
+      groups.push([]);
+      const piped = pipeLabel(statement, link.end);
+      labels.push(piped?.label ?? link.label ?? '');
+      invisible ||= link.invisible === true;
+      start = piped?.end ?? link.end;
+      at = start - 1;
+    }
+  }
+  cut(statement.length);
+  return { groups, labels, invisible, broken: quoted || depth > 0 };
+};
+
 // Mermaid flowchart: nodes with a shape and a label, links with an optional label.
 const importFlowchart = (lines, text = '') => {
   const nodes = new Map();
@@ -98,26 +236,19 @@ const importFlowchart = (lines, text = '') => {
     if (!nodes.has(id) || (nodes.get(id) === '' && label !== '')) nodes.set(id, label);
     return id;
   };
-  lines.forEach((line) => {
+  lines.flatMap(statementsOf).forEach((line) => {
     if (/^(graph|flowchart)\b/.test(line) || line === 'end') return;
-    if (SKIPPED_FLOW.test(line)) return addUnique(skipped, line.split(/\s+/)[0]);
-    const normal = line.replace(/--\s+([^->|][^>]*?)\s+-->/g, '-->|$1|').replace(/==\s+([^=>|][^>]*?)\s+==>/g, '==>|$1|');
-    const unsupported = /\s(<-->|--[ox]|~~~)\s/.exec(normal);
-    if (unsupported) return addUnique(skipped, unsupported[1]);
-    const parts = normal.split(/\s*(-->|---|==>|===|-\.->|-\.-)(?:\|([^|]*)\|)?\s*/);
-    const groups = [];
-    for (let at = 0; at < parts.length; at += 3)
-      groups.push(
-        parts[at]
-          .split(/\s+&\s+/)
-          .map(touch)
-          .filter(Boolean),
-      );
-    for (let at = 0; at + 1 < groups.length; at += 1) {
-      const label = cleanText(unquoted(parts[at * 3 + 2] ?? ''));
+    const [word] = line.split(/\s+/);
+    if (SKIPPED_FLOW.test(line)) return addUnique(skipped, word);
+    const chain = chainOf(line);
+    if (chain.invisible) return addUnique(skipped, '~~~');
+    if (chain.broken) return addUnique(skipped, word);
+    const groups = chain.groups.map((group) => group.map(touch).filter(Boolean));
+    chain.labels.forEach((raw, at) => {
+      const label = cleanText(unquoted(raw));
       groups[at].forEach((from) => groups[at + 1].forEach((to) => edges.push({ from, to, label })));
-    }
-    if (parts.length === 1 && groups[0].length === 0) addUnique(skipped, line.split(/\s+/)[0]);
+    });
+    if (groups.length === 1 && groups[0].length === 0) addUnique(skipped, word);
   });
   const meta = metaOf(text);
   const exact = meta ? withMeta(meta, nodes, edges) : null;
