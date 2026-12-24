@@ -208,6 +208,10 @@ with sync_playwright() as p:
         page.keyboard.press("Escape")
         yes(not page.locator(".auto").first.is_visible(), "Escape не закрыл окно")
         page.click("#editor-panel", position={"x": 5, "y": 5}, force=True)
+        # A file without changes closes at once, so the dialog needs a change first.
+        code = page.locator(".code__input")
+        code.fill(code.input_value() + "\n// правка")
+        page.locator(".editor-tabs__dot").first.wait_for(state="visible", timeout=5000)
         page.locator(".editor-tabs__close").first.click()
         yes(page.locator("#close-tab-modal").is_visible(), "окно закрытия файла не открылось")
         yes(page.locator("#close-tab-modal .modal__close").is_visible(), "нет кнопки закрытия в окне файла")
