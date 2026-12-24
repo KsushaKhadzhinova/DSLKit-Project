@@ -1,0 +1,35 @@
+name: Production smoke
+# Asks the live site and API (dslkit.app, api.dslkit.app, deployed by Render) with plain GET requests, no account and no secret.
+# On a schedule and by hand, not on push: Render deploys later than the merge, so a run at push time would test the old version.
+on:
+  schedule:
+    - cron: '37 5,17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-smoke
+  cancel-in-progress: true
+jobs:
+  smoke:
+    name: Smoke test of dslkit.app and api.dslkit.app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Pages, scripts, styles and offline files of the site
+        run: node ci/smoke-site.mjs https://dslkit.app/
+      # A sleeping instance answers late, so the first request is asked again.
+      - name: The API answers and keeps projects behind sign-in
+        if: always()
+        run: |
+          health=$(curl -sS --fail --retry 5 --retry-delay 10 --retry-all-errors --max-time 60 https://api.dslkit.app/api/health)
+          echo "$health" | jq -e '.status == "ok"'
+          code=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' https://api.dslkit.app/api/projects)
+          echo "GET /api/projects without a token: $code"
+          test "$code" = 401

@@ -70,8 +70,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # The binary of a pinned release, checked against its checksum; no install script from the network is run.
       - name: Download actionlint
-        run: bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+        run: |
+          curl -fsSL -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz' | sha256sum -c -
+          tar -xzf actionlint.tar.gz actionlint
       # Shellcheck style notes (unused loop variable, unquoted expansions of known-safe values) are not blocking; real shellcheck errors and every workflow syntax error are.
       - run: ./actionlint -color -ignore 'SC2034' -ignore 'SC2086' -ignore 'SC2129' -ignore 'SC2016'
 
@@ -98,7 +102,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
-      - run: pip install playwright
+      - run: pip install playwright==1.66.1
       - run: playwright install --with-deps chromium
       - name: Start the site on port 5173
         run: |
@@ -180,3 +184,18 @@ jobs:
         with:
           node-version: 24
       - run: node ci/check-links.mjs
+
+  passed:
+    name: Quality passed
+    # The one check to require in the ruleset: red when any job above failed, was cancelled or was skipped.
+    if: always()
+    needs: [lint-work-folders, typecheck, actionlint, accessibility, size-budget, flaky, markdown-links]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job of this workflow succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null
