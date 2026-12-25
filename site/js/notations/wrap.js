@@ -31,8 +31,14 @@ export const wrapRanks = (ranks, breadth) => {
   const bands = bandCount(length, breadth, ranks.length);
   const step = length / bands;
   const band = ranks.map((rank) => Math.min(bands - 1, Math.floor((rank.at - first) / step)));
-  const starts = band.map((_, i) => Math.min(...ranks.filter((__, j) => band[j] === band[i]).map((r) => r.at - r.span / 2)));
-  const longest = Math.max(...band.map((b, i) => Math.max(...ranks.filter((__, j) => band[j] === b).map((r) => r.at + r.span / 2)) - starts[i]), 0);
+  const from = [];
+  const to = [];
+  ranks.forEach((rank, i) => {
+    from[band[i]] = Math.min(from[band[i]] ?? Infinity, rank.at - rank.span / 2);
+    to[band[i]] = Math.max(to[band[i]] ?? -Infinity, rank.at + rank.span / 2);
+  });
+  const starts = band.map((b) => from[b]);
+  const longest = Math.max(...band.map((b) => to[b] - from[b]), 0);
   return {
     bands,
     length: longest,
