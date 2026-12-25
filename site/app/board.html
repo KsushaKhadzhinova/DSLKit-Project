@@ -31,6 +31,11 @@
       <label class="visually-hidden" for="board-title">Название доски</label>
       <input id="board-title" class="board__title" type="text" maxlength="80" placeholder="Без названия" autocomplete="off" data-board-title />
       <p class="board__status" role="status" data-board-status></p>
+      <div class="board__zoom" role="group" aria-label="Правка">
+        <button type="button" class="board__button" data-undo aria-label="Отменить (Ctrl+Z)" title="Отменить (Ctrl+Z)" disabled>↶</button>
+        <button type="button" class="board__button" data-redo aria-label="Повторить (Ctrl+Shift+Z)" title="Повторить (Ctrl+Shift+Z)" disabled>↷</button>
+        <button type="button" class="board__button" data-delete aria-label="Удалить (Delete)" title="Удалить (Delete)" disabled>×</button>
+      </div>
       <div class="board__zoom" role="group" aria-label="Масштаб">
         <button type="button" class="board__button" data-zoom-out aria-label="Уменьшить" title="Уменьшить">−</button>
         <span class="board__level" data-zoom-level>100%</span>
