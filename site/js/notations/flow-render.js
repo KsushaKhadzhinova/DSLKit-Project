@@ -1,7 +1,8 @@
 import { escapeXml, textWidth } from './common.js';
 import { INK, MUTED, applyPositions, lineAttr, paint, svgDocument } from './svg.js';
-import { crosses, placeLabels, polyline, segmentsOf } from './routing.js';
+import { crosses, hits, placeLabels, polyline, segmentsOf } from './routing.js';
 import { BAND_GAP, wrapRanks } from './wrap.js';
+import { backEdgesOf, edgesAmong, rankOf } from './layers.js';
 
 const MARGIN = 40;
 const TITLE_BAND = 32;
@@ -14,42 +15,16 @@ const LABEL_SIZE = 11;
 const LINE_HEIGHT = 13;
 const round = (value) => Math.round(value * 10) / 10;
 
-// Edges that close a cycle do not take part in ranking: they are drawn round the diagram.
-const backEdgesOf = (nodes, edges) => {
-  const state = new Map();
-  const back = new Set();
-  const visit = (id) => {
-    state.set(id, 1);
-    edges
-      .filter((edge) => edge.from === id)
-      .forEach((edge) => {
-        if (state.get(edge.to) === 1) back.add(edge);
-        else if (!state.has(edge.to)) visit(edge.to);
-      });
-    state.set(id, 2);
-  };
-  nodes.forEach((node) => state.has(node.id) || visit(node.id));
-  return back;
-};
-
-const rankOf = (nodes, edges, back) => {
-  const rank = new Map(nodes.map((node) => [node.id, 0]));
-  nodes.forEach(() => edges.filter((edge) => !back.has(edge)).forEach(({ from, to }) => rank.set(to, Math.max(rank.get(to), rank.get(from) + 1))));
-  return rank;
-};
-
 // The first branch of a node stays in its column, the others open new columns to the right; a node is placed once, so two blocks never share a cell.
 const columnsOf = (nodes, edges, back) => {
+  const kids = new Map(nodes.map((node) => [node.id, new Set()]));
+  edges.forEach((edge) => back.has(edge) || kids.get(edge.from).add(edge.to));
   const column = new Map();
   let widest = -1;
   const visit = (id, at) => {
     column.set(id, at);
     widest = Math.max(widest, at);
-    edges
-      .filter((edge) => edge.from === id && !back.has(edge))
-      .map((edge) => edge.to)
-      .filter((kid, index, list) => list.indexOf(kid) === index)
-      .forEach((kid, index) => column.has(kid) || visit(kid, index === 0 ? at : widest + 1));
+    [...kids.get(id)].forEach((kid, index) => column.has(kid) || visit(kid, index === 0 ? at : widest + 1));
   };
   nodes.forEach((node) => column.has(node.id) || visit(node.id, widest + 1));
   return column;
@@ -112,8 +87,13 @@ const shares = (p, q, r, s) => {
 const candidatesOf = (a, b, off, ctx) => {
   const forward = b.cy > a.cy + 1;
   const lane = (side) => {
-    const span = ctx.items.filter((item) => item !== a && item !== b && item.y + item.h > Math.min(a.y, b.y) && item.y < Math.max(a.y + a.h, b.y + b.h));
-    const edge = side === 'right' ? Math.max(a.x + a.w, b.x + b.w, ...span.map((item) => item.x + item.w)) : Math.min(a.x, b.x, ...span.map((item) => item.x));
+    const top = Math.min(a.y, b.y);
+    const bottom = Math.max(a.y + a.h, b.y + b.h);
+    let edge = side === 'right' ? Math.max(a.x + a.w, b.x + b.w) : Math.min(a.x, b.x);
+    ctx.items.forEach((item) => {
+      if (item === a || item === b || item.y + item.h <= top || item.y >= bottom) return;
+      edge = side === 'right' ? Math.max(edge, item.x + item.w) : Math.min(edge, item.x);
+    });
     const used = ctx.lanes.get(side) ?? 0;
     ctx.lanes.set(side, used + 1);
     return side === 'right' ? edge + LANE_GAP + used * LANE_STEP : edge - LANE_GAP - used * LANE_STEP;
@@ -140,25 +120,40 @@ const candidatesOf = (a, b, off, ctx) => {
   return found;
 };
 
+// The runs of an arrow and the box round them: two arrows whose boxes are apart neither cross nor lie on each other.
+const traceOf = (points) => ({
+  runs: runsOf(points),
+  x0: Math.min(...points.map((point) => point.x)) - 1,
+  y0: Math.min(...points.map((point) => point.y)) - 1,
+  x1: Math.max(...points.map((point) => point.x)) + 1,
+  y1: Math.max(...points.map((point) => point.y)) + 1,
+});
+// Wider than any margin of a block and than the tolerance of crosses().
+const REACH = 8;
+const near = (trace, x, y, w, h) => x - REACH < trace.x1 && x + w + REACH > trace.x0 && y - REACH < trace.y1 && y + h + REACH > trace.y0;
+
 const costOf = (route, a, b, ctx) => {
-  const runs = runsOf(route.points);
+  const trace = traceOf(route.points);
+  const { runs } = trace;
   let cost = 0;
   ctx.items.forEach((item) => {
-    const shell = boundsOf(item, item === a || item === b ? -2 : 4);
+    if (!near(trace, item.x, item.y, item.w, item.h)) return;
     const own = item === a || item === b;
+    const shell = boundsOf(item, own ? -2 : 4);
     runs.forEach(([p, q], index) => {
       const touches = own ? index !== 0 && index !== runs.length - 1 : true;
       if (touches && crosses(p, q, shell, 0)) cost += 1000;
     });
   });
-  ctx.routes.forEach((other) =>
+  ctx.routes.forEach((other) => {
+    if (!hits(trace, other)) return;
     runs.forEach(([p, q]) =>
-      runsOf(other).forEach(([r, s]) => {
+      other.runs.forEach(([r, s]) => {
         if (cuts(p, q, r, s)) cost += 6;
         if (shares(p, q, r, s)) cost += 40;
       }),
-    ),
-  );
+    );
+  });
   const length = runs.reduce((sum, [p, q]) => sum + Math.abs(p.x - q.x) + Math.abs(p.y - q.y), 0);
   return cost + length / 100;
 };
@@ -180,9 +175,9 @@ const flip = (point) => ({ x: point.y, y: point.x });
 // Layered layout with square-cornered arrows: flowcharts run from the top down, data flow diagrams from the left to the right.
 // size(node) -> { w, h, outline, lines }; draw(item) -> SVG of the block; look(edge) -> { start, end, dash }.
 export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, direction = 'TB', attached, pad = { x: 0, y: 0 } }) => {
-  const known = edges.filter(({ from, to }) => nodes.some((n) => n.id === from) && nodes.some((n) => n.id === to));
+  const known = edgesAmong(nodes, edges);
   const grid = nodes.filter((node) => !attached(node));
-  const flows = known.filter((edge) => grid.some((n) => n.id === edge.from) && grid.some((n) => n.id === edge.to));
+  const flows = edgesAmong(grid, known);
   const back = backEdgesOf(grid, flows);
   const rank = rankOf(grid, flows, back);
   const column = columnsOf(grid, flows, back);
@@ -190,15 +185,19 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
   const along = (item) => (direction === 'TB' ? item.h : item.w);
   const across = (item) => (direction === 'TB' ? item.w : item.h);
 
-  const level = (key) => {
-    const values = [...new Set(grid.map((node) => key.get(node.id)))].sort((p, q) => p - q);
-    return values;
+  const level = (key) => [...new Set(grid.map((node) => key.get(node.id)))].sort((p, q) => p - q);
+  // The largest block of every row (or column).
+  const spans = (key, measure) => {
+    const widestAt = new Map();
+    grid.forEach((n) => widestAt.set(key.get(n.id), Math.max(widestAt.get(key.get(n.id)) ?? 0, measure(sizes.get(n.id)))));
+    return widestAt;
   };
   const centres = (key, measure, gap) => {
     const at = new Map();
+    const largest = spans(key, measure);
     let cursor = 0;
     level(key).forEach((value) => {
-      const span = Math.max(...grid.filter((n) => key.get(n.id) === value).map((n) => measure(sizes.get(n.id))));
+      const span = largest.get(value);
       at.set(value, cursor + span / 2);
       cursor += span + gap;
     });
@@ -210,9 +209,10 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
   const colAt = centres(column, across, COLUMN_GAP);
   // A long chain is cut into bands laid side by side (or one under another), see wrap.js.
   const rankValues = level(rank);
+  const rankSpan = spans(rank, along);
   const breadth = Math.max(0, ...grid.map((n) => colAt.get(column.get(n.id)) + across(sizes.get(n.id)) / 2));
   const wrap = wrapRanks(
-    rankValues.map((value) => ({ at: rowAt.get(value), span: Math.max(...grid.filter((n) => rank.get(n.id) === value).map((n) => along(sizes.get(n.id)))) })),
+    rankValues.map((value) => ({ at: rowAt.get(value), span: rankSpan.get(value) })),
     breadth,
   );
   const wrapped = new Map(rankValues.map((value, index) => [value, wrap.place[index]]));
@@ -247,6 +247,7 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
   const ctx = { items, routes: [], lanes: new Map() };
   const exits = new Map();
   const used = new Set();
+  const linked = new Set(known.map((edge) => `${edge.from}\u0000${edge.to}`));
   const routed = known.map((edge) => {
     const a = byId.get(edge.from);
     const b = byId.get(edge.to);
@@ -264,7 +265,7 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
         ],
       };
     }
-    const mate = known.some((other) => other.from === edge.to && other.to === edge.from);
+    const mate = linked.has(`${edge.to}\u0000${edge.from}`);
     const off = mate ? (edge.from < edge.to ? PAIR_OFFSET : -PAIR_OFFSET) : 0;
     const order = exits.get(edge.from) ?? 0;
     exits.set(edge.from, order + 1);
@@ -278,7 +279,7 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
     });
     const best = options.reduce((one, two) => (two.cost < one.cost ? two : one));
     used.add(best.exitKey).add(best.enterKey);
-    ctx.routes.push(best.points);
+    ctx.routes.push(traceOf(best.points));
     return { edge, points: best.points };
   });
   const real = routed.map(({ edge, points }) => ({ edge, points: direction === 'TB' ? points : points.map(flip) }));
