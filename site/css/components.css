@@ -403,6 +403,10 @@
   background: var(--color-surface);
 }
 
+.form + details {
+  margin-top: var(--space-3);
+}
+
 .form__group {
   display: grid;
   gap: var(--space-3);
@@ -491,6 +495,7 @@ textarea.form__input,
 }
 
 .form__link {
+  padding-block: var(--space-1);
   color: var(--color-link);
 }
 
