@@ -454,6 +454,7 @@ h1,
 h2,
 h3,
 h4 {
+  font-weight: var(--weight-strong);
   overflow-wrap: break-word;
   hyphens: manual;
   line-height: var(--line-heading);
@@ -593,7 +594,7 @@ time {
   display: inline-flex;
   align-items: center;
   padding: 0.125rem var(--space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-small);
   background: var(--color-secondary);
   color: var(--color-link);
   font-size: var(--text-small);
