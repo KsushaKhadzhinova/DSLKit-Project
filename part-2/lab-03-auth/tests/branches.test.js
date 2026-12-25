@@ -210,3 +210,14 @@ test('an unlock removes the counters of the failed logins of that account', asyn
   const answer = await app.call('POST', `/users/${record.id}/unlock`, { token: admin });
   assert.ok(answer.body.cleared >= 1);
 });
+
+// The PUT/DELETE race test reaches these branches only when the timing allows it, so they are pinned here without any timing.
+test('diagram controller: a diagram that is gone between the route check and the handler answers 404 for every method', async () => {
+  const { createDiagramsController } = require('../src/controllers/diagrams.controller');
+  const controller = createDiagramsController({ Diagram: { findByPk: async () => null } });
+  for (const name of ['get', 'replace', 'update', 'remove']) {
+    let error;
+    await controller[name]({ diagramId: 7, user: { id: 1, role: 'admin' } }, {}, (e) => (error = e));
+    assert.equal(error.status, 404, name);
+  }
+});

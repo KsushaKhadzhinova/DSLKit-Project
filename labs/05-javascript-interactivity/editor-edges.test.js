@@ -47,6 +47,8 @@ test('every link gets a wide keyboard reachable copy named by its line', async (
   assert.equal(hits[0].getAttribute('tabindex'), '0');
   assert.equal(hits[0].getAttribute('role'), 'button');
   assert.equal(hits[0].getAttribute('aria-label'), 'Link: flow s -> t');
+  assert.equal(hits[0].querySelector('title').textContent, 'Link: flow s -> t', 'the hover hint names the link');
+  assert.equal(hits[1].querySelector('title').textContent, 'Link: flow t -> e "Done"');
   t.remote.append(t.document.createElement('i'));
   await tick();
   assert.equal(t.remote.querySelectorAll('.notation__edge-hit').length, 2);
