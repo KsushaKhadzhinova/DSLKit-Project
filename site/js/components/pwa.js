@@ -7,11 +7,10 @@ const TEXTS = {
   close: { ru: 'Закрыть уведомление', en: 'Close the notification' },
 };
 
-const NOTICE_MS = 6000;
-
 // Shows the "new version" notice with a Reload button; the page is not reloaded by itself, so the text being typed is never taken away.
 // The unsaved text is written into a draft when the page is left, and the editor offers it back after the reload.
-export const showUpdateNotice = ({ root = document, onReload, setTimer = setTimeout }) => {
+// The notice stays until the user closes it: by its button, or by Escape while the focus is in it (Escape elsewhere belongs to the editor).
+export const showUpdateNotice = ({ root = document, onReload }) => {
   if (root.querySelector('.update-notice')) return null;
   const lang = pageLanguage(root);
   const notice = root.createElement('div');
@@ -32,20 +31,16 @@ export const showUpdateNotice = ({ root = document, onReload, setTimer = setTime
   dismiss.className = 'toast__close';
   dismiss.setAttribute('aria-label', pick(TEXTS.close, lang));
   dismiss.textContent = '×';
-  const remove = () => {
-    root.removeEventListener('keydown', onKey, true);
-    notice.remove();
-  };
-  const onKey = (event) => {
-    if (event.key === 'Escape') remove();
-  };
-  dismiss.addEventListener('click', remove);
-  root.addEventListener('keydown', onKey, true);
-  setTimer(remove, NOTICE_MS);
+  dismiss.addEventListener('click', () => notice.remove());
+  notice.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') notice.remove();
+  });
   notice.append(text, button, dismiss);
   root.body.append(notice);
   return notice;
 };
+
+const TAKEN = ['activating', 'activated', 'redundant'];
 
 // When a new worker is installed and waits, the user is told; Reload makes it take over and the page reloads once the new worker controls it.
 // There is no notice on the very first visit (nothing controls the page yet), and no reload unless the user pressed the button.
@@ -55,6 +50,11 @@ export const watchForUpdate = ({ registration, navigator, root = document, reloa
     showUpdateNotice({
       root,
       onReload: () => {
+        // Another tab may have pressed Reload first: the worker is no longer waiting, so only a reload is left to do.
+        if (TAKEN.includes(worker.state)) {
+          reload();
+          return;
+        }
         asked = true;
         worker.postMessage('skip-waiting');
       },

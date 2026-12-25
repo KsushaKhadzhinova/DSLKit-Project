@@ -124,9 +124,11 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 // The handler keeps its own counters, so a test (or a second server) never shares the limits of another.
 // `authorize` names the account behind a request (or null); without it only this computer may spend the key.
 // `usage.take(user, limit)` keeps the requests of each account per day in the database (see server/src/ai-usage.js); without it only the limits in memory apply.
+// A request is counted right before the provider is called, and `usage.refund(user, day)` gives it back when the provider did not answer.
 export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, readReference, authorize, usage } = {}) => {
   const hits = new Map();
   const day = { key: '', count: 0 };
+  const refunds = { key: '', counts: new Map() };
   // Built in memory from the notations: no file content ever goes into the request to the provider.
   const reference = readReference ?? (() => buildReference('en'));
   const clean = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -175,7 +177,51 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
     return false;
   };
 
-  const ask = (config, system, messages) => createAsk({ ...config, fetchImpl })(system, messages);
+  // Counts one provider request of an account. `refused` is the answer of the store when the day is used up;
+  // `settle` gives the request back unless the provider answered. An account gets back at most `limit` requests a day,
+  // so failures made on purpose cannot call the provider without end.
+  const meter = (user, limit) => {
+    let taken = null;
+    let answered = false;
+    return {
+      async charge() {
+        if (!usage || user === null) return null;
+        const used = await usage.take(user, limit);
+        if (!used.ok) return used;
+        taken = used;
+        return null;
+      },
+      ask: (config, system, messages) =>
+        createAsk({
+          ...config,
+          fetchImpl: async (url, options) => {
+            const answer = await fetchImpl(url, options);
+            answered ||= answer.ok;
+            return answer;
+          },
+        })(system, messages),
+      async settle() {
+        if (taken === null || answered) return;
+        if (refunds.key !== taken.day) {
+          refunds.key = taken.day;
+          refunds.counts.clear();
+        }
+        const given = refunds.counts.get(user) ?? 0;
+        if (given >= limit) return;
+        refunds.counts.set(user, given + 1);
+        // The answer is already sent; a failing store only leaves the request counted.
+        await usage.refund(user, taken.day).catch(() => {});
+      },
+    };
+  };
+  // The limit of the whole server, then the limit of the account. Answers the request and is true when one of them is used up.
+  const exhausted = async (res, config, quota) => {
+    if (dayExhausted(config.daily)) return fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up', dayInfo(config.daily));
+    const refused = await quota.charge();
+    if (!refused) return false;
+    day.count -= 1;
+    return fail(res, 429, 'user-daily-limit', 'Your daily limit of AI requests is used up', { limit: refused.limit, resetAt: refused.resetAt });
+  };
 
   const firstMessage = ({ mode, text, notation, image, mediaType }) => {
     const parts = [];
@@ -185,7 +231,7 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
     return { role: 'user', content: parts };
   };
 
-  const generate = async (settingsNow, input, lang) => {
+  const generate = async (ask, settingsNow, input, lang) => {
     const system = buildSystemPrompt(safeReference(), lang);
     const messages = [firstMessage(input)];
     let result = null;
@@ -248,15 +294,13 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       if (!originAllowed(req, allowedHosts(req.socket?.localPort, env.AI_ALLOWED_HOSTS)))
         return fail(res, 403, 'origin', 'This address or page is not allowed to use the AI');
       let client = req.socket?.remoteAddress ?? 'unknown';
+      let account = null;
       if (SPENDING.has(pathname) && !isLocal(req)) {
         const user = authorize ? await authorize(req) : null;
         if (!user) return fail(res, 401, 'auth', 'Sign in to use the AI on this server');
         // Behind a proxy every visitor has one address, so the limit follows the account.
         client = `user:${user}`;
-        if (usage) {
-          const used = await usage.take(user, settings().userDaily);
-          if (!used.ok) return fail(res, 429, 'user-daily-limit', 'Your daily limit of AI requests is used up', { limit: used.limit, resetAt: used.resetAt });
-        }
+        account = user;
       }
       const config = settings();
       const perMinute = client.startsWith('user:') ? config.userPerMinute : RATE_LIMIT;
@@ -264,9 +308,25 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
         if (req.method !== 'GET') return fail(res, 405, 'method', 'Use GET', {}, { Allow: 'GET' });
         return json(res, 200, { available: config.key !== '', provider: config.provider, model: config.model, maxImageMb: config.imageBytes / 1024 / 1024 });
       }
+      const quota = meter(account, config.userDaily);
       if (pathname === '/api/ai/clarify') {
         const system = (lang) => buildSystemPrompt(safeReference(), lang);
-        return handleClarify({ req, res, config, ask, system, readBody, json, fail, rateLimited: () => rateLimited(client, perMinute), dayExhausted, dayInfo });
+        try {
+          return await handleClarify({
+            req,
+            res,
+            config,
+            ask: quota.ask,
+            system,
+            readBody,
+            json,
+            fail,
+            rateLimited: () => rateLimited(client, perMinute),
+            exhausted: () => exhausted(res, config, quota),
+          });
+        } finally {
+          await quota.settle();
+        }
       }
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
@@ -282,21 +342,23 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       if (checked.input === undefined) return fail(res, checked.status, checked.code, checked.message);
       const wait = rateLimited(client, perMinute);
       if (wait > 0) return fail(res, 429, 'rate-limit', 'Too many requests, try again later', { retryAfter: wait }, { 'Retry-After': String(wait) });
-      if (dayExhausted(config.daily)) return fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up', dayInfo(config.daily));
+      if (await exhausted(res, config, quota)) return true;
       let result;
       try {
         if (checked.input.mode === 'review') {
-          const ask1 = (system, messages) => ask(config, system, messages);
+          const ask1 = (system, messages) => quota.ask(config, system, messages);
           return json(
             res,
             200,
             await reviewWithAi({ code: checked.input.text, lang: body.lang ?? 'ru', ask: ask1, reference: safeReference(), model: config.model }),
           );
         }
-        result = await generate(config, checked.input, body.lang ?? 'ru');
+        result = await generate(quota.ask, config, checked.input, body.lang ?? 'ru');
       } catch (error) {
         if (error.code === 'pdf-provider') return fail(res, 415, 'pdf-provider', error.message);
         return fail(res, 502, 'upstream', 'The AI service failed, try again later');
+      } finally {
+        await quota.settle();
       }
       if (result.errors.length > 0) {
         return fail(res, 422, 'invalid-dsl', 'The AI did not return correct DSLKit code', {

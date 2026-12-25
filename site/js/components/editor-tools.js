@@ -172,13 +172,15 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   };
   findBox.addEventListener('input', search);
   caseBox.addEventListener('change', search);
+  // A result of an older text may point at a line that is gone: nothing is marked then.
   results.addEventListener('click', (event) => {
     const hit = event.target.closest('[data-line]');
     if (!hit) return;
-    const line = codeLines.querySelectorAll('.code__line')[Number(hit.dataset.line) - 1];
-    codeLines.querySelectorAll('.code__line--found').forEach((node) => node.classList.remove('code__line--found'));
-    line.classList.add('code__line--found');
-    line.scrollIntoView?.({ block: 'center' });
+    revealLine(codeLines, Number(hit.dataset.line));
+  });
+  // A run means the code changed: the list of an open search follows it.
+  page.addEventListener('dslkit:run', () => {
+    if (findBox.value !== '') search();
   });
   replaceButton.addEventListener('click', () => {
     const done = replaceAll(code(), findBox.value, replaceBox.value, caseBox.checked);

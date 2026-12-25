@@ -83,8 +83,8 @@ test('the worker installs the shell of the site, one missing file does not stop 
   worker.dispatch('install');
   await worker.settle();
   const names = [...worker.caches.stores.keys()];
-  assert.deepEqual(names, ['dslkit-v12']);
-  const saved = [...worker.caches.stores.get('dslkit-v12').keys()];
+  assert.deepEqual(names, ['dslkit-v13']);
+  const saved = [...worker.caches.stores.get('dslkit-v13').keys()];
   assert.ok(saved.includes(`${ORIGIN}/app/editor.html`));
   assert.ok(saved.includes(`${ORIGIN}/js/script.js`));
   assert.ok(!saved.includes(`${ORIGIN}/app/welcome.html`), 'the failing file is skipped');
@@ -108,10 +108,10 @@ test('the worker installs the shell of the site, one missing file does not stop 
 test('on activation the caches of older versions are deleted and the open pages are claimed', async () => {
   const worker = load();
   worker.caches.stores.set('dslkit-v10', new Map([[request('api/projects').url, new Response('private')]]));
-  worker.caches.stores.set('dslkit-v12', new Map());
+  worker.caches.stores.set('dslkit-v13', new Map());
   worker.dispatch('activate');
   await worker.settle();
-  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v12']);
+  assert.deepEqual([...worker.caches.stores.keys()], ['dslkit-v13']);
   assert.equal(worker.calls.claim, 1);
 });
 
@@ -141,6 +141,14 @@ test('a page comes from the network first, so a visit shows the current page, an
   const second = await worker.dispatch('fetch', { request: request('app/settings.html', { mode: 'navigate' }) }).answer;
   assert.equal(await textOf(second), 'newer', 'the network answers first');
   assert.equal(await textOf((await worker.caches.match(request('app/settings.html'))).clone()), 'newer');
+});
+
+test('a page is kept under its path without the query, so ?p= addresses do not pile up', async () => {
+  const worker = load();
+  for (const id of ['a', 'b', 'c']) await worker.dispatch('fetch', { request: request(`app/editor.html?p=${id}`, { mode: 'navigate' }) }).answer;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual([...worker.caches.stores.get('dslkit-v13').keys()], [`${ORIGIN}/app/editor.html`]);
+  assert.equal(await textOf(await worker.caches.match(request('app/editor.html'))), `fresh ${ORIGIN}/app/editor.html?p=c`);
 });
 
 test('a page answer that must stay private is shown but never kept', async () => {
@@ -178,9 +186,9 @@ test('without a network a page comes from the kept copy, else the offline page o
   await online.dispatch('install');
   await online.settle();
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v12', new Map(online.caches.stores.get('dslkit-v12')));
+  worker.caches.stores.set('dslkit-v13', new Map(online.caches.stores.get('dslkit-v13')));
   const again = await worker.dispatch('fetch', { request: request('app/editor.html?x=2', { mode: 'navigate' }) }).answer;
-  assert.equal(await textOf(again), `fresh ${ORIGIN}/app/editor.html?x=1`);
+  assert.equal(await textOf(again), `fresh ${ORIGIN}/app/editor.html`, 'one copy for every query: the newest one');
   const none = await worker.dispatch('fetch', { request: request('app/unknown.html', { mode: 'navigate' }) }).answer;
   assert.equal(await textOf(none), `fresh ${ORIGIN}/offline.html`);
   const english = await worker.dispatch('fetch', { request: request('en/app/unknown.html', { mode: 'navigate' }) }).answer;
@@ -223,7 +231,7 @@ test('a kept file still works when the network is gone, a file that was never ke
   const online = load();
   await online.dispatch('fetch', { request: request('js/script.js') }).answer;
   const worker = load({ failing: new Set(['all']) });
-  worker.caches.stores.set('dslkit-v12', new Map(online.caches.stores.get('dslkit-v12')));
+  worker.caches.stores.set('dslkit-v13', new Map(online.caches.stores.get('dslkit-v13')));
   const kept = await worker.dispatch('fetch', { request: request('js/script.js') }).answer;
   assert.equal(await textOf(kept), `fresh ${ORIGIN}/js/script.js`);
   await assert.rejects(worker.dispatch('fetch', { request: request('js/other.js') }).answer, TypeError);
@@ -352,25 +360,43 @@ test('a waiting new version shows a Reload notice, the page reloads only after t
   assert.equal(reloads, 1);
 });
 
-test('the update notice closes by its button, by Escape and by the timer', () => {
+test('the update notice stays until the user closes it: by its button, or by Escape while the focus is in it', () => {
   const make = () => {
-    const document = new JSDOM('<!doctype html><html lang="ru"><body></body></html>').window.document;
+    const { window } = new JSDOM('<!doctype html><html lang="ru"><body><input></body></html>');
     const timers = [];
-    const notice = showUpdateNotice({ root: document, onReload: () => {}, setTimer: (fn) => timers.push(fn) });
-    return { document, notice, timers };
+    const real = window.setTimeout;
+    window.setTimeout = (fn) => timers.push(fn);
+    const notice = showUpdateNotice({ root: window.document, onReload: () => {} });
+    window.setTimeout = real;
+    return { window, document: window.document, notice, timers };
   };
+  const escape = ({ window }, target) => target.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   const byButton = make();
+  assert.equal(byButton.timers.length, 0, 'no timer removes the notice');
   assert.equal(byButton.notice.querySelector('.toast__close').getAttribute('aria-label'), 'Закрыть уведомление');
   byButton.notice.querySelector('.toast__close').click();
   assert.equal(byButton.document.querySelector('.update-notice'), null);
   const byKey = make();
-  byKey.document.dispatchEvent(new byKey.document.defaultView.KeyboardEvent('keydown', { key: 'a' }));
+  escape(byKey, byKey.document.querySelector('input'));
+  assert.ok(byKey.document.querySelector('.update-notice'), 'Escape meant for another control does not close it');
+  byKey.notice.querySelector('button').dispatchEvent(new byKey.window.KeyboardEvent('keydown', { key: 'a', bubbles: true }));
   assert.ok(byKey.document.querySelector('.update-notice'));
-  byKey.document.dispatchEvent(new byKey.document.defaultView.KeyboardEvent('keydown', { key: 'Escape' }));
+  escape(byKey, byKey.notice.querySelector('button'));
   assert.equal(byKey.document.querySelector('.update-notice'), null);
-  const byTimer = make();
-  byTimer.timers[0]();
-  assert.equal(byTimer.document.querySelector('.update-notice'), null);
+});
+
+test('after another tab took the new version, Reload in this tab reloads the page', () => {
+  const { document } = new JSDOM('<!doctype html><html lang="en"><body></body></html>').window;
+  const waiting = worker();
+  const navigator = fakeNavigator();
+  let reloads = 0;
+  watchForUpdate({ registration: fakeRegistration({ waiting }), navigator, root: document, reload: () => reloads++ });
+  waiting.state = 'activated';
+  navigator.serviceWorker.fire('controllerchange');
+  assert.equal(reloads, 0, 'the other tab does not reload this one');
+  document.querySelector('.update-notice button').click();
+  assert.equal(reloads, 1);
+  assert.deepEqual(waiting.sent, [], 'the worker already took over, there is nothing to ask');
 });
 
 test('a version installed later is offered too, the first visit and other states are not', () => {

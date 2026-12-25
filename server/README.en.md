@@ -90,6 +90,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 
 - At most `projectsPerDay` (5) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
 - The text of projects and their versions is at most `storageBytesPerUser` (50,000,000 characters) per account: 413 `storage_quota`.
+- A `PATCH /projects/:id` that changes nothing does not raise `rev` and adds no version.
 - `GET /projects` accepts `updatedSince` (ISO date) for incremental sync; answers over 1 KB are gzip-compressed when the client asks.
 
 ## API description

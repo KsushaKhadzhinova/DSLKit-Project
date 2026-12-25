@@ -715,6 +715,8 @@ test('the site has the landing pages in both languages, error pages and applicat
     'errors/404.html',
     'app/editor.html',
     'en/app/editor.html',
+    'app/board.html',
+    'en/app/board.html',
     'app/dashboard.html',
     'en/app/dashboard.html',
     'app/settings.html',

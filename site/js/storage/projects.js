@@ -2,6 +2,17 @@ import { pick } from '../utils/lang.js';
 
 const KEY = 'projects';
 export const LIMIT = 200;
+// The longest name of a project or a template, the same as `titleMax` of the server: a name is never longer here than on another device.
+export const TITLE_MAX = 80;
+// Trims and cuts a name to the limit; a half of a surrogate pair is not left at the end.
+export const clipTitle = (title) =>
+  title
+    .trim()
+    .slice(0, TITLE_MAX)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trim();
+// The name of a copy: the base is shortened so that the suffix stays.
+export const copyTitle = (title, suffix) => `${clipTitle(title.slice(0, TITLE_MAX - suffix.length))}${suffix}`;
 
 const valid = (item) =>
   item !== null &&
@@ -22,7 +33,9 @@ export const TRASH_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 
 // A stored project differs from a saved copy in the title, the notation or the code: a rename in another tab is a change too.
-const differs = (stored, copy) => stored.title !== copy.title || stored.notation !== copy.notation || stored.source !== copy.source;
+// Whether the stored copy was saved again since the revision the caller started from.
+const changedSince = (stored, baseRev) => baseRev !== undefined && (stored.rev ?? 0) !== baseRev;
+const differs = (stored, copy) => clipTitle(stored.title) !== copy.title || stored.notation !== copy.notation || stored.source !== copy.source;
 
 export const createProjectStore = ({ storage, now = () => Date.now(), owner = null, unlimited = false }) => {
   const key = owner ? `${KEY}.${owner}` : KEY;
@@ -55,13 +68,20 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
   // A new project is refused (null) once the daily limit of the beta is used up, unless the user has no limit.
   // 'full': the store holds 200 projects (the trash counts), nothing is dropped to make room.
   // false: the browser refused the write (the storage is full or off). undefined: the id is in the trash.
-  const save = ({ id, title, notation, source, mode, baseRev, force = false }) => {
+  // `kind` is set when the project is created and never changes; a diagram has none.
+  const save = ({ id, title, notation, source, mode = undefined, kind = undefined, baseRev, force = false }) => {
     let projects = read();
     const at = projects.findIndex((item) => item.id === id && item.trashedAt === undefined);
     if (at < 0 && !unlimited && createdOn() >= DAILY_LIMIT) return null;
     // An id that is in the trash or gone (another tab trashed or deleted the project) is not brought back to life by a save.
     if (at < 0 && id !== undefined && projects.some((item) => item.id === id)) return undefined;
-    if (at >= 0 && !force && baseRev !== undefined && (projects[at].rev ?? 0) !== baseRev && differs(projects[at], { title: title.trim(), notation, source }))
+    if (
+      at >= 0 &&
+      !force &&
+      baseRev !== undefined &&
+      (projects[at].rev ?? 0) !== baseRev &&
+      differs(projects[at], { title: clipTitle(title), notation, source })
+    )
       return { conflict: projects[at] };
     if (at < 0 && projects.length >= LIMIT) {
       // What stayed in the trash for 30 days is gone anyway: it makes room before the store says it is full.
@@ -71,13 +91,15 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     const stamp = now();
     const project = {
       id: at >= 0 ? id : makeId(),
-      title: title.trim(),
+      title: clipTitle(title),
       notation,
       source,
       created: at >= 0 ? (projects[at].created ?? stamp) : stamp,
       updated: stamp,
       rev: at >= 0 ? (projects[at].rev ?? 0) + 1 : 1,
     };
+    const stored = at >= 0 ? projects[at].kind : kind;
+    if (stored === 'board') project.kind = stored;
     if (mode === 'free') project.mode = 'free';
     if (at >= 0 && projects[at].published) project.published = true;
     if (at >= 0 && projects[at].seed) project.seed = true;
@@ -89,7 +111,7 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     const projects = read();
     const project = projects.find((item) => item.id === id && item.trashedAt === undefined);
     if (!project || title.trim() === '') return null;
-    project.title = title.trim();
+    project.title = clipTitle(title);
     project.updated = now();
     project.rev = (project.rev ?? 0) + 1;
     return write(projects) ? project : false;
@@ -182,20 +204,24 @@ export const createTemplateStore = ({ storage, now = () => Date.now(), owner = n
   const list = () => read().sort((a, b) => b.updated - a.updated);
   const get = (id) => read().find((item) => item.id === id) ?? null;
   // A template with a known id is updated, one with no id gets a new id.
+  // `baseRev` and `force` work as for a project: a newer text saved by another tab answers { conflict: <the stored template> }.
   // An id that no longer exists (the template was deleted, in this tab or another) is refused instead of
   // silently coming back to life under a new id.
-  const save = ({ id, title, notation, source }) => {
+  const save = ({ id, title, notation, source, baseRev, force = false }) => {
     const items = read();
     const at = items.findIndex((item) => item.id === id);
     if (id !== undefined && at < 0) return null;
+    if (at >= 0 && !force && changedSince(items[at], baseRev) && differs(items[at], { title: clipTitle(title), notation, source }))
+      return { conflict: items[at] };
     const stamp = now();
     const template = {
       id: at >= 0 ? id : `t${stamp.toString(36)}${(counter++).toString(36)}`,
-      title: title.trim(),
+      title: clipTitle(title),
       notation,
       source,
       created: at >= 0 ? items[at].created : stamp,
       updated: stamp,
+      rev: at >= 0 ? (items[at].rev ?? 0) + 1 : 1,
     };
     if (at >= 0) items[at] = template;
     else items.unshift(template);
@@ -205,8 +231,9 @@ export const createTemplateStore = ({ storage, now = () => Date.now(), owner = n
     const items = read();
     const template = items.find((item) => item.id === id);
     if (!template || title.trim() === '') return null;
-    template.title = title.trim();
+    template.title = clipTitle(title);
     template.updated = now();
+    template.rev = (template.rev ?? 0) + 1;
     return write(items) ? template : false;
   };
   const remove = (id) => {
@@ -236,8 +263,9 @@ const TEXTS = {
 };
 
 // A project or a template without a title is stored with an empty one; the page names it in its own language.
-// The title of the older versions, written in Russian, is shown in the language of the page as well.
-export const titleOf = (item, lang) => (item.title === '' || item.title === TEXTS.untitled.ru ? pick(TEXTS.untitled, lang) : item.title);
+// The title of the older versions, written in Russian, is shown in the language of the page as well, and so is the English one:
+// the server does not take an empty title, a project without one comes back from it as "Untitled".
+export const titleOf = (item, lang) => (['', TEXTS.untitled.ru, TEXTS.untitled.en].includes(item.title) ? pick(TEXTS.untitled, lang) : item.title);
 
 // The text under the quota bar: the beta allows five new diagrams a day to a user, none to a developer and an admin; a sixth new project of a user is refused by the store.
 export const quotaLabel = (used, lang, unlimited = false) => {

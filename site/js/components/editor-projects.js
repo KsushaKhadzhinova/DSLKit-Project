@@ -5,11 +5,12 @@ import { notify } from './toast.js';
 import { TEMPLATE_LANGS, parseDiagram, templateFor } from '../notations/index.js';
 import { currentUser } from '../storage/accounts.js';
 import { can } from '../auth/permissions.js';
-import { createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
+import { clipTitle, copyTitle, createProjectStore, createTemplateStore, showQuota, titleOf } from '../storage/projects.js';
 import { createDraftStore } from '../storage/drafts.js';
 import { createDialogs } from './dialog.js';
 import { codeFromHash, packCode } from './editor-actions.js';
 import { openServer } from './server-session.js';
+import { GUEST, SAFETY } from './editor-safety-texts.js';
 import { formatClock, pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = {
@@ -43,76 +44,6 @@ const TEXTS = {
     ru: 'Этот проект удалён в другой вкладке. Правка не сохранена, сохраните её как новый проект.',
     en: 'This project was deleted in another tab. The change is not saved; save it as a new project.',
   },
-};
-const SAFETY = {
-  gone: {
-    trashed: {
-      ru: 'Этот проект перенесён в корзину на другом устройстве. Ваши правки не отправлены.',
-      en: 'This project was moved to the trash on another device. Your changes were not sent.',
-    },
-    deleted: {
-      ru: 'Этот проект удалён насовсем на другом устройстве. Ваши правки не отправлены.',
-      en: 'This project was deleted for good on another device. Your changes were not sent.',
-    },
-  },
-  goneKeep: {
-    trashed: { ru: 'Восстановить проект с моими правками', en: 'Restore the project with my changes' },
-    deleted: { ru: 'Сохранить как новый проект', en: 'Save as a new project' },
-  },
-  goneLeave: { ru: 'Не отправлять (текст остаётся в редакторе)', en: 'Do not send (the text stays in the editor)' },
-  goneFailed: { ru: 'Не удалось отправить проект. Текст остался в редакторе.', en: 'The project could not be sent. The text stays in the editor.' },
-  full: {
-    ru: 'Не сохранено: в хранилище уже 200 проектов (корзина тоже считается). Удалите ненужные проекты или очистите корзину; ничего не удалено автоматически.',
-    en: 'Not saved: the store already holds 200 projects (the trash counts too). Delete projects you do not need or empty the trash; nothing was deleted automatically.',
-  },
-  draftKept: { ru: 'Черновик сохранён в браузере', en: 'Draft kept in the browser' },
-  draftEvicted: {
-    ru: 'Черновиков больше 30: самый старый удалён.',
-    en: 'More than 30 drafts: the oldest one was removed.',
-  },
-  draftLost: {
-    ru: 'Черновик не сохранён: хранилище браузера переполнено или отключено. Текст остался в редакторе, скопируйте его или экспортируйте.',
-    en: 'The draft is not kept: the browser storage is full or off. The text stays in the editor, copy it or export it.',
-  },
-  draftOlder: {
-    ru: 'Найден несохранённый черновик от {time}. Восстановить его? Текст в редакторе будет заменён.',
-    en: 'An unsaved draft from {time} is found. Restore it? The text in the editor will be replaced.',
-  },
-  draftNewer: {
-    ru: 'Найден несохранённый черновик от {time}, но проект сохранён позже (в другой вкладке). Восстановить черновик? Более новый сохранённый текст будет заменён.',
-    en: 'An unsaved draft from {time} is found, but the project was saved later (in another tab). Restore the draft? The newer saved text will be replaced.',
-  },
-  download: { ru: 'Скачать код', en: 'Download the code' },
-  restore: { ru: 'Восстановить черновик', en: 'Restore the draft' },
-  discard: { ru: 'Удалить черновик', en: 'Discard the draft' },
-  shared: {
-    ru: 'Открыть диаграмму из ссылки? Несохранённый черновик от {time} будет удалён.',
-    en: 'Open the diagram of the link? The unsaved draft from {time} will be deleted.',
-  },
-  openShared: { ru: 'Открыть из ссылки', en: 'Open the link' },
-  keepDraft: { ru: 'Оставить черновик', en: 'Keep my draft' },
-  conflict: {
-    ru: 'Проект изменён в другой вкладке или окне. Что сделать с вашим текстом?',
-    en: 'The project was changed in another tab or window. What should happen to your text?',
-  },
-  diffTitle: { ru: 'Отличается название: «{theirs}» вместо «{mine}».', en: 'The title differs: "{theirs}" instead of "{mine}".' },
-  diffSource: { ru: 'Отличается текст диаграммы.', en: 'The diagram text differs.' },
-  diffNotation: { ru: 'Отличается нотация.', en: 'The notation differs.' },
-  mine: { ru: 'Оставить мой', en: 'Keep mine' },
-  theirs: { ru: 'Взять чужой', en: 'Take theirs' },
-  copy: { ru: 'Сохранить копией', en: 'Save a copy' },
-  copySuffix: { ru: ' (копия)', en: ' (copy)' },
-  volatile: {
-    ru: 'Хранилище браузера отключено (приватный режим?): проекты живут только до закрытия вкладки. Экспортируйте работу.',
-    en: 'The browser storage is off (private mode?): projects live only until the tab is closed. Export your work.',
-  },
-};
-const GUEST = {
-  hint: {
-    ru: 'Сохранено только в этом браузере. Создайте аккаунт, и эти проекты перейдут в него.',
-    en: 'Saved in this browser only. Create an account and these projects move into it.',
-  },
-  link: { ru: 'Создать аккаунт', en: 'Create an account' },
 };
 export const PROJECT_AUTOSAVE_MS = 1000;
 
@@ -156,6 +87,11 @@ export const initEditorProjects = ({
 
   const shownSource = (item) => (item.mode === 'free' ? withMode(item.source, true) : item.source);
   let project = params.has('p') ? store.get(params.get('p')) : null;
+  // A board is not text: its address leads to the page of boards.
+  if (project?.kind === 'board') {
+    go(`board.html?p=${encodeURIComponent(project.id)}`);
+    project = null;
+  }
   // ?tpl=<id> changes a template of the user, ?my=<id> starts a new diagram from it.
   let template = params.has('tpl') ? templates.get(params.get('tpl')) : null;
   const start = template ?? (params.has('my') ? templates.get(params.get('my')) : null);
@@ -308,7 +244,7 @@ export const initEditorProjects = ({
   const renderTree = () => {
     showQuota(quotaText, quotaBar, store.createdOn(), lang, can(user, 'diagram.unlimited'));
     if (!tree) return;
-    const items = store.list();
+    const items = store.list().filter((item) => item.kind !== 'board');
     const labelOf = (item) => {
       const plain = fileName(titleOf(item, lang));
       return items.filter((other) => fileName(titleOf(other, lang)) === plain).length > 1 ? fileName(`${titleOf(item, lang)} ${item.notation}`) : plain;
@@ -360,14 +296,15 @@ export const initEditorProjects = ({
     const model = parseDiagram(source);
     const stored = template ?? project;
     const title = stored && model.title === parseDiagram(stored.source).title ? stored.title : model.title;
-    return { source, title, notation: model.notation ?? 'idef0' };
+    return { source, title: clipTitle(title), notation: model.notation ?? 'idef0' };
   };
-  const saveTemplate = (id) => {
-    const saved = templates.save({ id, ...describe() });
+  // What the user sees after the template store answered: the saved template or a refusal with its reason.
+  const reportTemplate = (saved) => {
     if (!saved) {
       const saidDeleted = saved === false ? TEXTS.storage[lang] : TEXTS.templateDeleted[lang];
       if (note) note.textContent = saidDeleted;
       notify(root, saidDeleted, 'error');
+      setDirty(true);
       return null;
     }
     const saidTemplate = TEXTS.templateSaved[lang].replace('{title}', titleOf(saved, lang));
@@ -375,16 +312,31 @@ export const initEditorProjects = ({
     notify(root, saidTemplate, 'success');
     return saved;
   };
+  // The open template after a save; a copy has a new id, the address follows it.
+  const keepTemplate = (answer) => {
+    const saved = reportTemplate(answer);
+    if (saved === null) return null;
+    drafts.clear(slotOf());
+    if (saved.id !== template.id) {
+      params.set('tpl', saved.id);
+      view.history.replaceState(null, '', `${view.location.pathname}?${params}`);
+      carryQuery();
+    }
+    template = saved;
+    lastSaved = saved.source;
+    setDirty(false);
+    name(titleOf(template, lang));
+    return template;
+  };
   const save = () => {
     if (template) {
-      const saved = saveTemplate(template.id);
-      if (saved === null) return null;
-      template = saved;
-      lastSaved = template.source;
-      drafts.clear(slotOf());
-      setDirty(false);
-      name(titleOf(template, lang));
-      return template;
+      const mine = describe();
+      const saved = templates.save({ id: template.id, ...mine, baseRev: template.rev ?? 0 });
+      if (saved?.conflict) {
+        resolveTemplateConflict(saved.conflict, mine);
+        return null;
+      }
+      return keepTemplate(saved);
     }
     const { source, title, notation } = describe();
     return finish(
@@ -436,6 +388,8 @@ export const initEditorProjects = ({
     drafts.set(slotOf(), readCode(codeLines), project?.rev ?? 0);
     if (note) note.textContent = text;
     notify(root, text, 'error', rescue());
+    // The plain autosave of the code hid the marks on the same command: the project is still not saved.
+    setDirty(true);
     return null;
   };
   const askAboutServer = (result) => {
@@ -481,32 +435,51 @@ export const initEditorProjects = ({
       .join(' ');
   // Another tab saved the project after this one opened it: the user picks what survives. Nothing is written before the answer.
   let asking = false;
-  const resolveConflict = async (theirs, mine, remote = null) => {
-    if (asking) return;
+  // Keeps the text in a draft and asks what to do with it; null when the window is closed without a choice.
+  const askConflict = async (question, theirs, mine, rev) => {
     asking = true;
-    drafts.set(slotOf(), mine.source, project.rev);
-    const answer = await dialogs.choose(`${SAFETY.conflict[lang]} ${differences(theirs, mine)}`, [
+    drafts.set(slotOf(), mine.source, rev);
+    const answer = await dialogs.choose(`${question} ${differences(theirs, mine)}`, [
       { label: SAFETY.mine[lang], value: 'mine' },
       { label: SAFETY.theirs[lang], value: 'theirs' },
       { label: SAFETY.copy[lang], value: 'copy' },
     ]);
     asking = false;
+    return answer;
+  };
+  // The stored text takes the place of the one in the editor.
+  const showTheirs = (theirs) => {
+    lastSaved = theirs.source;
+    drafts.clear(slotOf());
+    setDirty(false);
+    showCode(root, codeLines, theirs.source);
+    name(titleOf(theirs, lang));
+    run();
+  };
+  const resolveTemplateConflict = async (theirs, mine) => {
+    if (asking) return;
+    const answer = await askConflict(SAFETY.templateConflict[lang], theirs, mine, template.rev ?? 0);
+    if (answer === 'mine') keepTemplate(templates.save({ id: theirs.id, ...mine, force: true }));
+    else if (answer === 'copy') keepTemplate(templates.save({ ...mine, title: copyTitle(mine.title, SAFETY.copySuffix[lang]) }));
+    else if (answer === 'theirs') {
+      template = theirs;
+      showTheirs(theirs);
+    }
+  };
+  const resolveConflict = async (theirs, mine, remote = null) => {
+    if (asking) return;
+    const answer = await askConflict(SAFETY.conflict[lang], theirs, mine, project.rev);
     if (answer === 'mine') {
       if (remote) server.sync.rebase(project.id, remote.remoteRev);
       finish(store.save({ id: project.id, ...mine, force: true }), mine);
     } else if (answer === 'copy') {
-      const copy = store.save({ ...mine, title: `${mine.title}${SAFETY.copySuffix[lang]}` });
+      const copy = store.save({ ...mine, title: copyTitle(mine.title, SAFETY.copySuffix[lang]) });
       if (remote) server.sync.accept(project.id, theirs, remote.remoteRev);
       finish(copy, mine);
     } else if (answer === 'theirs') {
       if (remote) server.sync.accept(project.id, theirs, remote.remoteRev);
       project = remote ? store.raw(project.id) : theirs;
-      lastSaved = theirs.source;
-      drafts.clear(slotOf());
-      setDirty(false);
-      showCode(root, codeLines, theirs.source);
-      name(titleOf(theirs, lang));
-      run();
+      showTheirs(theirs);
     }
   };
 
@@ -546,7 +519,9 @@ export const initEditorProjects = ({
     }, PROJECT_AUTOSAVE_MS);
   };
   new view.MutationObserver(schedule).observe(codeLines, { childList: true, subtree: true, characterData: true });
-  page.addEventListener('dslkit:save', save);
+  page.addEventListener('dslkit:save', (event) => {
+    if (!save()) event.preventDefault();
+  });
   // Signing in or out in another tab changes the owner of the projects: the pending change is kept for the old owner, then the page opens again
   // for the new one, so a save never lands in the wrong account.
   view.addEventListener?.('storage', (event) => {
@@ -565,7 +540,7 @@ export const initEditorProjects = ({
     maybeSave();
   });
   page.addEventListener('click', (event) => {
-    if (event.target.closest('[data-action="save-template"]')) saveTemplate();
+    if (event.target.closest('[data-action="save-template"]')) reportTemplate(templates.save(describe()));
   });
 
   // A link ?p=<id> opened in a new profile finds nothing before the first pull: after the pull the project is looked for again,

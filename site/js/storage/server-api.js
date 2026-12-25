@@ -6,8 +6,9 @@ export const DEFAULT_BASE = '/api';
 // The published site is static, its API runs on its own address. A page opened anywhere else keeps the same-origin default.
 export const PUBLIC_API_BASE = 'https://api.dslkit.app/api';
 const PUBLIC_HOSTS = new Set(['dslkit.app', 'www.dslkit.app']);
+const configuredBase = (win) => win.DSLKIT_API_BASE ?? win.document?.querySelector('meta[name="dslkit-api-base"]')?.getAttribute('content');
 export const resolveBase = (win = globalThis) => {
-  const configured = win.DSLKIT_API_BASE ?? win.document?.querySelector('meta[name="dslkit-api-base"]')?.getAttribute('content');
+  const configured = configuredBase(win);
   const raw = typeof configured === 'string' && configured !== '' ? configured : PUBLIC_HOSTS.has(win.location?.hostname) ? PUBLIC_API_BASE : configured;
   if (typeof raw !== 'string' || raw === '') return DEFAULT_BASE;
   if (raw.startsWith('/') && !raw.startsWith('//')) return raw.replace(/\/+$/, '') || DEFAULT_BASE;
@@ -30,7 +31,9 @@ export const createServerApi = ({
   fetchImpl = globalThis.fetch?.bind(globalThis),
   base = DEFAULT_BASE,
   now = () => Date.now(),
-  timeoutMs = 4000,
+  // Long enough for a slow network or a server that wakes up; the project list and saving carry more and wait longer.
+  timeoutMs = 15_000,
+  projectTimeoutMs = 60_000,
   locks = globalThis.navigator?.locks,
   expectedUserId = null,
 }) => {
@@ -53,7 +56,7 @@ export const createServerApi = ({
   const call = async (path, { method = 'GET', body = undefined, token = undefined, keepalive = false } = {}) => {
     if (typeof fetchImpl !== 'function') return offline;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), path.startsWith('/projects') ? projectTimeoutMs : timeoutMs);
     try {
       const headers = {};
       if (body !== undefined) headers['Content-Type'] = 'application/json';

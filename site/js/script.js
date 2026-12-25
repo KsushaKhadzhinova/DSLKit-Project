@@ -3,6 +3,7 @@ import { watchPageErrors } from './utils/page-errors.js';
 import { initAnalytics } from './analytics.js';
 import { initAccordion } from './components/accordion.js';
 import { initBackLink } from './components/back-link.js';
+import { initBoard } from './components/board.js';
 import { initAutomation } from './components/automation.js';
 import { initClarify } from './components/clarify-panel.js';
 import { initReviewPanel } from './components/review-panel.js';
@@ -62,6 +63,7 @@ export const COMPONENTS = [
   initToasts,
   initBurger,
   initBackLink,
+  initBoard,
   initAuthGate,
   initAuthMenu,
   initAccordion,

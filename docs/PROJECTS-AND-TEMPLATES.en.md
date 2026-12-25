@@ -7,6 +7,13 @@ Russian version: [PROJECTS-AND-TEMPLATES.md](PROJECTS-AND-TEMPLATES.md).
 - **Templates** are ready starting points. They are not the user's, and they sit in a read-only gallery ("Templates", "Shared examples"). "Use template" opens a copy in the editor; the copy joins "My projects" when it is saved.
 - **Projects** are the user's own saved diagrams. A new account and a guest start with zero projects.
 
+## Names and edits from two tabs
+
+- The name of a project or a template is at most 80 characters, as on the server: the rename field says so, a longer name from the code is cut.
+- A project without a title is named in the language of the page on any device.
+- When the open template was changed in another tab, the editor asks: "Keep mine", "Take theirs" or "Save a copy".
+- A save that changes nothing adds no version on the server.
+
 ## What changed
 
 - A one-line explanation sits under the headings "My projects", "My templates", "Shared examples" and "Trash" (`#section-lead`, texts in `LABELS.leads` of `site/js/components/dashboard.js`).

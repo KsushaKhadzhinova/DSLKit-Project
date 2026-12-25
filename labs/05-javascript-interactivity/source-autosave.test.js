@@ -87,7 +87,7 @@ test('a save also clears the unsaved marks of the tabs', async () => {
   api.loadTemplate('erd');
   await settle();
   timers.fire();
-  assert.equal(document.querySelector('.editor-tabs__dot, .editor-topbar__dot'), null);
+  assert.ok([...document.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot')].every((dot) => dot.hidden));
 });
 
 test('with the autosave switch off nothing is written', async () => {
@@ -105,7 +105,10 @@ test('the saved code comes back when the page is opened again', () => {
   storage.set('editor-source', 'diagram graph "Back"\nnode A "One"');
   const { document } = setup({ storage });
   assert.equal(code(document), 'diagram graph "Back"\nnode A "One"');
-  assert.equal(document.querySelector('.editor-tabs__dot, .editor-topbar__dot'), null, 'restored code counts as saved');
+  assert.ok(
+    [...document.querySelectorAll('.editor-tabs__dot, .editor-topbar__dot')].every((dot) => dot.hidden),
+    'restored code counts as saved',
+  );
 });
 
 test('a damaged, blank or unchanged saved value leaves the page as it is', () => {
