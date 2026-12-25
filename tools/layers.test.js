@@ -41,3 +41,28 @@ test('a flowchart of 2000 blocks is drawn without quadratic ranking', () => {
   assert.equal(svg.match(/class="notation__node"/g).length, n + 2);
   assert.ok((spent.user + spent.system) / 1000 < 5000);
 });
+
+test('a chain of 20000 nodes is walked without overflowing the call stack', () => {
+  const chain = Array.from({ length: 20000 }, (_, i) => ({ id: `n${i}` }));
+  const links = chain.slice(1).map((node, i) => edge(`n${i}`, node.id));
+  links.push(edge('n19999', 'n0'));
+  assert.deepEqual([...backEdgesOf(chain, links)], [links[links.length - 1]]);
+});
+
+test('empty dfd and gost diagrams have a finite size', () => {
+  ['dfd', 'gost'].forEach((kind) => {
+    const svg = renderNotation(parseDiagram(`diagram ${kind} "Empty"`));
+    assert.doesNotMatch(svg, /NaN|Infinity/);
+  });
+});
+
+test('positioned blocks pushed onto one centre by long labels still get finite arrows', () => {
+  const label = 'w'.repeat(100);
+  const source = [
+    'diagram dag "Wide"',
+    `task a "A ${label}" pos=110x90`,
+    `task b "B ${label}" pos=310x90`,
+    'depend a -> b',
+  ].join('\n');
+  assert.doesNotMatch(renderNotation(parseDiagram(source)), /NaN|Infinity/);
+});
