@@ -125,6 +125,14 @@ export const KB_NOTATION = {
       'Подчинение и команду показывает организационная структура.',
       'An organisation chart shows reporting lines and a team.',
     ),
+    rule(
+      'n-node-tree',
+      ['task:process', 'task:structure'],
+      'nodetree',
+      0.3,
+      'Иерархию функций IDEF0 по уровням показывает дерево узлов.',
+      'The hierarchy of IDEF0 functions by level is shown by a node tree.',
+    ),
     rule('n-network', ['task:network'], 'network', 0.85, 'Для компьютерной сети есть схема сети.', 'There is a network diagram for a computer network.'),
     rule(
       'n-structure',

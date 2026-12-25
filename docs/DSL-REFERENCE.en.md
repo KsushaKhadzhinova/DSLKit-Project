@@ -455,7 +455,7 @@ task t1 "Check order"
 exclusive g1 "In stock?"
 task t2 "Ship goods"
 task t3 "Notify customer"
-exclusive g2
+exclusive g2 "Merge"
 end e "Done"
 flow s -> t1
 flow t1 -> g1
@@ -475,7 +475,7 @@ task t1 "Проверить заказ"
 exclusive g1 "Товар в наличии?"
 task t2 "Отгрузить товар"
 task t3 "Уведомить клиента"
-exclusive g2
+exclusive g2 "Слияние"
 end e "Готово"
 flow s -> t1
 flow t1 -> g1
@@ -534,17 +534,18 @@ Example:
 diagram gost "Sum of numbers"
 start s "Start"
 io in "Input n"
-preparation p "i = 1, sum = 0"
-decision d "i <= n?"
+preparation p "sum = 0"
+loopstart ls "i = 1..n"
 process a "sum = sum + i, i = i + 1"
+loopend le "i = 1..n"
 io out "Output sum"
 end e "End"
 flow s -> in
 flow in -> p
-flow p -> d
-flow d -> a "Yes"
-flow a -> d
-flow d -> out "No"
+flow p -> ls
+flow ls -> a
+flow a -> le
+flow le -> out
 flow out -> e
 ```
 
@@ -554,17 +555,18 @@ The same example in Russian:
 diagram gost "Сумма чисел"
 start s "Начало"
 io in "Ввод n"
-preparation p "i = 1, sum = 0"
-decision d "i <= n?"
+preparation p "sum = 0"
+loopstart ls "i = 1..n"
 process a "sum = sum + i, i = i + 1"
+loopend le "i = 1..n"
 io out "Вывод sum"
 end e "Конец"
 flow s -> in
 flow in -> p
-flow p -> d
-flow d -> a "Да"
-flow a -> d
-flow d -> out "Нет"
+flow p -> ls
+flow ls -> a
+flow a -> le
+flow le -> out
 flow out -> e
 ```
 
@@ -1020,11 +1022,11 @@ Example:
 
 ```
 diagram uml state "Player"
-initial i
-state idle "Idle"
-state running "Running"
-state paused "Paused"
-final f
+initial i pos=60x170
+state idle "Idle" pos=190x170
+state running "Running" pos=430x170
+state paused "Paused" pos=680x90
+final f pos=680x250
 transition i -> idle
 transition idle -> running "start"
 transition running -> paused "pause"
@@ -1036,11 +1038,11 @@ The same example in Russian:
 
 ```
 diagram uml state "Плеер"
-initial i
-state idle "Ожидание"
-state running "Воспроизведение"
-state paused "Пауза"
-final f
+initial i pos=60x170
+state idle "Ожидание" pos=190x170
+state running "Воспроизведение" pos=430x170
+state paused "Пауза" pos=680x90
+final f pos=680x250
 transition i -> idle
 transition idle -> running "старт"
 transition running -> paused "пауза"
@@ -1286,6 +1288,55 @@ leads head -> qa
 leads dev -> lead
 leads lead -> dev1
 leads qa -> tester
+```
+
+### IDEF0 — node tree
+
+- Header: `diagram nodetree`
+- Elements: `context`, `node`
+- Links: `decomposes`
+- Export: graphviz, mermaid, plantuml
+
+Example:
+
+```
+diagram nodetree "Order processing"
+node A0 "Process orders"
+node A1 "Accept an order"
+node A2 "Pack goods"
+node A3 "Deliver"
+node A4 "Take payment"
+node A11 "Check the form"
+node A12 "Check the stock"
+node A13 "Confirm to the client"
+decomposes A0 -> A1
+decomposes A0 -> A2
+decomposes A0 -> A3
+decomposes A0 -> A4
+decomposes A1 -> A11
+decomposes A1 -> A12
+decomposes A1 -> A13
+```
+
+The same example in Russian:
+
+```
+diagram nodetree "Обработка заказов"
+node A0 "Обработать заказы"
+node A1 "Принять заказ"
+node A2 "Собрать товар"
+node A3 "Доставить"
+node A4 "Принять оплату"
+node A11 "Проверить форму"
+node A12 "Проверить склад"
+node A13 "Подтвердить клиенту"
+decomposes A0 -> A1
+decomposes A0 -> A2
+decomposes A0 -> A3
+decomposes A0 -> A4
+decomposes A1 -> A11
+decomposes A1 -> A12
+decomposes A1 -> A13
 ```
 
 ### C4 — context and containers
