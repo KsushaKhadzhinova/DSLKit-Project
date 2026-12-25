@@ -245,56 +245,56 @@
         },
         {
           "title": "Создаёт и сохраняет проект «Платежи» (dfd)",
-          "status": "Failed",
-          "note": "Page.goto: Timeout 8000ms exceeded. Call log:   - navigating to \"http://localhost:5392/app/editor.html?template=dfd&tl=en\", waiting until \"load\""
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Создаёт и сохраняет проект «Магазин» (erd)",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "На панели три сохранённых проекта, новейший первым",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Фильтр ERD оставляет только проект «Магазин»",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Поиск «плат» находит только «Платежи»",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Сортировка по названию ставит «Заказ» раньше «Магазин»",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Переименовывает «Платежи» в «Оплата»",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Удаляет «Заказ» с подтверждением",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Отказ в диалоге удаления ничего не удаляет",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "После перезагрузки остались «Магазин» и «Оплата»",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         }
       ],
-      "status": "Failed"
+      "status": "Passed"
     },
     {
       "id": "S8",
@@ -406,20 +406,20 @@
     {
       "id": "S12",
       "persona": "Заинтересованный посетитель",
-      "goal": "Попробовать без регистрации и найти документацию",
+      "goal": "Оставить заявку в списке ожидания",
       "steps": [
         {
-          "title": "Открывает главную: второй формы записи нет, главная кнопка одна",
+          "title": "Нажимает «Отправить» с пустой формой: ошибки у обязательных полей",
           "status": "Passed",
           "note": ""
         },
         {
-          "title": "Находит «Эксперт», «Решения» и документацию на главной",
+          "title": "Вводит почту без @: поле отклоняет",
           "status": "Passed",
           "note": ""
         },
         {
-          "title": "Нажимает «Создать диаграмму»: открывается редактор без регистрации",
+          "title": "Исправляет почту: заявка принята, открывается страница благодарности",
           "status": "Passed",
           "note": ""
         }
@@ -457,7 +457,7 @@
           "note": ""
         },
         {
-          "title": "Без выбранного блока действие удаления скрыто",
+          "title": "Без выбранного блока кнопка «Удалить выбранный» объясняет, что делать",
           "status": "Passed",
           "note": ""
         }
@@ -467,15 +467,15 @@
     {
       "id": "S14",
       "persona": "Студент ищет пример нужной нотации",
-      "goal": "Найти пример любой из 35 нотаций, открыть и сохранить копию себе",
+      "goal": "Найти пример любой из 33 нотаций, открыть и сохранить копию себе",
       "steps": [
         {
-          "title": "В «Общие примеры» есть пример для каждой из 35 нотаций",
+          "title": "В «Общие примеры» есть пример для каждой из 33 нотаций",
           "status": "Passed",
           "note": ""
         },
         {
-          "title": "Список «Другие нотации» содержит остальные 31, выбор «UML · Состояния» оставляет один пример",
+          "title": "Список «Другие нотации» содержит остальные 29, выбор «UML · Состояния» оставляет один пример",
           "status": "Passed",
           "note": ""
         },
@@ -496,21 +496,20 @@
         },
         {
           "title": "Поиск в верхней строке с другой страницы открывает список с запросом",
-          "status": "Failed",
-          "note": "Page.goto: Timeout 8000ms exceeded. Call log:   - navigating to \"http://localhost:5392/app/welcome.html\", waiting until \"load\""
+          "status": "Passed",
+          "note": ""
         },
         {
           "title": "Ctrl+K ставит курсор в строку поиска, значок профиля ведёт в настройки",
-          "status": "Blocked",
-          "note": "предыдущий шаг не прошёл"
+          "status": "Passed",
+          "note": ""
         }
       ],
-      "status": "Failed"
+      "status": "Passed"
     }
   ],
   "console_errors": [
     "DSLKit: не удалось получить диаграмму offline ",
-    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
     "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
     "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
     "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
