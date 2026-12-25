@@ -104,6 +104,7 @@
   /* Names required by the lab assignment; they alias the golden-ratio scales above. */
   --font-family-main: var(--font-sans);
   --font-size-base: 1rem;
+  --font-size-h1: var(--step-4);
   --font-size-h2: var(--step-4);
   --spacing-small: var(--space-2);
   --spacing-medium: var(--space-3);
