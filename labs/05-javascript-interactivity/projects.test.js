@@ -126,6 +126,13 @@ test('an untitled diagram is stored without a title and each page names it in it
   assert.match(document.querySelector('.editor-status__saved').textContent, /Saved to "My projects": Untitled/);
 });
 
+test('the file name keeps combining marks and is normalized like an export name', () => {
+  const storage = memory();
+  const saved = createProjectStore({ storage }).save({ title: 'Кафе\u0301 А\u0308', notation: 'idef0', source: 'diagram idef0 "x"' });
+  const opened = open({ search: `?p=${saved.id}`, storage });
+  assert.equal(opened.document.querySelector('.editor-tabs__tab--active span').textContent, 'кафе\u0301-\u04d3.dsl');
+});
+
 test('a saved project opens from the address, an unknown one says so and opens a new diagram', () => {
   const storage = memory();
   const store = createProjectStore({ storage });
