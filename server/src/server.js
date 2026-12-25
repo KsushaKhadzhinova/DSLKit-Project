@@ -18,7 +18,7 @@ async function main() {
   const passwordMailer = mailer && {
     sendPasswordReset: (mail) => mailer.send({ to: mail.to, ...resetLetter(mail) }),
   };
-  const { app, identify, aiUsage } = createApp({ config, db, mailer: passwordMailer || undefined });
+  const { app, identify, quotaFor, aiUsage } = createApp({ config, db, mailer: passwordMailer || undefined });
   if (config.production && !mailer) console.warn('RESEND_API_KEY is not set: password reset and application letters are not sent');
   const purge = () =>
     purgeOldRecords({ db, config, now: Date.now })
@@ -35,7 +35,7 @@ async function main() {
   if (siteRoot) {
     const { staticServer } = await import('../../tools/server.js');
     const { createAiHandler } = await import('../../tools/ai-api.js');
-    server = staticServer(siteRoot, undefined, app, createAiHandler({ authorize: identify, usage: aiUsage }));
+    server = staticServer(siteRoot, undefined, app, createAiHandler({ authorize: identify, usage: aiUsage, quotaFor }));
   } else server = require('node:http').createServer(app);
   server.listen(config.port, config.host, () => console.log(`DSLKit server listening on ${config.host}:${server.address().port}`));
   const stop = () => {

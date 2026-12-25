@@ -123,9 +123,10 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 // The handler keeps its own counters, so a test (or a second server) never shares the limits of another.
 // `authorize` names the account behind a request (or null); without it only this computer may spend the key.
+// `quotaFor(user)` gives `{plan, aiPerDay, aiPerMinute}`; the limits of a Pro account replace the defaults.
 // `usage.take(user, limit)` keeps the requests of each account per day in the database (see server/src/ai-usage.js); without it only the limits in memory apply.
 // A request is counted right before the provider is called, and `usage.refund(user, day)` gives it back when the provider did not answer.
-export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, readReference, authorize, usage } = {}) => {
+export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, readReference, authorize, usage, quotaFor } = {}) => {
   const hits = new Map();
   const day = { key: '', count: 0 };
   const refunds = { key: '', counts: new Map() };
@@ -303,6 +304,12 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
         account = user;
       }
       const config = settings();
+      // Pro accounts get the limits of their plan; Free keeps the values of the environment.
+      const plan = account !== null && quotaFor ? await quotaFor(account) : null;
+      if (plan?.plan === 'pro') {
+        config.userDaily = plan.aiPerDay;
+        config.userPerMinute = plan.aiPerMinute;
+      }
       const perMinute = client.startsWith('user:') ? config.userPerMinute : RATE_LIMIT;
       if (pathname === '/api/ai/status') {
         if (req.method !== 'GET') return fail(res, 405, 'method', 'Use GET', {}, { Allow: 'GET' });
