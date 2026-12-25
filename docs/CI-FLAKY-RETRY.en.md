@@ -21,6 +21,7 @@ Evidence: same code (same SHA), first attempt failed, second passed.
 ## Deliberately not retried
 
 - Branch coverage in `lab-03-auth` (`99.89% ... threshold of 100%`) and in `Site tests, format, audit` (`99.99%`, run 50528178279): passed on rerun, so the test is timing dependent, but a coverage message is never masked. Fix the test instead.
+  Cause found (runs 158901259813, 159668724761): every test is green, one `if (!diagram)` branch of `diagrams.controller.js` is missing, which only the timing-dependent PUT vs DELETE race test reached. The branches are now pinned by a test without timing in `lab-03-auth` and `Course app server`.
 - Service container (Postgres/Docker) and network failures: no evidenced case on the same code, and the `Initialize containers` step cannot be wrapped; not listed.
 - `Responsive layout`, `Flaky tests`, `Node leaks`, `Deploy site`: other workflows, and their failures are mostly real (the flake detector must go red).
 - `lab-02-sequelize` and `lab-08-docker`: no failed run reproduced on the same code, so not listed. Add an entry here and in `FLAKES` when one appears.
