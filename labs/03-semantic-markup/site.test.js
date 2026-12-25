@@ -79,7 +79,7 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/request-received.html',
   ])
     assert.ok(names.includes(page), page);
-  assert.equal(names.length, 44);
+  assert.equal(names.length, 46);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);
