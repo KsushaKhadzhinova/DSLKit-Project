@@ -456,7 +456,7 @@ task t1 "Проверить заказ"
 exclusive g1 "Товар в наличии?"
 task t2 "Отгрузить товар"
 task t3 "Уведомить клиента"
-exclusive g2
+exclusive g2 "Слияние"
 end e "Готово"
 flow s -> t1
 flow t1 -> g1
@@ -476,7 +476,7 @@ task t1 "Check order"
 exclusive g1 "In stock?"
 task t2 "Ship goods"
 task t3 "Notify customer"
-exclusive g2
+exclusive g2 "Merge"
 end e "Done"
 flow s -> t1
 flow t1 -> g1
@@ -535,17 +535,18 @@ arc take -> free
 diagram gost "Сумма чисел"
 start s "Начало"
 io in "Ввод n"
-preparation p "i = 1, sum = 0"
-decision d "i <= n?"
+preparation p "sum = 0"
+loopstart ls "i = 1..n"
 process a "sum = sum + i, i = i + 1"
+loopend le "i = 1..n"
 io out "Вывод sum"
 end e "Конец"
 flow s -> in
 flow in -> p
-flow p -> d
-flow d -> a "Да"
-flow a -> d
-flow d -> out "Нет"
+flow p -> ls
+flow ls -> a
+flow a -> le
+flow le -> out
 flow out -> e
 ```
 
@@ -555,17 +556,18 @@ flow out -> e
 diagram gost "Sum of numbers"
 start s "Start"
 io in "Input n"
-preparation p "i = 1, sum = 0"
-decision d "i <= n?"
+preparation p "sum = 0"
+loopstart ls "i = 1..n"
 process a "sum = sum + i, i = i + 1"
+loopend le "i = 1..n"
 io out "Output sum"
 end e "End"
 flow s -> in
 flow in -> p
-flow p -> d
-flow d -> a "Yes"
-flow a -> d
-flow d -> out "No"
+flow p -> ls
+flow ls -> a
+flow a -> le
+flow le -> out
 flow out -> e
 ```
 
@@ -1021,11 +1023,11 @@ flow a4 -> e
 
 ```
 diagram uml state "Плеер"
-initial i
-state idle "Ожидание"
-state running "Воспроизведение"
-state paused "Пауза"
-final f
+initial i pos=60x170
+state idle "Ожидание" pos=190x170
+state running "Воспроизведение" pos=430x170
+state paused "Пауза" pos=680x90
+final f pos=680x250
 transition i -> idle
 transition idle -> running "старт"
 transition running -> paused "пауза"
@@ -1037,11 +1039,11 @@ transition running -> f "стоп"
 
 ```
 diagram uml state "Player"
-initial i
-state idle "Idle"
-state running "Running"
-state paused "Paused"
-final f
+initial i pos=60x170
+state idle "Idle" pos=190x170
+state running "Running" pos=430x170
+state paused "Paused" pos=680x90
+final f pos=680x250
 transition i -> idle
 transition idle -> running "start"
 transition running -> paused "pause"
@@ -1504,4 +1506,53 @@ depends design -> build
 depends build -> test
 depends test -> release
 depends docs -> release
+```
+
+### ССП — сбалансированная система показателей
+
+- Заголовок: `diagram bsc`
+- Элементы: `goal`, `measure`
+- Связи: `influence`, `measuredby`
+- Экспорт: graphviz, mermaid, plantuml
+
+Пример:
+
+```
+diagram bsc "Стратегическая карта"
+goal f1 "Рост выручки" perspective=finance
+goal c1 "Удержание клиентов" perspective=customer
+goal p1 "Быстрая доставка" perspective=process
+goal l1 "Обучение персонала" perspective=learning
+measure m1 "Рост выручки, %" type=lag
+measure m2 "Повторные покупки, %" type=lag
+measure m3 "Срок доставки, дней" type=lead
+measure m4 "Часов обучения на человека" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4
+```
+
+Тот же пример на английском:
+
+```
+diagram bsc "Strategy map"
+goal f1 "Grow revenue" perspective=finance
+goal c1 "Retain customers" perspective=customer
+goal p1 "Deliver faster" perspective=process
+goal l1 "Train the staff" perspective=learning
+measure m1 "Revenue growth, %" type=lag
+measure m2 "Repeat purchases, %" type=lag
+measure m3 "Delivery time, days" type=lead
+measure m4 "Training hours per person" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4
 ```

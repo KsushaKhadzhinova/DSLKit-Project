@@ -432,6 +432,22 @@ depends design -> build
 depends build -> test
 depends test -> release
 depends docs -> release`,
+  bsc: `diagram bsc "Strategy map"
+goal f1 "Grow revenue" perspective=finance
+goal c1 "Retain customers" perspective=customer
+goal p1 "Deliver faster" perspective=process
+goal l1 "Train the staff" perspective=learning
+measure m1 "Revenue growth, %" type=lag
+measure m2 "Repeat purchases, %" type=lag
+measure m3 "Delivery time, days" type=lead
+measure m4 "Training hours per person" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4`,
 };
 
 export const KEYWORDS = new Set(
@@ -441,6 +457,6 @@ export const KEYWORDS = new Set(
     'decision merge fork join initial final state object component provide require delegate depend classifier part port connect node device environment ' +
     'artifact deploy communicate package element contains import access profile metaclass stereotype message lifeline at interaction uob and or xor referent ' +
     'precedence relational objectflow kind individual isa partof instanceof relation predefined io preparation manual document connector offpage storage display keyboard loopstart loopend concurrent ' +
-    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group inclusive choice chance'
+    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group inclusive choice chance goal measure influence measuredby perspective weight'
   ).split(' '),
 );

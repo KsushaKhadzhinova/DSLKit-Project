@@ -225,7 +225,7 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
       used.set(key, order + 1);
       const look = style(edge, source, target);
       const attrs =
-        `fill="none" stroke="${INK}" stroke-width="1.5"${look.dash ? ' stroke-dasharray="6 4"' : ''}` +
+        `fill="none" stroke="${INK}" stroke-width="${look.width ?? 1.5}"${look.dash ? ' stroke-dasharray="6 4"' : ''}` +
         `${look.start ? ` marker-start="url(#m-${look.start})"` : ''}${look.end ? ` marker-end="url(#m-${look.end})"` : ''}`;
       let d;
       let lx;

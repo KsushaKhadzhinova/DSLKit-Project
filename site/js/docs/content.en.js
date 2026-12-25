@@ -1003,6 +1003,52 @@ A chain from top to bottom: events and functions alternate, a connector after th
 - An element without flows: the warning "not connected to anything".`,
     },
     {
+      id: 'bsc-strategy-map',
+      title: 'Balanced scorecard: strategy map',
+      body: `## Goal
+
+Show the strategy of a company as goals in four perspectives and the measures that check them (a balanced scorecard, BSC).
+
+## Steps
+
+1. Write every goal as \`goal\` with a perspective: \`perspective=finance\`, \`customer\`, \`process\` or \`learning\`. Keep up to 25 goals.
+2. Write every measure as \`measure\` with a type: \`type=lead\` (leading, predicts the result) or \`type=lag\` (lagging, confirms it). Keep up to 3 measures per goal.
+3. Tie each goal to its measure: \`measuredby f1 -> m1\`.
+4. Join the goals with \`influence cause -> effect\`. A cause lies lower than its effect: learning, then process, then customer, then finance.
+5. Give the strength of an influence with \`weight=\`: 0.25, 0.5, 1, 2 or 4. The stronger the influence, the thicker the arrow.
+
+\`\`\`
+diagram bsc "Strategy map"
+goal f1 "Grow revenue" perspective=finance
+goal c1 "Retain customers" perspective=customer
+goal p1 "Deliver faster" perspective=process
+goal l1 "Train the staff" perspective=learning
+measure m1 "Revenue growth, %" type=lag
+measure m2 "Repeat purchases, %" type=lag
+measure m3 "Delivery time, days" type=lead
+measure m4 "Training hours per person" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4
+\`\`\`
+
+## Expected result
+
+A map of four goals joined by arrows from the learning up to the finance, each goal with a dashed link from its measure.
+
+## Typical mistakes
+
+- A goal without a perspective, or with a perspective that is not one of the four.
+- A measure without a type or not tied to a goal.
+- An influence that runs from a higher perspective down: the warning "the influence runs down".
+- A strength other than 0.25, 0.5, 1, 2 or 4.
+- A loop of influences: a cause cannot be its own effect.`,
+    },
+    {
       id: 'org-team-structure',
       title: 'Organisation chart of a team',
       body: `## Goal
