@@ -524,7 +524,7 @@ arc take -> free
 ### Flowchart (GOST 19.701-90)
 
 - Header: `diagram gost`
-- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `loopstart`, `loopend`, `concurrent`, `comment`
+- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored` (3.1.1.2), `memory` (3.1.2.1), `sequential` (3.1.2.2), `card` (3.1.2.6), `papertape` (3.1.2.7), `transfer` (3.3.2.1), `channel` (3.3.2.2), `skip` (3.4.4), `loopstart`, `loopend`, `concurrent`, `comment`
 - Links: `flow`, `note`
 - Export: graphviz, mermaid, plantuml
 
@@ -566,6 +566,31 @@ flow d -> a "Да"
 flow a -> d
 flow d -> out "Нет"
 flow out -> e
+```
+
+Data and link symbols (forms not confirmed against the standard figures):
+
+```
+diagram gost "Data symbols"
+start s "Start"
+stored d "Data"
+memory m "RAM"
+sequential t "Tape"
+card c "Card"
+papertape p "Paper tape"
+transfer x "Call"
+channel l "Link"
+skip k "..."
+end e "End"
+flow s -> d
+flow d -> m
+flow m -> t
+flow t -> c
+flow c -> p
+flow p -> x
+flow x -> l
+flow l -> k
+flow k -> e
 ```
 
 ### Graphs
