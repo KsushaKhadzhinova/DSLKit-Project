@@ -41,8 +41,8 @@ const TEXTS = {
     working: 'Строим диаграмму… Это может занять несколько секунд.',
     ideaLabel: 'Опишите идею словами',
     ideaHint: 'Например: «Сначала клиент оформляет заказ, затем менеджер проверяет наличие. Если товар есть, то отправить заказ, иначе сообщить клиенту.»',
-    codeLabel: 'Код Mermaid, PlantUML, DOT или DSLKit или файл схемы (перетащите его сюда)',
-    imageLabel: 'Картинка схемы или PDF (png, jpeg, webp, gif, pdf) и пояснение',
+    codeLabel: 'Код Mermaid, PlantUML, DOT или DSLKit или файл диаграммы (перетащите его сюда)',
+    imageLabel: 'Картинка диаграммы или PDF (png, jpeg, webp, gif, pdf) и пояснение',
     formats:
       'Без ключа ИИ читаются файлы: draw.io (.drawio), SVG, JSON (граф, Excalidraw, Cytoscape), BPMN (.bpmn), XMI (.xmi), GraphML, GEXF, Visio (.vdx, .vsdx), DOT (.dot, .gv), CSV и TSV, Mermaid (.mmd, .md), PlantUML (.puml, .wsd), DSLKit (.dsl), текст. Картинки (png, jpeg, webp, gif) и PDF читает только ИИ. До 10 МБ.',
     file: 'Выбрать файл',
