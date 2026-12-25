@@ -83,7 +83,8 @@ test('offline after the first visit: the offline page or cached page answers', a
   const page = await context.newPage();
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
-  await page.waitForTimeout(500);
+  // The worker claims the page and fills its cache on install: wait for both, not for a fixed time.
+  await expect.poll(() => page.evaluate(async () => !!navigator.serviceWorker.controller && (await caches.keys()).length > 0)).toBe(true);
   await context.setOffline(true);
   const reply = await page.goto('/app/editor.html').catch(() => null);
   const text = reply ? await page.locator('body').innerText() : '';
@@ -179,7 +180,7 @@ test('double click and lost focus do not break the editor', async ({ page, conte
     window.dispatchEvent(new Event('blur'));
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.waitForTimeout(200);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await expect(canvas).toHaveCount(1);
   expect(errors).toEqual([]);
 });
