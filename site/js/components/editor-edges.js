@@ -30,7 +30,12 @@ const addHits = (root, remote, code, name) => {
     hit.setAttribute('data-line', path.dataset.line);
     hit.setAttribute('tabindex', '0');
     hit.setAttribute('role', 'button');
-    hit.setAttribute('aria-label', name(String(code[path.dataset.line - 1]).trim()));
+    const text = name(String(code[path.dataset.line - 1]).trim());
+    hit.setAttribute('aria-label', text);
+    // The hover hint of the browser: what the link is, in the words of the code.
+    const hint = root.createElementNS(SVG, 'title');
+    hint.textContent = text;
+    hit.append(hint);
     path.after(hit);
   });
 };
