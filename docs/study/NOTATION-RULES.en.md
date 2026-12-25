@@ -14,6 +14,7 @@ Notations and subtypes: 34.
 - The A-0 context diagram holds one box; a decomposition diagram holds 3 to 6 boxes.
 - Every function has at least one control and at least one output.
 - Boxes are numbered in sequence; child nodes extend the number of the parent.
+- A control feedback is drawn "up and over", an input or mechanism feedback "down and under" (FIPS 183, 3.3.3, rule 12); the editor draws it so.
 
 **What the editor checks**
 
