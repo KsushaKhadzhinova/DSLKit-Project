@@ -89,6 +89,49 @@ export const orgchart = defineGraph({
   },
 });
 
+// ---------- Node tree (IDEF0) ----------
+const NODE_NUMBER = /^A\d+$/;
+const MIN_CHILDREN = 3;
+const MAX_CHILDREN = 6;
+export const nodetree = defineGraph({
+  notation: 'nodetree',
+  nodes: { context: 'context', node: 'node' },
+  edges: { decomposes: 'decomposes' },
+  kinds: {
+    context: { shape: 'rounded', size: sizer(150, 50, 'box', 18), text: plain, dot: 'shape=box, style=rounded', mermaid: ['(', ')'], plantuml: 'rectangle' },
+    node: { shape: 'rect', size: sizer(130, 46, 'box', 18), text: plain, dot: 'shape=box', mermaid: ['[', ']'], plantuml: 'rectangle' },
+  },
+  edgeKinds: { decomposes: { look: LINE, dot: 'arrowhead=none', mermaid: '---', plantuml: '--' } },
+  validate: (model) => {
+    const out = [];
+    const into = incoming(model);
+    const roots = model.nodes.filter((node) => into.get(node.id).length === 0);
+    if (model.nodes.length > 0 && roots.length !== 1) out.push(problem(roots[1]?.line ?? 1, 'error', 'nt-top', { n: roots.length }));
+    model.nodes
+      .filter((node) => node.kind === 'context' && into.get(node.id).length > 0)
+      .forEach((node) => out.push(problem(node.line, 'error', 'nt-context', { id: node.id })));
+    model.nodes.filter((node) => into.get(node.id).length > 1).forEach((node) => out.push(problem(node.line, 'error', 'nt-parent', { id: node.id })));
+    if (roots.length === 1) {
+      const seen = reachableFrom(model, [roots[0].id]);
+      model.nodes.filter((node) => !seen.has(node.id)).forEach((node) => out.push(problem(node.line, 'error', 'nt-unreachable', { id: node.id })));
+    }
+    model.nodes
+      .filter((node) => node.kind === 'node')
+      .forEach((node) => {
+        const children = model.edges.filter((edge) => edge.from === node.id);
+        if (children.length > 0 && (children.length < MIN_CHILDREN || children.length > MAX_CHILDREN))
+          out.push(problem(node.line, 'warning', 'nt-children', { id: node.id, n: children.length }));
+      });
+    model.edges.forEach((edge) => {
+      if (!NODE_NUMBER.test(edge.from) || !NODE_NUMBER.test(edge.to)) return;
+      const prefix = edge.from === 'A0' ? 'A' : edge.from;
+      const last = edge.to.slice(prefix.length);
+      if (!edge.to.startsWith(prefix) || !/^[1-6]$/.test(last)) out.push(problem(edge.line, 'warning', 'nt-number', { from: edge.from, to: edge.to }));
+    });
+    return [...out, ...loopProblems(model, 'nt-cycle')];
+  },
+});
+
 // ---------- C4 model (context and containers) ----------
 export const c4 = defineGraph({
   notation: 'c4',
