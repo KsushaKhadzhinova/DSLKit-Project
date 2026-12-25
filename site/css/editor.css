@@ -1824,6 +1824,7 @@
   pointer-events: stroke;
   cursor: pointer;
 }
+.canvas__remote .notation__edge-hit:hover,
 .canvas__remote .notation__edge-hit:focus-visible {
   outline: none;
   stroke: var(--color-primary);
