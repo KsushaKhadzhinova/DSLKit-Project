@@ -172,7 +172,7 @@ describe('rate limits', () => {
 
   test('registration and refresh and general traffic are limited too', async () => {
     const s = await startServer({ limits: { registerRateMax: 2, refreshRateMax: 2, generalRateMax: 6 } });
-    const reg = () => s.api('POST', '/api/auth/register', { body: { email: uniqueEmail(), password: strongPassword(), displayName: 'R' } });
+    const reg = () => s.api('POST', '/api/auth/register', { body: { email: uniqueEmail(), displayName: 'R' } });
     assert.equal((await reg()).status, 202);
     assert.equal((await reg()).status, 202);
     assert.equal((await reg()).status, 429);

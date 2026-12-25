@@ -2,17 +2,24 @@
 import { createAccountStore } from '../storage/accounts.js';
 import { createServerApi, resolveBase } from '../storage/server-api.js';
 import { isValidEmail } from '../utils/validation.js';
+import { passwordIssues } from '../auth/password-policy.js';
+import { attachPasswordMeter, issuesText } from './password-meter.js';
 import { flash } from './toast.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = {
-  checking: { ru: 'Проверяем ссылку из письма…', en: 'Checking the link from the letter…' },
+  choose: {
+    ru: 'Почта подтверждена этой ссылкой. Задайте пароль: после этого аккаунт станет активным и вы войдёте.',
+    en: 'This link confirms the email. Choose a password: then the account becomes active and you are signed in.',
+  },
   done: { ru: 'Почта подтверждена, аккаунт активен.', en: 'The email is confirmed, the account is active.' },
   invalidLink: {
     ru: 'Ссылка недействительна: она устарела или уже использована. Запросите новое письмо.',
     en: 'The link is not valid: it has expired or was already used. Request a new letter.',
   },
   noLink: { ru: 'Откройте ссылку из письма или запросите новое письмо.', en: 'Open the link from the letter or request a new letter.' },
+  policy: { ru: 'Пароль не принят: {reasons}.', en: 'The password is not accepted: {reasons}.' },
+  mismatch: { ru: 'Пароли не совпадают. Введите тот же пароль ещё раз.', en: 'The passwords do not match. Enter the same password again.' },
   sent: {
     ru: 'Если адрес ждёт подтверждения, на него отправлено новое письмо. Ссылка действует 24 часа и работает один раз.',
     en: 'If the address waits for confirmation, a new letter has been sent. The link is valid for 24 hours and works once.',
@@ -27,72 +34,124 @@ const TEXTS = {
 const SERVER_ERRORS = { rate_limited: 'busy', invalid_confirm_token: 'invalidLink', offline: 'unavailable', mail_unavailable: 'mailDown' };
 const TOKEN_HASH = /^#token=([\w-]{20,200})$/;
 
-// The page of the link in the registration letter: the token in the fragment is sent once, the account becomes active and signed in.
+// The request of a new letter: the same answer for every address.
+const bindResend = ({ resendForm, api, lang, text, failure, show, guarded }) => {
+  const email = resendForm.querySelector('#confirm-email');
+  const resend = () =>
+    guarded(async () => {
+      show(resendForm, '');
+      if (!isValidEmail(email.value)) {
+        show(resendForm, text('email'));
+        email.focus();
+        return false;
+      }
+      const result = await api.resendConfirmation({ email: email.value.trim(), language: lang });
+      if (result.ok) show(resendForm, text('sent'), 'status');
+      else show(resendForm, text(failure(result)));
+      return result.ok;
+    });
+  resendForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    resend();
+  });
+  return resend;
+};
+
+// The page of the link in the registration letter: the visitor chooses the password here, so only the owner of the mailbox can set it.
+// The token in the fragment is sent once with the password; the account becomes active and signed in.
 export const initEmailConfirm = ({ root = document, storage, crypto, navigate = (url) => root.defaultView.location.assign(url), fetchImpl } = {}) => {
   const line = root.querySelector('#confirm-message');
   const resendForm = root.querySelector('#confirm-resend');
-  if (!line || !resendForm) return null;
+  const setForm = root.querySelector('#confirm-set');
+  if (!line || !resendForm || !setForm) return null;
 
   const view = root.defaultView;
   const lang = pageLanguage(root);
-  const text = (key) => pick(TEXTS[key], lang);
+  const text = (key, params) => pick(TEXTS[key], lang, params);
   const api = createServerApi({ storage, fetchImpl: fetchImpl ?? view.fetch?.bind(view), base: resolveBase(view) });
   const token = TOKEN_HASH.exec(view.location.hash)?.[1] ?? null;
   if (token !== null) view.history.replaceState(null, '', `${view.location.pathname}${view.location.search}`);
+  const failure = (result) => SERVER_ERRORS[result.error] ?? 'server';
 
   const say = (key) => {
     line.textContent = text(key);
   };
-  const failure = (result) => SERVER_ERRORS[result.error] ?? 'server';
-
-  const confirm = async () => {
-    if (token === null) {
-      say('noLink');
-      resendForm.hidden = false;
-      return false;
-    }
-    say('checking');
-    const result = await api.confirmEmail({ token });
-    const store = createAccountStore({ storage, crypto });
-    if (result.ok && store.adoptServerUser({ user: result.user }).ok) {
-      flash(storage, text('done'), 'success');
-      navigate('welcome.html');
-      return true;
-    }
-    say(result.ok ? 'server' : failure(result));
-    resendForm.hidden = false;
-    return false;
+  const lineOf = (form) => form.querySelector('[data-confirm-message]');
+  const show = (form, message, role = 'alert') => {
+    const target = lineOf(form);
+    target.textContent = message;
+    target.hidden = message === '';
+    target.setAttribute('role', role);
   };
 
-  const message = resendForm.querySelector('[data-confirm-message]');
-  const show = (key) => {
-    message.textContent = key === null ? '' : text(key);
-    message.hidden = key === null;
-  };
-  const email = resendForm.querySelector('#confirm-email');
+  const password = setForm.querySelector('#confirm-password');
+  const again = setForm.querySelector('#confirm-password-again');
+  const meter = setForm.querySelector('[data-password-meter]');
+  attachPasswordMeter({ input: password, bar: meter.querySelector('meter'), text: meter.querySelector('[data-meter-text]'), lang });
+  setForm.noValidate = true;
   resendForm.noValidate = true;
+
+  if (token === null) {
+    say('noLink');
+    resendForm.hidden = false;
+  } else {
+    say('choose');
+    setForm.hidden = false;
+  }
+
   let busy = false;
-  resendForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (busy) return;
-    show(null);
-    if (!isValidEmail(email.value)) {
-      show('email');
-      email.focus();
-      return;
-    }
+  const guarded = async (work) => {
+    if (busy) return false;
     busy = true;
-    const result = await api.resendConfirmation({ email: email.value.trim(), language: lang });
-    busy = false;
-    if (result.ok) {
-      message.textContent = text('sent');
-      message.hidden = false;
-      message.setAttribute('role', 'status');
-    } else {
-      message.setAttribute('role', 'alert');
-      show(failure(result));
+    try {
+      return await work();
+    } finally {
+      busy = false;
     }
+  };
+
+  const choose = () =>
+    guarded(async () => {
+      show(setForm, '');
+      const issues = passwordIssues(password.value, {});
+      if (issues.length > 0) {
+        show(setForm, text('policy', { reasons: issuesText(issues, lang) }));
+        password.focus();
+        return false;
+      }
+      if (password.value !== again.value) {
+        show(setForm, text('mismatch'));
+        again.focus();
+        return false;
+      }
+      const result = await api.confirmEmail({ token, password: password.value });
+      password.value = '';
+      again.value = '';
+      const store = createAccountStore({ storage, crypto });
+      if (result.ok && store.adoptServerUser({ user: result.user }).ok) {
+        flash(storage, text('done'), 'success');
+        navigate('welcome.html');
+        return true;
+      }
+      if (result.error === 'validation_failed') show(setForm, text('server'));
+      else {
+        // A used or expired link cannot be tried again: the form gives way to the request of a new letter.
+        const key = result.ok ? 'server' : failure(result);
+        show(setForm, text(key));
+        if (key === 'invalidLink') {
+          setForm.hidden = true;
+          resendForm.hidden = false;
+          say('invalidLink');
+        }
+      }
+      return false;
+    });
+  setForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    choose();
   });
 
-  return { token: () => token, ready: confirm() };
+  const resend = bindResend({ resendForm, api, lang, text, failure, show, guarded });
+
+  return { token: () => token, choose, resend };
 };

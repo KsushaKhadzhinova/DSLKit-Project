@@ -9,9 +9,9 @@ const pair = (c) => c.split(';')[0];
 
 async function register(s, headers = {}) {
   const email = uniqueEmail('cookie');
-  const registered = await s.api('POST', '/api/auth/register', { headers, body: { email, password: strongPassword(), displayName: 'Cookie' } });
+  const registered = await s.api('POST', '/api/auth/register', { headers, body: { email, displayName: 'Cookie' } });
   assert.equal(registered.status, 202);
-  const res = await s.api('POST', '/api/auth/confirm-email', { headers, body: { token: s.confirmToken(email) } });
+  const res = await s.api('POST', '/api/auth/confirm-email', { headers, body: { token: s.confirmToken(email), password: strongPassword() } });
   return { res, email };
 }
 

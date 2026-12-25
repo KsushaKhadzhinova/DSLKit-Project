@@ -186,16 +186,17 @@ export const createServerApi = ({
     available,
     signedIn: () => saved() !== null,
     user: () => saved()?.user ?? null,
-    // The server answers 202 and no session: the account waits for the link in the letter. An older server that signs in at once still works.
-    register: async ({ email, password, displayName, language }) => {
-      const result = await call('/auth/register', { method: 'POST', body: { email, password, displayName, language } });
+    // The server answers 202 and no session, and takes no password: both come with the link of the letter.
+    register: async ({ email, displayName, language }) => {
+      const result = await call('/auth/register', { method: 'POST', body: { email, displayName, language } });
       if (!result.ok) return result;
       if (result.data?.status === 'confirmation_sent') return { ok: true, pending: true };
+      // A server that signs in at once, as the server did before the confirmation of the address.
       if (!validSession(result.data)) return offline;
       take(result.data);
       return { ok: true, user: result.data.user };
     },
-    confirmEmail: ({ token }) => session('/auth/confirm-email', { token }),
+    confirmEmail: ({ token, password }) => session('/auth/confirm-email', { token, password }),
     resendConfirmation: ({ email, language }) => call('/auth/confirm-email/resend', { method: 'POST', body: { email, language } }),
     login: ({ email, password }) => session('/auth/login', { email, password }),
     adminList: (key, number) => page('/' + key, { page: String(number) }),

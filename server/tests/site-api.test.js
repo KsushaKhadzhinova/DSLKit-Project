@@ -24,7 +24,7 @@ test('the website client works with the real project and session API', async (t)
   const registered = await client.register(credentials);
   assert.deepEqual(registered, { ok: true, pending: true });
   const link = server.letters.findLast((m) => m.kind === 'confirm').link;
-  const confirmed = await client.confirmEmail({ token: new URL(link).hash.replace('#token=', '') });
+  const confirmed = await client.confirmEmail({ token: new URL(link).hash.replace('#token=', ''), password: credentials.password });
   assert.equal(confirmed.ok, true, JSON.stringify(confirmed));
   const created = await client.create({ title: 'HTTP check', notation: 'idef0', source: 'old', clientId: 'smoke-1' });
   assert.equal(created.ok, true, JSON.stringify(created));

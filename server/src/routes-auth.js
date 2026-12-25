@@ -110,21 +110,18 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
   router.post('/auth/register', limit({ name: 'register', max: limits.registerRateMax, windowMinutes: limits.registerRateWindowMinutes }), async (req, res) => {
     const input = validateBody(req.body, 'register');
     mailGate();
-    const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds);
     const existing = await db.User.findOne({ where: { email: input.email } });
     // The answer is the same whether the address is new, waiting for its link or taken: nothing here tells which.
     if (existing?.emailVerifiedAt) sendNotice(existing, input.language);
     else if (existing) {
-      // A second try for an address that never confirmed replaces the first one, unless its letter is still fresh.
-      if (!(await hasLiveConfirmation(existing.id))) {
-        await existing.update({ passwordHash, displayName: input.displayName });
-        await sendConfirmation(existing, input.language);
-      }
+      // Nothing of the new try is kept: the first one is only reminded by a fresh letter, so a stranger cannot change the account.
+      if (!(await hasLiveConfirmation(existing.id))) await sendConfirmation(existing, input.language);
     } else {
       let user = null;
       try {
+        // No password yet: it is chosen with the link, so only the owner of the mailbox can set it. The stored hash is of a secret nobody knows.
         // The role is never taken from input: every self-registered account is a plain user, inactive until the link is used.
-        user = await db.User.create({ email: input.email, passwordHash, displayName: input.displayName, role: 'user' });
+        user = await db.User.create({ email: input.email, passwordHash: dummyHash, displayName: input.displayName, role: 'user' });
       } catch (err) {
         if (!(err instanceof UniqueConstraintError)) throw err;
       }
@@ -141,11 +138,15 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
       const bad = () => badRequest('invalid_confirm_token', 'The confirmation link is invalid or expired');
       const row = await db.EmailConfirmation.findOne({ where: { tokenHash: sha256(input.token) } });
       if (!row || row.usedAt || row.expiresAt.getTime() <= now()) throw bad();
+      const passwordHash = await bcrypt.hash(input.password, config.bcryptRounds);
       const done = await db.transaction(async (transaction) => {
         const [won] = await db.EmailConfirmation.update({ usedAt: new Date(now()) }, { where: { id: row.id, usedAt: null }, transaction });
         if (won !== 1) return false;
         await db.EmailConfirmation.update({ usedAt: new Date(now()) }, { where: { userId: row.userId, usedAt: null }, transaction });
-        await db.User.update({ emailVerifiedAt: new Date(now()) }, { where: { id: row.userId, emailVerifiedAt: null }, transaction, hooks: false });
+        await db.User.update(
+          { passwordHash, passwordChangedAt: new Date(now()), emailVerifiedAt: new Date(now()) },
+          { where: { id: row.userId, emailVerifiedAt: null }, transaction, hooks: false },
+        );
         return true;
       });
       const user = done && (await db.User.findByPk(row.userId));
@@ -187,8 +188,6 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
       await registerFailure(user.id, req.ip, t);
       throw invalid();
     }
-    // Only the owner of the password learns this; a wrong password gets the usual answer above.
-    if (!user.emailVerifiedAt) throw new HttpError(403, 'email_not_confirmed', 'Confirm the email first: the link is in the letter');
     loginLock.succeed(user.id, req.ip);
     if (user.failedAttempts || user.lockedUntil) await user.update({ failedAttempts: 0, lockedUntil: null });
     res.json(await session(req, res, user));

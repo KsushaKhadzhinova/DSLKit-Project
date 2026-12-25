@@ -18,7 +18,7 @@ describe('registration with a confirmed email', () => {
   });
   after(() => s.close());
 
-  const sign = (over = {}) => ({ email: uniqueEmail('new'), password: strongPassword(), displayName: 'Ann', ...over });
+  const sign = (over = {}) => ({ email: uniqueEmail('new'), displayName: 'Ann', ...over });
   const register = (body) => s.api('POST', REGISTER, { body });
   const mailsTo = (email, kind) => s.letters.filter((m) => m.to === email && m.kind === kind);
 
@@ -56,15 +56,40 @@ describe('registration with a confirmed email', () => {
     assert.equal(mailsTo(taken.email, 'notice').length, 2);
   });
 
-  test('the account is inactive: no session, no sign-in, until the link is used', async () => {
+  test('the account is inactive: no session and no sign-in with any password, until the link is used', async () => {
     const body = sign();
     const res = await register(body);
     assert.equal(res.headers.getSetCookie().length, 0);
-    const wrong = await s.api('POST', '/api/auth/login', { body: { email: body.email, password: strongPassword() } });
-    assert.equal(wrong.status, 401);
-    const right = await s.api('POST', '/api/auth/login', { body: { email: body.email, password: body.password } });
-    assert.equal(right.status, 403);
-    assert.equal(right.body.error.code, 'email_not_confirmed');
+    for (const password of [strongPassword(), 'x'.repeat(12)]) {
+      const login = await s.api('POST', '/api/auth/login', { body: { email: body.email, password } });
+      assert.equal(login.status, 401);
+      assert.equal(login.body.error.code, 'invalid_credentials');
+    }
+  });
+
+  test('a stranger who registers a foreign address gets no password, no access and cannot change the account', async () => {
+    const victim = sign({ displayName: 'Victim' });
+    await register({ ...victim, displayName: 'Stranger' });
+    s.clock.advance(3 * 60_000);
+    await register(victim);
+    assert.equal(await s.db.User.count({ where: { email: victim.email } }), 1);
+    const row = await s.db.User.findOne({ where: { email: victim.email } });
+    assert.equal(row.displayName, 'Stranger', 'the first name stays: nothing of a later try is stored');
+    const own = strongPassword();
+    const letters = mailsTo(victim.email, 'confirm');
+    const done = await s.api('POST', CONFIRM, { body: { token: tokenOf(letters[letters.length - 1]), password: own } });
+    assert.equal(done.status, 200);
+    assert.equal((await s.api('POST', '/api/auth/login', { body: { email: victim.email, password: own } })).status, 200);
+  });
+
+  test('a refused password does not use up the link; the policy is the same as everywhere', async () => {
+    const body = sign();
+    await register(body);
+    const token = tokenOf(mailsTo(body.email, 'confirm')[0]);
+    for (const password of ['short', 'Abcdefghijkl', undefined]) {
+      assert.equal((await s.api('POST', CONFIRM, { body: { token, password } })).status, 400);
+    }
+    assert.equal((await s.api('POST', CONFIRM, { body: { token, password: strongPassword() } })).status, 200);
   });
 
   test('the link in the letter confirms, signs in and works once; only a hash is stored', async () => {
@@ -76,16 +101,17 @@ describe('registration with a confirmed email', () => {
     const row = await s.db.EmailConfirmation.findOne({ where: { userId: (await s.db.User.findOne({ where: { email: body.email } })).id } });
     assert.match(row.tokenHash, /^[0-9a-f]{64}$/);
     assert.notEqual(row.tokenHash, token);
-    const done = await s.api('POST', CONFIRM, { body: { token }, headers: { 'x-requested-with': 'dslkit' } });
+    const password = strongPassword();
+    const done = await s.api('POST', CONFIRM, { body: { token, password }, headers: { 'x-requested-with': 'dslkit' } });
     assert.equal(done.status, 200);
     assert.equal(done.body.user.email, body.email);
     assert.ok(done.body.accessToken);
     assert.equal(done.body.refreshToken, undefined);
     assert.match(done.headers.getSetCookie().join(';'), /dslkit_rt=.*HttpOnly/);
-    const again = await s.api('POST', CONFIRM, { body: { token } });
+    const again = await s.api('POST', CONFIRM, { body: { token, password } });
     assert.equal(again.status, 400);
     assert.equal(again.body.error.code, 'invalid_confirm_token');
-    assert.equal((await s.api('POST', '/api/auth/login', { body: { email: body.email, password: body.password } })).status, 200);
+    assert.equal((await s.api('POST', '/api/auth/login', { body: { email: body.email, password } })).status, 200);
   });
 
   test('an unknown, a wrong and an expired token are refused alike', async () => {
@@ -94,37 +120,35 @@ describe('registration with a confirmed email', () => {
     const token = tokenOf(mailsTo(body.email, 'confirm')[0]);
     s.clock.advance((s.config.limits.emailConfirmTokenMinutes + 1) * 60_000);
     for (const t of [token, 'x'.repeat(43)]) {
-      const res = await s.api('POST', CONFIRM, { body: { token: t } });
+      const res = await s.api('POST', CONFIRM, { body: { token: t, password: strongPassword() } });
       assert.equal(res.status, 400);
       assert.equal(res.body.error.code, 'invalid_confirm_token');
     }
-    assert.equal((await s.api('POST', CONFIRM, { body: {} })).status, 400);
+    assert.equal((await s.api('POST', CONFIRM, { body: { password: strongPassword() } })).status, 400);
   });
 
   test('of two parallel uses of one link one wins', async () => {
     const body = sign();
     await register(body);
     const token = tokenOf(mailsTo(body.email, 'confirm')[0]);
-    const results = await Promise.all([1, 2, 3].map(() => s.api('POST', CONFIRM, { body: { token } })));
+    const results = await Promise.all([1, 2, 3].map(() => s.api('POST', CONFIRM, { body: { token, password: strongPassword() } })));
     assert.deepEqual(results.map((r) => r.status).sort(), [200, 400, 400]);
   });
 
-  test('a second try inside the pause changes nothing; after it, the new password and link replace the old', async () => {
+  test('a second try inside the pause or after it sends no new data into the account', async () => {
     const first = sign();
     await register(first);
-    const oldToken = tokenOf(mailsTo(first.email, 'confirm')[0]);
-    await register({ ...first, password: strongPassword() });
+    await register({ ...first, displayName: 'Other' });
     assert.equal(mailsTo(first.email, 'confirm').length, 1);
     s.clock.advance(3 * 60_000);
-    const second = { ...first, password: strongPassword(), displayName: 'Bea' };
-    await register(second);
+    await register({ ...first, displayName: 'Bea' });
     assert.equal(mailsTo(first.email, 'confirm').length, 2);
     assert.equal(await s.db.User.count({ where: { email: first.email } }), 1);
-    assert.equal((await s.api('POST', CONFIRM, { body: { token: oldToken } })).status, 400);
-    const done = await s.api('POST', CONFIRM, { body: { token: tokenOf(mailsTo(first.email, 'confirm')[1]) } });
-    assert.equal(done.body.user.displayName, 'Bea');
-    assert.equal((await s.api('POST', '/api/auth/login', { body: { email: first.email, password: first.password } })).status, 401);
-    assert.equal((await s.api('POST', '/api/auth/login', { body: { email: first.email, password: second.password } })).status, 200);
+    const oldToken = tokenOf(mailsTo(first.email, 'confirm')[0]);
+    assert.equal((await s.api('POST', CONFIRM, { body: { token: oldToken, password: strongPassword() } })).status, 400);
+    const password = strongPassword();
+    const done = await s.api('POST', CONFIRM, { body: { token: tokenOf(mailsTo(first.email, 'confirm')[1]), password } });
+    assert.equal(done.body.user.displayName, 'Ann');
   });
 
   test('resend: the same answer for every address, one letter in the pause, none for a confirmed one', async () => {
@@ -175,7 +199,7 @@ describe('registration with a confirmed email', () => {
   test('the routes are limited', async () => {
     const limited = await startServer({ limits: { emailConfirmRateMax: 1, emailConfirmResendRateMax: 1 } });
     try {
-      const token = { token: 'x'.repeat(43) };
+      const token = { token: 'x'.repeat(43), password: strongPassword() };
       assert.equal((await limited.api('POST', CONFIRM, { body: token })).status, 400);
       assert.equal((await limited.api('POST', CONFIRM, { body: token })).status, 429);
       const resend = { email: uniqueEmail() };
@@ -194,7 +218,7 @@ describe('mail that does not work', () => {
       mailer: { configured: false, sendEmailConfirmation: async () => {}, sendRegistrationNotice: async () => {} },
     });
     try {
-      const res = await s.api('POST', REGISTER, { body: { email: uniqueEmail(), password: strongPassword(), displayName: 'A' } });
+      const res = await s.api('POST', REGISTER, { body: { email: uniqueEmail(), displayName: 'A' } });
       assert.equal(res.status, 503);
       assert.equal(res.body.error.code, 'mail_unavailable');
       assert.equal(await s.db.User.count(), 0);
@@ -215,7 +239,7 @@ describe('mail that does not work', () => {
       },
     });
     try {
-      const body = { email: uniqueEmail(), password: strongPassword(), displayName: 'A' };
+      const body = { email: uniqueEmail(), displayName: 'A' };
       assert.equal((await s.api('POST', REGISTER, { body })).status, 202);
       await new Promise((r) => setTimeout(r, 50));
       const user = await s.db.User.findOne({ where: { email: body.email } });
@@ -243,9 +267,9 @@ describe('mail that does not work', () => {
       },
     });
     try {
-      const body = { email: uniqueEmail(), password: strongPassword(), displayName: 'A' };
+      const body = { email: uniqueEmail(), displayName: 'A' };
       await s.api('POST', REGISTER, { body });
-      await s.api('POST', CONFIRM, { body: { token: tokenOf(sent[0]) } });
+      await s.api('POST', CONFIRM, { body: { token: tokenOf(sent[0]), password: strongPassword() } });
       s.clock.advance(3 * 60_000);
       assert.equal((await s.api('POST', REGISTER, { body })).status, 202);
       await new Promise((r) => setTimeout(r, 50));

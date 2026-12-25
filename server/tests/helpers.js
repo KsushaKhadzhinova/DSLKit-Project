@@ -112,9 +112,9 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
   async function signup(role = 'user', name = 'Test User') {
     const email = uniqueEmail(role);
     const password = strongPassword();
-    const registered = await api('POST', '/api/auth/register', { body: { email, password, displayName: name } });
+    const registered = await api('POST', '/api/auth/register', { body: { email, displayName: name } });
     if (registered.status !== 202) throw new Error(`signup failed: ${registered.status} ${registered.text}`);
-    const res = await api('POST', '/api/auth/confirm-email', { body: { token: confirmToken(email) } });
+    const res = await api('POST', '/api/auth/confirm-email', { body: { token: confirmToken(email), password } });
     if (res.status !== 200) throw new Error(`confirm failed: ${res.status} ${res.text}`);
     if (role !== 'user') await db.User.update({ role }, { where: { id: res.body.user.id } });
     return { id: res.body.user.id, email, password, role, token: res.body.accessToken, refreshToken: res.body.refreshToken };

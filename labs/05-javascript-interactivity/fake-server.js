@@ -4,7 +4,7 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
   const refresh = new Map();
   const access = new Map();
   let serial = 0;
-  const state = { down: false, calls: [], failWith: null, accessSeconds: 600, confirmRequired: false, links: [] };
+  const state = { down: false, calls: [], failWith: null, accessSeconds: 600, confirmRequired: false, links: [], bodies: [] };
   const id = () => `00000000-0000-4000-8000-${String(++serial).padStart(12, '0')}`;
   const json = (status, data) => new Response(data === null ? null : JSON.stringify(data), { status });
   const fail = (status, code, extra = {}) => json(status, { error: { code, message: code, ...extra } });
@@ -39,13 +39,14 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
     const method = init.method ?? 'GET';
     const body = init.body ? JSON.parse(init.body) : {};
     state.calls.push(`${method} ${path}`);
+    state.bodies.push(init.body ?? '{}');
     if (state.down) throw new TypeError('network down');
     if (path === '/health') return json(200, { status: 'ok' });
     if (state.failWith) return fail(state.failWith.status, state.failWith.code);
     if (path === '/auth/register') {
-      if (users.some((u) => u.email === body.email)) return fail(409, 'email_taken');
-      if (body.password.length < 8) return fail(400, 'validation_failed');
-      const user = { id: id(), email: body.email, displayName: body.displayName, role: body.role ?? 'user', password: body.password };
+      if (users.some((u) => u.email === body.email)) return state.confirmRequired ? json(202, { status: 'confirmation_sent' }) : fail(409, 'email_taken');
+      if ((body.password ?? 'x'.repeat(8)).length < 8) return fail(400, 'validation_failed');
+      const user = { id: id(), email: body.email, displayName: body.displayName, role: body.role ?? 'user', password: body.password ?? 'Passw0rd-x' };
       users.push(user);
       // The server of the confirmation flow: 202 without a session, the link of the letter is kept in state.links.
       if (state.confirmRequired) {
@@ -56,17 +57,18 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
       return json(201, session(user));
     }
     if (path === '/auth/confirm-email') {
+      if (typeof body.password !== 'string' || body.password.length < 8) return fail(400, 'validation_failed');
       const link = state.links.find((l) => l.token === body.token && !l.used);
       if (!link) return fail(400, 'invalid_confirm_token');
       link.used = true;
       const user = users.find((u) => u.email === link.email);
       user.pending = false;
+      user.password = body.password;
       return json(200, session(user));
     }
     if (path === '/auth/confirm-email/resend') return json(202, { status: 'confirmation_sent' });
     if (path === '/auth/login') {
       const user = users.find((u) => u.email === body.email && u.password === body.password);
-      if (user?.pending) return fail(403, 'email_not_confirmed');
       return user ? json(200, session(user)) : fail(401, 'invalid_credentials');
     }
     if (path === '/auth/refresh') {

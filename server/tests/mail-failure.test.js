@@ -57,7 +57,7 @@ describe('log of the failure', () => {
     const { createApp } = require('../src/app');
     const { loadConfig } = require('../src/config');
     const { createDatabase } = require('../src/db');
-    const { randomSecret, strongPassword } = require('./helpers');
+    const { randomSecret } = require('./helpers');
     const config = loadConfig(
       { NODE_ENV: 'test', DB_DIALECT: 'sqlite', DB_STORAGE: ':memory:', JWT_SECRET: randomSecret(), BCRYPT_ROUNDS: '4' },
       { passwordResetRequestRateMax: 1000, loginRateMax: 1000, generalRateMax: 100000, registerRateMax: 1000 },
@@ -73,7 +73,7 @@ describe('log of the failure', () => {
     });
     const base = `http://127.0.0.1:${server.address().port}`;
     const post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    await post('/api/auth/register', { email: 'victim@example.test', password: strongPassword(), displayName: 'V' });
+    await post('/api/auth/register', { email: 'victim@example.test', displayName: 'V' });
     await post(REQUEST, { email: 'victim@example.test' });
     await new Promise((r) => setTimeout(r, 50));
     server.close();
@@ -123,7 +123,7 @@ test('a confirmation link that cannot be revoked after a mail failure is logged'
     logger: { error: (line) => lines.push(line), info() {} },
   });
   const email = uniqueEmail('lost');
-  const answer = await s.api('POST', '/api/auth/register', { body: { email, password: require('./helpers').strongPassword(), displayName: 'Lost' } });
+  const answer = await s.api('POST', '/api/auth/register', { body: { email, displayName: 'Lost' } });
   assert.equal(answer.status, 202);
   for (let i = 0; i < 100 && !lines.some((l) => l.includes('could not be revoked')); i += 1) await new Promise((r) => setTimeout(r, 50));
   assert.ok(lines.some((l) => l.includes('could not be revoked')));

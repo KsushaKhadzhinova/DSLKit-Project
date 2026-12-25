@@ -11,7 +11,7 @@ describe('auth', () => {
   });
   after(() => s.close());
 
-  const reg = (over = {}) => ({ email: uniqueEmail(), password: strongPassword(), displayName: 'Ann', ...over });
+  const reg = (over = {}) => ({ email: uniqueEmail(), displayName: 'Ann', ...over });
 
   test('register answers 202 and no session, and the account waits for its link', async () => {
     const body = reg();
@@ -24,16 +24,21 @@ describe('auth', () => {
     assert.equal(row.emailVerifiedAt, null);
   });
 
-  test('the stored password is a bcrypt hash, not the password', async () => {
+  test('the stored password is a bcrypt hash, set only by the link, and none is stored before', async () => {
     const body = reg();
     await s.api('POST', '/api/auth/register', { body });
+    const before = await s.db.User.findOne({ where: { email: body.email.toLowerCase() } });
+    const password = strongPassword();
+    assert.equal((await s.api('POST', '/api/auth/login', { body: { email: body.email, password } })).status, 401);
+    await s.api('POST', '/api/auth/confirm-email', { body: { token: s.confirmToken(body.email), password } });
     const row = await s.db.User.findOne({ where: { email: body.email.toLowerCase() } });
     assert.match(row.passwordHash, /^\$2[aby]\$/);
-    assert.notEqual(row.passwordHash, body.password);
+    assert.notEqual(row.passwordHash, password);
+    assert.notEqual(row.passwordHash, before.passwordHash);
   });
 
   test('register refuses a role or any unknown field (mass assignment)', async () => {
-    for (const extra of [{ role: 'admin' }, { isAdmin: true }, { id: 'x' }]) {
+    for (const extra of [{ role: 'admin' }, { isAdmin: true }, { id: 'x' }, { password: strongPassword() }]) {
       const res = await s.api('POST', '/api/auth/register', { body: reg(extra) });
       assert.equal(res.status, 400, JSON.stringify(extra));
       assert.equal(res.body.error.code, 'validation_failed');
@@ -45,11 +50,6 @@ describe('auth', () => {
     ['email is a number', { email: 5 }],
     ['not an email', { email: 'nope' }],
     ['email too long', { email: `${'a'.repeat(250)}@x.test` }],
-    ['password too short', { password: 'Aa1-xxx' }],
-    ['password longer than 72 bytes', { password: `Aa1-${'x'.repeat(70)}` }],
-    ['password of multi-byte chars over 72 bytes', { password: 'Aa1-' + 'ж'.repeat(35) }],
-    ['password is an object', { password: { a: 1 } }],
-    ['password without a digit', { password: 'Abcdefghijkl' }],
     ['empty display name', { displayName: '' }],
     ['display name too long', { displayName: 'n'.repeat(41) }],
     ['display name with markup', { displayName: '<script>x</script>' }],

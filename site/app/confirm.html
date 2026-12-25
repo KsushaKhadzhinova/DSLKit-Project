@@ -51,7 +51,43 @@
     <main class="main" id="main">
       <section class="section" aria-labelledby="confirm-title">
         <h1 class="section__title" id="confirm-title">Подтверждение почты</h1>
-        <p class="form__hint" id="confirm-message" role="status" aria-live="polite">Проверяем ссылку из письма…</p>
+        <p class="form__hint" id="confirm-message" role="status" aria-live="polite">Проверьте ссылку из письма.</p>
+        <form class="form auth-form" id="confirm-set" action="confirm.html" method="post" hidden>
+          <p class="form__error" data-confirm-message role="alert" hidden></p>
+          <div class="form__field">
+            <label class="form__label" for="confirm-password">Пароль</label>
+            <input
+              class="form__input"
+              id="confirm-password"
+              name="password"
+              type="password"
+              required
+              minlength="8"
+              maxlength="128"
+              autocomplete="new-password"
+              aria-describedby="confirm-password-hint"
+            />
+            <p class="form__hint" id="confirm-password-hint">От 8 до 128 символов, с буквой и цифрой.</p>
+            <div class="password-meter" data-password-meter>
+              <meter class="password-meter__bar" min="0" max="4" value="0" aria-label="Надёжность пароля"></meter>
+              <span class="password-meter__text" data-meter-text aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="form__field">
+            <label class="form__label" for="confirm-password-again">Повторите пароль</label>
+            <input
+              class="form__input"
+              id="confirm-password-again"
+              name="confirm"
+              type="password"
+              required
+              minlength="8"
+              maxlength="128"
+              autocomplete="new-password"
+            />
+          </div>
+          <button class="button button--primary form__submit" type="submit">Задать пароль и войти</button>
+        </form>
         <form class="form auth-form" id="confirm-resend" action="confirm.html" method="post" hidden>
           <p class="form__hint">Ссылка действует 24 часа и работает один раз. Укажите почту, и придёт новое письмо.</p>
           <p class="form__error" id="confirm-resend-message" data-confirm-message role="alert" hidden></p>

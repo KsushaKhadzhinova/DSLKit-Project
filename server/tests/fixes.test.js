@@ -6,11 +6,13 @@ const { startServer, uniqueEmail } = require('./helpers');
 test('a password with Cyrillic letters and a digit is accepted (DV-05)', async (t) => {
   const s = await startServer();
   t.after(() => s.close());
-  const password = 'Пароль-2026-тест';
-  const res = await s.api('POST', '/api/auth/register', { body: { email: uniqueEmail(), password, displayName: 'Ксения' } });
-  assert.equal(res.status, 202);
-  const noDigit = await s.api('POST', '/api/auth/register', { body: { email: uniqueEmail(), password: 'ПарольБезЦифры', displayName: 'X' } });
+  const email = uniqueEmail();
+  assert.equal((await s.api('POST', '/api/auth/register', { body: { email, displayName: 'Ксения' } })).status, 202);
+  const token = s.confirmToken(email);
+  const noDigit = await s.api('POST', '/api/auth/confirm-email', { body: { token, password: 'ПарольБезЦифры' } });
   assert.equal(noDigit.status, 400);
+  const ok = await s.api('POST', '/api/auth/confirm-email', { body: { token, password: 'Пароль-2026-тест' } });
+  assert.equal(ok.status, 200, 'a refused password does not use up the link');
 });
 
 test('two administrators deleting themselves at once leave one (DV-03)', async (t) => {

@@ -8,8 +8,7 @@ const MESSAGES = {
     invalid: 'Неверная почта или пароль. Проверьте данные и попробуйте ещё раз.',
     exists: 'Аккаунт с такой почтой уже есть. Войдите или укажите другой адрес.',
     pending:
-      'Проверьте почту: если адрес подходит, на него отправлено письмо со ссылкой. Откройте её, чтобы войти. Письма нет? Проверьте «Спам» или запросите ссылку ещё раз на странице подтверждения.',
-    unconfirmed: 'Почта ещё не подтверждена. Откройте ссылку из письма или запросите новую на странице подтверждения.',
+      'Проверьте почту: если адрес подходит, на него отправлено письмо со ссылкой. Откройте её и задайте пароль. Письма нет? Проверьте «Спам» или запросите ссылку ещё раз на странице подтверждения.',
     mailDown: 'Письмо сейчас не отправить. Попробуйте через несколько минут.',
     unsupported: 'Браузер не поддерживает безопасное хранение пароля. Откройте сайт по https или на localhost.',
     storage: 'Не удалось сохранить данные: хранилище браузера недоступно или заполнено.',
@@ -24,8 +23,7 @@ const MESSAGES = {
     invalid: 'The email or the password is wrong. Check the data and try again.',
     exists: 'An account with this email already exists. Sign in or use another address.',
     pending:
-      'Check your mail: if the address is suitable, a letter with a link has been sent. Open it to sign in. No letter? Check the spam folder or request the link again on the confirmation page.',
-    unconfirmed: 'The email is not confirmed yet. Open the link from the letter or request a new one on the confirmation page.',
+      'Check your mail: if the address is suitable, a letter with a link has been sent. Open it and choose the password. No letter? Check the spam folder or request the link again on the confirmation page.',
     mailDown: 'The letter cannot be sent just now. Try again in a few minutes.',
     unsupported: 'The browser cannot store a password safely. Open the site over https or on localhost.',
     storage: 'The data could not be saved: the browser storage is unavailable or full.',
@@ -66,7 +64,7 @@ const serverOf = (root, storage, now) =>
   createServerApi({ storage, fetchImpl: root.defaultView.fetch?.bind(root.defaultView), base: resolveBase(root.defaultView), now });
 
 // email_taken is still what a server without confirmation answers, so the site can be published before the server.
-const SERVER_ERRORS = { email_taken: 'exists', email_not_confirmed: 'unconfirmed', mail_unavailable: 'mailDown', rate_limited: 'busy' };
+const SERVER_ERRORS = { email_taken: 'exists', mail_unavailable: 'mailDown', rate_limited: 'busy' };
 const fromServer = (answer) => SERVER_ERRORS[answer.error] ?? 'server';
 
 const goTo = (root) => (url) => root.defaultView.location.assign(url);
@@ -126,7 +124,7 @@ export const initAuthForm = ({
   if (!form) return null;
 
   const mode = form.dataset.mode === 'register' ? 'register' : 'login';
-  const ids = FIELDS[mode];
+  let ids = FIELDS[mode];
   const lang = pageLanguage(root);
   const messages = MESSAGES[lang];
   const store = createAccountStore({ storage, crypto, now });
@@ -134,7 +132,7 @@ export const initAuthForm = ({
   const button = form.querySelector('[type="submit"]');
   const field = (id) => form.querySelector(`#${id}`);
   const readValues = () => Object.fromEntries(ids.map((id) => [id, field(id).value]));
-  const invalidFields = () => (mode === 'register' ? validateRegistration(readValues()) : validateLogin(readValues()));
+  const invalidFields = () => (mode === 'register' ? validateRegistration(readValues()) : validateLogin(readValues())).filter((id) => ids.includes(id));
 
   const showState = (id, invalid) => {
     const input = field(id);
@@ -195,6 +193,18 @@ export const initAuthForm = ({
   let busy = false;
 
   const server = serverOf(root, storage, now);
+  // With a server the password is chosen after the link of the letter: only the owner of the mailbox can set it, so the fields go away.
+  if (mode === 'register') {
+    server.available().then((up) => {
+      if (!up) return;
+      ids = ids.filter((id) => id !== 'password' && id !== 'confirm');
+      ['password', 'confirm'].forEach((id) => {
+        field(id).closest('.form__field').hidden = true;
+      });
+      const later = form.querySelector('#password-later');
+      if (later) later.hidden = false;
+    });
+  }
   const viaServer = async (values) => {
     if (!(await server.available())) return null;
     const answer = await server[mode]({ email: values.email.trim(), password: values.password, displayName: values.name?.trim(), language: lang });
@@ -214,7 +224,7 @@ export const initAuthForm = ({
       return false;
     }
     const values = readValues();
-    if (mode === 'register') {
+    if (mode === 'register' && ids.includes('password')) {
       const issues = passwordIssues(values.password, values);
       if (issues.length > 0) {
         showSummary(messages.policy.replace('{reasons}', issuesText(issues, lang)));

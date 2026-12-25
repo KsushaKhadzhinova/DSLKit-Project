@@ -50,7 +50,43 @@
     <main class="main" id="main">
       <section class="section" aria-labelledby="confirm-title">
         <h1 class="section__title" id="confirm-title">Email confirmation</h1>
-        <p class="form__hint" id="confirm-message" role="status" aria-live="polite">Checking the link from the letter…</p>
+        <p class="form__hint" id="confirm-message" role="status" aria-live="polite">Check the link from the letter.</p>
+        <form class="form auth-form" id="confirm-set" action="confirm.html" method="post" hidden>
+          <p class="form__error" data-confirm-message role="alert" hidden></p>
+          <div class="form__field">
+            <label class="form__label" for="confirm-password">Password</label>
+            <input
+              class="form__input"
+              id="confirm-password"
+              name="password"
+              type="password"
+              required
+              minlength="8"
+              maxlength="128"
+              autocomplete="new-password"
+              aria-describedby="confirm-password-hint"
+            />
+            <p class="form__hint" id="confirm-password-hint">8 to 128 characters, with a letter and a digit.</p>
+            <div class="password-meter" data-password-meter>
+              <meter class="password-meter__bar" min="0" max="4" value="0" aria-label="Password strength"></meter>
+              <span class="password-meter__text" data-meter-text aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="form__field">
+            <label class="form__label" for="confirm-password-again">Repeat the password</label>
+            <input
+              class="form__input"
+              id="confirm-password-again"
+              name="confirm"
+              type="password"
+              required
+              minlength="8"
+              maxlength="128"
+              autocomplete="new-password"
+            />
+          </div>
+          <button class="button button--primary form__submit" type="submit">Set the password and sign in</button>
+        </form>
         <form class="form auth-form" id="confirm-resend" action="confirm.html" method="post" hidden>
           <p class="form__hint">The link is valid for 24 hours and works once. Enter the email and a new letter will come.</p>
           <p class="form__error" id="confirm-resend-message" data-confirm-message role="alert" hidden></p>
