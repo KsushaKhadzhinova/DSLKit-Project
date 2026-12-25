@@ -191,7 +191,7 @@ export const RUNTIME_TOKENS = ['--canvas-width', '--canvas-zoom'];
 export const checkUndefined = (sheets) => {
   const defined = new Set([
     ...RUNTIME_TOKENS,
-    ...Object.values(sheets).flatMap((css) => [...stripComments(css).matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((match) => match[1])),
+    ...Object.values(sheets).flatMap((css) => [...stripComments(css).matchAll(/(--[a-z0-9-]{1,40}):/gi)].map((match) => match[1])),
   ]);
   return Object.entries(sheets).flatMap(([file, css]) =>
     stripComments(css)
