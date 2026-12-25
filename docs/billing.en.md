@@ -1,6 +1,6 @@
 # DSLKit payments: Free + Pro
 
-Status: server side only (stage 1) plus stage 2 step 1 (AI limits per plan). The interface (plans page, button, upsell, legal pages) comes in separate PRs. Paid features stay off: `BILLING_ENABLED` is `false` by default and every billing route answers 503 `billing_disabled`. Lemon Squeezy is used in test mode only.
+Status: server side only (stage 1) plus stage 2 step 1 (AI limits per plan). The interface (plans page, button, upgrade prompt, legal pages) comes in separate PRs. Paid features stay off: `BILLING_ENABLED` is `false` by default and every billing route answers 503 `billing_disabled`. Lemon Squeezy is used in test mode only.
 
 The full description of the provider, limits, routes, webhook events and the owner's setup steps is in the Russian version: [billing.md](billing.md). Numbers live in `server/limits.json`.
 
@@ -14,4 +14,4 @@ The AI proxy (`tools/ai-api.js`) receives `quotaFor(userId)` from `createApp` th
 
 ## Still open
 
-Plans page, upsell, legal pages, e2e, lifting the export limit for Pro.
+Plans page, upgrade prompt, legal pages, e2e, lifting the export limit for Pro.
