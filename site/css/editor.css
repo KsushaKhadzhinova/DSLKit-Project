@@ -1958,6 +1958,23 @@
 .props[hidden] {
   display: none;
 }
+/* The panel never lies over the drawing: while it is open the canvas keeps the strip it takes free, and the drawing scrolls inside the rest (the panel width, its 0.5rem inset and a gap) */
+.canvas:has(> .props:not([hidden])) {
+  padding-inline-end: calc(18.5rem + var(--space-2));
+}
+/* On a narrow window the panel goes under the drawing instead of taking a third of its width */
+@media (max-width: 1100px) and (not ((orientation: landscape) and (max-height: 500px))) {
+  .props {
+    position: relative;
+    inset: auto;
+    inline-size: auto;
+    max-block-size: none;
+    margin: 0.5rem;
+  }
+  .canvas:has(> .props:not([hidden])) {
+    padding-inline-end: 0;
+  }
+}
 .props__heading {
   margin: 0;
   font-size: var(--step-0);
@@ -2032,6 +2049,9 @@
     inset-block-start: 0.5rem;
     max-block-size: calc(100% - 1rem);
     inline-size: min(16rem, calc(100% - 1rem));
+  }
+  .canvas:has(> .props:not([hidden])) {
+    padding-inline-end: calc(16.5rem + var(--space-2));
   }
   .props__hint {
     display: none;
