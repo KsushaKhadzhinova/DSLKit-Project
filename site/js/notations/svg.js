@@ -1,6 +1,7 @@
 import { escapeXml, textWidth, wrap } from './common.js';
 import { inkOn, isColor, normalizeColor } from '../utils/color.js';
 import { BAND_GAP, wrapRanks } from './wrap.js';
+import { backEdgesOf, edgesAmong, rankOf } from './layers.js';
 
 export const INK = '#1e293b';
 export const MUTED = '#475569';
@@ -117,26 +118,6 @@ export const SHAPES = {
     `<circle cx="${p.cx}" cy="${p.y + 8}" r="8" ${strokeOf(1.5)}/><path d="M${p.cx} ${p.y + 16}V${p.y + 36}M${p.cx - 14} ${p.y + 24}H${p.cx + 14}M${p.cx} ${p.y + 36}L${p.cx - 12} ${p.y + 52}M${p.cx} ${p.y + 36}L${p.cx + 12} ${p.y + 52}" fill="none" stroke="${INK}" stroke-width="1.5"/>${caption(p)}`,
 };
 
-// Back edges (cycles) are ignored for layering; the rest is ranked by longest path so a node sits one column right of its inputs.
-const rankNodes = (nodes, edges) => {
-  const state = new Map();
-  const back = new Set();
-  const visit = (id) => {
-    state.set(id, 1);
-    edges
-      .filter((edge) => edge.from === id)
-      .forEach((edge) => {
-        if (state.get(edge.to) === 1) back.add(edge);
-        else if (!state.has(edge.to)) visit(edge.to);
-      });
-    state.set(id, 2);
-  };
-  nodes.forEach((node) => state.has(node.id) || visit(node.id));
-  const rank = new Map(nodes.map((node) => [node.id, 0]));
-  nodes.forEach(() => edges.filter((edge) => !back.has(edge)).forEach(({ from, to }) => rank.set(to, Math.max(rank.get(to), rank.get(from) + 1))));
-  return rank;
-};
-
 const MAX_GAP = 220;
 
 const gapFor = (edges, labelOf) => {
@@ -152,7 +133,7 @@ const gapFor = (edges, labelOf) => {
 
 export const layout = (nodes, edges, size, labelOf) => {
   const gap = gapFor(edges, labelOf);
-  const rank = rankNodes(nodes, edges);
+  const rank = rankOf(nodes, edges, backEdgesOf(nodes, edges));
   const columns = [];
   nodes.forEach((node) => {
     const column = (columns[rank.get(node.id)] ??= []);
@@ -212,6 +193,7 @@ const round = (value) => Math.round(value * 10) / 10;
 const pairKey = (edge) => [edge.from, edge.to].sort().join('\u0000');
 
 export const edgeMarkup = (placed, edges, style, labelOf) => {
+  const blocks = [...placed.values()];
   const used = new Map();
   const total = new Map();
   edges.forEach((edge) => total.set(pairKey(edge), (total.get(pairKey(edge)) ?? 0) + 1));
@@ -250,8 +232,7 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
         const text = labelOf(edge);
         if (text) {
           const half = textWidth(text, 11) / 2 + 2;
-          const clear = (x, y) =>
-            ![...placed.values()].some((item) => x + half > item.x && x - half < item.x + item.w && y - 14 < item.y + item.h && y + 3 > item.y);
+          const clear = (x, y) => !blocks.some((item) => x + half > item.x && x - half < item.x + item.w && y - 14 < item.y + item.h && y + 3 > item.y);
           const at = (t) => ({
             x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * control.x + t * t * b.x,
             y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * control.y + t * t * b.y,
@@ -330,7 +311,7 @@ const frameMarkup = ({ id, label, x, y, w, h, color }) =>
 export const lineAttr = (item) => (item.line ? ` data-line="${item.line}"` : '');
 
 export const renderLayout = ({ title, nodes, edges, size, draw, style, labelOf, frames }) => {
-  const known = edges.filter(({ from, to }) => nodes.some((n) => n.id === from) && nodes.some((n) => n.id === to));
+  const known = edgesAmong(nodes, edges);
   const laid = layout(nodes, known, size, labelOf);
   const { placed } = laid;
   const moved = applyPositions(placed, laid);
