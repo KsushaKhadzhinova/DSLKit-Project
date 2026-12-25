@@ -478,3 +478,210 @@ test('Enter opens no editor on a read only board, and only Ctrl or Cmd with Ente
   page.key('Enter', { metaKey: true }, page.field());
   assert.equal(page.field(), null);
 });
+
+const SECOND = { ...STICKY, id: 'i2', x: 400, y: 100, z: 2, text: 'Two' };
+const picked = (page) => page.api.selection();
+const handle = (page, name) => page.document.querySelector(`[data-handle="${name}"]`);
+
+test('Shift adds an item to the selection and takes it away, a group moves together', () => {
+  const { storage, query } = stored([STICKY, SECOND]);
+  const page = open({ storage, query });
+  page.tap(page.item('i1'), 150, 150);
+  assert.equal(page.document.querySelector('[data-board-overlay]') !== null, true);
+  page.tap(page.item('i2'), 450, 150, { shiftKey: true });
+  assert.deepEqual(picked(page), ['i1', 'i2']);
+  assert.equal(page.document.querySelector('[data-board-overlay]'), null);
+  page.tap(page.item('i2'), 450, 150, { shiftKey: true });
+  assert.deepEqual(picked(page), ['i1']);
+  page.tap(page.item('i2'), 450, 150, { shiftKey: true });
+  page.drag(page.item('i2'), [450, 150], [470, 170]);
+  assert.deepEqual(
+    page.scene().items.map((one) => [one.x, one.y]),
+    [
+      [120, 120],
+      [420, 120],
+    ],
+  );
+  // arrows move the whole group, an item that is not selected is selected by its arrow
+  page.key('ArrowRight', {}, page.item('i1'));
+  assert.deepEqual(
+    page.scene().items.map((one) => one.x),
+    [130, 430],
+  );
+  page.tap(page.svg, 700, 700);
+  page.key('ArrowDown', {}, page.item('i2'));
+  assert.deepEqual(picked(page), ['i2']);
+  assert.deepEqual(
+    page.scene().items.map((one) => one.y),
+    [120, 130],
+  );
+  // a focus on an item of the group keeps the group
+  page.key('a', { ctrlKey: true });
+  page.fire(page.item('i1'), 'focusin');
+  assert.deepEqual(picked(page), ['i1', 'i2']);
+});
+
+test('Shift and a drag over the empty canvas select what the frame touches', () => {
+  const { storage, query } = stored([STICKY, SECOND, { id: 'x', type: 'future', z: 3 }]);
+  const page = open({ storage, query });
+  page.fire(page.svg, 'pointerdown', { clientX: 90, clientY: 90, shiftKey: true });
+  page.fire(page.svg, 'pointermove', { clientX: 150, clientY: 150 });
+  assert.deepEqual(picked(page), ['i1']);
+  assert.equal(page.svg.querySelector('.board-marquee').getAttribute('width'), '60');
+  page.fire(page.svg, 'pointermove', { clientX: 600, clientY: 400 });
+  assert.deepEqual(picked(page), ['i1', 'i2']);
+  page.fire(page.svg, 'pointerup', { clientX: 600, clientY: 400 });
+  assert.equal(page.svg.querySelector('.board-marquee'), null);
+  assert.equal(page.api.scene().view.x, 0);
+  // a second frame with Shift on the item adds nothing twice; the old selection is kept
+  page.tap(page.svg, 700, 700);
+  page.tap(page.item('i1'), 150, 150);
+  page.fire(page.svg, 'pointerdown', { clientX: 390, clientY: 90, shiftKey: true });
+  page.fire(page.svg, 'pointermove', { clientX: 450, clientY: 150 });
+  page.fire(page.svg, 'pointerup', { clientX: 450, clientY: 150 });
+  assert.deepEqual(picked(page), ['i1', 'i2']);
+  // Ctrl+A selects the known items only
+  page.tap(page.svg, 700, 700);
+  page.key('a', { ctrlKey: true });
+  assert.deepEqual(picked(page), ['i1', 'i2']);
+  page.key('Escape');
+  assert.deepEqual(picked(page), []);
+});
+
+test('the corner resizes, the knob turns, Shift turns by steps, one undo takes each back', () => {
+  const { storage, query } = stored();
+  const page = open({ storage, query });
+  page.tap(page.item(), 150, 150);
+  // a tap on a handle changes nothing
+  page.tap(handle(page, 'resize'), 280, 280);
+  page.tap(handle(page, 'rotate'), 190, 74);
+  assert.equal(page.projects()[0].rev, 1);
+  page.drag(handle(page, 'resize'), [280, 280], [300, 310]);
+  assert.deepEqual(
+    ['w', 'h'].map((name) => page.scene().items[0][name]),
+    [200, 210],
+  );
+  assert.equal(page.item().querySelector('rect').getAttribute('width'), '200');
+  page.drag(handle(page, 'rotate'), [190, 74], [400, 205]);
+  assert.equal(page.scene().items[0].rot, 90);
+  page.fire(handle(page, 'rotate'), 'pointerdown', { clientX: 190, clientY: 74 });
+  page.fire(page.svg, 'pointermove', { clientX: 300, clientY: 20, shiftKey: true });
+  page.fire(page.svg, 'pointerup', { clientX: 300, clientY: 20 });
+  assert.equal(page.scene().items[0].rot % 15, 0);
+  assert.match(page.item().getAttribute('transform'), /rotate\(/);
+  page.key('z', { ctrlKey: true });
+  assert.equal(page.scene().items[0].rot, 90);
+  page.key('z', { ctrlKey: true });
+  assert.equal(page.scene().items[0].rot, 0);
+  page.key('Z', { ctrlKey: true });
+  assert.deepEqual(
+    ['w', 'h'].map((name) => page.scene().items[0][name]),
+    [180, 180],
+  );
+});
+
+test('Delete, Backspace and the button remove the selection; undo and redo bring it back', () => {
+  const { storage, query } = stored([STICKY, SECOND]);
+  const page = open({ storage, query });
+  const button = (name) => page.document.querySelector(`[data-${name}]`);
+  assert.equal(button('delete').disabled, true);
+  assert.equal(button('undo').disabled, true);
+  page.key('Delete');
+  assert.equal(page.scene().items.length, 2);
+  page.tap(page.item('i1'), 150, 150);
+  assert.equal(button('delete').disabled, false);
+  const event = page.key('Delete');
+  assert.equal(event.defaultPrevented, true);
+  assert.deepEqual(
+    page.scene().items.map((one) => one.id),
+    ['i2'],
+  );
+  assert.equal(button('undo').disabled, false);
+  page.fire(button('undo'), 'click');
+  assert.equal(page.scene().items.length, 2);
+  assert.equal(button('redo').disabled, false);
+  page.fire(button('redo'), 'click');
+  assert.equal(page.scene().items.length, 1);
+  page.key('z', { ctrlKey: true });
+  page.key('y', { ctrlKey: true });
+  assert.equal(page.scene().items.length, 1);
+  page.key('z', { metaKey: true, shiftKey: true, code: 'KeyZ' });
+  page.key('z', { ctrlKey: true, shiftKey: true });
+  assert.equal(page.scene().items.length, 1);
+  page.key('z', { ctrlKey: true });
+  page.tap(page.item('i2'), 450, 150);
+  page.fire(button('delete'), 'click');
+  page.key('Backspace');
+  assert.equal(page.scene().items.length, 1);
+  // other Ctrl keys keep their own meaning; nothing to undo or redo is no error
+  assert.equal(page.key('c', { ctrlKey: true }).defaultPrevented, false);
+  for (let times = 0; times < 6; times += 1) page.key('z', { ctrlKey: true });
+  assert.equal(page.scene().items.length, 2);
+  page.key('z', { ctrlKey: true });
+  assert.equal(button('undo').disabled, true);
+  // the undo of an item that was added and a text that was written
+  page.tool('rect');
+  page.tap(page.svg, 600, 400);
+  assert.equal(page.scene().items.length, 3);
+  page.key('z', { ctrlKey: true });
+  assert.equal(page.scene().items.length, 2);
+  assert.deepEqual(picked(page), []);
+  page.clock.at += 1000;
+  page.tap(page.item('i1'), 150, 150);
+  page.tap(page.item('i1'), 150, 150);
+  page.field().value = 'Changed';
+  page.key('Enter', { ctrlKey: true }, page.field());
+  assert.equal(page.scene().items[0].text, 'Changed');
+  page.key('z', { ctrlKey: true });
+  assert.equal(page.scene().items[0].text, 'One');
+});
+
+test('Alt with arrows resizes, brackets turn the selection', () => {
+  const { storage, query } = stored([STICKY, SECOND]);
+  const page = open({ storage, query });
+  page.key('ArrowRight', { altKey: true });
+  page.tap(page.item('i1'), 150, 150);
+  page.key('x', { altKey: true });
+  page.key('ArrowRight', { altKey: true });
+  page.key('ArrowDown', { altKey: true, shiftKey: true });
+  assert.deepEqual(
+    ['w', 'h'].map((name) => page.scene().items[0][name]),
+    [190, 181],
+  );
+  page.key(']');
+  page.key('[', { code: 'BracketRight' });
+  page.key('', { code: 'BracketLeft' });
+  assert.equal(page.scene().items[0].rot, 15);
+  page.key('a', { ctrlKey: true });
+  page.key('ArrowRight', { altKey: true });
+  assert.equal(page.scene().items[0].w, 190);
+  page.key(']');
+  assert.deepEqual(
+    page.scene().items.map((one) => one.rot),
+    [30, 15],
+  );
+  page.key('Escape');
+  page.key(']');
+  assert.equal(page.scene().items[1].rot, 15);
+  assert.equal(page.document.querySelector('[data-board-overlay]'), null);
+});
+
+test('a board that is read only cannot be edited by keys or buttons, and has no handles', () => {
+  const storage = memory();
+  const project = createProjectStore({ storage }).save({ title: 'Old', notation: 'board', kind: 'board', source: '{"v":2}' });
+  const page = open({ storage, query: `?p=${project.id}` });
+  ['a', 'z', 'y'].forEach((letter) => page.key(letter, { ctrlKey: true }));
+  page.key('Delete');
+  page.key(']');
+  page.key('ArrowRight', { altKey: true });
+  page.fire(page.document.querySelector('[data-undo]'), 'click');
+  page.fire(page.document.querySelector('[data-redo]'), 'click');
+  page.fire(page.document.querySelector('[data-delete]'), 'click');
+  assert.equal(page.document.querySelector('[data-board-overlay]'), null);
+  assert.equal(createProjectStore({ storage }).list()[0].source, '{"v":2}');
+
+  const sticky = stored();
+  const second = open({ storage: sticky.storage, query: sticky.query });
+  second.tap(second.item(), 150, 150);
+  assert.equal(second.document.querySelector('[data-board-overlay]') !== null, true);
+});
