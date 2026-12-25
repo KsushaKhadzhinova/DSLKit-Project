@@ -183,3 +183,30 @@
   background: var(--color-board-sticky);
   color: var(--color-board-sticky-text);
 }
+
+.board-frame {
+  fill: none;
+  stroke: var(--color-primary);
+  pointer-events: none;
+}
+
+.board-handle {
+  fill: var(--color-surface);
+  stroke: var(--color-primary);
+}
+
+.board-handle[data-handle='resize'] {
+  cursor: nwse-resize;
+}
+
+.board-handle[data-handle='rotate'] {
+  cursor: grab;
+}
+
+.board-marquee {
+  fill: transparent;
+  fill: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  stroke: var(--color-primary);
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
