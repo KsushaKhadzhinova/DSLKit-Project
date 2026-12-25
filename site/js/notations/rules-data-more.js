@@ -657,8 +657,8 @@ export const MORE_RULES = [
     notations: ['uml-class'],
     level: 'error',
     source: { doc: 'UML 2.5.1 (ISO/IEC 19505-2)', clause: null, verified: false },
-    message: { ru: 'Кратность «{value}» неверна: допустимы 1, *, 0..1, 1..* и т. п.', en: 'Multiplicity "{value}" is invalid: use 1, *, 0..1, 1..* and so on' },
-    fix: { ru: 'Запишите кратность как 1, *, 0..1 или 1..*', en: 'Write the multiplicity as 1, *, 0..1 or 1..*' },
+    message: { ru: 'Кратность «{value}» неверна: допустимы 1, *, 0..1, 1..*, n, 1..n, N..M и т. п.', en: 'Multiplicity "{value}" is invalid: use 1, *, 0..1, 1..*, n, 1..n, N..M and so on' },
+    fix: { ru: 'Запишите кратность как 1, *, 0..1, 1..* или с именем границы: n, 1..n', en: 'Write the multiplicity as 1, *, 0..1, 1..* or with a named bound: n, 1..n' },
   },
   {
     id: 'class-realization',
