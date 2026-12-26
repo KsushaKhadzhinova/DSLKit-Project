@@ -1491,4 +1491,73 @@ export const MORE_RULES = [
     },
     fix: { ru: 'Соедините пулы потоком сообщений или переместите элемент', en: 'Join the pools with a message flow or move the element' },
   },
+  {
+    id: 'bpmn-message-same-pool',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), message flows', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Поток сообщений «{from}» → «{to}» соединяет элементы одного пула: внутри пула идут потоки управления',
+      en: 'The message flow "{from}" → "{to}" joins two elements of one pool: inside a pool the sequence flow is used',
+    },
+    fix: {
+      ru: 'Замените на поток управления (flow) или перенесите элемент в другой пул',
+      en: 'Use a sequence flow (flow) or move the element to another pool',
+    },
+  },
+  {
+    id: 'bpmn-message-gateway',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), message flows', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Поток сообщений «{from}» → «{to}» не может начинаться или кончаться на шлюзе',
+      en: 'The message flow "{from}" → "{to}" cannot start or end at a gateway',
+    },
+    fix: { ru: 'Соедините поток сообщений с задачей, событием или пулом', en: 'Join the message flow to a task, an event or a pool' },
+  },
+  {
+    id: 'bpmn-message-direction',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), message flows', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Поток сообщений «{from}» → «{to}» идёт из начального события или в конечное: начальное событие только получает сообщение, конечное только отправляет',
+      en: 'The message flow "{from}" → "{to}" leaves a start event or enters an end event: a start event only receives a message, an end event only sends one',
+    },
+    fix: { ru: 'Поменяйте направление потока сообщений', en: 'Reverse the message flow' },
+  },
+  {
+    id: 'bpmn-message-lane',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), message flows', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Поток сообщений не может идти к дорожке «{id}»: он соединяет пулы или их элементы',
+      en: 'A message flow cannot end at the lane "{id}": it joins pools or their elements',
+    },
+    fix: { ru: 'Направьте поток к элементу дорожки или к пулу', en: 'Point the flow at an element of the lane or at the pool' },
+  },
+  {
+    id: 'bpmn-message-no-pool',
+    notations: ['bpmn'],
+    level: 'warning',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), message flows', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Поток сообщений «{from}» → «{to}» идёт к элементу вне пула: участников сообщения задают пулы',
+      en: 'The message flow "{from}" → "{to}" has an end outside any pool: pools name the participants of a message',
+    },
+    fix: { ru: 'Поместите оба элемента в пулы (pool= или lane=)', en: 'Put both elements into pools (pool= or lane=)' },
+  },
+  {
+    id: 'bpmn-message-unnamed',
+    notations: ['bpmn'],
+    level: 'hint',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), message flows', clause: null, verified: false, origin: 'hygiene' },
+    message: {
+      ru: 'У потока сообщений «{from}» → «{to}» нет названия сообщения',
+      en: 'The message flow "{from}" → "{to}" has no message name',
+    },
+    fix: { ru: 'Добавьте название: message a -> b "Заказ"', en: 'Add a name: message a -> b "Order"' },
+  },
 ];

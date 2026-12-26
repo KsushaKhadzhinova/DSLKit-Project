@@ -443,10 +443,12 @@ relationship Заказ N:M Товар "содержит"
 
 - Header: `diagram bpmn`
 - Elements: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
-- Links: `flow`
+- Links: `flow`, `message`
 - Export: graphviz, mermaid, plantuml
 
 `pool id "Name"` declares a pool (a participant), `lane id "Name" pool=p` a lane of a pool. An element names its home with an attribute: `lane=l` (the pool is taken from the lane) or `pool=p` (a pool without lanes). A pool is drawn as a frame with its name on the left, the lanes inside. A flow does not end at a pool or a lane and does not cross the boundary of a pool. The text exports (Graphviz, Mermaid, PlantUML) carry only the elements of the process.
+
+`message a -> b "Name"` declares a message flow: a dashed line between pools. An end may be a whole pool (a black box) but not a lane or a gateway. A message flow does not run inside one pool, out of a start event or into an end event, and it takes no part in the sequence flow checks.
 
 Example:
 
@@ -526,7 +528,7 @@ arc take -> free
 ### Flowchart (GOST 19.701-90)
 
 - Header: `diagram gost`
-- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored` (3.1.1.2), `memory` (3.1.2.1), `sequential` (3.1.2.2), `card` (3.1.2.6), `papertape` (3.1.2.7), `transfer` (3.3.2.1), `channel` (3.3.2.2), `skip` (3.4.4), `loopstart`, `loopend`, `concurrent`, `comment`
+- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored`, `memory`, `sequential`, `card`, `papertape`, `transfer`, `channel`, `skip`, `loopstart`, `loopend`, `concurrent`, `comment`
 - Links: `flow`, `note`
 - Export: graphviz, mermaid, plantuml
 
@@ -570,31 +572,6 @@ flow ls -> a
 flow a -> le
 flow le -> out
 flow out -> e
-```
-
-Data and link symbols (forms not confirmed against the standard figures):
-
-```
-diagram gost "Data symbols"
-start s "Start"
-stored d "Data"
-memory m "RAM"
-sequential t "Tape"
-card c "Card"
-papertape p "Paper tape"
-transfer x "Call"
-channel l "Link"
-skip k "..."
-end e "End"
-flow s -> d
-flow d -> m
-flow m -> t
-flow t -> c
-flow c -> p
-flow p -> x
-flow x -> l
-flow l -> k
-flow k -> e
 ```
 
 ### Graphs
