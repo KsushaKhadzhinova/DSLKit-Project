@@ -40,8 +40,8 @@ const READY = 'Диаграмма готова.';
 const MAX_CACHED_SVG = 200_000;
 
 // The state of the canvas, said at the canvas, in the status bar and in the accessible name of the drawing.
-const ERRORS = 'Есть ошибки, показана последняя успешная схема';
-const FIRST_ERRORS = 'Есть ошибки, схема может быть неполной';
+const ERRORS = 'Есть ошибки, показана последняя успешная диаграмма';
+const FIRST_ERRORS = 'Есть ошибки, диаграмма может быть неполной';
 const STALE = 'Холст показывает прошлую версию: в коде есть ошибки';
 const STATES = { building: 'Строится', ready: 'Готово', errors: ERRORS, 'errors-first': FIRST_ERRORS, empty: '', failed: '' };
 

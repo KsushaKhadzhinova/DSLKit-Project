@@ -18,6 +18,16 @@ const HAND_SLOP = 3;
 export const FIT_READABLE = 0.5;
 const clamp = (value, min = ZOOM_MIN) => Math.min(ZOOM_MAX, Math.max(min, value));
 
+// The factor of a zoom key (+, -, Ctrl+0 gives 0 for "fit"); null for any other key.
+const ZOOM_IN_KEYS = new Set(['+', '=', 'NumpadAdd']);
+const ZOOM_OUT_KEYS = new Set(['-', '_', 'NumpadSubtract']);
+const ZOOM_FIT_KEYS = new Set(['0', 'Digit0', 'Numpad0']);
+const zoomKeyStep = ({ key, code, ctrlKey, metaKey }) => {
+  if (ZOOM_IN_KEYS.has(key) || ZOOM_IN_KEYS.has(code)) return ZOOM_STEP;
+  if (ZOOM_OUT_KEYS.has(key) || ZOOM_OUT_KEYS.has(code)) return 1 / ZOOM_STEP;
+  return (ctrlKey || metaKey) && (ZOOM_FIT_KEYS.has(key) || ZOOM_FIT_KEYS.has(code)) ? 0 : null;
+};
+
 export const createCanvasView = ({ root, page }) => {
   const view = root.defaultView;
   const remote = page.querySelector('.canvas__remote');
@@ -205,7 +215,24 @@ export const createCanvasView = ({ root, page }) => {
     event.preventDefault();
   };
 
+  // Keys: Ctrl+= or Ctrl++ and + zoom in, Ctrl+- and - zoom out, Ctrl+0 fits the drawing. They work while the pointer is over the canvas or the focus is in it,
+  // never while typing, and they replace the zoom of the browser page there. The point kept in place is the centre of what is seen.
+  const zoomKey = (event) => {
+    if (event.defaultPrevented || event.altKey || typing(event.target) || !remote.querySelector('svg')) return;
+    if (!over && !remote.contains(event.target)) return;
+    const step = zoomKeyStep(event);
+    if (step === null) return;
+    event.preventDefault();
+    if (step === 0) {
+      fit();
+      return;
+    }
+    const box = remote.getBoundingClientRect();
+    zoomAt(scale * step, box.left + box.width / 2, box.top + box.height / 2);
+  };
+
   if (remote) {
+    root.addEventListener('keydown', zoomKey);
     remote.addEventListener('wheel', wheel, { passive: false });
     remote.addEventListener('pointerdown', pointerDown);
     remote.addEventListener('pointermove', pointerMove);

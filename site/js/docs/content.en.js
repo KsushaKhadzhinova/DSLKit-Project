@@ -228,7 +228,8 @@ The blocks of the own engine can be moved with the mouse, a finger or the arrow 
       body: `- **Ctrl+Enter**: run (draw) the diagram.
 - **Ctrl+S**: save the project (and the editor code).
 - **Ctrl+F**: open search and replace over the code.
-- **Ctrl+K**: the "Search diagrams" field of the application top bar.
+- **Ctrl+K**: the "Search diagrams" field of the top bar of the application pages (the project list, templates, the help and others). The editor itself has no such field: projects open from the explorer, and the search in the code is Ctrl+F.
+- **Ctrl+= or +** zooms the canvas in, **Ctrl+- or -** zooms it out, **Ctrl+0** fits the diagram to the window. They work while the pointer is over the canvas or the focus is in it, and not while typing in a field.
 - **Tab**: an indent in the code, **Enter**: a new line that keeps the indent.
 - **Esc**: close the search or Git panel, cancel the Connect mode, close the rename field or the tour.
 - **Delete / Backspace** on a selected block: delete the block.
@@ -823,7 +824,7 @@ Draw the algorithm of the sum of numbers 1…n by GOST 19.701-90.
 
 ## Steps
 
-1. Symbols: \`start\`/\`end\` (terminator), \`io\` (input-output), \`preparation\`, \`process\`, \`decision\`. There are also \`predefined\`, \`manual\`, \`document\`, \`connector\`, \`offpage\`, \`storage\`, \`display\`, \`keyboard\` (manual input), \`loopstart\` and \`loopend\` (loop limits), \`concurrent\` (parallel actions).
+1. Symbols: \`start\`/\`end\` (terminator), \`io\` (input-output), \`preparation\`, \`process\`, \`decision\`. There are also \`predefined\`, \`manual\`, \`document\`, \`connector\`, \`offpage\`, \`storage\`, \`display\`, \`keyboard\` (manual input), \`loopstart\` and \`loopend\` (loop limits), \`concurrent\` (parallel actions). Data and links of GOST 19.701-90: \`stored\` (stored data, 3.1.1.2), \`memory\` (internal storage, 3.1.2.1), \`sequential\` (sequential-access storage, 3.1.2.2), \`card\` (card, 3.1.2.6), \`papertape\` (paper tape, 3.1.2.7), \`transfer\` (control transfer, 3.3.2.1), \`channel\` (communication link, 3.3.2.2), \`skip\` (omission, 3.4.4). The form of these eight is not confirmed against the figures of the standard.
 2. Two labelled branches leave a decision: "Yes" and "No".
 3. A loop is a flow back to the decision.
 

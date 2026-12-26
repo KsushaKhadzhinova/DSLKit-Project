@@ -332,7 +332,7 @@ const OWN = {
     'The label of the element "{id}" is longer than {n:character|characters}',
   ),
   'disconnected-parts': both(
-    'Диаграмма распалась на {n:не связанные части|не связанные части|не связанных частей}',
+    'Диаграмма распалась на {n:несвязанную часть|несвязанные части|несвязанных частей}',
     'The diagram falls into {n:part|parts} that are not connected',
   ),
   'idef0-no-input': both(

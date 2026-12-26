@@ -371,13 +371,14 @@ export const MORE_RULES = [
     id: 'flow-no-start',
     notations: ['bpmn', 'gost', 'uml-activity', 'uml-state', 'idef3'],
     level: 'error',
+    standard: { bpmn: 'warning' },
     source: { doc: 'DSLKit flow checks', clause: null, verified: false },
     message: { ru: 'Нет начального узла ({kind})', en: 'There is no start node ({kind})' },
     fix: { ru: 'Добавьте начальный узел', en: 'Add a start node' },
   },
   {
     id: 'flow-multi-start',
-    notations: ['bpmn', 'gost', 'uml-activity', 'uml-state'],
+    notations: ['gost', 'uml-activity', 'uml-state'],
     level: 'error',
     source: { doc: 'DSLKit flow checks', clause: null, verified: false },
     message: {
@@ -388,7 +389,7 @@ export const MORE_RULES = [
   },
   {
     id: 'flow-multi-start-parallel',
-    notations: ['bpmn', 'uml-activity'],
+    notations: ['uml-activity'],
     level: 'warning',
     source: { doc: 'DSLKit flow checks', clause: null, verified: false },
     message: {
@@ -401,6 +402,7 @@ export const MORE_RULES = [
     id: 'flow-no-end',
     notations: ['bpmn', 'gost', 'uml-activity', 'uml-state'],
     level: 'error',
+    standard: { bpmn: 'warning' },
     source: { doc: 'DSLKit flow checks', clause: null, verified: false },
     message: { ru: 'Нет конечного узла ({kind})', en: 'There is no end node ({kind})' },
     fix: { ru: 'Добавьте конечный узел', en: 'Add an end node' },
