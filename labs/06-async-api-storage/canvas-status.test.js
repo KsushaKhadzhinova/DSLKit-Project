@@ -32,7 +32,7 @@ const setup = ({ template = 'idef0', lang = 'ru', storage = createStorage(create
 };
 
 const GOOD_STATUS = 'Диаграмма готова.';
-const ERRORS_LABEL = 'Есть ошибки, показана последняя успешная схема';
+const ERRORS_LABEL = 'Есть ошибки, показана последняя успешная диаграмма';
 
 test('a clean run is Ready: label at the canvas, in the status bar and in the accessible name', async () => {
   const { runner, $ } = setup();
@@ -73,8 +73,8 @@ test('errors in the very first run have no good drawing to fall back to, and the
   lines()[2].textContent = BAD;
   await runner.run();
   assert.equal($('.canvas').dataset.state, 'errors-first');
-  assert.equal($('.canvas__state').textContent, 'Есть ошибки, схема может быть неполной');
-  assert.equal($('.canvas__status').textContent, 'Есть ошибки, схема может быть неполной.');
+  assert.equal($('.canvas__state').textContent, 'Есть ошибки, диаграмма может быть неполной');
+  assert.equal($('.canvas__status').textContent, 'Есть ошибки, диаграмма может быть неполной.');
   assert.ok($('.canvas__remote svg'), 'the drawing that could be read is shown');
 });
 
@@ -122,7 +122,7 @@ test('export with errors: every format uses the last good diagram and the menu s
   lines()[3].textContent = 'process 1 "Changed title"';
   lines()[2].textContent = BAD;
   await runner.run();
-  assert.match($('[data-export-note]').textContent, /Есть ошибки в коде: будет выгружена последняя успешная схема/);
+  assert.match($('[data-export-note]').textContent, /Есть ошибки в коде: будет выгружена последняя успешная диаграмма/);
   // SVG: the same file as before the mistake, not the broken one.
   assert.equal(await menu.exportAs('svg'), true);
   assert.equal(await read(saved.at(-1).blob), goodSvg);
