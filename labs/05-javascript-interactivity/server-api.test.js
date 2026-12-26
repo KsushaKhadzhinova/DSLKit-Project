@@ -91,6 +91,18 @@ test('the probe is asked once, a failed probe again after half a minute', async 
   assert.equal(server.state.calls.filter((c) => c === 'GET /health').length, 2);
 });
 
+test('a registration or confirmation answer that is neither a confirmation nor a session is offline, an empty answer too', async () => {
+  for (const reply of ['{"status":"ok"}', 'null']) {
+    const api = createServerApi({ storage: memory(), fetchImpl: async () => new Response(reply, { status: 200 }) });
+    assert.deepEqual(await api.register({ email: 'a@example.test', displayName: 'Ann' }), { ok: false, error: 'offline', status: 0 });
+    assert.deepEqual(
+      await api.confirmEmail({ token: 't', password: 'Passw0rd-x' }),
+      { ok: false, error: 'offline', status: 0 },
+      'the same for a sign-in by the link',
+    );
+  }
+});
+
 test('register and login keep the session; the access token is not stored, the refresh token is', async () => {
   const { api, storage, server } = setup();
   const registered = await join(api, server, account);
