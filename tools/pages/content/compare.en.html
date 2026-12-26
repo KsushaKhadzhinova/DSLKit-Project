@@ -1,0 +1,117 @@
+      <article class="policy" aria-labelledby="policy-title">
+        <h1 class="policy__title" id="policy-title">DSLKit vs PlantUML vs Mermaid vs draw.io</h1>
+        <p class="policy__updated">Sources checked <time datetime="2026-10-14">14 October 2026</time></p>
+        <p class="policy__text">
+          Four ways to draw a diagram: DSLKit (also written DSL Kit App), PlantUML and Mermaid describe the diagram as text, draw.io is drawn with the mouse.
+          The page is written by the owner of DSLKit: data on the others comes from their official sites, and what is missing there is marked as not stated.
+          Prices and features change, so check the product sites before you choose.
+        </p>
+
+        <section class="policy__section" aria-labelledby="compare-table-title">
+          <h2 class="policy__heading" id="compare-table-title">The short table</h2>
+          <div class="security-table-scroll">
+            <table class="security-table">
+              <caption>
+                Diagram editors compared
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">What we compare</th>
+                  <th scope="col">DSLKit</th>
+                  <th scope="col">PlantUML</th>
+                  <th scope="col">Mermaid</th>
+                  <th scope="col">draw.io</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">How you draw</th>
+                  <td>DSL text, the diagram next to it</td>
+                  <td>Text</td>
+                  <td>Text</td>
+                  <td>With the mouse, shape by shape</td>
+                </tr>
+                <tr>
+                  <th scope="row">Notations</th>
+                  <td>34, including UML, BPMN, ERD, DFD, IDEF0, IDEF3, Petri nets, GOST 19.701-90 flowcharts and more</td>
+                  <td>UML and about 20 other kinds; IDEF0, DFD and Petri nets are not stated on its site</td>
+                  <td>Flowcharts, sequence diagrams and other kinds</td>
+                  <td>Any: you can draw anything, but the editor does not know the rules of a notation</td>
+                </tr>
+                <tr>
+                  <th scope="row">Checks against the rules of the notation</th>
+                  <td>Yes: errors and warnings with the line number</td>
+                  <td>Not stated</td>
+                  <td>Not stated</td>
+                  <td>No</td>
+                </tr>
+                <tr>
+                  <th scope="row">Price</th>
+                  <td>Free in the beta, up to five new diagrams a day; a paid plan cannot be bought yet</td>
+                  <td>Free, open source</td>
+                  <td>A free plan and paid plans</td>
+                  <td>Free, Apache 2.0 license</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="policy__section" aria-labelledby="compare-dslkit">
+          <h2 class="policy__heading" id="compare-dslkit">What DSLKit has and what it lacks</h2>
+          <p class="policy__text">
+            It has: a Russian and English interface, an own rendering engine in the browser (diagrams are drawn without a network and without a server), export
+            to SVG, PNG, JPEG, draw.io and HTML, import of part of Mermaid and PlantUML, use as a web application without a network, and the rules of IDEF0,
+            DFD, BPMN and other notations.
+          </p>
+          <p class="policy__text">
+            It lacks or limits: a student project in beta, at most five new diagrams a day, paid plans are a prototype that cannot be bought. The import
+            understands only flowcharts, sequence and state diagrams of Mermaid and PlantUML; the rest is reported as not supported.
+          </p>
+        </section>
+
+        <section class="policy__section" aria-labelledby="compare-notations">
+          <h2 class="policy__heading" id="compare-notations">Which diagrams DSLKit can describe as text</h2>
+          <p class="policy__text">
+            The main notations have ready templates that open in the editor with one button:
+            <a class="form__link" href="templates/bpmn/">BPMN</a>, <a class="form__link" href="templates/uml-class/">UML class diagram</a>,
+            <a class="form__link" href="templates/erd/">ER diagram</a>, <a class="form__link" href="templates/idef0/">IDEF0</a>,
+            <a class="form__link" href="templates/dfd/">DFD</a>, <a class="form__link" href="templates/petri/">Petri nets</a> and
+            <a class="form__link" href="templates/gost/">Flowchart (GOST 19.701-90)</a>. All templates are on the page
+            <a class="form__link" href="templates/">“Diagram-as-code templates”</a>.
+          </p>
+        </section>
+
+        <section class="policy__section" aria-labelledby="compare-choose">
+          <h2 class="policy__heading" id="compare-choose">What to choose</h2>
+          <ul>
+            <li>You need IDEF0, DFD, Petri nets or a check against the rules of a notation: try DSLKit.</li>
+            <li>You need UML in documents and repositories and already use PlantUML: stay with it.</li>
+            <li>You want quick diagrams inside Markdown: Mermaid fits.</li>
+            <li>You want a free layout and arbitrary shapes with the mouse: draw.io fits, and DSLKit exports to a draw.io file.</li>
+          </ul>
+          <p class="policy__text">
+            <a class="form__link" href="app/editor.html">Open the editor</a> · <a class="form__link" href="app/docs.html">Documentation</a> ·
+            <a class="form__link" href="pricing.html">Plans and prices</a> · <a class="form__link" href="templates/">Templates</a>
+          </p>
+        </section>
+
+        <section class="policy__section" aria-labelledby="compare-faq">
+          <h2 class="policy__heading" id="compare-faq">Frequently asked questions</h2>
+          <h3 class="policy__subheading">How does DSLKit differ from PlantUML and Mermaid?</h3>
+          <p class="policy__text">
+            All three describe a diagram as text. DSLKit has 34 notations, among them IDEF0, DFD, Petri nets and GOST 19.701-90 flowcharts, and it shows errors
+            against the rules of the notation with the line number. IDEF0, DFD and Petri nets are not stated on the PlantUML site.
+          </p>
+          <h3 class="policy__subheading">Can I draw BPMN and UML online without installing anything?</h3>
+          <p class="policy__text">
+            Yes. The DSLKit editor runs in the browser: DSL text on the left, the diagram on the right. No sign-up is needed to try it, and the editor is free
+            in the beta.
+          </p>
+          <h3 class="policy__subheading">How does DSLKit differ from draw.io?</h3>
+          <p class="policy__text">
+            draw.io is drawn with the mouse, shape by shape, and does not check the rules of a notation. DSLKit builds the diagram from text and checks it
+            against the rules of the chosen notation. The result can be saved as a draw.io file.
+          </p>
+        </section>
+      </article>
