@@ -2,7 +2,7 @@
 
 The Russian and English versions of the pages are built from one template and a dictionary in `tools/site-pages.js`: the header, the footer and `<head>` are shared, the texts live in `PAGES` (per page: the tab title and the content of `<main>` in both languages) and in `CHROME` (the strings of the header and the footer). The output is byte-identical to the former files, the addresses did not change.
 
-Now `thanks` and `request-received` are built this way (`site/*.html` and `site/en/*.html`). The other pages move in small PRs.
+Now `thanks`, `request-received` and `pricing` are built this way (the prices are kept once in `tools/site-pages-pricing.js`) (`site/*.html` and `site/en/*.html`). The other pages move in small PRs.
 
 ## How to edit
 
