@@ -54,9 +54,10 @@ describe('log of the failure', () => {
     const { createApp } = require('../src/app');
     const { loadConfig } = require('../src/config');
     const { createDatabase } = require('../src/db');
-    const { randomSecret, strongPassword } = require('./helpers');
+    const { randomSecret, strongPassword, pgDatabase } = require('./helpers');
+    const pg = await pgDatabase();
     const config = loadConfig(
-      { NODE_ENV: 'test', DB_DIALECT: 'sqlite', DB_STORAGE: ':memory:', JWT_SECRET: randomSecret(), BCRYPT_ROUNDS: '4' },
+      { NODE_ENV: 'test', DATABASE_URL: pg.url, JWT_SECRET: randomSecret(), BCRYPT_ROUNDS: '4' },
       { passwordResetRequestRateMax: 1000, loginRateMax: 1000, generalRateMax: 100000, registerRateMax: 1000 },
     );
     const db = await createDatabase(config);
@@ -73,6 +74,8 @@ describe('log of the failure', () => {
     await post(REQUEST, { email: 'victim@example.test' });
     await new Promise((r) => setTimeout(r, 50));
     server.close();
+    await db.sequelize.close();
+    await pg.drop();
     assert.deepEqual(lines, ['Password reset mail failed: status=429 reason=MailProviderRefused']);
   });
 });

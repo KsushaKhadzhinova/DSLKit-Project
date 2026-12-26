@@ -15,7 +15,7 @@ npm test                 # tests and coverage thresholds
 npm run lint
 ```
 
-Tests on PostgreSQL: set `TEST_PG_URL` (an admin connection string, e.g. a `postgres:16` container); every test server gets and drops its own database.
+PostgreSQL is the only database: the server (`DATABASE_URL`) and the tests both run on it, there is no SQLite. For the tests set `TEST_PG_URL` (an admin connection string, e.g. a `postgres:16` container); every test server gets and drops its own database. Without `TEST_PG_URL` the tests fail at once with a clear message. A container: `docker run -d --rm -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:55432:5432 postgres:16-alpine`.
 
 ```powershell
 $env:TEST_PG_URL = "postgres://postgres:<password>@127.0.0.1:55432/postgres"; npm test
@@ -25,7 +25,7 @@ $env:TEST_PG_URL = "postgres://postgres:<password>@127.0.0.1:55432/postgres"; np
 
 ## Run the website and API on one origin
 
-Build with `npm run build` at the repository root. Set `SITE_ROOT=../dist` and `JWT_SECRET` in your local `server/.env`. Run `npm start` from `server/`. To use PostgreSQL, set `DB_DIALECT=postgres` and a local `DATABASE_URL`. Run `npm run migrate` before startup when `DB_SYNC` is disabled. Guests work in the browser. After sign-in, they can choose whether to transfer their guest projects.
+Build with `npm run build` at the repository root. Set `SITE_ROOT=../dist` and `JWT_SECRET` in your local `server/.env`. Run `npm start` from `server/`. Set `DATABASE_URL` (a local PostgreSQL). Run `npm run migrate` before startup when `DB_SYNC` is disabled. Guests work in the browser. After sign-in, they can choose whether to transfer their guest projects.
 
 ## Contact requests and mail
 
@@ -43,9 +43,9 @@ Values live only in `.env` or the environment. The repository holds names with `
 
 ## Database
 
-`DB_DIALECT=sqlite` (development and tests, file `DB_STORAGE`) or `postgres` (production, `DATABASE_URL`). Tables: `users` (role in the `role` column), `projects`, `project_members`, `refresh_tokens` (hashes only), `request_logs` (request log: method, path without query, status, user, IP, duration). Tables: outside production they are created by `sequelize.sync()` (`DB_SYNC` defaults to `true`); in production `DB_SYNC` defaults to `false` and the schema comes from the migration: `npm run migrate` (applies `migrations/*.js` in order, tracked in `schema_migrations`, a second run does nothing). A test checks that the migration yields the same schema as the models (SQLite and PostgreSQL).
+The only database is PostgreSQL (`DATABASE_URL`), the same in development, tests and production. Tables: `users` (role in the `role` column), `projects`, `project_members`, `refresh_tokens` (hashes only), `request_logs` (request log: method, path without query, status, user, IP, duration). Tables: outside production they are created by `sequelize.sync()` (`DB_SYNC` defaults to `true`); in production `DB_SYNC` defaults to `false` and the schema comes from the migration: `npm run migrate` (applies `migrations/*.js` in order, tracked in `schema_migrations`, a second run does nothing). A test checks that the migration yields the same schema as the models (SQLite and PostgreSQL).
 
-Search uses the precomputed `searchText` column (lower case and NFC computed in code), so Cyrillic and letter case behave the same on SQLite and PostgreSQL.
+Search uses the precomputed `searchText` column (lower case and NFC computed in code), so Cyrillic and letter case do not depend on the collation of the database.
 
 ## API (prefix `/api`, errors: `{"error":{"code","message","details?"}}`)
 

@@ -62,7 +62,7 @@ test('refresh and logout work from the cookie and need the custom header', async
 test('a production cookie is Secure and carries the domain; CORS allows credentials for listed origins only', async () => {
   const { loadConfig } = require('../src/config');
   const { setRefreshCookie } = require('../src/cookie');
-  const config = loadConfig({ NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(40), BCRYPT_ROUNDS: '10', DB_DIALECT: 'sqlite', DB_SYNC: 'true' });
+  const config = loadConfig({ NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(40), BCRYPT_ROUNDS: '10', DATABASE_URL: 'postgres://h/db', DB_SYNC: 'true' });
   assert.equal(config.cookieDomain, '.dslkit.app');
   const sent = [];
   setRefreshCookie({ append: (_n, v) => sent.push(v) }, config, 'tok');

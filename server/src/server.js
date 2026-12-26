@@ -47,7 +47,7 @@ async function main() {
 }
 
 // Only a name taken from this fixed list is printed, never text built from the environment.
-const VARIABLES = ['BCRYPT_ROUNDS', 'CORS_ORIGINS', 'DATABASE_URL', 'DB_DIALECT', 'JWT_SECRET', 'PORT', 'MAIL_OWNER_TO', 'RESEND_API_KEY', 'TRUST_PROXY'];
+const VARIABLES = ['BCRYPT_ROUNDS', 'CORS_ORIGINS', 'DATABASE_URL', 'JWT_SECRET', 'PORT', 'MAIL_OWNER_TO', 'RESEND_API_KEY', 'TRUST_PROXY'];
 
 main().catch((err) => {
   const variable = err instanceof ConfigError ? VARIABLES.find((name) => name === err.variable) : undefined;

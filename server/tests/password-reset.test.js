@@ -207,7 +207,7 @@ describe('log mailer and config', () => {
   });
 
   test('SITE_URL defaults, loses a trailing slash and must be an http address', () => {
-    const base = { JWT_SECRET: randomSecret(), DB_STORAGE: ':memory:' };
+    const base = { JWT_SECRET: randomSecret(), DATABASE_URL: 'postgres://h/db' };
     assert.equal(loadConfig(base).siteUrl, 'http://localhost:5173');
     assert.equal(loadConfig({ ...base, SITE_URL: 'https://dslkit.io/' }).siteUrl, 'https://dslkit.io');
     for (const bad of ['ftp://x.test', 'dslkit.io', 'http://']) {
