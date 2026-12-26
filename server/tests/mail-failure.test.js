@@ -129,3 +129,17 @@ test('a confirmation link that cannot be revoked after a mail failure is logged'
   assert.ok(lines.some((l) => l.includes('could not be revoked')));
   await s.close();
 });
+
+test('/api/ready answers 503 when the database hangs instead of waiting for it', async () => {
+  const s = await startServer({ readyTimeoutMs: 50 });
+  try {
+    s.db.sequelize.query = () => new Promise(() => {});
+    const started = Date.now();
+    const down = await s.api('GET', '/api/ready');
+    assert.equal(down.status, 503);
+    assert.equal(down.body.database, 'down');
+    assert.ok(Date.now() - started < 2000);
+  } finally {
+    await s.close().catch(() => {});
+  }
+});

@@ -41,7 +41,7 @@ const HIGH_LIMITS = {
   passwordResetConfirmRateMax: 100000,
 };
 
-async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger } = {}) {
+async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger, readyTimeoutMs } = {}) {
   const mails = [];
   const letters = [];
   const clock = {
@@ -77,6 +77,7 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
     logger: logger ?? { error() {}, info() {} },
     mailer: mailer ?? capture,
     billingFetch,
+    readyTimeoutMs,
   });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));

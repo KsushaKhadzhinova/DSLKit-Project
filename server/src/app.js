@@ -5,7 +5,7 @@ const { createAiUsage } = require('./ai-usage');
 const { createAiSpend } = require('./ai-spend');
 const { createLoginLock } = require('./login-lock');
 const { createRateLimiter } = require('./rate-limit');
-const { securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
+const { requestId, securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
 const { gzipJson } = require('./compress');
 const { createLogMailer } = require('./mailer');
 const { authRoutes } = require('./routes-auth');
@@ -17,7 +17,15 @@ const { billingRoutes } = require('./routes-billing');
 const { createProvider } = require('./billing/provider');
 const { effectivePlan, limitsFor } = require('./plans');
 
-function createApp({ config, db, now = Date.now, logger = console, mailer = createLogMailer({ logger, production: config.production }), billingFetch }) {
+function createApp({
+  config,
+  db,
+  now = Date.now,
+  logger = console,
+  mailer = createLogMailer({ logger, production: config.production }),
+  billingFetch,
+  readyTimeoutMs = 2000,
+}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -28,6 +36,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   const { limits } = config;
   const loginLock = createLoginLock({ now, maxAttempts: limits.loginMaxAttempts, baseMinutes: limits.loginLockMinutes });
 
+  app.use(requestId);
   app.use(securityHeaders(config.production));
   app.use(cors(config.corsOrigins));
   app.use(gzipJson);
@@ -49,12 +58,19 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   const mailConfigured = mailer.configured !== false;
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', mail: mailConfigured }));
   // Liveness stays cheap for the host's frequent probe; readiness really asks the database.
+  // A database that hangs counts as down: the answer comes within readyTimeoutMs.
   app.get('/api/ready', async (_req, res) => {
+    let timer;
     try {
-      await db.sequelize.query('SELECT 1');
+      const timeout = new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('database timeout')), readyTimeoutMs);
+      });
+      await Promise.race([db.sequelize.query('SELECT 1'), timeout]);
       res.json({ status: 'ready', database: 'ok' });
     } catch {
       res.status(503).json({ status: 'unavailable', database: 'down' });
+    } finally {
+      clearTimeout(timer);
     }
   });
   app.use('/api', authRoutes({ loginLock, config, db, tokens, now, limit, authenticate: auth, mailer, logger, mailConfigured, flushLog: log.flush }));

@@ -159,7 +159,6 @@ import { initExport } from './components/export-menu.js';
 import { initImport } from './components/import-menu.js';
 import { initLanguageDefault } from './components/language-default.js';
 import { initLangSwitch } from './components/lang-switch.js';
-import { initPricing } from './components/pricing.js';
 import { registerServiceWorker } from './components/pwa.js';
 import { initOrientation } from './components/orientation.js';
 import { initEditorLayout } from './components/editor-layout.js';
@@ -196,7 +195,6 @@ export const COMPONENTS = [
   initWaitlistForm,
   initReportIssue,
   initServerAdmin,
-  initPricing,
   initAuthForm,
   initPasswordReset,
   initEmailConfirm,
