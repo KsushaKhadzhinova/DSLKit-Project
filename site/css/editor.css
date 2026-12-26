@@ -3355,3 +3355,8 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 [data-mode='free'] .problems__free {
   border-color: var(--color-warning);
 }
+
+textarea.dialog__input {
+  resize: vertical;
+  font-family: var(--font-mono, monospace);
+}
