@@ -167,3 +167,43 @@ test('without a server the registration form keeps the password fields', async (
   await settle();
   assert.equal(window.document.querySelector('#password').closest('.form__field').hidden, false);
 });
+
+test('submitting either form by the keyboard runs the same action without leaving the page', async () => {
+  const server = await confirmingServer();
+  const { token } = server.state.links[0];
+  const view = open(server, `#token=${token}`);
+  const submit = (form) => {
+    const event = new view.window.Event('submit', { cancelable: true, bubbles: true });
+    form.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  view.fill(PASSWORD);
+  assert.equal(submit(view.set), true);
+  await settle();
+  assert.equal(view.navigate.mock.calls.length, 1);
+  const other = open(server);
+  other.window.document.querySelector('#confirm-email').value = 'not-an-address';
+  assert.equal(submit(other.resendForm), true);
+  await settle();
+  assert.notEqual(other.window.document.querySelector('#confirm-resend [data-confirm-message]').textContent, '');
+});
+
+test('an error code the page does not know is told as a server failure, and the default navigation is the window location', async () => {
+  const server = await confirmingServer();
+  const { token } = server.state.links[0];
+  const make = (fetchImpl) => {
+    const window = new JSDOM(html['app/confirm.html'], { url: `http://localhost/app/confirm.html#token=${token}` }).window;
+    window.fetch = fetchImpl;
+    const api = initEmailConfirm({ root: window.document, storage: memory(), crypto: globalThis.crypto });
+    const $ = (selector) => window.document.querySelector(selector);
+    $('#confirm-password').value = PASSWORD;
+    $('#confirm-password-again').value = PASSWORD;
+    return { api, $ };
+  };
+  const odd = make(async () => new Response(JSON.stringify({ error: 'something_new' }), { status: 418, headers: { 'content-type': 'application/json' } }));
+  await odd.api.choose();
+  assert.notEqual(odd.$('#confirm-set [data-confirm-message]').textContent, '');
+  const real = make(server.fetchImpl);
+  await real.api.choose();
+  assert.equal(real.$('#confirm-set [data-confirm-message]').textContent, '');
+});
