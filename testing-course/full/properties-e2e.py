@@ -208,6 +208,37 @@ with sync_playwright() as p:
         page.screenshot(path=str(SHOTS / "properties-color-ru-dark.png"))
 
     check("PP-14", "Russian page, dark theme: the colour field works", colour_ru_dark)
+    def panel_free():
+        page.set_viewport_size({"width": 1366, "height": 800})
+        load("dfd")
+        pick("Customer")
+        covered = page.evaluate(
+            """() => [...document.querySelectorAll('.canvas__remote .notation__node')].filter((n) => {
+              const r = n.getBoundingClientRect(), v = document.querySelector('.canvas__remote').getBoundingClientRect();
+              const x = r.left + r.width / 2, y = r.top + r.height / 2;
+              if (x > v.right || x < v.left) return false;
+              const hit = document.elementFromPoint(x, y);
+              return hit && hit.closest('.props') !== null;
+            }).map((n) => n.dataset.id)"""
+        )
+        eq(covered, [], "the panel lies over blocks")
+        page.locator('.canvas__remote .notation__node[data-id="2"]').first.click(trial=True)
+        page.set_viewport_size({"width": 1366, "height": 900})
+
+    check("PP-15", "1366x800: the panel does not lie over any visible block", panel_free)
+
+    def zoom_keys():
+        load("dfd")
+        before = page.evaluate("document.querySelector('.canvas__remote').style.getPropertyValue('--canvas-zoom')")
+        page.locator(".canvas__remote").hover(position={"x": 5, "y": 5})
+        page.keyboard.press("Control+=")
+        after = page.evaluate("document.querySelector('.canvas__remote').style.getPropertyValue('--canvas-zoom')")
+        yes(float(after) > float(before), f"Ctrl+= did not zoom in: {before} -> {after}")
+        page.keyboard.press("Control+-")
+        page.keyboard.press("Control+0")
+        eq(page.evaluate("document.querySelector('.canvas__remote').style.getPropertyValue('--canvas-zoom')"), before)
+
+    check("PP-16", "Ctrl+=, Ctrl+- and Ctrl+0 zoom the canvas", zoom_keys)
     check("PP-10", "No errors in the browser console", lambda: yes(not errors, errors[:3]))
     b.close()
 
