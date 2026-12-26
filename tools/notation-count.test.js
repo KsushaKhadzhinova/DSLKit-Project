@@ -20,6 +20,7 @@ const FILES = [
   'site/js/docs/content.ru.js',
   'site/js/docs/content.en.js',
 ];
+// cspell:disable-next-line
 const COUNT = /(?:\b(\d+) (?:нотац|notation)|Нотаций (\d+)|всего (\d+)[.\s]|(\d+) notations in all)/g;
 // Historical statements (mockups, later additions) name a smaller number on purpose.
 const HISTORY = /в макетах|in the mockups|из них|аудит/;
