@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 // The wizard "Automatic build": a description (by rules), a code in another language (Mermaid, PlantUML, DSLKit) or, on the server with a key, an AI answer
 // becomes DSLKit code. Every result is checked by parseDiagram and the problems are returned with it.
 import { formatProblem, parseDiagram } from '../notations/index.js';
@@ -45,6 +44,7 @@ export const detectNotation = (text, parsed, rules) => {
 const failure = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 
 // A description becomes code by the rules. `notation` is a key of BUILDABLE or 'auto'.
+/** @param {string} text @param {{ notation?: string, lang?: string, rules?: any }} [options] */
 export const buildFromDescription = (text, { notation = 'auto', lang, rules } = {}) => {
   const source = String(text ?? '').trim();
   if (source === '') return failure('empty');
@@ -57,6 +57,7 @@ export const buildFromDescription = (text, { notation = 'auto', lang, rules } = 
   return { ok: true, source: 'rules', notation: detection.key, dsl, ranking: detection.ranking, trace: detection.trace, ...check(dsl, language) };
 };
 
+/** @type {[RegExp, string][]} */
 const FORMATS = [
   [/^\s*diagram\s/m, 'dsl'],
   [/@startuml/i, 'plantuml'],
@@ -64,6 +65,7 @@ const FORMATS = [
   [/^\s*(strict\s+)?(di)?graph\s+\S*\s*\{/m, 'dot'],
 ];
 export const FILE_EXTENSIONS = ['.dsl', '.mmd', '.mermaid', '.puml', '.plantuml', '.pu', '.md', '.txt'];
+/** @type {Record<string, string>} */
 const BY_EXTENSION = { '.dsl': 'dsl', '.mmd': 'mermaid', '.mermaid': 'mermaid', '.puml': 'plantuml', '.plantuml': 'plantuml', '.pu': 'plantuml' };
 
 // The format of a text: from the content, or from the name of the file when the content does not tell.
