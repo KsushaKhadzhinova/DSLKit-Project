@@ -14,6 +14,7 @@ import { renderIdef0 } from './idef0-render.js';
 import { generators as sequenceGenerators, parseSequence, render as renderSequence } from './sequence.js';
 import { activity, bpmn, dfd, gostFlow, idef3, petri, state, usecase } from './specs.js';
 import { gantt } from './specs-gantt.js';
+import { pert } from './pert.js';
 import { c4, decision, epc, mindmap, network, nodetree, orgchart } from './specs-more.js';
 import { communication, component, composite, deployment, idef5, object, overview, packages, profile } from './specs-uml.js';
 import { generators as timingGenerators, parseTiming, render as renderTiming } from './timing.js';
@@ -110,6 +111,7 @@ export const NOTATIONS = {
   c4: entry('C4', 'C4 — контекст и контейнеры', 'C4 — context and containers', fromSpec(c4)),
   network: entry('Network', 'Схема компьютерной сети', 'Network diagram', fromSpec(network)),
   decision: entry('Decision', 'Дерево решений', 'Decision tree', fromSpec(decision)),
+  pert: entry('PERT', 'PERT — сетевой график', 'PERT — network chart', fromSpec(pert)),
   epc: entry('eEPC', 'eEPC — цепочка процессов по событиям', 'eEPC — event-driven process chain', fromSpec(epc)),
   gantt: entry('Gantt', 'Диаграмма Ганта', 'Gantt chart', gantt),
 };

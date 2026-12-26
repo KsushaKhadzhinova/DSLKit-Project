@@ -25,6 +25,10 @@ const TEXT = {
     exampleOther: 'Тот же пример на английском',
     none: 'пишутся в коде, см. пример',
     notes: {
+      pert: [
+        '`activity id "Название"` задаёт работу. Время: `duration=4` или три оценки PERT `o=2 m=4 p=6` (оптимистичная, вероятная, пессимистичная). Ожидаемое время te = (o + 4m + p) / 6 печатается под названием. `event id "Название"` это точка плана без длительности. `precedes a -> b`: b начинается после a.',
+        'Ошибки с номером строки: время не число, не хватает оценок, нарушен порядок o ≤ m ≤ p, цикл зависимостей. Предупреждения: нет времени, несколько начал или концов, работа без связей. Совет называет критический путь и его длину.',
+      ],
       gantt: [
         '`task id "Название"` задаёт задачу. Начало: `start=3` (номер дня) или `start=2026-03-02`. Длительность: `days=5`; вместо неё можно задать конец `end=`. Дата в `end` это последний день работы, число это точка на оси, где задача заканчивается. Без `start` задача начинается после самой поздней задачи, от которой зависит.',
         '`done=40` показывает готовность в процентах, `color=#rrggbb` задаёт цвет, `milestone id` это веха без длительности.',
@@ -70,6 +74,10 @@ const TEXT = {
     exampleOther: 'The same example in Russian',
     none: 'written in the code, see the example',
     notes: {
+      pert: [
+        '`activity id "Name"` declares a piece of work. Its time is `duration=4` or the three estimates of PERT `o=2 m=4 p=6` (optimistic, most likely, pessimistic). The expected time te = (o + 4m + p) / 6 is printed under the name. `event id "Name"` is a point of the plan with no length. `precedes a -> b`: b starts after a.',
+        'Errors with line numbers: a time that is not a number, missing estimates, the order o ≤ m ≤ p broken, a loop of dependencies. Warnings: no time, several starts or ends, an isolated work. A hint tells the critical path and its length.',
+      ],
       gantt: [
         '`task id "Name"` declares a task. Its start is `start=3` (a day number) or `start=2026-03-02`. Its length is `days=5`, or give the end with `end=`. A date in `end` is the last day of work, a number is the point on the axis where the task stops. Without `start` a task follows the latest task it depends on.',
         '`done=40` shows progress in percent, `color=#rrggbb` sets the colour, `milestone id` is a point without length.',

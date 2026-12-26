@@ -437,6 +437,19 @@ flow e2 -> f2
 flow e3 -> f3
 flow f2 -> e4
 flow f3 -> e5`,
+  pert: `diagram pert "Release network"
+event start "Start"
+activity design "Design" o=2 m=4 p=6
+activity build "Build" o=5 m=8 p=17
+activity docs "Write docs" duration=4
+activity test "Test" o=2 m=3 p=4
+event done "Release"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done`,
   gantt: `diagram gantt "Release plan"
 group prep "Preparation"
 task design "Design" days=5 done=100 group=prep
@@ -457,6 +470,6 @@ export const KEYWORDS = new Set(
     'decision merge fork join initial final state object component provide require delegate depend classifier part port connect node device environment ' +
     'artifact deploy communicate package element contains import access profile metaclass stereotype message lifeline at interaction uob and or xor referent ' +
     'precedence relational objectflow kind individual isa partof instanceof relation predefined io preparation manual document connector offpage storage display keyboard stored memory sequential card papertape transfer channel skip loopstart loopend concurrent ' +
-    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group inclusive choice chance'
+    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes inclusive choice chance'
   ).split(' '),
 );

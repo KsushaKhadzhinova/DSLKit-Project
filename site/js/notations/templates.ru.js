@@ -439,6 +439,19 @@ flow e2 -> f2
 flow e3 -> f3
 flow f2 -> e4
 flow f3 -> e5`,
+  pert: `diagram pert "Сетевой график релиза"
+event start "Старт"
+activity design "Проектирование" o=2 m=4 p=6
+activity build "Разработка" o=5 m=8 p=17
+activity docs "Документация" duration=4
+activity test "Тестирование" o=2 m=3 p=4
+event done "Релиз"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done`,
   gantt: `diagram gantt "План выпуска"
 group prep "Подготовка"
 task design "Проектирование" days=5 done=100 group=prep

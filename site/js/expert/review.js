@@ -4,7 +4,7 @@ import { KB_NOTATION } from './kb-notation.js';
 import { KB_REVIEW } from './kb-review.js';
 
 const FLOW = new Set(['bpmn', 'gost', 'uml-activity', 'uml-state']);
-const ACYCLIC = new Set(['dag', 'orgchart', 'nodetree', 'mindmap', 'decision']);
+const ACYCLIC = new Set(['dag', 'orgchart', 'nodetree', 'mindmap', 'decision', 'pert']);
 const START = /start|initial/;
 const END = /end|final|stop|terminate/;
 const LONG_LABEL = 40;

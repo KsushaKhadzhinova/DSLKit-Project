@@ -1409,4 +1409,106 @@ export const MORE_RULES = [
     },
     fix: { ru: 'Назовите потомка номером родителя и цифрой 1–6', en: 'Number the child with the parent number and a digit 1 to 6' },
   },
+  {
+    id: 'pert-time',
+    notations: ['pert'],
+    level: 'error',
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    message: {
+      ru: 'Время «{name}» у «{id}» не число: «{value}». Пишите неотрицательное число, например {name}=3',
+      en: 'The time "{name}" of "{id}" is not a number: "{value}". Write a non-negative number, for example {name}=3',
+    },
+    fix: { ru: 'Запишите время числом', en: 'Write the time as a number' },
+  },
+  {
+    id: 'pert-both',
+    notations: ['pert'],
+    level: 'warning',
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    message: {
+      ru: 'У «{id}» заданы и duration, и оценки o, m, p: учтена только duration',
+      en: '"{id}" has both duration and the estimates o, m, p: only duration is used',
+    },
+    fix: { ru: 'Оставьте duration или три оценки', en: 'Keep duration or the three estimates' },
+  },
+  {
+    id: 'pert-no-time',
+    notations: ['pert'],
+    level: 'warning',
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    message: {
+      ru: 'У работы «{id}» нет оценки времени: задайте duration или o, m, p',
+      en: 'The activity "{id}" has no time: give duration or o, m, p',
+    },
+    fix: { ru: 'Добавьте duration или три оценки o, m, p', en: 'Add duration or the three estimates o, m, p' },
+  },
+  {
+    id: 'pert-estimate-missing',
+    notations: ['pert'],
+    level: 'error',
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    message: {
+      ru: 'У работы «{id}» не хватает оценки «{name}»: для PERT нужны три оценки o, m, p',
+      en: 'The activity "{id}" lacks the estimate "{name}": PERT needs the three estimates o, m, p',
+    },
+    fix: { ru: 'Задайте все три оценки', en: 'Give all three estimates' },
+  },
+  {
+    id: 'pert-order',
+    notations: ['pert'],
+    level: 'error',
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    message: {
+      ru: 'У работы «{id}» нарушен порядок оценок: нужно o ≤ m ≤ p',
+      en: 'The estimates of "{id}" are out of order: o ≤ m ≤ p is required',
+    },
+    fix: {
+      ru: 'Поставьте оптимистичную оценку не больше вероятной, а её не больше пессимистичной',
+      en: 'Make the optimistic estimate at most the most likely, and that at most the pessimistic',
+    },
+  },
+  {
+    id: 'pert-many-starts',
+    notations: ['pert'],
+    level: 'warning',
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    message: {
+      ru: 'У сети {n} начальных работ: у сетевого графика одно начальное событие',
+      en: 'The network has {n} start nodes: a PERT network has one start event',
+    },
+    fix: { ru: 'Сведите начало к одному событию', en: 'Bring the start down to one event' },
+  },
+  {
+    id: 'pert-many-ends',
+    notations: ['pert'],
+    level: 'warning',
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    message: {
+      ru: 'У сети {n} конечных работ: у сетевого графика одно завершающее событие',
+      en: 'The network has {n} end nodes: a PERT network has one end event',
+    },
+    fix: { ru: 'Сведите конец к одному событию', en: 'Bring the end down to one event' },
+  },
+  {
+    id: 'pert-cycle',
+    notations: ['pert'],
+    level: 'error',
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    message: {
+      ru: 'Работы замкнулись в кольцо: {path}',
+      en: 'The activities form a loop: {path}',
+    },
+    fix: { ru: 'Разорвите цикл: работа не может зависеть от себя', en: 'Break the loop: an activity cannot depend on itself' },
+  },
+  {
+    id: 'pert-critical',
+    notations: ['pert'],
+    level: 'hint',
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    message: {
+      ru: 'Критический путь: {path}, ожидаемая длительность {length}',
+      en: 'Critical path: {path}, expected length {length}',
+    },
+    fix: { ru: 'Сократите работы критического пути, чтобы ускорить проект', en: 'Shorten the activities of the critical path to finish sooner' },
+  },
 ];
