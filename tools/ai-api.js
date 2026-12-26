@@ -16,6 +16,7 @@ import {
   tokensOf,
   worstCase,
 } from './ai-budget.js';
+import { TOPIC_FRAME, checkTopic, refusalText } from './ai-topic.js';
 import { reviewWithAi } from './ai-review.js';
 import { buildReference } from './dsl-reference.js';
 import { listNotations } from './render-api.js';
@@ -72,6 +73,7 @@ export const buildSystemPrompt = (reference, lang) => {
     `Write the labels in ${lang === 'en' ? 'English' : 'Russian'} unless the input uses another language. Identifiers may be Latin or Cyrillic letters, digits, "_" and "-"; labels go in double quotes.`,
     'Every link must point to declared elements. Give every diagram a start and an end where the notation has them.',
     `Language reference:\n${reference.slice(0, MAX_REFERENCE)}`,
+    TOPIC_FRAME,
   ].join('\n\n');
 };
 
@@ -422,6 +424,8 @@ export const createAiHandler = ({
       if (checked.input === undefined) return fail(res, checked.status, checked.code, checked.message);
       const wait = rateLimited(client, perMinute);
       if (wait > 0) return fail(res, 429, 'rate-limit', 'Too many requests, try again later', { retryAfter: wait }, { 'Retry-After': String(wait) });
+      // A question about something else gets a refusal before any token is spent. Code, pictures and reviews are checked by the parser.
+      if (checked.input.mode === 'idea' && !checkTopic(checked.input.text).ok) return fail(res, 422, 'off-topic', refusalText(body.lang ?? 'ru'));
       if (await exhausted(res, config, quota)) return true;
       let result;
       try {
