@@ -214,21 +214,35 @@
             ><span>Export</span>
           </summary>
           <div class="editor-menu__panel" role="group" aria-label="Export">
-            <button type="button" class="button button--ghost" data-export="svg">Export SVG</button
-            ><button type="button" class="button button--ghost" data-export="png">Export PNG</button
-            ><button type="button" class="button button--ghost" data-export="jpeg">Export JPEG</button
-            ><button type="button" class="button button--ghost" data-export="drawio" title="Blocks and lines become draw.io shapes you can edit">
-              Export draw.io</button
-            ><button type="button" class="button button--ghost" data-export="html">Export HTML</button
-            ><button type="button" class="button button--ghost" data-export="pdf">Export PDF</button
-            ><button type="button" class="button button--ghost" data-export="zip">Everything as a ZIP archive</button
-            ><button type="button" class="button button--ghost" data-export="copy-png">Copy PNG</button
-            ><button type="button" class="button button--ghost" data-export="copy-svg">Copy SVG</button
-            ><button type="button" class="button button--ghost" data-export="puml" aria-disabled="false" aria-describedby="export-text-note">
-              Export PlantUML (.puml)</button
-            ><button type="button" class="button button--ghost" data-export="mmd" aria-disabled="false" aria-describedby="export-text-note">
-              Export Mermaid (.mmd)
-            </button>
+            <div class="editor-menu__group" role="group" aria-label="Image">
+              <p class="editor-menu__title" aria-hidden="true">Image</p>
+              <button type="button" class="button button--ghost" data-export="svg">Export SVG</button>
+              <button type="button" class="button button--ghost" data-export="png">Export PNG</button>
+              <button type="button" class="button button--ghost" data-export="jpeg">Export JPEG</button>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="Document">
+              <p class="editor-menu__title" aria-hidden="true">Document</p>
+              <button type="button" class="button button--ghost" data-export="pdf">Export PDF</button>
+              <button type="button" class="button button--ghost" data-export="html">Export HTML</button>
+              <button type="button" class="button button--ghost" data-export="zip">Everything as a ZIP archive</button>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="Other tools">
+              <p class="editor-menu__title" aria-hidden="true">Other tools</p>
+              <button type="button" class="button button--ghost" data-export="drawio" title="Blocks and lines become draw.io shapes you can edit">
+                Export draw.io
+              </button>
+              <button type="button" class="button button--ghost" data-export="puml" aria-disabled="false" aria-describedby="export-text-note">
+                Export PlantUML (.puml)
+              </button>
+              <button type="button" class="button button--ghost" data-export="mmd" aria-disabled="false" aria-describedby="export-text-note">
+                Export Mermaid (.mmd)
+              </button>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="To the clipboard">
+              <p class="editor-menu__title" aria-hidden="true">To the clipboard</p>
+              <button type="button" class="button button--ghost" data-export="copy-png">Copy PNG</button>
+              <button type="button" class="button button--ghost" data-export="copy-svg">Copy SVG</button>
+            </div>
             <p class="editor-menu__note" id="export-text-note" data-export-note></p>
           </div>
         </details>

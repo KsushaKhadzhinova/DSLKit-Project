@@ -13,7 +13,9 @@ Workflow `.github/workflows/neon-backup.yml` каждый день в 03:17 UTC 
 3. Секрет репозитория (там же, Secrets): `NEON_DATABASE_URL` = строка подключения Neon (достаточно роли только для чтения, прямой хост, не pooled).
 4. Один раз запустить workflow вручную (Actions, Neon backup, Run workflow) и проверить, что artifact появился.
 
-Пока секрета и переменной нет, задача завершается без ошибки.
+Пока секрета или переменной нет, задача завершается ошибкой (красная) с пояснением в аннотации: бэкап молча не пропускается.
+
+Как проверить, что бэкап включён: во вкладке Actions последний запуск Neon backup зелёный, в нём есть artifact `neon-backup` (хранится 14 дней), а файл `neon-ГГГГММДД.dump.age` расшифровывается приватным ключом (`age -d -i backup-key.txt`).
 
 ### Восстановление
 
@@ -42,7 +44,9 @@ The workflow `.github/workflows/neon-backup.yml` runs a `pg_dump` of the Neon da
 3. Repository secret (same page, Secrets): `NEON_DATABASE_URL` = the Neon connection string (a read-only role is enough; use the direct host, not the pooled one).
 4. Run the workflow once by hand (Actions, Neon backup, Run workflow) and check that the artifact appears.
 
-Until the secret and the variable exist the job exits quietly (green).
+Until the secret and the variable both exist the job fails (red) with an error annotation, so a missing backup is never silent.
+
+How to check that the backup is on: in the Actions tab the latest Neon backup run is green and has an artifact `neon-backup` (kept 14 days), and the file `neon-YYYYMMDD.dump.age` decrypts with the private key (`age -d -i backup-key.txt`).
 
 ### Restore
 

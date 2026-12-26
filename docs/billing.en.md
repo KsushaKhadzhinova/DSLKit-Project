@@ -19,3 +19,7 @@ The price guideline is 5 USD a month. The yearly price is TO FILL IN: the old do
 ## Still open
 
 Plans page, upgrade prompt, legal pages, e2e, lifting the export limit for Pro.
+
+## Monthly spending ceiling of the AI
+
+A hard limit in money, not in requests: `AI_MONTHLY_BUDGET_USD` (5 USD per UTC calendar month by default; the documents said both 5 and 10, the smaller one is taken). The cost of every answer is counted from the tokens the provider reports (Anthropic, OpenAI-compatible, Gemini) and the price per million tokens `AI_PRICE_INPUT_USD` (default 3) and `AI_PRICE_OUTPUT_USD` (default 15); an answer without tokens is counted at its worst case. The sum, in millionths of a dollar, is kept in the table `ai_spend` (migration 013), in memory without a database. Before a request its worst case (three attempts) is reserved; after the answer the reservation is replaced by the real cost. At 80% of the month one warning goes to the log; at 100% every AI request gets 429 `budget-exhausted` with a text in Russian and English and `resetAt` (the 1st of next month); the rest of the site and `/api/ai/status` keep working. The prices and the budget on Render are set by the owner.

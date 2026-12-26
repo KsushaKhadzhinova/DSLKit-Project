@@ -41,7 +41,7 @@ const HIGH_LIMITS = {
   passwordResetConfirmRateMax: 100000,
 };
 
-async function startServer({ env = {}, limits = {}, mailer, billingFetch } = {}) {
+async function startServer({ env = {}, limits = {}, mailer, billingFetch, readyTimeoutMs } = {}) {
   const mails = [];
   const clock = {
     now: 1_800_000_000_000,
@@ -65,7 +65,15 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch } = {})
   );
   const db = await createDatabase(config);
   const capture = { sendPasswordReset: async (mail) => void mails.push(mail) };
-  const { app, quotaFor } = createApp({ config, db, now: () => clock.now, logger: { error() {}, info() {} }, mailer: mailer ?? capture, billingFetch });
+  const { app, quotaFor } = createApp({
+    config,
+    db,
+    now: () => clock.now,
+    logger: { error() {}, info() {} },
+    mailer: mailer ?? capture,
+    billingFetch,
+    readyTimeoutMs,
+  });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
