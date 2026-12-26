@@ -8,6 +8,7 @@ import {
   checkFamilies,
   checkSheet,
   checkTokens,
+  checkUndefined,
   declarations,
   formatReport,
   stripComments,
@@ -164,4 +165,14 @@ test('the system contrast, forced colours and reduced motion preferences are all
   );
   assert.match(sheets['components.css'], /@media \(forced-colors: active\)/);
   assert.match(sheets['orientation.css'], /@media \(forced-colors: active\)/);
+});
+
+test('a var() without a fallback must be defined in some sheet, script-set tokens excepted', () => {
+  const sheets = {
+    'a.css':
+      ':root {\n  --known: 1px;\n}\n.x {\n  border-radius: var(--radius-md);\n  margin: var(--known);\n  width: var(--canvas-zoom);\n  /* var(--commented) */\n}',
+    'b.css': '.y {\n  gap: var(--known);\n}',
+  };
+  assert.deepEqual(checkUndefined(sheets), [{ file: 'a.css', line: 5, rule: 'token', text: '--radius-md is not defined' }]);
+  assert.deepEqual(checkUndefined({ 'c.css': '.z {\n  color: var(--known, red);\n}\n:root {\n  --known: 1;\n}' }), []);
 });

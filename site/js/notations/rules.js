@@ -7,10 +7,15 @@ import { MORE_RULES } from './rules-data-more.js';
 //   notations  the notations it applies to ('*' = every notation)
 //   level      'error' | 'warning' | 'hint'  (the default strictness of the rule)
 //   levels     optional { notation: level }: the level of the rule in one notation when it differs
+//   standard   optional { notation|'*': level|'off' }: the level in the "by standard" mode, where the rule is stricter than the standard (a DSLKit study rule)
 //   source     { doc, clause, verified }: the standard or source it comes from; clause is null until confirmed against the original
 //   message    { ru, en }: the text of the problem, {name} is filled from the parameters
 //   fix        { ru, en }: how to fix it
 export const LEVELS = ['error', 'warning', 'hint'];
+
+// The modes of the rule check: study keeps every rule (the default), standard keeps only what the standard requires.
+export const MODES = ['study', 'standard'];
+export const DEFAULT_MODE = 'study';
 
 // The problem list of the editor still calls the lowest level "info".
 const SEVERITY = { error: 'error', warning: 'warning', hint: 'info' };
@@ -25,6 +30,7 @@ export const ruleFaults = (rule) => {
   if (!Array.isArray(rule.notations) || rule.notations.length === 0) faults.push('notations');
   if (!LEVELS.includes(rule.level)) faults.push('level');
   if (rule.levels !== undefined && !Object.values(rule.levels).every((level) => LEVELS.includes(level))) faults.push('levels');
+  if (rule.standard !== undefined && !Object.values(rule.standard).every((level) => LEVELS.includes(level) || level === 'off')) faults.push('standard');
   if (!text(rule.source?.doc) || typeof rule.source?.verified !== 'boolean') faults.push('source');
   LANGS.forEach((lang) => {
     if (!text(rule.message?.[lang])) faults.push(`message.${lang}`);
@@ -52,15 +58,24 @@ export const ruleOf = (id) => RULES.get(id);
 export const RULE_MESSAGES = Object.fromEntries([...RULES.values()].map((rule) => [rule.id, rule.message]));
 
 // The level of a rule in a notation: the override of the notation if there is one, else the level of the rule.
-export const levelOf = (rule, notation) => rule.levels?.[notation] ?? rule.level;
+// In the standard mode a rule that is stricter than the standard takes the level from rule.standard ('off' = not reported).
+export const levelOf = (rule, notation, mode = DEFAULT_MODE) => {
+  const study = rule.levels?.[notation] ?? rule.level;
+  return mode === 'standard' ? (rule.standard?.[notation] ?? rule.standard?.['*'] ?? study) : study;
+};
+
+// A rule that is stricter than the standard in this notation: the panel says it is a DSLKit rule.
+export const isStudyRule = (rule, notation) => (rule.standard?.[notation] ?? rule.standard?.['*']) !== undefined;
 
 // Sets the severity of every problem of a registered rule from the registry, so a rule has one level in one place.
 // A code that is not a rule (the analysis notes of a graph, say) keeps its own severity.
-export const applyRegistry = (problems, notation) =>
-  problems.map((item) => {
-    const rule = RULES.get(item.code);
-    return rule ? { ...item, severity: SEVERITY[levelOf(rule, notation)] } : item;
-  });
+export const applyRegistry = (problems, notation, mode = DEFAULT_MODE) =>
+  problems
+    .map((item) => {
+      const rule = RULES.get(item.code);
+      return rule ? { ...item, severity: SEVERITY[levelOf(rule, notation, mode)] ?? 'off' } : item;
+    })
+    .filter((item) => item.severity !== 'off');
 
 // A problem of a registered rule: the severity comes from the registry, so a rule has one level in one place.
 export const ruleProblem = (id, line, params = {}) => {
@@ -70,12 +85,12 @@ export const ruleProblem = (id, line, params = {}) => {
 };
 
 const LABELS = {
-  ru: { rule: 'Правило', source: 'Источник', fix: 'Как исправить', unconfirmed: 'пункт не подтверждён' },
-  en: { rule: 'Rule', source: 'Source', fix: 'How to fix', unconfirmed: 'clause not confirmed' },
+  ru: { rule: 'Правило', source: 'Источник', fix: 'Как исправить', unconfirmed: 'пункт не подтверждён', study: 'правило DSLKit, не требование стандарта' },
+  en: { rule: 'Rule', source: 'Source', fix: 'How to fix', unconfirmed: 'clause not confirmed', study: 'a DSLKit rule, not a requirement of the standard' },
 };
 
 // The explanation of a problem for the panel: the rule, its source and the fix. Null for a problem that is not a registered rule (syntax errors).
-export const describeRule = (code, lang, registry = RULES) => {
+export const describeRule = (code, lang, registry = RULES, notation = null) => {
   const rule = registry.get(code);
   if (!rule) return null;
   const language = normalizeLanguage(lang);
@@ -88,6 +103,7 @@ export const describeRule = (code, lang, registry = RULES) => {
     rule: `${labels.rule}: ${rule.id}`,
     source: `${labels.source}: ${source}`,
     fix: `${labels.fix}: ${rule.fix[language]}`,
+    ...(notation && isStudyRule(rule, notation) ? { note: labels.study } : {}),
   };
 };
 
