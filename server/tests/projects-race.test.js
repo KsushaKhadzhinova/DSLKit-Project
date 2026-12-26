@@ -34,7 +34,10 @@ describe('projects: parallel deletes and bounded lists', () => {
         call('POST', `/api/projects/${p.id}/trash`),
         call('POST', `/api/projects/${p.id}/restore`),
       ]);
-      assert.ok(res.every((r) => [200, 204, 404].includes(r.status)), res.map((r) => r.status).join());
+      assert.ok(
+        res.every((r) => [200, 204, 404].includes(r.status)),
+        res.map((r) => r.status).join(),
+      );
       assert.equal((await call('GET', `/api/projects/${p.id}`)).status, 404);
     }
   });
