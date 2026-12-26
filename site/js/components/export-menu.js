@@ -5,6 +5,7 @@ import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from 
 import { drawioShapesFile } from '../utils/drawio-shapes.js';
 import { createFontStore } from '../storage/fonts.js';
 import { embedFont } from '../utils/fonts.js';
+import { vsdxFile } from '../utils/vsdx-file.js';
 import { pdfFromJpeg } from '../utils/pdf-file.js';
 import { zipFiles } from '../utils/zip-writer.js';
 import { readCode } from './code-lines.js';
@@ -77,6 +78,15 @@ const FORMATS = {
       const size = sizeOf(svg);
       const text = drawioShapesFile({ title, svg, source, ...size }) ?? drawioFile({ title, svgText: serializeSvg(svg, window), source, ...size });
       return new window.Blob([text], { type: 'application/vnd.jgraph.mxfile' });
+    },
+  },
+  // Visio: only a drawing with blocks can become shapes; a picture of another kind has none, and the export reports a failure.
+  vsdx: {
+    extension: 'vsdx',
+    make: ({ svg, window, title }) => {
+      const bytes = vsdxFile({ title, svg, ...sizeOf(svg) });
+      if (bytes === null) throw new Error('The drawing has no blocks to turn into Visio shapes.');
+      return new window.Blob([bytes], { type: 'application/vnd.ms-visio.drawing' });
     },
   },
   pdf: {

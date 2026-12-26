@@ -10,7 +10,18 @@ const files = walk(SITE);
 const pages = files.filter((f) => f.endsWith('.html'));
 const hosts = policyHosts();
 // Addresses that are only links, XML namespaces or text, never loaded by the page.
-const NOT_LOADED = new Set(['github.com', 'schema.org', 'www.w3.org', 'dslkit.app', 'x', 'www.nalog.gov.ru', 'pravo.by', 'europa.eu']);
+const NOT_LOADED = new Set([
+  'github.com',
+  'schema.org',
+  'www.w3.org',
+  'dslkit.app',
+  'x',
+  'www.nalog.gov.ru',
+  'pravo.by',
+  'europa.eu',
+  'schemas.microsoft.com',
+  'schemas.openxmlformats.org',
+]);
 const name = (file) => relative(SITE, file).replaceAll('\\', '/');
 
 test('the panel header is Report-Only first, and the enforcing one adds upgrade-insecure-requests', () => {

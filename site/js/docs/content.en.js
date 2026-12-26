@@ -246,7 +246,7 @@ On a Mac, Cmd works instead of Ctrl.`,
 
 The "⋯" menu of the editor saves the diagram that is on the canvas now (press Run first):
 
-- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **draw.io** is a \`.drawio\` file for diagrams.net with real shapes and connectors you can edit in draw.io (a drawing made by Kroki is placed as one picture); **HTML** is a self-contained page with the drawing and the code; **PDF** is one page with the drawing; **ZIP** is the whole diagram in one archive (the code, SVG, PNG, HTML and, where exact, PlantUML and Mermaid). The buttons **Copy PNG** and **Copy SVG** put the drawing on the clipboard (the image to paste into a document, the SVG as text).
+- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **Visio** is a \`.vsdx\` file for Microsoft Visio and free viewers with shapes, text and connectors (straight lines are glued to their blocks; a drawing made by Kroki cannot be exported to Visio); **draw.io** is a \`.drawio\` file for diagrams.net with real shapes and connectors you can edit in draw.io (a drawing made by Kroki is placed as one picture); **HTML** is a self-contained page with the drawing and the code; **PDF** is one page with the drawing; **ZIP** is the whole diagram in one archive (the code, SVG, PNG, HTML and, where exact, PlantUML and Mermaid). The buttons **Copy PNG** and **Copy SVG** put the drawing on the clipboard (the image to paste into a document, the SVG as text).
 - The file name comes from the title of the diagram. If the canvas is empty the editor asks you to run first.
 
 ## Import
