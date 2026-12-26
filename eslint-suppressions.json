@@ -184,16 +184,6 @@
       "count": 1
     }
   },
-  "site/js/expert/kb-notation.js": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "site/js/expert/kb-review.js": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "site/js/lang-early.js": {
     "complexity": {
       "count": 1

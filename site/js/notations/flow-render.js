@@ -236,8 +236,8 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
     placed.set(node.id, { ...item, x, y: cy - item.h / 2, cx: x + item.w / 2, cy });
   });
   const laid = {
-    width: Math.max(...[...placed.values()].map((item) => item.x + item.w)) + MARGIN,
-    height: Math.max(...[...placed.values()].map((item) => item.y + item.h)) + MARGIN,
+    width: Math.max(0, ...[...placed.values()].map((item) => item.x + item.w)) + MARGIN,
+    height: Math.max(0, ...[...placed.values()].map((item) => item.y + item.h)) + MARGIN,
   };
   const { width, height } = applyPositions(placed, laid);
 
