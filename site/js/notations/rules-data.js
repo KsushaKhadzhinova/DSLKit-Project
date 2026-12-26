@@ -357,7 +357,10 @@ export const RULE_LIST = [
     notations: ['uml-class', 'idef4'],
     level: 'error',
     source: { doc: 'OMG UML 2.5.1', clause: null, verified: false, origin: 'method' },
-    message: { ru: 'Роль «{value}» не имя: роль начинается с буквы (перед именем может стоять + - # ~)', en: 'Role "{value}" is not a name: a role starts with a letter (+ - # ~ may stand before it)' },
+    message: {
+      ru: 'Роль «{value}» не имя: роль начинается с буквы (перед именем может стоять + - # ~)',
+      en: 'Role "{value}" is not a name: a role starts with a letter (+ - # ~ may stand before it)',
+    },
     fix: { ru: 'Запишите роль как имя: "1 : владелец"', en: 'Write the role as a name: "1 : owner"' },
   },
   {

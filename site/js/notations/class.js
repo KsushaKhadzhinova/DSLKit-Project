@@ -81,6 +81,39 @@ const splitEnd = (end) => {
   return colon < 0 ? [end, ''] : [end.slice(0, colon).trim(), end.slice(colon + 1).trim()];
 };
 
+// One line of a class body: modifiers, a name, parameters and a type.
+const parseMember = (line, n, problems) => {
+  const flags = { vis: '', derived: false, isStatic: false, isAbstract: false };
+  let rest = line;
+  for (let found = PREFIX.exec(rest); found; found = PREFIX.exec(rest)) {
+    if (found[1]) flags.vis = found[1];
+    if (found[2]) flags.derived = true;
+    const word = found[3] ?? found[4];
+    if (word === 'static') flags.isStatic = true;
+    if (word === 'abstract') flags.isAbstract = true;
+    rest = rest.slice(found[0].length);
+  }
+  const match = MEMBER.exec(rest);
+  if (!match) {
+    problems.push(problem(n, 'error', 'syntax', { text: line }));
+    return null;
+  }
+  const member = {
+    ...flags,
+    vis: flags.vis || '+',
+    name: match[1],
+    method: match[2] !== undefined,
+    params: (match[2] ?? '').trim(),
+    type: match[3] ?? '',
+    mult: '',
+    def: '',
+    line: n,
+  };
+  splitType(member);
+  if (member.mult !== '' && !validMultiplicity(member.mult)) problems.push(problem(n, 'error', 'class-mult', { value: member.mult }));
+  return member;
+};
+
 export const parseClassModel = (lines, header, notation) => {
   const model = { notation, kind: 'class', title: header.title, classes: [], relations: [], problems: [] };
   let open = null;
@@ -91,32 +124,8 @@ export const parseClassModel = (lines, header, notation) => {
     if (open && line === '}') {
       open = null;
     } else if (open) {
-      const flags = { vis: '', derived: false, isStatic: false, isAbstract: false };
-      let rest = line;
-      for (let found = PREFIX.exec(rest); found; found = PREFIX.exec(rest)) {
-        if (found[1]) flags.vis = found[1];
-        if (found[2]) flags.derived = true;
-        const word = found[3] ?? found[4];
-        if (word === 'static') flags.isStatic = true;
-        if (word === 'abstract') flags.isAbstract = true;
-        rest = rest.slice(found[0].length);
-      }
-      if ((match = MEMBER.exec(rest))) {
-        const member = {
-          ...flags,
-          vis: flags.vis || '+',
-          name: match[1],
-          method: match[2] !== undefined,
-          params: (match[2] ?? '').trim(),
-          type: match[3] ?? '',
-          mult: '',
-          def: '',
-          line: n,
-        };
-        splitType(member);
-        if (member.mult !== '' && !validMultiplicity(member.mult)) model.problems.push(problem(n, 'error', 'class-mult', { value: member.mult }));
-        open.members.push(member);
-      } else model.problems.push(problem(n, 'error', 'syntax', { text: line }));
+      const member = parseMember(line, n, model.problems);
+      if (member) open.members.push(member);
     } else if ((match = CLASS.exec(line))) {
       const known = byId.get(match[2]);
       const cls = { id: match[2], label: unquote(match[3] ?? match[2]), stereotype: match[1], tag: (match[4] ?? '').trim(), members: [], line: n };
@@ -194,7 +203,8 @@ export const parseClassModel = (lines, header, notation) => {
 
 const attrsOf = (cls) => cls.members.filter((member) => !member.method);
 const methodsOf = (cls) => cls.members.filter((member) => member.method);
-const mults = (relation) => [endText(relation.fromMult, relation.fromRole), relation.label, endText(relation.toMult, relation.toRole)].filter(Boolean).join(' ');
+const mults = (relation) =>
+  [endText(relation.fromMult, relation.fromRole), relation.label, endText(relation.toMult, relation.toRole)].filter(Boolean).join(' ');
 
 const toDot = (model) => {
   const alias = new Map(model.classes.map((cls, index) => [cls.id, `c${index}`]));
