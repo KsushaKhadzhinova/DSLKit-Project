@@ -14,7 +14,7 @@ You write a diagram as plain text in a compact language. The editor checks the t
 
 ## Notations
 
-34 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), mind maps, organisation charts, C4, network diagrams, decision trees and eEPC. Some notations are marked as beta in the interface.
+35 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), mind maps, organisation charts, C4, network diagrams, decision trees and eEPC. Some notations are marked as beta in the interface.
 
 ## Syntax basics
 
@@ -62,7 +62,7 @@ The language reference is docs/DSL-REFERENCE.en.md in the source repository.
 
 DSLKit (DSL Kit App) – веб-редактор диаграмм как кода, https://dslkit.app. Это студенческий проект в бете. Он не связан с футбольной игрой Dream League Soccer.
 
-Схема описывается текстом на компактном языке DSL, редактор проверяет её по правилам выбранной нотации и показывает ошибки и предупреждения с номером строки, а диаграмма рисуется рядом. Нотаций 34: UML, BPMN, ER-диаграммы, IDEF0, DFD, сети Петри, блок-схемы по ГОСТ 19.701-90 и другие. Экспорт: SVG, PNG, JPEG, draw.io и HTML. Интерфейс на русском и английском, редактор работает без сети со встроенным движком отрисовки.
+Схема описывается текстом на компактном языке DSL, редактор проверяет её по правилам выбранной нотации и показывает ошибки и предупреждения с номером строки, а диаграмма рисуется рядом. Нотаций 35: UML, BPMN, ER-диаграммы, IDEF0, DFD, сети Петри, блок-схемы по ГОСТ 19.701-90 и другие. Экспорт: SVG, PNG, JPEG, draw.io и HTML. Интерфейс на русском и английском, редактор работает без сети со встроенным движком отрисовки.
 
 Тарифы: в бете бесплатно, до пяти новых диаграмм в день. Платные тарифы на странице цен пока прототип, купить их нельзя.
 

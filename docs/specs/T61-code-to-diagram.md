@@ -10,7 +10,7 @@
 
 | Что                                    | Где                                                                    |
 | -------------------------------------- | ---------------------------------------------------------------------- |
-| DSL и разбор 34 нотаций                | `site/js/notations/`                                                   |
+| DSL и разбор 35 нотаций                | `site/js/notations/`                                                   |
 | Валидатор и правила                    | `site/js/notations/rules*.js`, `conformance.js`                        |
 | Раскладка                              | `site/js/notations/layers.js`                                          |
 | Импорт Mermaid, PlantUML, draw.io, CSV | `site/js/utils/import-diagram.js`, `diagram-file-import.js`            |

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { initDashboard as start } from '../../site/js/components/dashboard.js';
+import { NOTATION_KEYS } from '../../site/js/notations/index.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
 // The sample cards live in the shared section, most of these tests work with them.
@@ -28,11 +29,11 @@ test('without the project list nothing is built', () => {
 test('the dashboard shows an example of every notation and a Russian count at the start', () => {
   const { document } = load();
   initDashboard({ root: document, storage: memory() });
-  assert.equal(titles(document).length, 35);
-  assert.equal(document.querySelector('#project-count').textContent, 'Найдено проектов: 35');
+  assert.equal(titles(document).length, NOTATION_KEYS.length);
+  assert.equal(document.querySelector('#project-count').textContent, `Найдено проектов: ${NOTATION_KEYS.length}`);
   assert.equal(chip(document, 'all').getAttribute('aria-pressed'), 'true');
   const tags = [...document.querySelectorAll('.project-card__tag')].map((node) => node.textContent);
-  assert.equal(new Set(tags).size, 35);
+  assert.equal(new Set(tags).size, NOTATION_KEYS.length);
 });
 
 test('a filter chip shows only projects of that notation and is saved', () => {
@@ -64,7 +65,7 @@ test('every other notation can be chosen from the list, and the list follows the
   assert.equal(others.value, '');
   others.value = '';
   others.dispatchEvent(new window.Event('change', { bubbles: true }));
-  assert.equal(titles(document).length, 35);
+  assert.equal(titles(document).length, NOTATION_KEYS.length);
 });
 
 test('a click on the group but not on a chip changes nothing', () => {
@@ -72,7 +73,7 @@ test('a click on the group but not on a chip changes nothing', () => {
   const { document } = window;
   initDashboard({ root: document, storage: memory() });
   document.querySelector('.filter').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-  assert.equal(titles(document).length, 35);
+  assert.equal(titles(document).length, NOTATION_KEYS.length);
 });
 
 test('the search box filters by title ignoring case and shows an empty message', () => {

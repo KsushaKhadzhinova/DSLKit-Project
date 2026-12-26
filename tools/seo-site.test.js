@@ -1,3 +1,4 @@
+import { NOTATION_KEYS } from '../site/js/notations/index.js';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -203,7 +204,7 @@ test('the Russian pages carry search-oriented titles, descriptions and Russian s
   assert.ok(
     graph('en/app/editor.html')
       .find((item) => item['@type'] === 'SoftwareApplication')
-      .featureList.some((line) => line.includes('34 notations')),
+      .featureList.some((line) => line.includes(`${NOTATION_KEYS.length} notations`)),
   );
   assert.deepEqual(
     graph('compare.html').map((item) => item['@type']),
