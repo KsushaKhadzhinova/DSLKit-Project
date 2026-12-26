@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["site/js/**/*.js", "tools/*.{js,mjs}", "labs/*/*.js", "ci/*.mjs", ".github/scripts/*.mjs"],
+  "entry": ["site/js/**/*.js", "tools/*.{js,mjs}", "labs/*/*.js", "tests/**/*.test.js", "ci/*.mjs", ".github/scripts/*.mjs"],
   "project": ["site/js/**/*.js", "tools/**/*.{js,mjs}", "ci/**/*.mjs"],
   "ignore": ["tools/evidence/**", "part-2/**", "course-project/**", "testing-course/**", "server/**"],
   "ignoreDependencies": ["axe-core", "html-validate"],
