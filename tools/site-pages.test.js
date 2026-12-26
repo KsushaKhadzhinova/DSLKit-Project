@@ -34,3 +34,18 @@ test('writePages writes both files of every page', () => {
   writePages(dir);
   for (const slug of Object.keys(PAGES)) for (const path of [`${slug}.html`, `en/${slug}.html`]) assert.ok(existsSync(join(dir, path)), path);
 });
+
+test('the prices, the quotas and the structure of the pricing page are the same in both languages', () => {
+  const [ru, en] = [renderPage('pricing', 'ru'), renderPage('pricing', 'en')];
+  const numbers = (html) =>
+    html
+      .match(/<main[\s\S]*<\/main>/)[0]
+      .replace(/<[^>]*>/g, ' ')
+      .match(/\d+/g);
+  assert.deepEqual(numbers(ru), numbers(en));
+  assert.deepEqual(numbers(ru), ['0', '5', '500', '50', '20', '5', '5', '100', '5000', '500', '200', '15']);
+  assert.match(ru, /hreflang="x-default" href="https:\/\/dslkit\.app\/en\/pricing\.html"/);
+  assert.match(ru, /lang-early\.js/);
+  assert.doesNotMatch(en, /lang-early\.js/);
+  assert.match(en, /og:locale" content="en_US"/);
+});
