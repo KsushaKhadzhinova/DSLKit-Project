@@ -16,8 +16,8 @@ const entities = (model) =>
   (model.nodes ?? model.participants ?? model.vertices ?? []).filter((item) => !['initial', 'final'].includes(item.kind)).map((item) => item.label ?? item.id);
 const links = (model) => (model.edges ?? model.messages ?? []).map((item) => `${item.from}>${item.to}`).length;
 
-test('the site offers 34 notations', () => {
-  assert.equal(NOTATION_KEYS.length, 34);
+test('the site offers 35 notations', () => {
+  assert.equal(NOTATION_KEYS.length, 35);
 });
 
 for (const key of NOTATION_KEYS) {
