@@ -40,6 +40,10 @@
 
 В коде список называется `EXCEPTIONS` (`tools/design-check.js`); тест падает, если запись больше не нужна.
 
+## Анимация
+
+Токены движения в `variables.css`: `--duration-fast` (120 мс), `--duration-base` (200 мс), `--duration-slow` (400 мс), `--ease-standard`, `--ease-out`, `--reveal-distance`. Правила в `site/css/motion.css`: меняются только `transform`, `opacity` и цвета; секции появляются при прокрутке через `animation-timeline: view()` без JS; без свечения, пульсации и градиентного текста. При `prefers-reduced-motion: reduce` анимации выключены.
+
 ## Не сделано
 
 Макеты SVG в `site/design` и `tools/build-design-gallery.js` используют старую палитру. Отдельные приложения `course-project` и `part-2` имеют свой CSS.

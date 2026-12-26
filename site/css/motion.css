@@ -1,0 +1,69 @@
+/* Motion for the site pages: calm and purposeful. Only transform and opacity change, no glow, pulse or gradient text.
+   Durations and easing come from variables.css. Everything is inside no-preference, so reduced motion shows the plain page. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Smooth theme and menu changes: colours fade, the page does not flash. */
+  body,
+  .header,
+  .card,
+  .nav {
+    transition:
+      background-color var(--duration-base) var(--ease-standard),
+      color var(--duration-base) var(--ease-standard),
+      border-color var(--duration-base) var(--ease-standard);
+  }
+
+  .button,
+  .card__link,
+  .nav__link,
+  .theme__button,
+  .burger__button {
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  .button:active {
+    transform: translateY(1px);
+  }
+
+  .card {
+    transition-property: background-color, color, border-color, transform, box-shadow;
+  }
+
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* Hero: the text and the product window come in once on load. */
+  .hero__content,
+  .hero__figure {
+    animation: motion-rise var(--duration-slow) var(--ease-out) both;
+  }
+
+  .hero__figure {
+    animation-delay: var(--duration-fast);
+  }
+
+  /* Sections appear while scrolling. Browsers without scroll timelines keep the content visible. */
+  @supports (animation-timeline: view()) {
+    .section,
+    .cards__item {
+      animation: motion-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-distance));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

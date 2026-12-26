@@ -218,6 +218,14 @@ Flexbox и Grid поддерживаются всеми современными
   --weight-strong: 600;
   --tracking-display: -0.02em;
 
+  /* Motion: short, calm, transform and opacity only. Reduced motion switches it all off (motion.css, base.css). */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 400ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --reveal-distance: 12px;
+
   --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;
   --color-on-primary: #ffffff;
@@ -1400,4 +1408,5 @@ label > span {
 @import url('phone.css');
 @import url('navigation.css');
 @import url('spacing.css');
+@import url('motion.css');
 ```
