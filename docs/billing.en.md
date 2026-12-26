@@ -12,6 +12,10 @@ The AI proxy (`tools/ai-api.js`) receives `quotaFor(userId)` from `createApp` th
 - Free or unknown account: the environment values `AI_USER_DAILY_LIMIT` and `AI_USER_PER_MINUTE` stay.
 - Without `quotaFor` (local run) nothing changes.
 
+## Storefront
+
+The price guideline is 5 USD a month. The yearly price is TO FILL IN: the old docs said 48 USD and the site said 36 USD, there is no price in the code or in `limits.json`, so the owner decides. The pages `site/pricing.html` (ru and en) and the pricing section of the home page show only Free and "Pro soon"; the quota numbers equal `server/limits.json` (checked by `labs/05-javascript-interactivity/pricing-showcase.test.js`). Team, Enterprise, the student plan, EUR and BYN prices and the tax calculator are removed: the code has only Free and Pro and nothing can be bought yet.
+
 ## Still open
 
 Plans page, upgrade prompt, legal pages, e2e, lifting the export limit for Pro.
