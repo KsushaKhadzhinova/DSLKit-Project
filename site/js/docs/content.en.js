@@ -228,7 +228,8 @@ The blocks of the own engine can be moved with the mouse, a finger or the arrow 
       body: `- **Ctrl+Enter**: run (draw) the diagram.
 - **Ctrl+S**: save the project (and the editor code).
 - **Ctrl+F**: open search and replace over the code.
-- **Ctrl+K**: the "Search diagrams" field of the application top bar.
+- **Ctrl+K**: the "Search diagrams" field of the top bar of the application pages (the project list, templates, the help and others). The editor itself has no such field: projects open from the explorer, and the search in the code is Ctrl+F.
+- **Ctrl+= or +** zooms the canvas in, **Ctrl+- or -** zooms it out, **Ctrl+0** fits the diagram to the window. They work while the pointer is over the canvas or the focus is in it, and not while typing in a field.
 - **Tab**: an indent in the code, **Enter**: a new line that keeps the indent.
 - **Esc**: close the search or Git panel, cancel the Connect mode, close the rename field or the tour.
 - **Delete / Backspace** on a selected block: delete the block.

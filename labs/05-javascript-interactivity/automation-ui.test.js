@@ -267,7 +267,7 @@ test('a picture is read, checked and sent as base64', async () => {
   const { $, api, window, status, text } = setup({ fetchImpl });
   await api.refreshStatus();
   api.setMode('image');
-  assert.match($('label[for="auto-text"]').textContent, /Картинка схемы/);
+  assert.match($('label[for="auto-text"]').textContent, /Картинка диаграммы/);
   await api.build();
   assert.match(status(), /Выберите картинку/);
   await api.takeFile(new window.File([PNG_BYTES], 'a.bin', { type: 'application/octet-stream' }));
