@@ -210,3 +210,7 @@
   stroke-dasharray: 4 3;
   pointer-events: none;
 }
+
+.board-text--diagram {
+  fill: var(--color-muted);
+}
