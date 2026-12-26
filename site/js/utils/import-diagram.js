@@ -187,6 +187,9 @@ const pipeLabel = (text, from) => {
   return null;
 };
 
+// A `|` that opens a label but is never closed.
+const isUnclosed = (piped, text, from) => !piped && text.slice(from).trimStart().startsWith('|');
+
 // Follows quotes and brackets: `top` is false for a character inside them or one that opens or closes them.
 const nesting = () => {
   let depth = 0;
@@ -209,6 +212,7 @@ const chainOf = (statement) => {
   const open = new Set();
   const nest = nesting();
   let invisible = false;
+  let unclosed = false;
   let start = 0;
   const cut = (end) => groups[groups.length - 1].push(statement.slice(start, end));
   for (let at = 0; at < statement.length; at += 1) {
@@ -225,12 +229,13 @@ const chainOf = (statement) => {
       const piped = pipeLabel(statement, link.end);
       labels.push(piped?.label ?? link.label ?? '');
       invisible ||= link.invisible === true;
+      unclosed ||= isUnclosed(piped, statement, link.end);
       start = piped?.end ?? link.end;
       at = start - 1;
     }
   }
   cut(statement.length);
-  return { groups, labels, invisible, broken: nest.broken() };
+  return { groups, labels, invisible, broken: nest.broken(), unclosed };
 };
 
 // Mermaid flowchart: nodes with a shape and a label, links with an optional label.
@@ -254,6 +259,7 @@ const importFlowchart = (lines, text = '') => {
     const chain = chainOf(line);
     if (chain.invisible) return addUnique(skipped, '~~~');
     if (chain.broken) return addUnique(skipped, word);
+    if (chain.unclosed) return addUnique(skipped, '|label|');
     const groups = chain.groups.map((group) => group.map(touch).filter(Boolean));
     chain.labels.forEach((raw, at) => {
       const label = cleanText(unquoted(raw));

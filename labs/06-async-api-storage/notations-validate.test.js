@@ -251,7 +251,7 @@ test('GOST flowchart: one start, an end, decisions with labelled branches, paire
 test('UML class: relations, multiplicities, inheritance cycles, members', () => {
   const classes = 'diagram uml class\nclass A\nclass B\ninterface I\n';
   has(`${classes}A --|> Missing`, 'unknown-ref');
-  has(`${classes}A "x" --> "1" B`, 'class-mult');
+  has(`${classes}A "x y" --> "1" B`, 'class-mult');
   has(`${classes}A ..|> B`, 'class-realization');
   lacks(`${classes}A ..|> I`, 'class-realization');
   has(`${classes}A --|> B\nB --|> A`, 'class-cycle');

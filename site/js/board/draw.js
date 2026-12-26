@@ -68,3 +68,23 @@ export const boardSvg = (source) => {
   const view = `${box.x - 10} ${box.y - 10} ${box.w + 20} ${box.h + 20}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" width="${box.w + 20}" height="${box.h + 20}"><style>${PREVIEW_STYLE}</style>${items}</svg>`;
 };
+
+// The frame and the two handles round a single selected item, in the coordinates of the item and sized in screen pixels (k is the scale).
+export const overlayNodes = (item, k) => [
+  { tag: 'rect', attrs: { class: 'board-frame', width: item.w, height: item.h, 'stroke-width': 1.5 / k } },
+  { tag: 'line', attrs: { class: 'board-frame', x1: item.w / 2, y1: 0, x2: item.w / 2, y2: -26 / k, 'stroke-width': 1.5 / k } },
+  { tag: 'circle', attrs: { class: 'board-handle', 'data-handle': 'rotate', cx: item.w / 2, cy: -26 / k, r: 8 / k, 'stroke-width': 1.5 / k } },
+  {
+    tag: 'rect',
+    attrs: { class: 'board-handle', 'data-handle': 'resize', x: item.w - 7 / k, y: item.h - 7 / k, width: 14 / k, height: 14 / k, 'stroke-width': 1.5 / k },
+  },
+];
+
+// The place and the size of the text field that edits an item, in pixels of the canvas, for the view { x, y, k }.
+export const editorStyle = (item, view) => ({
+  left: `${item.x * view.k + view.x}px`,
+  top: `${item.y * view.k + view.y}px`,
+  width: `${item.w * view.k}px`,
+  height: `${item.h * view.k}px`,
+  fontSize: `${FONT_SIZE * view.k}px`,
+});

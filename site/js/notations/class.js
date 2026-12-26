@@ -8,7 +8,10 @@ const MEMBER = /^([+\-#~])?\s*([A-Za-z_À-ɏЀ-ӿ][\wÀ-ɏЀ-ӿ]*)\s*(?:\(([^)]*
 const REL = new RegExp(
   `^(${ID})(?:\\s+"([^"]*)")?\\s+(--\\|>|\\.\\.\\|>|<\\|--|<\\|\\.\\.|-->|--|o--|\\*--|\\.\\.>)\\s+(?:"([^"]*)"\\s+)?(${ID})(?:\\s*:\\s*(.+?))?\\s*$`,
 );
-const MULTIPLICITY = /^(\d+|\*|\d+\.\.(\d+|\*))$/;
+// UML 2.5.1, 7.5.3 (MultiplicityElement): a range lower..upper; a bound is a number or a name (n, m), the upper bound may be *; a single * means 0..*.
+// A list of ranges (0..1, 3..5 or 0,1) is a DSLKit extension: it is read part by part.
+const RANGE = /^(\*|(\d+|[A-Za-z]\w*)(\.\.(\d+|\*|[A-Za-z]\w*))?)$/;
+const validMultiplicity = (value) => value.split(',').every((part) => RANGE.test(part.trim()));
 
 // Arrow token -> relationship kind. `swap` marks the two forms that are written parent-first.
 const TOKENS = {
@@ -82,7 +85,7 @@ export const parseClassModel = (lines, header, notation) => {
   model.relations.forEach((relation) => {
     [relation.from, relation.to].filter((id) => !byId.has(id)).forEach((id) => model.problems.push(problem(relation.line, 'error', 'unknown-ref', { id })));
     [relation.fromMult, relation.toMult]
-      .filter((value) => value !== '' && !MULTIPLICITY.test(value))
+      .filter((value) => value !== '' && !validMultiplicity(value))
       .forEach((value) => model.problems.push(problem(relation.line, 'error', 'class-mult', { value })));
   });
   model.relations = model.relations.filter((relation) => [relation.from, relation.to].every((id) => byId.has(id)));
