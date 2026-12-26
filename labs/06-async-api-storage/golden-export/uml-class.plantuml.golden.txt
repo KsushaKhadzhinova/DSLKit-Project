@@ -1,0 +1,25 @@
+@startuml
+skinparam classAttributeIconSize 0
+title Shop
+abstract class "Person" as Person {
+  -name: String
+  +getName(): String
+}
+interface "Payable" as Payable {
+  +pay(amount: Money): Receipt
+}
+class "Customer" as Customer {
+  -email: String
+  +placeOrder(item: Item): Order
+}
+class "Order" as Order {
+  +total(): Money
+}
+class "Item" as Item {
+  +price: Money
+}
+Customer --|> Person
+Order ..|> Payable
+Customer "1" --> "0..*" Order : places
+Order "1" *-- "1..*" Item : contains
+@enduml

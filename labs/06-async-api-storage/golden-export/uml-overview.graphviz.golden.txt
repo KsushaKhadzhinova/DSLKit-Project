@@ -1,0 +1,21 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Checkout overview";
+  labelloc=t;
+  n0 [label="s", shape=circle, style=filled, fillcolor=black, fontcolor=white];
+  n1 [label="ref Login", shape=box];
+  n2 [label="Valid?", shape=diamond];
+  n3 [label="ref Checkout", shape=box];
+  n4 [label="ref Show error", shape=box];
+  n5 [label="m", shape=diamond];
+  n6 [label="e", shape=doublecircle];
+  n0 -> n1 [arrowhead=normal];
+  n1 -> n2 [arrowhead=normal];
+  n2 -> n3 [arrowhead=normal, label="yes"];
+  n2 -> n4 [arrowhead=normal, label="no"];
+  n3 -> n5 [arrowhead=normal];
+  n4 -> n5 [arrowhead=normal];
+  n5 -> n6 [arrowhead=normal];
+}

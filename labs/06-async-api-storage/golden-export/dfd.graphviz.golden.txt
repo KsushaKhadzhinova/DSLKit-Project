@@ -1,0 +1,18 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Online order";
+  labelloc=t;
+  n0 [label="Customer", shape=box, peripheries=2];
+  n1 [label="Payment bank", shape=box, peripheries=2];
+  n2 [label="Validate order", shape=circle];
+  n3 [label="Take payment", shape=circle];
+  n4 [label="Orders", shape=cds];
+  n0 -> n2 [arrowhead=normal, label="order"];
+  n2 -> n4 [arrowhead=normal, label="valid order"];
+  n4 -> n3 [arrowhead=normal, label="order to pay"];
+  n3 -> n1 [arrowhead=normal, label="payment request"];
+  n1 -> n3 [arrowhead=normal, label="payment result"];
+  n3 -> n0 [arrowhead=normal, label="receipt"];
+}

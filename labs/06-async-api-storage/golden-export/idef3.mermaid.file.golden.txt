@@ -1,0 +1,17 @@
+flowchart LR
+  n0["Receive order"]
+  n1{{"X"}}
+  n2["Check stock"]
+  n3["Reject order"]
+  n4{{"X"}}
+  n5["Close order"]
+  n6>"Stock policy"]
+  n0 --> n1
+  n1 --> n2
+  n1 --> n3
+  n2 --> n4
+  n3 --> n4
+  n4 --> n5
+  n6 -.-> n2
+  %% dslkit {"notation":"idef3","title":"Order fulfilment","nodes":{"n0":{"id":"u1","word":"uob"},"n1":{"id":"j1","word":"xor"},"n2":{"id":"u2","word":"uob"},"n3":{"id":"u3","word":"uob"},"n4":{"id":"j2","word":"xor"},"n5":{"id":"u4","word":"uob"},"n6":{"id":"r1","word":"referent"}},"edges":["precedence","precedence","precedence","precedence","precedence","precedence","relational"]}
+%% dslkit-source: ZGlhZ3JhbSBpZGVmMyAiT3JkZXIgZnVsZmlsbWVudCIKdW9iIHUxICJSZWNlaXZlIG9yZGVyIiBwb3M9MTEweDE4MAp4b3IgajEgcG9zPTI2MHgxODAKdW9iIHUyICJDaGVjayBzdG9jayIgcG9zPTQ0MHgxMzAKdW9iIHUzICJSZWplY3Qgb3JkZXIiIHBvcz00NDB4MjQwCnhvciBqMiBwb3M9NjIweDE4MAp1b2IgdTQgIkNsb3NlIG9yZGVyIiBwb3M9NzgweDE4MApyZWZlcmVudCByMSAiU3RvY2sgcG9saWN5IiBwb3M9NDQweDUwCnByZWNlZGVuY2UgdTEgLT4gajEKcHJlY2VkZW5jZSBqMSAtPiB1MgpwcmVjZWRlbmNlIGoxIC0+IHUzCnByZWNlZGVuY2UgdTIgLT4gajIKcHJlY2VkZW5jZSB1MyAtPiBqMgpwcmVjZWRlbmNlIGoyIC0+IHU0CnJlbGF0aW9uYWwgcjEgLT4gdTI=

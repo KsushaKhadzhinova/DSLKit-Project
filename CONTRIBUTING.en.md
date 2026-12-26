@@ -5,7 +5,7 @@ Russian version: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 1. Branch: short, from the latest `origin/main`, named `feat/...`, `fix/...`, `docs/...`, `ci/...`. More in [`docs/BRANCHES.en.md`](docs/BRANCHES.en.md).
 2. Once per machine: `npm ci` and `npm run hooks:install` (the pre-push hook catches secrets, forbidden files and tool attribution in commits).
 3. Before a push: `npm run verify` (lint, format, tests with 100% coverage, the repository guard).
-   If the look of the diagrams changed, refresh the golden SVGs in `labs/06-async-api-storage/golden/` with `UPDATE_GOLDEN=1 npm run test:golden` (review the diff).
+   If the look of the diagrams changed, refresh the golden files in `labs/06-async-api-storage/golden/` and `golden-export/` with `UPDATE_GOLDEN=1 npm run test:golden` (review the diff).
    Parser property tests (fast-check, fixed seed) are in `labs/06-async-api-storage/notations-fuzz.test.js`; to go deeper locally: `FUZZ_RUNS=2000 FUZZ_SEED=<number> node --test <file>`.
 4. Commits are made as the owner, in English, without tool or AI attribution.
 5. A pull request from the template. When the CI run of the branch is green, auto-merge merges it into `main`.

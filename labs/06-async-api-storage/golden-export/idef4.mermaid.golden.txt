@@ -1,0 +1,13 @@
+classDiagram
+  class Vehicle["Vehicle"] {
+    -int speed
+    +move() void
+  }
+  class Car["Car"] {
+    +int doors
+  }
+  class Engine["Engine"] {
+    +int power
+  }
+  Vehicle <|-- Car
+  Car "1" *-- "1" Engine : has

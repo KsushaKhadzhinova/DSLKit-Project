@@ -1,0 +1,17 @@
+flowchart LR
+  n0["Process orders"]
+  n1["Accept an order"]
+  n2["Pack goods"]
+  n3["Deliver"]
+  n4["Take payment"]
+  n5["Check the form"]
+  n6["Check the stock"]
+  n7["Confirm to the client"]
+  n0 --- n1
+  n0 --- n2
+  n0 --- n3
+  n0 --- n4
+  n1 --- n5
+  n1 --- n6
+  n1 --- n7
+  %% dslkit {"notation":"nodetree","title":"Order processing","nodes":{"n0":{"id":"A0","word":"node"},"n1":{"id":"A1","word":"node"},"n2":{"id":"A2","word":"node"},"n3":{"id":"A3","word":"node"},"n4":{"id":"A4","word":"node"},"n5":{"id":"A11","word":"node"},"n6":{"id":"A12","word":"node"},"n7":{"id":"A13","word":"node"}},"edges":["decomposes","decomposes","decomposes","decomposes","decomposes","decomposes","decomposes"]}

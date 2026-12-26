@@ -1,0 +1,15 @@
+flowchart LR
+  n0(("Internet"))
+  n1{{"Router"}}
+  n2["Switch"]
+  n3["Web server"]
+  n4[("Database")]
+  n5("Laptop")
+  n6("Phone")
+  n0 --- n1
+  n1 --- n2
+  n2 --- n3
+  n3 --- n4
+  n2 --- n5
+  n2 --- n6
+  %% dslkit {"notation":"network","title":"Office network","nodes":{"n0":{"id":"net","word":"cloud"},"n1":{"id":"r1","word":"router"},"n2":{"id":"sw","word":"switch"},"n3":{"id":"web","word":"server"},"n4":{"id":"db","word":"database"},"n5":{"id":"c1","word":"client"},"n6":{"id":"c2","word":"client"}},"edges":["link","link","link","link","link","link"]}

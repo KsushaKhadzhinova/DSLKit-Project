@@ -1,0 +1,14 @@
+@startuml
+left to right direction
+title Car
+rectangle "Car" as n0
+rectangle "Engine" as n1
+rectangle "Gearbox" as n2
+rectangle "Wheel" as n3
+rectangle "drive" as n4
+rectangle "input" as n5
+rectangle "output" as n6
+rectangle "axle" as n7
+n4 -- n5 : torque
+n6 -- n7 : torque
+@enduml

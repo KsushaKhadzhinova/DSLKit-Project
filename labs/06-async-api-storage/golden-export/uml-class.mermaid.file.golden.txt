@@ -1,0 +1,25 @@
+classDiagram
+  class Person["Person"] {
+    <<abstract>>
+    -String name
+    +getName() String
+  }
+  class Payable["Payable"] {
+    <<interface>>
+    +pay(amount: Money) Receipt
+  }
+  class Customer["Customer"] {
+    -String email
+    +placeOrder(item: Item) Order
+  }
+  class Order["Order"] {
+    +total() Money
+  }
+  class Item["Item"] {
+    +Money price
+  }
+  Person <|-- Customer
+  Payable <|.. Order
+  Customer "1" --> "0..*" Order : places
+  Order "1" *-- "1..*" Item : contains
+%% dslkit-source: ZGlhZ3JhbSB1bWwgY2xhc3MgIlNob3AiCmFic3RyYWN0IGNsYXNzIFBlcnNvbiBwb3M9MTcweDEyMCB7CiAgLSBuYW1lOiBTdHJpbmcKICArIGdldE5hbWUoKTogU3RyaW5nCn0KaW50ZXJmYWNlIFBheWFibGUgcG9zPTUyMHgxMjAgewogICsgcGF5KGFtb3VudDogTW9uZXkpOiBSZWNlaXB0Cn0KY2xhc3MgQ3VzdG9tZXIgcG9zPTE3MHgyOTAgewogIC0gZW1haWw6IFN0cmluZwogICsgcGxhY2VPcmRlcihpdGVtOiBJdGVtKTogT3JkZXIKfQpjbGFzcyBPcmRlciBwb3M9NTIweDI5MCB7CiAgKyB0b3RhbCgpOiBNb25leQp9CmNsYXNzIEl0ZW0gcG9zPTg0MHgyOTAgewogICsgcHJpY2U6IE1vbmV5Cn0KQ3VzdG9tZXIgLS18PiBQZXJzb24KT3JkZXIgLi58PiBQYXlhYmxlCkN1c3RvbWVyICIxIiAtLT4gIjAuLioiIE9yZGVyIDogcGxhY2VzCk9yZGVyICIxIiAqLS0gIjEuLioiIEl0ZW0gOiBjb250YWlucw==

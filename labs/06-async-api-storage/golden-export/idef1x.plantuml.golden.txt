@@ -1,0 +1,41 @@
+@startuml
+hide circle
+left to right direction
+title Orders
+entity "Customer" as e0 {
+  * customer_id : int
+  --
+  name : string
+}
+entity "Order" as e1 {
+  * order_id : int
+  --
+  customer_id : int <<FK>>
+  placed : date
+}
+entity "OrderLine" as e2 {
+  * order_id : int <<FK>>
+  * line_no : int
+  --
+  qty : int
+}
+entity "Account" as e3 {
+  * account_id : int
+  --
+  kind : string
+}
+entity "Savings" as e4 {
+  * account_id : int <<FK>>
+  --
+}
+entity "Checking" as e5 {
+  * account_id : int <<FK>>
+  --
+}
+circle "kind" as e6
+e0 ||..o{ e1 : places
+e1 ||--|{ e2 : contains
+e3 -- e6
+e6 -- e4
+e6 -- e5
+@enduml

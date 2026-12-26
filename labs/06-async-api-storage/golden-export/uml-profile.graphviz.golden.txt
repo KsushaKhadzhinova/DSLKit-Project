@@ -1,0 +1,13 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Shop profile";
+  labelloc=t;
+  n0 [label="«profile» Shop", shape=tab];
+  n1 [label="«metaclass» Class", shape=box];
+  n2 [label="«stereotype» Entity", shape=box];
+  n3 [label="«stereotype» Service", shape=box];
+  n2 -> n1 [arrowhead=normal];
+  n3 -> n1 [arrowhead=normal];
+}

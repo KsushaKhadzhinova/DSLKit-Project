@@ -1,0 +1,13 @@
+flowchart LR
+  n0["Customer"]
+  n1["Clerk"]
+  n2(["Browse catalog"])
+  n3(["Place order"])
+  n4(["Pay"])
+  n5(["Add gift wrap"])
+  n0 --- n2
+  n0 --- n3
+  n1 --- n3
+  n3 -.->|"«include»"| n4
+  n5 -.->|"«extend»"| n3
+  %% dslkit {"notation":"uml-usecase","title":"Online shop","nodes":{"n0":{"id":"Customer","word":"actor"},"n1":{"id":"Clerk","word":"actor"},"n2":{"id":"browse","word":"usecase"},"n3":{"id":"order","word":"usecase"},"n4":{"id":"pay","word":"usecase"},"n5":{"id":"gift","word":"usecase"}},"edges":["link","link","link","include","extend"]}

@@ -1,0 +1,23 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Order flow";
+  labelloc=t;
+  n0 [label="s", shape=circle, style=filled, fillcolor=black, fontcolor=white];
+  n1 [label="Receive order", shape=box, style=rounded];
+  n2 [label="In stock?", shape=diamond];
+  n3 [label="Pack", shape=box, style=rounded];
+  n4 [label="Back-order", shape=box, style=rounded];
+  n5 [label="m", shape=diamond];
+  n6 [label="Ship", shape=box, style=rounded];
+  n7 [label="e", shape=doublecircle];
+  n0 -> n1 [arrowhead=normal];
+  n1 -> n2 [arrowhead=normal];
+  n2 -> n3 [arrowhead=normal, label="yes"];
+  n2 -> n4 [arrowhead=normal, label="no"];
+  n3 -> n5 [arrowhead=normal];
+  n4 -> n5 [arrowhead=normal];
+  n5 -> n6 [arrowhead=normal];
+  n6 -> n7 [arrowhead=normal];
+}

@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+title Order handling
+circle "Order received" as n0
+rectangle "Check order" as n1
+diamond "In stock?" as n2
+rectangle "Ship goods" as n3
+rectangle "Notify customer" as n4
+diamond "Merge" as n5
+usecase "Done" as n6
+n0 --> n1
+n1 --> n2
+n2 --> n3 : yes
+n2 --> n4 : no
+n3 --> n5
+n4 --> n5
+n5 --> n6
+@enduml

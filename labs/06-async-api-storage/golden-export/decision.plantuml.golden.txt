@@ -1,0 +1,13 @@
+@startuml
+left to right direction
+title Choose a database
+usecase "Many users at once?" as n0
+usecase "Strict relations?" as n1
+rectangle "SQLite" as n2
+rectangle "PostgreSQL" as n3
+rectangle "MongoDB" as n4
+n0 --> n1 : yes
+n0 --> n2 : no
+n1 --> n3 : yes
+n1 --> n4 : no
+@enduml

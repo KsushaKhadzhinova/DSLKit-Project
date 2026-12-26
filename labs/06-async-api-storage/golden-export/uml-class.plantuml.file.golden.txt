@@ -1,0 +1,26 @@
+@startuml
+skinparam classAttributeIconSize 0
+title Shop
+abstract class "Person" as Person {
+  -name: String
+  +getName(): String
+}
+interface "Payable" as Payable {
+  +pay(amount: Money): Receipt
+}
+class "Customer" as Customer {
+  -email: String
+  +placeOrder(item: Item): Order
+}
+class "Order" as Order {
+  +total(): Money
+}
+class "Item" as Item {
+  +price: Money
+}
+Customer --|> Person
+Order ..|> Payable
+Customer "1" --> "0..*" Order : places
+Order "1" *-- "1..*" Item : contains
+' dslkit-source: ZGlhZ3JhbSB1bWwgY2xhc3MgIlNob3AiCmFic3RyYWN0IGNsYXNzIFBlcnNvbiBwb3M9MTcweDEyMCB7CiAgLSBuYW1lOiBTdHJpbmcKICArIGdldE5hbWUoKTogU3RyaW5nCn0KaW50ZXJmYWNlIFBheWFibGUgcG9zPTUyMHgxMjAgewogICsgcGF5KGFtb3VudDogTW9uZXkpOiBSZWNlaXB0Cn0KY2xhc3MgQ3VzdG9tZXIgcG9zPTE3MHgyOTAgewogIC0gZW1haWw6IFN0cmluZwogICsgcGxhY2VPcmRlcihpdGVtOiBJdGVtKTogT3JkZXIKfQpjbGFzcyBPcmRlciBwb3M9NTIweDI5MCB7CiAgKyB0b3RhbCgpOiBNb25leQp9CmNsYXNzIEl0ZW0gcG9zPTg0MHgyOTAgewogICsgcHJpY2U6IE1vbmV5Cn0KQ3VzdG9tZXIgLS18PiBQZXJzb24KT3JkZXIgLi58PiBQYXlhYmxlCkN1c3RvbWVyICIxIiAtLT4gIjAuLioiIE9yZGVyIDogcGxhY2VzCk9yZGVyICIxIiAqLS0gIjEuLioiIEl0ZW0gOiBjb250YWlucw==
+@enduml
