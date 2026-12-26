@@ -40,6 +40,8 @@ All values live in `site/css/variables.css`. Other style sheets use tokens only.
 
 The list in code is `EXCEPTIONS` in `tools/design-check.js`; a test fails when an entry is no longer needed.
 
+The check also fails on a `var(--name)` without a fallback whose token no sheet defines (the declaration is dropped, for example a radius of 0). Tokens set from script (`--canvas-width`, `--canvas-zoom`) are listed in `RUNTIME_TOKENS`.
+
 ## Not done
 
 Mockup SVGs under `site/design` and `tools/build-design-gallery.js` still use the old palette. The separate `course-project` and `part-2` apps have their own CSS.

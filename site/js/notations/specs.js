@@ -95,6 +95,7 @@ export const dfd = defineGraph({
 // ---------- BPMN ----------
 const BPMN_FLOW = {
   multiStart: true,
+  quietMultiStart: true,
   start: ['start'],
   end: ['end'],
   requireEnd: true,

@@ -121,8 +121,8 @@ const UML_KINDS = NOTATION_KEYS.filter((key) => key.startsWith('uml-')).map((key
 const BASE_NAMES = [...new Set(NOTATION_KEYS.map((key) => key.split('-')[0]))];
 
 // The problems come in the order of the lines; the severity of each rule comes from the registry.
-const sortProblems = (model) => {
-  model.problems = applyRegistry(model.problems, keyOf(model))
+const sortProblems = (model, mode) => {
+  model.problems = applyRegistry(model.problems, keyOf(model), mode)
     .map((item, index) => ({ item, index }))
     .sort((a, b) => a.item.line - b.item.line || a.index - b.index)
     .map(({ item }) => item);
@@ -130,7 +130,8 @@ const sortProblems = (model) => {
 };
 
 // Reads a source with a `diagram <notation> ["Title"]` first line. UML diagrams add the kind: `diagram uml class "Title"`.
-export const parseDiagram = (source) => {
+// The mode is 'study' (every rule, the default) or 'standard' (only what the standard requires, see rules.js).
+export const parseDiagram = (source, mode) => {
   const lines = sourceLines(source);
   const header = lines.length > 0 ? parseHeader(lines[0].text) : null;
   if (header === null) {
@@ -140,7 +141,7 @@ export const parseDiagram = (source) => {
     const unread = model.problems.some((item) => item.code === 'syntax-short' || item.code === 'did-you-mean');
     if (unread) return { ...model, problems: [problem(lines[0].n, 'error', 'no-header')] };
     if (lines.length > 0) model.problems.unshift(problem(lines[0].n, 'warning', 'no-header-guess'));
-    return sortProblems(model);
+    return sortProblems(model, mode);
   }
   const failed = (code, params) => ({ notation: null, kind: '', title: header.title, empty: true, problems: [problem(lines[0].n, 'error', code, params)] });
   let key = header.notation;
@@ -155,7 +156,7 @@ export const parseDiagram = (source) => {
   model.notation = key;
   model.problems.unshift(...extra);
   if (!model.free) model.problems.push(...strictProblems(key, model), ...conformanceProblems(key, model));
-  return sortProblems(model);
+  return sortProblems(model, mode);
 };
 
 const FALLBACK = ['plantuml', 'mermaid', 'graphviz'];
