@@ -422,3 +422,15 @@ Sources: [Nüttgens, Rump: EPC syntax and semantics](https://www.bwl.uni-hamburg
 **What the editor checks**
 
 - Values and dates, end before start, groups, cycles, start before the predecessor ends.
+
+## Balanced scorecard (`bsc`)
+
+**Rules**
+
+- Kaplan and Norton, The Balanced Scorecard (1996): goals in four perspectives (finance, customer, process, learning), measures that check the goals, influences of goals on goals. The clauses are not checked against the original yet.
+- Recommendations of the lab 4 report: up to 25 goals, up to 3 measures per goal, the strength of an influence is 0.25, 0.5, 1, 2 or 4.
+
+**What the editor checks**
+
+- A perspective of every goal, a type (lead or lag) and a goal for every measure, the ends of every link, the strength, loops of influences (errors).
+- An influence that runs down the perspectives, a goal without a measure, more than 3 measures per goal, more than 25 goals (warnings).

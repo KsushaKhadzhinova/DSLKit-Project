@@ -524,7 +524,7 @@ arc take -> free
 ### Flowchart (GOST 19.701-90)
 
 - Header: `diagram gost`
-- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored` (3.1.1.2), `memory` (3.1.2.1), `sequential` (3.1.2.2), `card` (3.1.2.6), `papertape` (3.1.2.7), `transfer` (3.3.2.1), `channel` (3.3.2.2), `skip` (3.4.4), `loopstart`, `loopend`, `concurrent`, `comment`
+- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored`, `memory`, `sequential`, `card`, `papertape`, `transfer`, `channel`, `skip`, `loopstart`, `loopend`, `concurrent`, `comment`
 - Links: `flow`, `note`
 - Export: graphviz, mermaid, plantuml
 
@@ -568,31 +568,6 @@ flow ls -> a
 flow a -> le
 flow le -> out
 flow out -> e
-```
-
-Data and link symbols (forms not confirmed against the standard figures):
-
-```
-diagram gost "Data symbols"
-start s "Start"
-stored d "Data"
-memory m "RAM"
-sequential t "Tape"
-card c "Card"
-papertape p "Paper tape"
-transfer x "Call"
-channel l "Link"
-skip k "..."
-end e "End"
-flow s -> d
-flow d -> m
-flow m -> t
-flow t -> c
-flow c -> p
-flow p -> x
-flow x -> l
-flow l -> k
-flow k -> e
 ```
 
 ### Graphs
@@ -1579,4 +1554,53 @@ depends design -> build
 depends build -> test
 depends test -> release
 depends docs -> release
+```
+
+### BSC — balanced scorecard
+
+- Header: `diagram bsc`
+- Elements: `goal`, `measure`
+- Links: `influence`, `measuredby`
+- Export: graphviz, mermaid, plantuml
+
+Example:
+
+```
+diagram bsc "Strategy map"
+goal f1 "Grow revenue" perspective=finance
+goal c1 "Retain customers" perspective=customer
+goal p1 "Deliver faster" perspective=process
+goal l1 "Train the staff" perspective=learning
+measure m1 "Revenue growth, %" type=lag
+measure m2 "Repeat purchases, %" type=lag
+measure m3 "Delivery time, days" type=lead
+measure m4 "Training hours per person" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4
+```
+
+The same example in Russian:
+
+```
+diagram bsc "Стратегическая карта"
+goal f1 "Рост выручки" perspective=finance
+goal c1 "Удержание клиентов" perspective=customer
+goal p1 "Быстрая доставка" perspective=process
+goal l1 "Обучение персонала" perspective=learning
+measure m1 "Рост выручки, %" type=lag
+measure m2 "Повторные покупки, %" type=lag
+measure m3 "Срок доставки, дней" type=lead
+measure m4 "Часов обучения на человека" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4
 ```

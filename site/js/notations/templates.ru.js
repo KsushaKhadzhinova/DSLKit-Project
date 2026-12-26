@@ -450,4 +450,20 @@ depends design -> build
 depends build -> test
 depends test -> release
 depends docs -> release`,
+  bsc: `diagram bsc "Стратегическая карта"
+goal f1 "Рост выручки" perspective=finance
+goal c1 "Удержание клиентов" perspective=customer
+goal p1 "Быстрая доставка" perspective=process
+goal l1 "Обучение персонала" perspective=learning
+measure m1 "Рост выручки, %" type=lag
+measure m2 "Повторные покупки, %" type=lag
+measure m3 "Срок доставки, дней" type=lead
+measure m4 "Часов обучения на человека" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4`,
 };

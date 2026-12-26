@@ -101,6 +101,7 @@ export const RULE_LIST = [
       'network',
       'decision',
       'epc',
+      'bsc',
     ],
     level: 'error',
     source: { doc: 'DSLKit editor hygiene', clause: null, verified: false },
