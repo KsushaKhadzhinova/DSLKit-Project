@@ -48,6 +48,7 @@
   --step-2: 1.625rem;
   --step-3: 2.0625rem;
   --step-4: 2.625rem;
+  --step-5: 3.3125rem;
   /* Display sizes for headings: one step smaller on a phone. */
   --display-1: var(--step-3);
   --display-2: var(--step-2);
@@ -104,7 +105,7 @@
   /* Names required by the lab assignment; they alias the golden-ratio scales above. */
   --font-family-main: var(--font-sans);
   --font-size-base: 1rem;
-  --font-size-h1: var(--step-4);
+  --font-size-h1: var(--step-5);
   --font-size-h2: var(--step-4);
   --spacing-small: var(--space-2);
   --spacing-medium: var(--space-3);
