@@ -359,6 +359,22 @@ branch server -> api
 branch server -> auth
 branch client -> react
 branch ops -> docker`,
+  nodetree: `diagram nodetree "Order processing"
+node A0 "Process orders"
+node A1 "Accept an order"
+node A2 "Pack goods"
+node A3 "Deliver"
+node A4 "Take payment"
+node A11 "Check the form"
+node A12 "Check the stock"
+node A13 "Confirm to the client"
+decomposes A0 -> A1
+decomposes A0 -> A2
+decomposes A0 -> A3
+decomposes A0 -> A4
+decomposes A1 -> A11
+decomposes A1 -> A12
+decomposes A1 -> A13`,
   orgchart: `diagram orgchart "Project team"
 person head "Head of project"
 unit dev "Development"

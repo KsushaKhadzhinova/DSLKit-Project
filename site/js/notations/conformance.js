@@ -206,8 +206,11 @@ const umlClass = (model) => {
   );
   model.relations.forEach((relation) => {
     [relation.fromMult, relation.toMult].forEach((value) => {
-      const range = /^(\d+)\.\.(\d+)$/.exec(value);
-      if (range && Number(range[1]) > Number(range[2])) out.push(ruleProblem('class-mult-order', relation.line, { value }));
+      // Only numeric bounds are compared; a name (n, m) has no order to check.
+      value.split(',').forEach((part) => {
+        const range = /^(\d+)\.\.(\d+)$/.exec(part.trim());
+        if (range && Number(range[1]) > Number(range[2])) out.push(ruleProblem('class-mult-order', relation.line, { value }));
+      });
     });
     // The composite end owns the part, so a part has at most one whole.
     if (relation.kind === 'composition' && !['', '1', '0..1'].includes(relation.fromMult))

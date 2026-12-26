@@ -77,7 +77,13 @@ test('a long line of unfinished links is read quickly', () => {
 
 test('a link with an unclosed pipe draws no edge, and a colour in a style statement does not hide the next statement', () => {
   const result = importDiagram('flowchart LR\nA --> |x B');
-  assert.equal(result.ok, true);
-  assert.equal(result.dsl.includes('edge A -> B "x"'), false);
+  assert.deepEqual(result, { ok: false, reason: 'empty' });
   check([['A --> B; linkStyle 0 stroke:#333; B --> C', ['A', 'B', 'C'], ['A -> B', 'B -> C'], ['linkStyle']]]);
+});
+
+test('a link with an unclosed |label| is reported as not carried over, not lost silently', () => {
+  const result = importDiagram('flowchart LR\nA -->|yes C\nB --> C\nA -->|ok| B');
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.skipped, ['|label|']);
+  assert.deepEqual(result.dsl.match(/^edge .*$/gm), ['edge B -> C', 'edge A -> B "ok"']);
 });

@@ -465,3 +465,23 @@ test('the limit of the whole server is not used by an account that has no reques
   const broken = make([DOWN], REMOTE_ENV, { authorize: async () => 'u1', usage });
   assert.equal((await run(broken.handler, { headers: remote, body: { mode: 'idea', text: 'order' } })).status, 502);
 });
+
+test('a Pro account gets the limits of its plan, Free and an unknown account keep the limits of the environment', async () => {
+  const send = async (quotaFor, env = {}) => {
+    const { usage, state } = quota(20);
+    const taken = [];
+    const wrapped = { ...usage, take: async (user, limit) => (taken.push(limit), usage.take(user, limit)) };
+    const made = make([text(GOOD), text(GOOD), text(GOOD)], { ...REMOTE_ENV, ...env }, { authorize: async () => 'u1', usage: wrapped, quotaFor });
+    const send1 = () => run(made.handler, { headers: remote, body: { mode: 'idea', text: 'order' } });
+    const statuses = [(await send1()).status, (await send1()).status];
+    return { statuses, taken, state };
+  };
+  const pro = await send(async () => ({ plan: 'pro', aiPerDay: 200, aiPerMinute: 1 }));
+  assert.deepEqual(pro.statuses, [200, 429]);
+  assert.deepEqual(pro.taken, [200]);
+  const free = await send(async () => ({ plan: 'free', aiPerDay: 7, aiPerMinute: 1 }));
+  assert.deepEqual(free.statuses, [200, 200]);
+  assert.deepEqual(free.taken, [20, 20]);
+  const unknown = await send(async () => null);
+  assert.deepEqual(unknown.taken, [20, 20]);
+});

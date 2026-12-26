@@ -1,15 +1,22 @@
 // The page of a board (site/app/board.html): an endless canvas with sticky notes, texts and shapes. The address ?p=<id> opens a saved board,
 // without it a new one is started; it becomes a project with the first change. Every change is written into the browser at once, the server
 // (for an account of the server) hears about it a moment later.
-import { byZ, FONT_SIZE, shapeOf, transformOf } from '../board/draw.js';
+import { byZ, editorStyle, overlayNodes, shapeOf, transformOf } from '../board/draw.js';
+import { createHistory } from '../board/history.js';
+import { ARROWS, shortcutOf, toolOf, turnOf } from '../board/keys.js';
 import {
+  angleToward,
   boundsOf,
   createItem,
   emptyScene,
+  fitView,
+  idsInRect,
   ITEMS_MAX,
   moveItem,
+  normalizeAngle,
   panView,
   parseScene,
+  resizeFrame,
   serializeScene,
   SOURCE_MAX,
   TEXT_MAX,
@@ -17,9 +24,8 @@ import {
   TYPES,
   zoomView,
 } from '../board/scene.js';
-import { can } from '../auth/permissions.js';
-import { currentUser } from '../storage/accounts.js';
-import { createProjectStore } from '../storage/projects.js';
+import { question, REFUSALS, TEXTS } from '../board/texts.js';
+import { canvasOf, storeOf } from '../board/page.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 import { createDialogs } from './dialog.js';
 import { ZOOM_STEP } from './canvas-view.js';
@@ -32,75 +38,6 @@ const MOVE_SLOP = 3;
 const DOUBLE_TAP_MS = 400;
 const STEP = 10;
 const WHEEL_SPEED = 0.002;
-const KEYS = { v: 'select', h: 'hand', s: 'sticky', t: 'text', r: 'rect', o: 'ellipse', d: 'diamond' };
-// The physical keys, so the hotkeys work on a Russian layout as well.
-const CODES = { KeyV: 'select', KeyH: 'hand', KeyS: 'sticky', KeyT: 'text', KeyR: 'rect', KeyO: 'ellipse', KeyD: 'diamond' };
-const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-
-// What the store answers when it refuses a save, and the message for it.
-const REFUSALS = new Map(
-  /** @type {[unknown, string][]} */ ([
-    ['full', 'full'],
-    [null, 'limit'],
-    [false, 'storage'],
-    [undefined, 'gone'],
-  ]),
-);
-
-const TEXTS = {
-  types: {
-    sticky: { ru: 'Стикер', en: 'Sticky note' },
-    text: { ru: 'Текст', en: 'Text' },
-    rect: { ru: 'Прямоугольник', en: 'Rectangle' },
-    ellipse: { ru: 'Эллипс', en: 'Ellipse' },
-    diamond: { ru: 'Ромб', en: 'Diamond' },
-  },
-  editLabel: { ru: 'Текст объекта', en: 'Text of the item' },
-  saved: { ru: 'Сохранено', en: 'Saved' },
-  unreadable: {
-    ru: 'Доску не удалось прочитать (повреждена или из более новой версии). Она открыта только для просмотра и не будет перезаписана.',
-    en: 'The board could not be read (damaged or from a newer version). It is open read only and will not be overwritten.',
-  },
-  notFound: { ru: 'Доска не найдена, открыта новая.', en: 'The board is not found, a new one is open.' },
-  limit: {
-    ru: 'Лимит беты: 5 новых диаграмм и досок в день. Доска не сохранена.',
-    en: 'Beta limit: 5 new diagrams and boards a day. The board is not saved.',
-  },
-  storage: {
-    ru: 'Не сохранено: хранилище браузера переполнено или отключено.',
-    en: 'Not saved: the browser storage is full or off.',
-  },
-  full: {
-    ru: 'Не сохранено: в хранилище уже 200 проектов (корзина тоже считается).',
-    en: 'Not saved: the store already holds 200 projects (the trash counts too).',
-  },
-  gone: { ru: 'Эта доска в корзине или удалена. Правка не сохранена.', en: 'This board is in the trash or deleted. The change is not saved.' },
-  tooBig: { ru: 'Не сохранено: доска больше 2 000 000 знаков.', en: 'Not saved: the board is over 2,000,000 characters.' },
-  tooMany: { ru: 'На доске слишком много объектов.', en: 'The board holds too many items.' },
-  conflict: {
-    ru: 'Доска изменена в другой вкладке или на другом устройстве. Что оставить?',
-    en: 'The board was changed in another tab or on another device. What should stay?',
-  },
-  serverGone: {
-    ru: 'Эта доска удалена на другом устройстве. Ваши правки не отправлены.',
-    en: 'This board was deleted on another device. Your changes were not sent.',
-  },
-  mine: { ru: 'Оставить мою', en: 'Keep mine' },
-  theirs: { ru: 'Взять другую', en: 'Take the other one' },
-  revive: { ru: 'Восстановить с моими правками', en: 'Restore with my changes' },
-  leave: { ru: 'Не отправлять', en: 'Do not send' },
-};
-
-// The page of the board and its canvas; both are missing on other pages.
-const canvasOf = (root) => {
-  const page = /** @type {HTMLElement | null} */ (root.querySelector('.app-page--board'));
-  return { page, svg: /** @type {SVGSVGElement | null} */ (page?.querySelector('.board__canvas')) };
-};
-// The signed in user and the projects of that user.
-const storeOf = (storage, now) => {
-  const user = currentUser(storage);
-  return { user, store: createProjectStore({ storage, now, owner: user?.id ?? null, unlimited: can(user, 'diagram.unlimited') }) };
-};
 
 /** @param {{ root?: Document, storage?: any, now?: () => number, setTimer?: any, clearTimer?: any, navigate?: (url: string) => void, dialogs?: any, server?: any }} [options] */
 export const initBoard = ({
@@ -132,7 +69,7 @@ export const initBoard = ({
   let scene = emptyScene();
   let readOnly = false;
   let tool = 'select';
-  let selected = null;
+  let selected = [];
   let editing = null;
   let spaceHeld = false;
 
@@ -143,6 +80,7 @@ export const initBoard = ({
     say(pick(TEXTS[key], lang));
     notify(root, pick(TEXTS[key], lang), 'error');
   };
+  const history = createHistory();
   const itemOf = (id) => scene.items.find((item) => item.id === id);
   const groups = () => /** @type {SVGGElement[]} */ ([...camera.children]);
   const nodeOf = (id) => groups().find((node) => node.dataset.id === id);
@@ -173,26 +111,50 @@ export const initBoard = ({
         .filter((item) => TYPES.includes(item.type))
         .map((item) => {
           const group = root.createElementNS(SVG, 'g');
-          group.setAttribute('class', `board-item${item.id === selected ? ' board-item--selected' : ''}`);
+          group.setAttribute('class', `board-item${selected.includes(item.id) ? ' board-item--selected' : ''}`);
           group.setAttribute('transform', transformOf(item));
           group.setAttribute('tabindex', '0');
           group.setAttribute('role', 'button');
           group.setAttribute('aria-label', labelOf(item));
-          group.setAttribute('aria-pressed', String(item.id === selected));
+          group.setAttribute('aria-pressed', String(selected.includes(item.id)));
           group.dataset.id = item.id;
           group.append(...shapeOf(item).map(element));
           return group;
         }),
     );
+    overlay();
     if (focused) nodeOf(focused)?.focus();
   };
-  const select = (id) => {
-    selected = id;
+  // The frame with the handles round a single selected item: the corner resizes, the knob above turns. Sized in screen pixels.
+  const overlay = () => {
+    camera.querySelector('[data-board-overlay]')?.remove();
+    const item = selected.length === 1 && !readOnly ? itemOf(selected[0]) : null;
+    if (!item) return;
+    const group = element({ tag: 'g', attrs: { class: 'board-overlay', 'data-board-overlay': '', transform: transformOf(item) } });
+    group.append(...overlayNodes(item, scene.view.k).map(element));
+    camera.append(group);
+  };
+  const buttons = () => {
+    page.querySelector('[data-undo]')?.toggleAttribute('disabled', history.size().undo === 0 || readOnly);
+    page.querySelector('[data-redo]')?.toggleAttribute('disabled', history.size().redo === 0 || readOnly);
+    page.querySelector('[data-delete]')?.toggleAttribute('disabled', selected.length === 0 || readOnly);
+  };
+  const setSelection = (ids) => {
+    selected = ids;
     groups().forEach((node) => {
-      const on = node.dataset.id === id;
+      const on = selected.includes(node.dataset.id);
       node.classList.toggle('board-item--selected', on);
       node.setAttribute('aria-pressed', String(on));
     });
+    overlay();
+    buttons();
+  };
+  const select = (id) => setSelection(id === null ? [] : [id]);
+  // The state before a change, for undo.
+  const snapshot = () => JSON.stringify(scene.items);
+  const remember = () => {
+    history.record(snapshot());
+    buttons();
   };
 
   // ---- Saving ----
@@ -244,7 +206,8 @@ export const initBoard = ({
     const parsed = parseScene(project.source);
     readOnly = parsed === null;
     scene = parsed ?? emptyScene();
-    selected = null;
+    selected = [];
+    history.clear();
     if (titleInput) {
       titleInput.value = project.title;
       titleInput.readOnly = readOnly;
@@ -257,24 +220,14 @@ export const initBoard = ({
     applyView();
     render();
     showTool();
+    buttons();
   };
 
   // The other copy (another tab, another device) or this one survives; nothing is overwritten before the answer.
   const resolve = async (theirs, remote = null) => {
     asking = true;
     const gone = remote?.gone;
-    const answer = await dialogs.choose(
-      pick(gone ? TEXTS.serverGone : TEXTS.conflict, lang),
-      gone
-        ? [
-            { label: pick(TEXTS.revive, lang), value: 'revive' },
-            { label: pick(TEXTS.leave, lang), value: 'leave' },
-          ]
-        : [
-            { label: pick(TEXTS.mine, lang), value: 'mine' },
-            { label: pick(TEXTS.theirs, lang), value: 'theirs' },
-          ],
-    );
+    const answer = await dialogs.choose(...question(gone, lang));
     asking = false;
     if (answer === 'revive') await server.sync.revive(project.id);
     else if (answer === 'leave') server.sync.release(project.id);
@@ -309,10 +262,12 @@ export const initBoard = ({
     if (scene.items.length >= ITEMS_MAX) return complain('tooMany');
     const where = toBoard(scene.view, at.x, at.y);
     const item = createItem(scene, type, where.x, where.y);
+    remember();
     scene.items.push(item);
-    selected = item.id;
+    selected = [item.id];
     setTool('select');
     render();
+    buttons();
     save();
     if (type === 'sticky' || type === 'text') edit(item.id);
     else nodeOf(item.id).focus();
@@ -320,20 +275,14 @@ export const initBoard = ({
 
   // ---- Text editing ----
   const place = ({ field, item }) => {
-    const { x, y, k } = scene.view;
-    Object.assign(field.style, {
-      left: `${item.x * k + x}px`,
-      top: `${item.y * k + y}px`,
-      width: `${item.w * k}px`,
-      height: `${item.h * k}px`,
-      fontSize: `${FONT_SIZE * k}px`,
-    });
+    Object.assign(field.style, editorStyle(item, scene.view));
   };
   const finishEdit = () => {
     if (!editing) return;
     const { field, item } = editing;
     editing = null;
     const changed = field.value !== item.text;
+    if (changed) remember();
     item.text = field.value;
     field.remove();
     render();
@@ -382,16 +331,37 @@ export const initBoard = ({
     }
     const id = /** @type {HTMLElement | null} */ (event.target.closest?.('[data-id]'))?.dataset.id;
     const pan = event.button === 1 || spaceHeld || tool === 'hand';
+    const handle = /** @type {HTMLElement | null} */ (event.target.closest?.('[data-handle]'))?.dataset.handle;
+    if (!pan && handle) {
+      const { x, y, w, h, rot } = itemOf(selected[0]);
+      gesture = { kind: handle, item: itemOf(selected[0]), from: at, start: { x, y, w, h, rot }, moved: false };
+      return;
+    }
     if (!pan && TYPES.includes(tool)) return add(tool, at);
+    gesture = press(event, at, id, pan);
+  };
+  // What a press on the canvas starts: a move of the selection, a frame, or a move of the view.
+  const press = (event, at, id, pan) => {
+    if (!pan && id && event.shiftKey) {
+      // Shift adds an item to the selection or takes it away.
+      setSelection(selected.includes(id) ? selected.filter((one) => one !== id) : [...selected, id]);
+      return null;
+    }
     if (!pan && id) {
-      select(id);
+      if (!selected.includes(id)) select(id);
       nodeOf(id).focus();
       const item = itemOf(id);
-      gesture = { kind: 'move', item, from: at, x: item.x, y: item.y, moved: false };
-    } else {
-      if (!pan) select(null);
-      gesture = { kind: 'pan', from: at, view: scene.view };
+      return { kind: 'move', item, from: at, starts: selected.map((one) => ({ item: itemOf(one), x: itemOf(one).x, y: itemOf(one).y })), moved: false };
     }
+    if (!pan && event.shiftKey) {
+      // Shift and a drag over the empty canvas draws a frame; the items it touches are selected.
+      const rect = root.createElementNS(SVG, 'rect');
+      rect.setAttribute('class', 'board-marquee');
+      svg.append(rect);
+      return { kind: 'marquee', from: at, rect, base: selected };
+    }
+    if (!pan) select(null);
+    return { kind: 'pan', from: at, view: scene.view };
   };
   const move = (event) => {
     if (!pointers.has(event.pointerId)) return;
@@ -412,15 +382,50 @@ export const initBoard = ({
       scene.view = panView(gesture.view, dx, dy);
       return applyView();
     }
+    if (gesture.kind === 'marquee') return sweep(gesture, at);
     if (readOnly || (!gesture.moved && Math.hypot(dx, dy) < MOVE_SLOP)) return;
+    if (!gesture.moved) remember();
     gesture.moved = true;
-    moveItem(gesture.item, gesture.x + dx / scene.view.k, gesture.y + dy / scene.view.k);
-    nodeOf(gesture.item.id).setAttribute('transform', transformOf(gesture.item));
+    const { k } = scene.view;
+    if (gesture.kind === 'resize') {
+      Object.assign(gesture.item, resizeFrame(gesture.start, dx / k, dy / k));
+      return redraw(gesture.item);
+    }
+    if (gesture.kind === 'rotate') {
+      const to = toBoard(scene.view, at.x, at.y);
+      gesture.item.rot = angleToward(gesture.item, to.x, to.y, event.shiftKey);
+      return redraw(gesture.item);
+    }
+    gesture.starts.forEach(({ item, x, y }) => {
+      moveItem(item, x + dx / k, y + dy / k);
+      nodeOf(item.id).setAttribute('transform', transformOf(item));
+    });
+    overlay();
+  };
+  // The frame follows the pointer; the selection is the old one with the items under the frame.
+  const sweep = (swept, at) => {
+    const x = Math.min(at.x, swept.from.x);
+    const y = Math.min(at.y, swept.from.y);
+    Object.entries({ x, y, width: Math.abs(at.x - swept.from.x), height: Math.abs(at.y - swept.from.y) }).forEach(([name, value]) =>
+      swept.rect.setAttribute(name, String(value)),
+    );
+    const a = toBoard(scene.view, at.x, at.y);
+    const b = toBoard(scene.view, swept.from.x, swept.from.y);
+    setSelection([...new Set([...swept.base, ...idsInRect(scene.items, { x1: a.x, y1: a.y, x2: b.x, y2: b.y })])]);
+  };
+  // One item drawn again after a resize or a turn.
+  const redraw = (item) => {
+    const node = nodeOf(item.id);
+    node.setAttribute('transform', transformOf(item));
+    node.replaceChildren(...shapeOf(item).map(element));
+    overlay();
   };
   const up = (event) => {
     if (!pointers.delete(event.pointerId)) return;
     const ended = gesture;
     gesture = null;
+    if (ended?.kind === 'marquee') return ended.rect.remove();
+    if (ended?.kind === 'resize' || ended?.kind === 'rotate') return ended.moved ? save() : undefined;
     if (ended?.kind !== 'move') return;
     if (ended.moved) return save();
     // Two taps on one item open its text; a captured pointer gets no dblclick of the item itself.
@@ -445,21 +450,16 @@ export const initBoard = ({
   };
   // Shows all items at once; an empty board goes back to 100%.
   const fit = () => {
-    const box = boundsOf(scene.items);
-    const size = svg.getBoundingClientRect();
-    if (!box || !size.width || !size.height) scene.view = { x: 0, y: 0, k: 1 };
-    else {
-      const k = Math.min(1, (size.width - 40) / box.w, (size.height - 40) / box.h);
-      const zoomed = zoomView({ x: 0, y: 0, k: 1 }, k, 0, 0);
-      scene.view = panView(zoomed, size.width / 2 - (box.x + box.w / 2) * zoomed.k, size.height / 2 - (box.y + box.h / 2) * zoomed.k);
-    }
+    scene.view = fitView(boundsOf(scene.items), svg.getBoundingClientRect());
     applyView();
   };
 
   // ---- Keyboard ----
   const typing = (target) => Boolean(target?.closest?.('input, textarea, select, [contenteditable], dialog'));
   const keydown = (event) => {
-    if (typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (typing(event.target)) return;
+    if (event.ctrlKey || event.metaKey) return shortcut(event);
+    if (event.altKey) return ARROWS[event.key] && resize(event, ARROWS[event.key]);
     if (event.code === 'Space') {
       // Space on a button or a link keeps its own meaning.
       if (event.target.closest?.('button, a')) return;
@@ -467,15 +467,78 @@ export const initBoard = ({
       page.dataset.panning = 'ready';
       return event.preventDefault();
     }
+    plain(event);
+  };
+  const plain = (event) => {
     const id = event.target.dataset?.id;
-    const next = CODES[event.code] ?? KEYS[event.key?.toLowerCase()];
+    const next = toolOf(event);
     if (next) return setTool(next);
     if (event.key === 'Escape') {
       setTool('select');
       return select(null);
     }
     if (event.key === 'Enter') return enter(event, id);
+    if (event.key === 'Delete' || event.key === 'Backspace') return remove(event);
+    const turn = turnOf(event);
+    if (turn) return turnBy(event, turn);
     if (ARROWS[event.key]) arrow(event, id, ARROWS[event.key]);
+  };
+  const shortcut = (event) => {
+    const action = shortcutOf(event);
+    if (!action) return;
+    event.preventDefault();
+    if (action === 'all') return setSelection(scene.items.filter((item) => TYPES.includes(item.type)).map((item) => item.id));
+    if (action === 'undo' && !event.shiftKey) return undo();
+    redo();
+  };
+  // Undo and redo swap the items for a saved copy; the view stays where the user left it.
+  const restore = (items) => {
+    scene.items = JSON.parse(items);
+    selected = selected.filter((id) => itemOf(id));
+    render();
+    buttons();
+    save();
+  };
+  const undo = () => {
+    const back = readOnly ? null : history.undo(snapshot());
+    if (back !== null) restore(back);
+  };
+  const redo = () => {
+    const forward = readOnly ? null : history.redo(snapshot());
+    if (forward !== null) restore(forward);
+  };
+  const remove = (event) => {
+    event?.preventDefault();
+    if (readOnly || selected.length === 0) return;
+    remember();
+    scene.items = scene.items.filter((item) => !selected.includes(item.id));
+    selected = [];
+    render();
+    buttons();
+    svg.focus();
+    save();
+  };
+  // Alt and arrows change the size of the selected item, with Shift by one unit.
+  const resize = (event, [dx, dy]) => {
+    const item = selected.length === 1 ? itemOf(selected[0]) : null;
+    if (!item || readOnly) return;
+    event.preventDefault();
+    remember();
+    const step = event.shiftKey ? 1 : STEP;
+    Object.assign(item, resizeFrame(item, dx * step, dy * step));
+    redraw(item);
+    save();
+  };
+  const turnBy = (event, degrees) => {
+    if (readOnly || selected.length === 0) return;
+    event.preventDefault();
+    remember();
+    selected.forEach((id) => {
+      const item = itemOf(id);
+      item.rot = normalizeAngle(item.rot + degrees);
+      redraw(item);
+    });
+    save();
   };
   const enter = (event, id) => {
     if (id) {
@@ -488,11 +551,15 @@ export const initBoard = ({
   const arrow = (event, id, [dx, dy]) => {
     if (id && !readOnly) {
       event.preventDefault();
-      select(id);
-      const item = itemOf(id);
+      if (!selected.includes(id)) select(id);
+      remember();
       const step = event.shiftKey ? 1 : STEP;
-      moveItem(item, item.x + dx * step, item.y + dy * step);
-      nodeOf(id).setAttribute('transform', transformOf(item));
+      selected.forEach((one) => {
+        const item = itemOf(one);
+        moveItem(item, item.x + dx * step, item.y + dy * step);
+        nodeOf(one).setAttribute('transform', transformOf(item));
+      });
+      overlay();
       save();
     } else if (event.target === svg) {
       event.preventDefault();
@@ -519,7 +586,7 @@ export const initBoard = ({
   // A focused item becomes the selected one, so Tab walks over the items.
   svg.addEventListener('focusin', (event) => {
     const id = /** @type {HTMLElement} */ (event.target).dataset?.id;
-    if (id) select(id);
+    if (id && !selected.includes(id)) select(id);
   });
   toolButtons.forEach((button) =>
     button.addEventListener('click', (event) => {
@@ -529,6 +596,12 @@ export const initBoard = ({
       setTool(button.dataset.tool);
     }),
   );
+  const clicks = /** @type {[string, () => void][]} */ ([
+    ['[data-undo]', undo],
+    ['[data-redo]', redo],
+    ['[data-delete]', () => remove()],
+  ]);
+  clicks.forEach(([selector, run]) => page.querySelector(selector)?.addEventListener('click', run));
   page.querySelector('[data-zoom-in]')?.addEventListener('click', () => zoom(ZOOM_STEP));
   page.querySelector('[data-zoom-out]')?.addEventListener('click', () => zoom(1 / ZOOM_STEP));
   page.querySelector('[data-zoom-fit]')?.addEventListener('click', fit);
@@ -567,5 +640,6 @@ export const initBoard = ({
   carryQuery();
   const ready = start();
 
-  return { scene: () => scene, project: () => project, setTool, tool: () => tool, fit, ready };
+  buttons();
+  return { scene: () => scene, selection: () => selected, project: () => project, setTool, tool: () => tool, fit, ready };
 };

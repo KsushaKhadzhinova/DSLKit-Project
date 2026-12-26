@@ -35,7 +35,8 @@ for (const theme of ['light', 'dark']) {
       await prepare(context, theme);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.goto(path);
-      await page.waitForTimeout(700);
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(() => document.fonts.ready);
       const { violations } = await new AxeBuilder({ page }).analyze();
       save(`axe-${theme}${slug(path)}.json`, {
         path,
@@ -58,7 +59,8 @@ for (const path of all) {
     await prepare(context, 'light');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(path);
-    await page.waitForTimeout(700);
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
     const positive = await page.locator('[tabindex]').evaluateAll((nodes) => nodes.filter((n) => n.tabIndex > 0).length);
     const steps = [];
     for (let i = 0; i < 60; i += 1) {
