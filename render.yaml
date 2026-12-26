@@ -76,7 +76,7 @@ services:
         value: strict-origin-when-cross-origin
       - path: /*
         name: Permissions-Policy
-        value: camera=(), microphone=(), geolocation=()
+        value: camera=(), microphone=(), geolocation=(), payment=()
 
   # The public site (site/), built to dist/. The policy below is the one of tools/csp.js (a test keeps them equal); the analytics hosts are
   # allowed only because the tag loads after the visitor agrees.
@@ -117,7 +117,7 @@ services:
         value: strict-origin-when-cross-origin
       - path: /*
         name: Permissions-Policy
-        value: camera=(), microphone=(), geolocation=()
+        value: camera=(), microphone=(), geolocation=(), payment=()
       - path: /*
         name: Cross-Origin-Opener-Policy
         value: same-origin
