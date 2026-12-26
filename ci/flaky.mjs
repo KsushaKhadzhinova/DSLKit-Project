@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { globSync } from 'node:fs';
 
-const PATTERNS = ['labs/**/*.test.js', 'tools/**/*.test.js'];
+const PATTERNS = ['labs/**/*.test.js', 'tests/**/*.test.js', 'tools/**/*.test.js'];
 const files = PATTERNS.flatMap((pattern) => globSync(pattern)).sort();
 
 // A deterministic shuffle (mulberry32), so a failing order can be reproduced with the same seed.
