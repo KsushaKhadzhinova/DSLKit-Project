@@ -33,7 +33,7 @@
 | `site/js/storage/localStorage.js`      | Обёртки чтения и записи, кэш с сроком жизни, история запусков              |
 | `site/js/utils/dataParser.js`          | DSL в модель, модель в DOT, ключ кэша, очистка SVG                         |
 | `site/js/components/diagram-runner.js` | Кнопки, индикатор загрузки, сообщения об ошибках, офлайн-режим, история    |
-| `labs/06-async-api-storage/*.test.js`  | Тесты с подменой `fetch`, покрытие 100 процентов                           |
+| `tests/site/*.test.js`                 | Тесты с подменой `fetch`, покрытие 100 процентов                           |
 | `labs/06-async-api-storage/figures/`   | Снимки экрана работы интеграции                                            |
 
 ## 4 Дополнительные требования (выполнено больше двух)

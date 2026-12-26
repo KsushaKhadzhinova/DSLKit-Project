@@ -224,17 +224,24 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     return res.json({ project: serialize(project, access.level) });
   });
 
+  async function setTrashed(project, deletedAt) {
+    const [changed] = await Project.update({ deletedAt }, { where: { id: project.id }, hooks: false });
+    if (!changed) throw notFound();
+    project.deletedAt = deletedAt;
+  }
+
   router.post('/projects/:id/trash', async (req, res) => {
     const { project, access } = await load(req);
     need(access, 'delete');
-    if (!project.deletedAt) await project.update({ deletedAt: new Date() });
+    // One conditional write: a parallel DELETE that has removed the row meanwhile turns this into a 404, not a 200 for a project that is gone.
+    if (!project.deletedAt) await setTrashed(project, new Date());
     res.json({ project: serialize(project, access.level) });
   });
 
   router.post('/projects/:id/restore', async (req, res) => {
     const { project, access } = await load(req);
     need(access, 'delete');
-    if (project.deletedAt) await project.update({ deletedAt: null });
+    if (project.deletedAt) await setTrashed(project, null);
     res.json({ project: serialize(project, access.level) });
   });
 
@@ -244,6 +251,7 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
       where: { projectId: project.id },
       order: [['rev', 'DESC']],
       attributes: ['rev', 'title', 'notation', 'createdAt'],
+      limit: limits.versionsKept,
     });
     res.json({ items: rows.map((v) => ({ rev: v.rev, title: v.title, notation: v.notation, createdAt: v.createdAt })) });
   });
@@ -258,7 +266,8 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
   router.delete('/projects/:id', async (req, res) => {
     const { project, access } = await load(req);
     need(access, 'delete');
-    await project.destroy();
+    // The first of parallel deletes removes the row, the others find nothing and answer 404 like any request for a missing project.
+    if (!(await Project.destroy({ where: { id: project.id } }))) throw notFound();
     res.status(204).end();
   });
 
@@ -269,6 +278,7 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
       where: { projectId: project.id },
       include: { model: User, as: 'user', attributes: ['displayName'] },
       order: [['userId', 'ASC']],
+      limit: configLimits.membersMax,
     });
     res.json({ items: rows.map((m) => ({ userId: m.userId, displayName: m.user.displayName, access: m.access })) });
   });
