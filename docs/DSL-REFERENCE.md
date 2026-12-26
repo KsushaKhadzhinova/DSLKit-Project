@@ -525,7 +525,7 @@ arc take -> free
 ### Блок-схема по ГОСТ 19.701-90
 
 - Заголовок: `diagram gost`
-- Элементы: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `loopstart`, `loopend`, `concurrent`, `comment`
+- Элементы: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored`, `memory`, `sequential`, `card`, `papertape`, `transfer`, `channel`, `skip`, `loopstart`, `loopend`, `concurrent`, `comment`
 - Связи: `flow`, `note`
 - Экспорт: graphviz, mermaid, plantuml
 

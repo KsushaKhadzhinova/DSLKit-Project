@@ -467,3 +467,5 @@ zzzzqq
 lemonsqueezy
 squeezy
 measuredby
+papertape
+rarrow

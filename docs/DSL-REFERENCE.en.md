@@ -524,7 +524,7 @@ arc take -> free
 ### Flowchart (GOST 19.701-90)
 
 - Header: `diagram gost`
-- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `loopstart`, `loopend`, `concurrent`, `comment`
+- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored`, `memory`, `sequential`, `card`, `papertape`, `transfer`, `channel`, `skip`, `loopstart`, `loopend`, `concurrent`, `comment`
 - Links: `flow`, `note`
 - Export: graphviz, mermaid, plantuml
 

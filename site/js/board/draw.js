@@ -1,5 +1,6 @@
 // How an item of a board looks: a list of SVG nodes { tag, attrs, text } in the coordinates of the item. The page builds elements from it,
 // the preview of a card builds a string, so both draw the same.
+import { diagramUrl } from './diagram.js';
 import { boundsOf, parseScene, SIZES, wrapText } from './scene.js';
 
 export const FONT_SIZE = 16;
@@ -15,8 +16,23 @@ const SHAPES = {
   diamond: ({ w, h }) => ({ tag: 'polygon', attrs: { points: `${w / 2},0 ${w},${h / 2} ${w / 2},${h} 0,${h / 2}` } }),
 };
 
+// A diagram: a frame and its picture, drawn whole inside the frame; a source that cannot be drawn shows its title.
+const diagramNodes = (item) => {
+  const frame = { tag: 'rect', attrs: { width: item.w, height: item.h, rx: 4, class: 'board-shape board-shape--diagram' } };
+  const url = diagramUrl(item.source);
+  if (url === null) {
+    const caption = { tag: 'text', attrs: { class: 'board-text board-text--diagram', x: item.w / 2, y: item.h / 2, 'text-anchor': 'middle' } };
+    return [frame, { ...caption, text: item.text || item.notation }];
+  }
+  return [
+    frame,
+    { tag: 'image', attrs: { href: url, x: 4, y: 4, width: Math.max(1, item.w - 8), height: Math.max(1, item.h - 8), preserveAspectRatio: 'xMidYMid meet' } },
+  ];
+};
+
 export const shapeOf = (item) => {
   if (!SIZES[item.type]) return [];
+  if (item.type === 'diagram') return diagramNodes(item);
   const shape = SHAPES[item.type](item);
   shape.attrs.class = `board-shape board-shape--${item.type}`;
   const lines = wrapText(item.text, (item.w - 2 * PAD) / CHAR);

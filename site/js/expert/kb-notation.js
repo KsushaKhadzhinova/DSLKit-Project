@@ -1,11 +1,15 @@
 // Knowledge base 1: which notation to choose. The rules are data: a developer can change them on the expert page.
 // Conclusions are facts named "notation:<key>" (keys of NOTATIONS). Texts are in Russian and English.
-const rule = (id, conditions, notation, cf, ru, en) => ({
-  id,
-  if: conditions.map((fact) => ({ fact })),
-  then: { fact: `notation:${notation}`, cf },
-  reason: { ru, en },
-});
+// Arguments after the conditions: notation, cf, ru, en.
+const rule = (id, conditions, ...rest) => {
+  const [notation, cf, ru, en] = rest;
+  return {
+    id,
+    if: conditions.map((fact) => ({ fact })),
+    then: { fact: `notation:${notation}`, cf },
+    reason: { ru, en },
+  };
+};
 
 export const KB_NOTATION = {
   id: 'notation',

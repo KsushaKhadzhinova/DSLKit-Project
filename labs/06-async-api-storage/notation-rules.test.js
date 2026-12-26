@@ -11,6 +11,11 @@ import {
   describeRule,
   applyStrictness,
   STRICTNESS,
+  MODES,
+  DEFAULT_MODE,
+  levelOf,
+  isStudyRule,
+  applyRegistry,
 } from '../../site/js/notations/rules.js';
 import { MESSAGES, formatProblem } from '../../site/js/notations/messages.js';
 import { JSDOM } from 'jsdom';
@@ -128,4 +133,52 @@ test('strictness: strict keeps the levels, relaxed turns errors into warnings, a
     applyStrictness(list, 'advice').map((item) => item.severity),
     ['info', 'info', 'info'],
   );
+});
+
+test('rule check modes: the study mode keeps every level, the standard mode relaxes only DSLKit study rules', () => {
+  assert.deepEqual(MODES, ['study', 'standard']);
+  assert.equal(DEFAULT_MODE, 'study');
+  const noEnd = ruleOf('flow-no-end');
+  assert.equal(levelOf(noEnd, 'bpmn'), 'error');
+  assert.equal(levelOf(noEnd, 'bpmn', 'study'), 'error');
+  assert.equal(levelOf(noEnd, 'bpmn', 'standard'), 'warning');
+  assert.equal(levelOf(noEnd, 'gost', 'standard'), 'error');
+  assert.equal(isStudyRule(noEnd, 'bpmn'), true);
+  assert.equal(isStudyRule(noEnd, 'gost'), false);
+  assert.equal(levelOf(ruleOf('flow-dead-end'), 'bpmn', 'standard'), 'error');
+});
+
+test('rule check modes: BPMN start and end are always errors in the study mode, a warning by the standard', () => {
+  const code = 'diagram bpmn\ntask t';
+  const level = (mode, id) => parseDiagram(code, mode).problems.find((item) => item.code === id)?.severity;
+  assert.equal(level(undefined, 'flow-no-start'), 'error');
+  assert.equal(level('study', 'flow-no-end'), 'error');
+  assert.equal(level('standard', 'flow-no-start'), 'warning');
+  assert.equal(level('standard', 'flow-no-end'), 'warning');
+  const header = parseDiagram('task a\ntask b', 'standard');
+  assert.ok(header.problems.length > 0);
+  assert.equal(parseDiagram('diagram gost\nprocess p', 'standard').problems.find((item) => item.code === 'flow-no-start').severity, 'error');
+});
+
+test('rule check modes: a level "off" drops the problem, a bad standard level is refused', () => {
+  const quiet = buildRegistry([{ ...good, id: 'quiet-rule', standard: { '*': 'off' } }]).get('quiet-rule');
+  assert.equal(levelOf(quiet, 'bpmn', 'standard'), 'off');
+  assert.deepEqual(ruleFaults({ ...good, standard: { bpmn: 'fatal' } }), ['standard']);
+  assert.deepEqual(ruleFaults({ ...good, standard: { bpmn: 'warning' } }), []);
+  const kept = applyRegistry([{ line: 1, severity: 'error', code: 'syntax' }], 'bpmn', 'standard');
+  assert.equal(kept.length, 1);
+});
+
+test('describeRule says a study rule is a DSLKit rule, not the standard', () => {
+  assert.equal(describeRule('flow-no-end', 'en', RULES, 'bpmn').note, 'a DSLKit rule, not a requirement of the standard');
+  assert.equal(describeRule('flow-no-end', 'ru', RULES, 'bpmn').note, 'правило DSLKit, не требование стандарта');
+  assert.equal(describeRule('flow-no-end', 'en', RULES, 'gost').note, undefined);
+  assert.equal(describeRule('flow-no-end', 'en').note, undefined);
+});
+
+test('BPMN has no sub-process or handler, so no start or end is demanded inside one', () => {
+  const sub = 'diagram bpmn\nstart s\ntask sub "Sub-process"\nintermediate h "Handler"\nend e\nflow s -> sub\nflow sub -> e';
+  const codes = parseDiagram(sub).problems.map((item) => item.code);
+  assert.equal(codes.includes('flow-no-start'), false);
+  assert.equal(codes.includes('flow-no-end'), false);
 });

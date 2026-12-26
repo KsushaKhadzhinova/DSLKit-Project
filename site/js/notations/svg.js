@@ -82,6 +82,23 @@ export const SHAPES = {
   keyboard: (p) => `<polygon points="${p.x},${p.y + 12} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h} ${p.x},${p.y + p.h}" ${strokeOf(1.5)}/>${inside(p)}`,
   display: (p) =>
     `<path d="M${p.x} ${p.cy}L${p.x + 16} ${p.y}H${p.x + p.w - 16}Q${p.x + p.w} ${p.y} ${p.x + p.w} ${p.cy}Q${p.x + p.w} ${p.y + p.h} ${p.x + p.w - 16} ${p.y + p.h}H${p.x + 16}Z" ${strokeOf(1.5)}/>${inside(p)}`,
+  // GOST 19.701-90, 3.1 and 3.3 to 3.4: the forms of these eight are drawn after ISO 5807 by memory of its figures, the standard text gives only the meaning (not confirmed against the figures).
+  stored: (p) =>
+    `<path d="M${p.x + 12} ${p.y}H${p.x + p.w}Q${p.x + p.w - 12} ${p.cy} ${p.x + p.w} ${p.y + p.h}H${p.x + 12}Q${p.x} ${p.cy} ${p.x + 12} ${p.y}Z" ${strokeOf(1.5)}/>${inside(p)}`,
+  memory: (p) =>
+    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" ${strokeOf(1.5)}/><path d="M${p.x} ${p.y + 8}H${p.x + p.w}M${p.x + 8} ${p.y}V${p.y + p.h}" stroke="${INK}" stroke-width="1.5"/>${inside(p)}`,
+  sequential: (p) =>
+    `<ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.w / 2}" ry="${p.h / 2}" ${strokeOf(1.5)}/><path d="M${p.cx} ${p.y + p.h}H${p.x + p.w}" stroke="${INK}" stroke-width="1.5"/>${inside(p)}`,
+  card: (p) =>
+    `<polygon points="${p.x + 14},${p.y} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h} ${p.x},${p.y + p.h} ${p.x},${p.y + 14}" ${strokeOf(1.5)}/>${inside(p)}`,
+  papertape: (p) =>
+    `<path d="M${p.x} ${p.y + 6}Q${p.x + p.w / 4} ${p.y - 2} ${p.cx} ${p.y + 6}T${p.x + p.w} ${p.y + 6}V${p.y + p.h - 6}Q${p.x + p.w * 0.75} ${p.y + p.h - 14} ${p.cx} ${p.y + p.h - 6}T${p.x} ${p.y + p.h - 6}Z" ${strokeOf(1.5)}/>${inside(p)}`,
+  transfer: (p) =>
+    `<polygon points="${p.x},${p.y} ${p.x + p.w - 14},${p.y} ${p.x + p.w},${p.cy} ${p.x + p.w - 14},${p.y + p.h} ${p.x},${p.y + p.h}" ${strokeOf(1.5)}/>${inside(p)}`,
+  channel: (p) =>
+    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01" data-paint="1"/><path d="M${p.x} ${p.cy}H${p.x + p.w * 0.3}L${p.x + p.w * 0.45} ${p.y}L${p.x + p.w * 0.55} ${p.y + p.h}L${p.x + p.w * 0.7} ${p.cy}H${p.x + p.w}" fill="none" stroke="${INK}" stroke-width="1.5"/>${caption(p)}`,
+  skip: (p) =>
+    `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01" data-paint="1"/><path d="M${p.cx} ${p.cy - 12}v0M${p.cx} ${p.cy}v0M${p.cx} ${p.cy + 12}v0" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>${caption(p)}`,
   loopstart: (p) =>
     `<polygon points="${p.x + 12},${p.y} ${p.x + p.w - 12},${p.y} ${p.x + p.w},${p.y + 12} ${p.x + p.w},${p.y + p.h} ${p.x},${p.y + p.h} ${p.x},${p.y + 12}" ${strokeOf(1.5)}/>${inside(p)}`,
   loopend: (p) =>
@@ -221,9 +238,14 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
         const sign = Number(edge.from < edge.to) * 2 - 1;
         const dx = target.cx - source.cx;
         const dy = target.cy - source.cy;
-        const length = Math.hypot(dx, dy);
-        const offset = (order - (siblings - 1) / 2) * 44 * sign;
-        const control = { x: (source.cx + target.cx) / 2 - (dy / length) * offset, y: (source.cy + target.cy) / 2 + (dx / length) * offset };
+        // Two blocks can share one centre (long labels push positioned blocks against the page edge): the arrow then bends away from it.
+        const same = dx === 0 && dy === 0;
+        const length = same ? 1 : Math.hypot(dx, dy);
+        const offset = (order - (siblings - 1) / 2) * 44 * sign || (same ? 44 : 0);
+        const control = {
+          x: (source.cx + target.cx) / 2 - ((same ? 0 : dy) / length) * offset,
+          y: (source.cy + target.cy) / 2 + ((same ? 1 : dx) / length) * offset,
+        };
         const a = clip(source, control);
         const b = clip(target, control);
         d = `M${round(a.x)} ${round(a.y)}Q${round(control.x)} ${round(control.y)} ${round(b.x)} ${round(b.y)}`;
