@@ -113,9 +113,9 @@ test('emptying the trash does not give the daily limit back', () => {
     store.trash(project.id);
     store.remove(project.id);
   }
-  for (let i = 0; i < 3; i += 1) assert.ok(make());
+  for (let i = 0; i < 18; i += 1) assert.ok(make());
   assert.equal(make(), null);
-  assert.equal(createProjectStore({ storage }).createdOn(), 5);
+  assert.equal(createProjectStore({ storage }).createdOn(), 20);
   store.remove(store.list()[0].id);
   assert.equal(make(), null);
   assert.equal(store.createdOn(Date.now() + 86_400_000), 0);

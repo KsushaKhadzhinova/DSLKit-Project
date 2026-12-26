@@ -391,17 +391,17 @@ test('the quota counts the diagrams created today and only shows the limit', () 
   const storage = memory();
   const store = createProjectStore({ storage, now: clock(), unlimited: true });
   const { document } = dashboard({ storage });
-  assert.equal(document.querySelector('.app-nav__quota-text').textContent, 'Бета: сегодня создано 0 из 5');
-  for (let i = 0; i < 6; i += 1) store.save({ title: `n${i}`, notation: 'idef0', source: 's' });
+  assert.equal(document.querySelector('.app-nav__quota-text').textContent, 'Бета: сегодня создано 0 из 20');
+  for (let i = 0; i < 22; i += 1) store.save({ title: `n${i}`, notation: 'idef0', source: 's' });
   const later = () => 1_700_000_000_000 + 7 * 60_000;
   const again = dashboard({ storage, now: later });
-  assert.equal(again.document.querySelector('.app-nav__quota-text').textContent, 'Бета: сегодня создано 6, лимит 5 в день превышен');
-  assert.equal(again.document.querySelector('.app-nav__progress').value, 5);
+  assert.equal(again.document.querySelector('.app-nav__quota-text').textContent, 'Бета: сегодня создано 22, лимит 20 в день превышен');
+  assert.equal(again.document.querySelector('.app-nav__progress').value, 20);
   const en = dashboard({ storage, lang: 'en', now: later });
-  assert.match(en.document.querySelector('.app-nav__quota-text').textContent, /^Beta: 6 created today/);
+  assert.match(en.document.querySelector('.app-nav__quota-text').textContent, /^Beta: 22 created today/);
   const trashed = createProjectStore({ storage, unlimited: true });
   trashed.trash(trashed.list()[0].id);
-  assert.equal(dashboard({ storage }).document.querySelector('.app-nav__quota-text').textContent, 'Бета: сегодня создано 6, лимит 5 в день превышен');
+  assert.equal(dashboard({ storage }).document.querySelector('.app-nav__quota-text').textContent, 'Бета: сегодня создано 22, лимит 20 в день превышен');
 });
 
 test('the search of the address fills the query of the list', () => {
@@ -511,12 +511,12 @@ test('the store counts the projects created on a day, an old project without a c
 test('the quota of the explorer counts the diagrams of today and follows a save', () => {
   const t = open();
   const text = () => t.document.querySelector('#quota-text').textContent;
-  assert.equal(text(), 'Бета: сегодня создано 0 из 5');
+  assert.equal(text(), 'Бета: сегодня создано 0 из 20');
   t.save();
-  assert.equal(text(), 'Бета: сегодня создано 1 из 5');
+  assert.equal(text(), 'Бета: сегодня создано 1 из 20');
   assert.equal(t.document.querySelector('.editor-sidebar__beta progress').value, 1);
   const en = open({ lang: 'en' });
-  assert.equal(en.document.querySelector('#quota-text').textContent, 'Beta: 0 of 5 created today');
+  assert.equal(en.document.querySelector('#quota-text').textContent, 'Beta: 0 of 20 created today');
 });
 
 test('a title of symbols only gives the file name diagram.dsl, an unknown notation is saved as IDEF0, and a second change restarts the timer', async () => {
@@ -662,20 +662,20 @@ test('a project with a damaged trash time is dropped, a date in the future is ca
   assert.ok(notes.some((text) => text.endsWith('erased in 1 day')));
 });
 
-test('the sixth new project of a day is refused for a user, a developer and an admin have no limit', async () => {
+test('the 21st new project of a day is refused for a user, a developer and an admin have no limit', async () => {
   const at = 1_700_000_000_000;
   const limited = createProjectStore({ storage: memory(), now: () => at });
-  const made = Array.from({ length: 6 }, (_, index) => limited.save({ title: `n${index}`, notation: 'idef0', source: 's' }));
+  const made = Array.from({ length: 21 }, (_, index) => limited.save({ title: `n${index}`, notation: 'idef0', source: 's' }));
   assert.deepEqual(
     made.map((item) => item !== null),
-    [true, true, true, true, true, false],
+    [...Array(20).fill(true), false],
   );
   assert.equal(limited.save({ id: made[0].id, title: 'changed', notation: 'idef0', source: 's' }).title, 'changed');
   const next = createProjectStore({ storage: limited && memory(), now: () => at + 86_400_000 });
   assert.notEqual(next.save({ title: 'new day', notation: 'idef0', source: 's' }), null);
   const free = createProjectStore({ storage: memory(), now: () => at, unlimited: true });
   assert.equal(
-    Array.from({ length: 8 }, (_, index) => free.save({ title: `f${index}`, notation: 'idef0', source: 's' })).every((item) => item !== null),
+    Array.from({ length: 25 }, (_, index) => free.save({ title: `f${index}`, notation: 'idef0', source: 's' })).every((item) => item !== null),
     true,
   );
 });
@@ -683,14 +683,14 @@ test('the sixth new project of a day is refused for a user, a developer and an a
 test('the copy of an example over the daily limit is refused with a message; templates are not limited', () => {
   const storage = memory();
   const store = createProjectStore({ storage, now: clock(), unlimited: true });
-  for (let index = 0; index < 5; index += 1) store.save({ title: `n${index}`, notation: 'idef0', source: 's' });
+  for (let index = 0; index < 20; index += 1) store.save({ title: `n${index}`, notation: 'idef0', source: 's' });
   const t = dashboard({ storage, now: () => 1_700_000_000_000 + 10 * 60_000 });
   t.press(t.document.querySelector('[data-section="shared"]'));
   const first = () => t.document.querySelector('.project-list__item:not([hidden])');
   t.press(first().querySelector('.project-card__menu'));
   t.press(first().querySelector('[data-act="copy"]'));
   assert.match(t.document.querySelector('#project-count').textContent, /Лимит беты/);
-  assert.equal(store.list().length, 5);
+  assert.equal(store.list().length, 20);
   t.press(first().querySelector('[data-act="copy-template"]'));
   assert.equal(t.api.templates.list().length, 1);
 });

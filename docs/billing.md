@@ -20,7 +20,7 @@
 
 |                             | Free                          | Pro                               |
 | --------------------------- | ----------------------------- | --------------------------------- |
-| Новых диаграмм в день (UTC) | 5 (`projectsPerDay`)          | 100 (`proProjectsPerDay`)         |
+| Новых диаграмм в день (UTC) | 20 (`projectsPerDay`)         | 100 (`proProjectsPerDay`)         |
 | Диаграмм всего              | 500 (`projectsPerUser`)       | 5000 (`proProjectsPerUser`)       |
 | Хранилище                   | 50 МБ (`storageBytesPerUser`) | 500 МБ (`proStorageBytesPerUser`) |
 | ИИ-запросов в сутки         | 20 (`aiPerDayFree`)           | 200 (`aiPerDayPro`)               |

@@ -29,7 +29,7 @@ Build with `npm run build` at the repository root. Set `SITE_ROOT=../dist` and `
 
 ## Contact requests and mail
 
-The `request.html` form is open to guests without registration and sends `POST /api/waitlist`. Protection: a limit of 5 requests per 30 minutes per address and a hidden honeypot field `website` (a bot-filled field gets a 202 answer and nothing is stored). Resubmitting the same email does not create a second record. Only an administrator reads the list: `GET /api/waitlist`, shown in the website settings as "Contact requests".
+The `request.html` form is open to guests without registration and sends `POST /api/waitlist`. Protection: a limit of 20 requests per 30 minutes per address and a hidden honeypot field `website` (a bot-filled field gets a 202 answer and nothing is stored). Resubmitting the same email does not create a second record. Only an administrator reads the list: `GET /api/waitlist`, shown in the website settings as "Contact requests".
 
 The application is stored in the database before any mail is sent. Mail goes through a queue over the Resend HTTPS API (no SMTP ports needed). The queue sends the applicant confirmation and the owner notification separately. On a failure only the unsent message is retried with a growing delay (up to 8 attempts), and the application is never lost.
 
@@ -87,7 +87,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 
 ## Quotas (SA-19, SA-22, SA-46)
 
-- At most `projectsPerDay` (5) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
+- At most `projectsPerDay` (20) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
 - The text of projects and their versions is at most `storageBytesPerUser` (50,000,000 characters) per account: 413 `storage_quota`.
 - A `PATCH /projects/:id` that changes nothing does not raise `rev` and adds no version.
 - `GET /projects` accepts `updatedSince` (ISO date) for incremental sync; answers over 1 KB are gzip-compressed when the client asks.

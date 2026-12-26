@@ -88,10 +88,10 @@ test('F3 + F2: a failed save says one thing, in the status bar and the canvas no
   }
 });
 
-test('F2: the sixth new diagram of a day gets the limit message in both notes', () => {
+test('F2: the 21st new diagram of a day gets the limit message in both notes', () => {
   const { storage } = fillable();
   const store = createProjectStore({ storage, now: clock() });
-  for (let n = 0; n < 5; n += 1) store.save({ title: `p${n}`, notation: 'idef0', source: 's' });
+  for (let n = 0; n < 20; n += 1) store.save({ title: `p${n}`, notation: 'idef0', source: 's' });
   const { document, save } = openEditor({ storage, lang: 'en' });
   document.querySelector('.canvas__status').textContent = 'Diagram is ready.';
   save();

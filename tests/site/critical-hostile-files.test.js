@@ -25,7 +25,7 @@ const CORPUS = {
   'json string': ['"text"', 'a.json'],
   'json number': ['42', 'a.json'],
   'several MB of lines': ['graph TD\n' + 'A-->B\n'.repeat(900000), 'a.mmd'],
-  'one line of 5 MB': ['graph TD\nA-->' + 'B'.repeat(5e6), 'a.mmd'],
+  'one line of 20 MB': ['graph TD\nA-->' + 'B'.repeat(5e6), 'a.mmd'],
   'a 5 MB json': [JSON.stringify({ nodes: Array.from({ length: 120000 }, (_, i) => ({ id: `n${i}`, label: `Node ${i}` })), edges: [] }), 'a.json'],
   'binary bytes': [bytes, 'a.dsl'],
   'png bytes as json': ['\u0089PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR', 'a.json'],

@@ -43,7 +43,7 @@ The full language reference is the file docs/DSL-REFERENCE.md of the repository,
 - **Editor** (editor.html): the code on the left, the canvas on the right, the problems panel at the bottom.
 - **Settings** (settings.html): the rendering engine, the theme and the editor options.
 
-The top bar of every application page has the diagram search (Ctrl+K), the "New diagram" button, the language switch, the account menu and the settings icon. The side menu has the sections and the quota bar "Beta: N of 5 diagrams a day".
+The top bar of every application page has the diagram search (Ctrl+K), the "New diagram" button, the language switch, the account menu and the settings icon. The side menu has the sections and the quota bar "Beta: N of 20 diagrams a day".
 
 Each screen is described in detail in the next sections.`,
     },
@@ -152,14 +152,14 @@ The templates of every account are isolated, like the projects.`,
     },
     {
       id: 'quota',
-      title: 'The "5 diagrams a day" quota',
-      body: `In the beta version the side menu and the editor panel show the bar "Beta: N of 5 diagrams a day".
+      title: 'The "20 diagrams a day" quota',
+      body: `In the beta version the side menu and the editor panel show the bar "Beta: N of 20 diagrams a day".
 
 - N is the real number of diagrams created today (by the calendar day in UTC: the count restarts at 00:00 UTC, the server counts the same way).
 - New projects count, copies of shared examples among them. Starter diagrams of the first visit and edits of existing projects do not count.
 - A deleted project stays in the count.
-- A sixth new project of a day is not created: the editor says "Beta limit: 5 new diagrams a day", and the copy of a shared example is refused with the same message. Templates are not limited. The limit renews at 00:00 UTC.
-- The limit does not apply to the roles "developer" and "admin": instead of "N of 5" the label says "Beta: N created today, no daily limit". The role is turned on with a code on the "Documentation" page.
+- A twenty-first new project of a day is not created: the editor says "Beta limit: 20 new diagrams a day", and the copy of a shared example is refused with the same message. Templates are not limited. The limit renews at 00:00 UTC.
+- The limit does not apply to the roles "developer" and "admin": instead of "N of 20" the label says "Beta: N created today, no daily limit". The role is turned on with a code on the "Documentation" page.
 
 The bar is refreshed on every page of the application.`,
     },

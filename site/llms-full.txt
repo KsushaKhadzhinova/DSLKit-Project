@@ -37,7 +37,7 @@ The language reference is docs/DSL-REFERENCE.en.md in the source repository.
 
 ## Plans and limits (as of this file)
 
-- Free in the beta: up to five new diagrams a day. A guest can try the editor without an account; an account ties projects to the person, not to one browser.
+- Free in the beta: up to 20 new diagrams a day. A guest can try the editor without an account; an account ties projects to the person, not to one browser.
 - The pricing page shows Pro, Team and Enterprise plans as a prototype. A paid plan cannot be bought yet; online payment is planned for a later version.
 
 ## Compared with other tools
@@ -64,7 +64,7 @@ DSLKit (DSL Kit App) – веб-редактор диаграмм как код�
 
 Схема описывается текстом на компактном языке DSL, редактор проверяет её по правилам выбранной нотации и показывает ошибки и предупреждения с номером строки, а диаграмма рисуется рядом. Нотаций 34: UML, BPMN, ER-диаграммы, IDEF0, DFD, сети Петри, блок-схемы по ГОСТ 19.701-90 и другие. Экспорт: SVG, PNG, JPEG, draw.io и HTML. Интерфейс на русском и английском, редактор работает без сети со встроенным движком отрисовки.
 
-Тарифы: в бете бесплатно, до пяти новых диаграмм в день. Платные тарифы на странице цен пока прототип, купить их нельзя.
+Тарифы: в бете бесплатно, до 20 новых диаграмм в день. Платные тарифы на странице цен пока прототип, купить их нельзя.
 
 - Главная: https://dslkit.app/
 - Редактор: https://dslkit.app/app/editor.html

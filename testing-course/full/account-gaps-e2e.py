@@ -1,7 +1,7 @@
 """T110 test plan, group "account and AI": PR-06, QU-01, QU-02, AI-01, AI-02. Writes account-gaps-e2e.json. Needs the site on :5173 (or the address in argv[1]).
 PR-06  a project in the trash is not brought back by a synchronisation (a fake server in the page), a restored one stays restored, a save under a trashed id is refused;
-QU-01  the sixth new diagram of a day is refused with the beta message, the quota shows 5 of 5, saving the open ones still works;
-QU-02  the quota renews at 00:00 UTC: 23:59 UTC still 5 of 5, 00:00 UTC the next day 0 of 5 and a new diagram is saved;
+QU-01  the 21st new diagram of a day is refused with the beta message, the quota shows 20 of 20, saving the open ones still works;
+QU-02  the quota renews at 00:00 UTC: 23:59 UTC still 20 of 20, 00:00 UTC the next day 0 of 20 and a new diagram is saved;
 AI-01  the clarifying questions: the questions of the rules are on the screen at once, the questions of the AI (a mocked provider) come on top, five at most per round;
 AI-02  the build without questions: a described diagram is built from one mocked answer, no clarify request is sent, and the mode without AI sends nothing at all.
 The AI provider is a mock of /api/ai/*: no real key, no password and no external service."""
@@ -179,15 +179,15 @@ with sync_playwright() as p:
         return pg.inner_text("#quota-text")
 
     def limit():
-        for n in range(1, 6):
+        for n in range(1, 21):
             new_one(n)
-        yes(len(projects(pg)) == 5, f"пять диаграмм не сохранились: {len(projects(pg))}")
-        yes("5 из 5" in quota_text(), "счётчик не показывает 5 из 5: " + quota_text())
-        new_one(6)
-        yes(len(projects(pg)) == 5, "шестая новая диаграмма сохранена сверх лимита")
+        yes(len(projects(pg)) == 20, f"двадцать диаграмм не сохранились: {len(projects(pg))}")
+        yes("20 из 20" in quota_text(), "счётчик не показывает 20 из 20: " + quota_text())
+        new_one(21)
+        yes(len(projects(pg)) == 20, "21-я новая диаграмма сохранена сверх лимита")
         notice = pg.inner_text("body")
-        yes("Лимит беты: 5 новых диаграмм в день" in notice, "нет сообщения о лимите беты")
-        yes("5 из 5" in quota_text(), "после отказа счётчик изменился: " + quota_text())
+        yes("Лимит беты: 20 новых диаграмм в день" in notice, "нет сообщения о лимите беты")
+        yes("20 из 20" in quota_text(), "после отказа счётчик изменился: " + quota_text())
         # What is already saved is not blocked: the open project is saved again.
         pg.goto(base + "/app/editor.html?p=" + projects(pg)[0]["id"], wait_until="domcontentloaded")
         pg.wait_for_timeout(500)
@@ -197,23 +197,23 @@ with sync_playwright() as p:
         pg.wait_for_timeout(450)
         yes([x for x in projects(pg) if x["rev"] > before], "сохранение уже созданного проекта заблокировано лимитом")
 
-    check("QU-01", "Квота: пять новых диаграмм в день сохраняются, шестая отклоняется с сообщением, созданные сохраняются как раньше", limit)
+    check("QU-01", "Квота: двадцать новых диаграмм в день сохраняются, 21-я отклоняется с сообщением, созданные сохраняются как раньше", limit)
 
     def midnight():
         pg.evaluate("sessionStorage.setItem('e2e.t', String(Date.UTC(2026, 11, 21, 23, 59, 0)))"); pg.evaluate("localStorage.setItem('dslkit.session', JSON.stringify({ userId: 'e2e0000000000001' }))")
         pg.goto(base + "/app/dashboard.html")
         pg.wait_for_timeout(500)
-        yes("5 из 5" in pg.inner_text(".app-nav__quota-text"), "до полуночи UTC счётчик не 5 из 5: " + pg.inner_text(".app-nav__quota-text"))
+        yes("20 из 20" in pg.inner_text(".app-nav__quota-text"), "до полуночи UTC счётчик не 20 из 20: " + pg.inner_text(".app-nav__quota-text"))
         pg.evaluate("sessionStorage.setItem('e2e.t', String(Date.UTC(2026, 11, 22, 0, 0, 10)))"); pg.evaluate("localStorage.setItem('dslkit.session', JSON.stringify({ userId: 'e2e0000000000001' }))")
         pg.goto(base + "/app/dashboard.html")
         pg.wait_for_timeout(500)
-        yes("0 из 5" in pg.inner_text(".app-nav__quota-text"), "после полуночи UTC счётчик не сброшен: " + pg.inner_text(".app-nav__quota-text"))
+        yes("0 из 20" in pg.inner_text(".app-nav__quota-text"), "после полуночи UTC счётчик не сброшен: " + pg.inner_text(".app-nav__quota-text"))
         before = len(projects(pg))
-        new_one(7)
+        new_one(22)
         yes(len(projects(pg)) == before + 1, "после полуночи UTC новая диаграмма не сохранилась")
-        yes("1 из 5" in quota_text(), "после сохранения счётчик не 1 из 5: " + quota_text())
+        yes("1 из 20" in quota_text(), "после сохранения счётчик не 1 из 20: " + quota_text())
 
-    check("QU-02", "Квота: граница суток по UTC, до 00:00 счётчик 5 из 5, после 00:00 счётчик 0 из 5 и новая диаграмма сохраняется", midnight)
+    check("QU-02", "Квота: граница суток по UTC, до 00:00 счётчик 20 из 20, после 00:00 счётчик 0 из 20 и новая диаграмма сохраняется", midnight)
     ctx.close()
 
     # ---- AI-01, AI-02

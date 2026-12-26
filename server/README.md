@@ -87,7 +87,7 @@ $env:TEST_PG_URL = "postgres://postgres:<пароль>@127.0.0.1:55432/postgres"
 
 ## Квоты (SA-19, SA-22, SA-46)
 
-- Новых проектов не больше `projectsPerDay` (5) за скользящие сутки на аккаунт, кроме `admin`: 429 `daily_limit` с `Retry-After`. Повтор с тем же `clientId` не считается.
+- Новых проектов не больше `projectsPerDay` (20) за скользящие сутки на аккаунт, кроме `admin`: 429 `daily_limit` с `Retry-After`. Повтор с тем же `clientId` не считается.
 - Объём текста проектов и их версий не больше `storageBytesPerUser` (50 000 000 знаков) на аккаунт: 413 `storage_quota`.
 - `PATCH /projects/:id` без изменений не повышает `rev` и не создаёт версию.
 - `GET /projects` принимает `updatedSince` (ISO-дата) для инкрементальной синхронизации; ответы больше 1 КБ сжимаются gzip, если клиент просит.

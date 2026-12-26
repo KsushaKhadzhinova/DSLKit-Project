@@ -52,7 +52,7 @@ test('the quota block says "no daily limit" for an admin and counts for a user',
   const storage = memory();
   const store = createAccountStore({ storage, adminHash: hashCode('admin-code-2') });
   await store.register({ name: 'Boss', email: 'boss2@example.com', password: 'correct horse' });
-  assert.match(quotaPage(storage), /создано 0 из 5/);
+  assert.match(quotaPage(storage), /создано 0 из 20/);
   await store.becomeDeveloper('admin-code-2');
   assert.match(quotaPage(storage), /без дневного лимита/);
 });
@@ -63,15 +63,15 @@ const editor = (storage) => {
   return { window, api, note: () => window.document.querySelector('.editor-status__saved').textContent };
 };
 
-test('the editor does not save a sixth new project of the day and says why', () => {
+test('the editor does not save a 21st new project of the day and says why', () => {
   const storage = memory();
   const store = createProjectStore({ storage, now: () => at, unlimited: true });
-  for (let index = 0; index < 5; index += 1) store.save({ title: `n${index}`, notation: 'idef0', source: 's' });
+  for (let index = 0; index < 20; index += 1) store.save({ title: `n${index}`, notation: 'idef0', source: 's' });
   const t = editor(storage);
   showCode(t.window.document, t.window.document.querySelector('.code__lines'), 'diagram idef0 "Sixth"');
   assert.equal(t.api.save(), null);
   assert.match(t.note(), /Лимит беты/);
-  assert.equal(store.list().length, 5);
+  assert.equal(store.list().length, 20);
 });
 
 test('the documentation says that the admin role exists without the right to edit', async () => {
