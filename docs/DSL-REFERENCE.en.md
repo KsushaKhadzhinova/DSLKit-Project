@@ -1463,6 +1463,8 @@ answer q2 -> mongo "нет"
 
 `activity id "Name"` declares a piece of work. Its time is `duration=4` or the three estimates of PERT `o=2 m=4 p=6` (optimistic, most likely, pessimistic). The expected time te = (o + 4m + p) / 6 is printed under the name. `event id "Name"` is a point of the plan with no length. `precedes a -> b`: b starts after a.
 
+Errors with line numbers: a time that is not a number, missing estimates, the order o ≤ m ≤ p broken, a loop of dependencies. Warnings: no time, several starts or ends, an isolated work. A hint tells the critical path and its length.
+
 Example:
 
 ```
@@ -1507,6 +1509,8 @@ precedes test -> done
 - Export: graphviz, mermaid, plantuml
 
 The rows of the matrix are tasks (`task`), the columns are roles (`role`). A role is linked to a task by the kind of its part: `responsible` (R, does the work), `accountable` (A, answers for the result), `consulted` (C, advises), `informed` (I, is told). One role may hold several letters in a task: `accountable pm -> plan` and `responsible pm -> plan` give R/A in the cell.
+
+Errors with line numbers: a task with more than one A, a link that does not go from a role to a task. Warnings: a task with no A or no R (while the matrix is being written), a repeated link, a role without tasks.
 
 Example:
 
@@ -1572,6 +1576,8 @@ informed pm -> deploy
 - Export: graphviz, mermaid, plantuml
 
 `project id "Name"` is the root, `deliverable` a result, `work` a work package (a leaf of the tree). `contains a -> b`: the block a consists of b. Codes such as 1, 1.1, 1.1.1 continue each other. The optional `effort=12` gives the effort of a block.
+
+Errors with line numbers: not one root, several parents, a block outside the tree, a loop, effort that is not a number. Warnings: parts of a work package, a cut into one part, a deliverable without work packages, the 100% rule (the parts do not give the whole), a code that does not continue the code of its parent.
 
 Example:
 
