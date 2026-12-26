@@ -2,8 +2,8 @@
 
 DSLKit is a student project (a web editor of diagrams as code), and it also runs as a public beta service:
 
-- the site and the editor: https://dslkit.app
-- the API of the accounts and projects: https://api.dslkit.app
+- the site and the editor: <https://dslkit.app>
+- the API of the accounts and projects: <https://api.dslkit.app>
 
 The code is written and checked as a production service: it holds accounts, passwords (salted hashes) and users' diagrams.
 
