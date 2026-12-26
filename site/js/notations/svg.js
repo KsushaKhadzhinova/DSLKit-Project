@@ -221,9 +221,14 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
         const sign = Number(edge.from < edge.to) * 2 - 1;
         const dx = target.cx - source.cx;
         const dy = target.cy - source.cy;
-        const length = Math.hypot(dx, dy);
-        const offset = (order - (siblings - 1) / 2) * 44 * sign;
-        const control = { x: (source.cx + target.cx) / 2 - (dy / length) * offset, y: (source.cy + target.cy) / 2 + (dx / length) * offset };
+        // Two blocks can share one centre (long labels push positioned blocks against the page edge): the arrow then bends away from it.
+        const same = dx === 0 && dy === 0;
+        const length = same ? 1 : Math.hypot(dx, dy);
+        const offset = (order - (siblings - 1) / 2) * 44 * sign || (same ? 44 : 0);
+        const control = {
+          x: (source.cx + target.cx) / 2 - ((same ? 0 : dy) / length) * offset,
+          y: (source.cy + target.cy) / 2 + ((same ? 1 : dx) / length) * offset,
+        };
         const a = clip(source, control);
         const b = clip(target, control);
         d = `M${round(a.x)} ${round(a.y)}Q${round(control.x)} ${round(control.y)} ${round(b.x)} ${round(b.y)}`;
