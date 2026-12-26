@@ -11,7 +11,18 @@ const REPOSITORY = 'https://github.com/KsushaKhadzhinova/DSLKit-Project';
 const IMAGE = `${ORIGIN}/images/og-image.png`;
 const OLD_ORIGIN = /https:\/\/dslkit\.io/g;
 
-const INDEXED = new Set(['index.html', 'pricing.html', 'compare.html', 'privacy.html', 'app/docs.html', 'app/editor.html', 'app/welcome.html']);
+const INDEXED = new Set([
+  'index.html',
+  'pricing.html',
+  'compare.html',
+  'privacy.html',
+  'terms.html',
+  'offer.html',
+  'refund.html',
+  'app/docs.html',
+  'app/editor.html',
+  'app/welcome.html',
+]);
 
 const COPY = {
   'index.html': {

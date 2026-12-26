@@ -11,6 +11,9 @@
 - [Plans and prices](https://dslkit.app/pricing.html): free in the beta; paid plans are a prototype and cannot be bought yet.
 - [Comparison with PlantUML, Mermaid and draw.io](https://dslkit.app/compare.html)
 - [Privacy policy](https://dslkit.app/privacy.html)
+- [Terms of use](https://dslkit.app/terms.html)
+- [Offer](https://dslkit.app/offer.html)
+- [Refund policy](https://dslkit.app/refund.html)
 - [Source code](https://github.com/KsushaKhadzhinova/DSLKit-Project)
 
 ## Russian pages (Русский)

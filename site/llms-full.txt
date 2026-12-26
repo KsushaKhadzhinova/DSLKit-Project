@@ -56,6 +56,9 @@ The language reference is docs/DSL-REFERENCE.en.md in the source repository.
 - Pricing: https://dslkit.app/pricing.html
 - Comparison: https://dslkit.app/compare.html
 - Privacy: https://dslkit.app/privacy.html
+- Terms: https://dslkit.app/terms.html
+- Offer: https://dslkit.app/offer.html
+- Refunds: https://dslkit.app/refund.html
 - Source: https://github.com/KsushaKhadzhinova/DSLKit-Project
 
 ## По-русски
