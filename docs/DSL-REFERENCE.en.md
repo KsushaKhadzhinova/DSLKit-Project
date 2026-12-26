@@ -1593,6 +1593,67 @@ consulted dev -> deploy
 informed pm -> deploy
 ```
 
+### WBS — work breakdown structure
+
+- Header: `diagram wbs`
+- Elements: `project`, `deliverable`, `work`
+- Links: `contains`
+- Export: graphviz, mermaid, plantuml
+
+`project id "Name"` is the root, `deliverable` a result, `work` a work package (a leaf of the tree). `contains a -> b`: the block a consists of b. Codes such as 1, 1.1, 1.1.1 continue each other. The optional `effort=12` gives the effort of a block.
+
+Errors with line numbers: not one root, several parents, a block outside the tree, a loop, effort that is not a number. Warnings: parts of a work package, a cut into one part, a deliverable without work packages, the 100% rule (the parts do not give the whole), a code that does not continue the code of its parent.
+
+Example:
+
+```
+diagram wbs "Website"
+project 1 "Website"
+deliverable 1.1 "Design" effort=30
+deliverable 1.2 "Development" effort=60
+deliverable 1.3 "Launch" effort=10
+work 1.1.1 "Page layouts" effort=18
+work 1.1.2 "Style guide" effort=12
+work 1.2.1 "Front end" effort=35
+work 1.2.2 "Back end" effort=25
+work 1.3.1 "Testing" effort=6
+work 1.3.2 "Deployment" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2
+```
+
+The same example in Russian:
+
+```
+diagram wbs "Сайт"
+project 1 "Сайт"
+deliverable 1.1 "Дизайн" effort=30
+deliverable 1.2 "Разработка" effort=60
+deliverable 1.3 "Запуск" effort=10
+work 1.1.1 "Макеты страниц" effort=18
+work 1.1.2 "Руководство по стилю" effort=12
+work 1.2.1 "Клиентская часть" effort=35
+work 1.2.2 "Серверная часть" effort=25
+work 1.3.1 "Тестирование" effort=6
+work 1.3.2 "Развёртывание" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2
+```
+
 ### eEPC — event-driven process chain
 
 - Header: `diagram epc`

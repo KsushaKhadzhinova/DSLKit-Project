@@ -475,6 +475,26 @@ accountable ops -> deploy
 responsible ops -> deploy
 consulted dev -> deploy
 informed pm -> deploy`,
+  wbs: `diagram wbs "Сайт"
+project 1 "Сайт"
+deliverable 1.1 "Дизайн" effort=30
+deliverable 1.2 "Разработка" effort=60
+deliverable 1.3 "Запуск" effort=10
+work 1.1.1 "Макеты страниц" effort=18
+work 1.1.2 "Руководство по стилю" effort=12
+work 1.2.1 "Клиентская часть" effort=35
+work 1.2.2 "Серверная часть" effort=25
+work 1.3.1 "Тестирование" effort=6
+work 1.3.2 "Развёртывание" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2`,
   gantt: `diagram gantt "План выпуска"
 group prep "Подготовка"
 task design "Проектирование" days=5 done=100 group=prep

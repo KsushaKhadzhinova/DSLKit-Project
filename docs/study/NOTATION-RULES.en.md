@@ -442,3 +442,13 @@ Sources: [Nüttgens, Rump: EPC syntax and semantics](https://www.bwl.uni-hamburg
 **What the editor checks**
 
 - Several A in a task, links in the wrong direction (errors); a task without A or R, repeated links, roles without tasks (warnings).
+
+## WBS (`wbs`)
+
+**Rules**
+
+- Source: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items (US Department of Defense), clause not confirmed against the original. A tree with one root: the project, deliverables, work packages as leaves; the parts of a block cover the whole of it (the 100% rule); codes continue the code of the parent.
+
+**What the editor checks**
+
+- One root, one parent per block, loops, blocks outside the tree, effort as a number (errors); parts of a work package, a cut into one part, a deliverable without packages, the sum of effort, the numbering of codes (warnings).

@@ -1577,4 +1577,117 @@ export const MORE_RULES = [
     },
     fix: { ru: 'Назначьте роль на задачу или уберите её', en: 'Assign the role to a task or remove it' },
   },
+  {
+    id: 'wbs-top',
+    notations: ['wbs'],
+    level: 'error',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'У структуры работ должен быть ровно один корень, сейчас их {n}. Подчините лишний блок существующему',
+      en: 'A work breakdown structure needs exactly one root, there are {n}. Hang the extra block on an existing one',
+    },
+    fix: { ru: 'Оставьте один корень: проект', en: 'Keep one root: the project' },
+  },
+  {
+    id: 'wbs-parent',
+    notations: ['wbs'],
+    level: 'error',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'У блока «{id}» несколько родителей: в структуре работ родитель один',
+      en: 'The block "{id}" has several parents: a work breakdown structure has one parent per block',
+    },
+    fix: { ru: 'Оставьте одного родителя', en: 'Keep one parent' },
+  },
+  {
+    id: 'wbs-unreachable',
+    notations: ['wbs'],
+    level: 'error',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'Блок «{id}» не связан с корнем',
+      en: 'The block "{id}" is not connected to the root',
+    },
+    fix: { ru: 'Свяжите блок с корнем', en: 'Connect the block to the root' },
+  },
+  {
+    id: 'wbs-cycle',
+    notations: ['wbs'],
+    level: 'error',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'Состав замкнулся в кольцо: {path}',
+      en: 'The breakdown forms a loop: {path}',
+    },
+    fix: { ru: 'Разорвите цикл состава', en: 'Break the loop of the breakdown' },
+  },
+  {
+    id: 'wbs-package-parts',
+    notations: ['wbs'],
+    level: 'warning',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'Пакет работ «{id}» не делится дальше: он лист дерева',
+      en: 'The work package "{id}" is not cut further: it is a leaf of the tree',
+    },
+    fix: { ru: 'Сделайте блок результатом или уберите его части', en: 'Make the block a deliverable or remove its parts' },
+  },
+  {
+    id: 'wbs-single-part',
+    notations: ['wbs'],
+    level: 'warning',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'Блок «{id}» разделён на одну часть: деление на одну часть ничего не уточняет',
+      en: 'The block "{id}" is cut into one part: a cut into one part adds nothing',
+    },
+    fix: { ru: 'Добавьте вторую часть или уберите единственную', en: 'Add a second part or remove the only one' },
+  },
+  {
+    id: 'wbs-open-leaf',
+    notations: ['wbs'],
+    level: 'warning',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'Результат «{id}» не разделён на пакеты работ',
+      en: 'The deliverable "{id}" is not cut into work packages',
+    },
+    fix: {
+      ru: 'Разделите результат на пакеты работ или сделайте его пакетом (work)',
+      en: 'Cut the deliverable into work packages or make it a work package (work)',
+    },
+  },
+  {
+    id: 'wbs-number',
+    notations: ['wbs'],
+    level: 'error',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'Трудоёмкость effort у «{id}» не число: «{value}»',
+      en: 'The effort of "{id}" is not a number: "{value}"',
+    },
+    fix: { ru: 'Запишите effort числом, например effort=12', en: 'Write effort as a number, for example effort=12' },
+  },
+  {
+    id: 'wbs-sum',
+    notations: ['wbs'],
+    level: 'warning',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'Части блока «{id}» дают {sum}, а его effort {effort}: по правилу 100 % части равны целому',
+      en: 'The parts of "{id}" add up to {sum}, its effort is {effort}: by the 100% rule the parts equal the whole',
+    },
+    fix: { ru: 'Приведите effort частей и целого в соответствие', en: 'Make the effort of the parts and of the whole agree' },
+  },
+  {
+    id: 'wbs-code',
+    notations: ['wbs'],
+    level: 'warning',
+    source: { doc: 'WBS: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items', clause: null, verified: false },
+    message: {
+      ru: 'Код «{to}» не продолжает код «{from}»: части блока 1.1 нумеруются 1.1.1, 1.1.2',
+      en: 'The code "{to}" does not continue the code "{from}": the parts of 1.1 are numbered 1.1.1, 1.1.2',
+    },
+    fix: { ru: 'Назовите часть кодом родителя и номером', en: 'Number the part with the code of its parent and a digit' },
+  },
 ];

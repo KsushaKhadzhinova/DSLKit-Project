@@ -25,7 +25,7 @@ const DEFAULT_IMAGE_MB = 5;
 const RATE_LIMIT = 6;
 const RATE_WINDOW_MS = 60_000;
 const LANGS = ['ru', 'en'];
-const MAX_REFERENCE = 40_000;
+const MAX_REFERENCE = 60_000;
 
 // The first bytes of a real picture of each kind: the declared type must match the content.
 const SIGNATURES = {
