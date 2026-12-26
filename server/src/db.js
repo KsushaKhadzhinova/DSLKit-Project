@@ -143,6 +143,15 @@ function defineModels(sequelize) {
     { tableName: 'ai_usage', timestamps: false },
   );
 
+  const AiSpend = sequelize.define(
+    'AiSpend',
+    {
+      month: { type: DataTypes.STRING(7), allowNull: false, primaryKey: true },
+      micro: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    },
+    { tableName: 'ai_spend', timestamps: false },
+  );
+
   const RequestLog = sequelize.define(
     'RequestLog',
     {
@@ -190,6 +199,7 @@ function defineModels(sequelize) {
     PasswordReset,
     EmailConfirmation,
     AiUsage,
+    AiSpend,
     BillingEvent,
     RequestLog,
     WaitlistRequest,
