@@ -2,6 +2,7 @@
   "name": "dslkit-editor-server",
   "version": "1.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "description": "DSLKit editor server: accounts, roles and server-side project storage",
   "main": "src/server.js",
   "type": "commonjs",
