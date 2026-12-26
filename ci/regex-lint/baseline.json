@@ -9,7 +9,6 @@
   "site/js/components/decision.js": 1,
   "site/js/components/editor-actions.js": 1,
   "site/js/notations/class.js": 6,
-  "site/js/notations/er.js": 1,
   "site/js/notations/timing.js": 1,
   "site/js/storage/server-api.js": 2,
   "site/js/utils/dataParser.js": 1,
