@@ -4,7 +4,7 @@ const { createTokens } = require('./tokens');
 const { createAiUsage } = require('./ai-usage');
 const { createLoginLock } = require('./login-lock');
 const { createRateLimiter } = require('./rate-limit');
-const { securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
+const { requestId, securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
 const { gzipJson } = require('./compress');
 const { createLogMailer } = require('./mailer');
 const { authRoutes } = require('./routes-auth');
@@ -27,6 +27,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   const { limits } = config;
   const loginLock = createLoginLock({ now, maxAttempts: limits.loginMaxAttempts, baseMinutes: limits.loginLockMinutes });
 
+  app.use(requestId);
   app.use(securityHeaders(config.production));
   app.use(cors(config.corsOrigins));
   app.use(gzipJson);
