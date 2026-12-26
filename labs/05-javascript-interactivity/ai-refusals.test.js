@@ -47,6 +47,15 @@ test('a fast repeat says how many seconds to wait, other limits keep the plain w
   assert.match(plain.$('.auto__status').textContent, /Лимит запросов к ИИ исчерпан/);
 });
 
+test('a guest and an account with an unconfirmed email are both told to sign in and confirm the email', async () => {
+  for (const status of [401, 403]) {
+    const { $ } = await run(refuse(status, { error: { code: status === 401 ? 'auth' : 'email-not-confirmed' } }));
+    assert.match($('.auto__status').textContent, /Войдите и подтвердите почту, чтобы пользоваться ИИ/);
+    const english = await run(refuse(status, {}), 'en');
+    assert.match(english.$('.auto__status').textContent, /Sign in and confirm your email to use the AI/);
+  }
+});
+
 test('a refused answer lists what is wrong with it', async () => {
   const { $ } = await run(refuse(422, { problems: [{ message: 'first' }, { message: 'second' }] }));
   assert.match($('.auto__status').textContent, /Что не так: first; second/);
