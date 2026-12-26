@@ -95,3 +95,21 @@ test('the AI usage of an account is counted per day in the database (security sc
     await s.close();
   }
 });
+
+test('the money of the AI is kept per month in the database and never goes over the limit or below zero', async () => {
+  const { startServer } = require('./helpers');
+  const { createAiSpend } = require('../src/ai-spend');
+  const s = await startServer();
+  try {
+    const spend = createAiSpend({ db: s.db });
+    assert.deepEqual(await spend.reserve('2026-12', 600, 1000), { ok: true, spent: 600 });
+    assert.deepEqual(await spend.reserve('2026-12', 600, 1000), { ok: false, spent: 600 });
+    assert.equal(await spend.adjust('2026-12', -200), 400);
+    assert.deepEqual(await spend.reserve('2026-12', 600, 1000), { ok: true, spent: 1000 });
+    assert.equal(await spend.adjust('2026-12', -5000), 0);
+    assert.equal((await spend.reserve('2027-01', 1, 1000)).spent, 1, 'a new month starts from zero');
+    assert.equal((await s.db.AiSpend.findOne({ where: { month: '2027-01' } })).micro, 1);
+  } finally {
+    await s.close();
+  }
+});

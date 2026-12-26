@@ -41,8 +41,9 @@ const HIGH_LIMITS = {
   passwordResetConfirmRateMax: 100000,
 };
 
-async function startServer({ env = {}, limits = {}, mailer, billingFetch } = {}) {
+async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger, readyTimeoutMs } = {}) {
   const mails = [];
+  const letters = [];
   const clock = {
     now: 1_800_000_000_000,
     advance(ms) {
@@ -64,8 +65,20 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch } = {})
     { ...HIGH_LIMITS, ...limits },
   );
   const db = await createDatabase(config);
-  const capture = { sendPasswordReset: async (mail) => void mails.push(mail) };
-  const { app, quotaFor } = createApp({ config, db, now: () => clock.now, logger: { error() {}, info() {} }, mailer: mailer ?? capture, billingFetch });
+  const capture = {
+    sendPasswordReset: async (mail) => void mails.push(mail),
+    sendEmailConfirmation: async (mail) => void letters.push({ ...mail, kind: 'confirm' }),
+    sendRegistrationNotice: async (mail) => void letters.push({ ...mail, kind: 'notice' }),
+  };
+  const { app, quotaFor } = createApp({
+    config,
+    db,
+    now: () => clock.now,
+    logger: logger ?? { error() {}, info() {} },
+    mailer: mailer ?? capture,
+    billingFetch,
+    readyTimeoutMs,
+  });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -90,12 +103,20 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch } = {})
     return { status: res.status, body: json, text, headers: res.headers };
   }
 
-  // Registers through the API; elevated roles are set in the database like an admin would.
+  // The token in the link of the last confirmation letter sent to the address.
+  const confirmToken = (email) => {
+    const mail = letters.findLast((m) => m.kind === 'confirm' && m.to === email);
+    return new URL(mail.link).hash.replace('#token=', '');
+  };
+
+  // Registers through the API and confirms the address; elevated roles are set in the database like an admin would.
   async function signup(role = 'user', name = 'Test User') {
     const email = uniqueEmail(role);
     const password = strongPassword();
-    const res = await api('POST', '/api/auth/register', { body: { email, password, displayName: name } });
-    if (res.status !== 201) throw new Error(`signup failed: ${res.status} ${res.text}`);
+    const registered = await api('POST', '/api/auth/register', { body: { email, displayName: name } });
+    if (registered.status !== 202) throw new Error(`signup failed: ${registered.status} ${registered.text}`);
+    const res = await api('POST', '/api/auth/confirm-email', { body: { token: confirmToken(email), password } });
+    if (res.status !== 200) throw new Error(`confirm failed: ${res.status} ${res.text}`);
     if (role !== 'user') await db.User.update({ role }, { where: { id: res.body.user.id } });
     return { id: res.body.user.id, email, password, role, token: res.body.accessToken, refreshToken: res.body.refreshToken };
   }
@@ -106,7 +127,7 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch } = {})
     await db.sequelize.close().catch(() => {});
     if (pg) await pg.drop();
   };
-  return { api, app, base, clock, config, db, mails, quotaFor, signup, close };
+  return { api, app, base, clock, config, db, mails, letters, quotaFor, signup, confirmToken, close };
 }
 
 const validProject = (over = {}) => ({ title: 'Flow', description: 'demo', notation: 'flowchart', source: 'a -> b', visibility: 'private', ...over });

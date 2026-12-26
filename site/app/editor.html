@@ -215,21 +215,35 @@
             ><span>Экспорт</span>
           </summary>
           <div class="editor-menu__panel" role="group" aria-label="Экспорт">
-            <button type="button" class="button button--ghost" data-export="svg">Экспорт SVG</button
-            ><button type="button" class="button button--ghost" data-export="png">Экспорт PNG</button
-            ><button type="button" class="button button--ghost" data-export="jpeg">Экспорт JPEG</button
-            ><button type="button" class="button button--ghost" data-export="drawio" title="Блоки и линии становятся фигурами draw.io, их можно править">
-              Экспорт draw.io</button
-            ><button type="button" class="button button--ghost" data-export="html">Экспорт HTML</button
-            ><button type="button" class="button button--ghost" data-export="pdf">Экспорт PDF</button
-            ><button type="button" class="button button--ghost" data-export="zip">Всё в ZIP-архив</button
-            ><button type="button" class="button button--ghost" data-export="copy-png">Копировать PNG</button
-            ><button type="button" class="button button--ghost" data-export="copy-svg">Копировать SVG</button
-            ><button type="button" class="button button--ghost" data-export="puml" aria-disabled="false" aria-describedby="export-text-note">
-              Экспорт PlantUML (.puml)</button
-            ><button type="button" class="button button--ghost" data-export="mmd" aria-disabled="false" aria-describedby="export-text-note">
-              Экспорт Mermaid (.mmd)
-            </button>
+            <div class="editor-menu__group" role="group" aria-label="Рисунок">
+              <p class="editor-menu__title" aria-hidden="true">Рисунок</p>
+              <button type="button" class="button button--ghost" data-export="svg">Экспорт SVG</button>
+              <button type="button" class="button button--ghost" data-export="png">Экспорт PNG</button>
+              <button type="button" class="button button--ghost" data-export="jpeg">Экспорт JPEG</button>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="Документ">
+              <p class="editor-menu__title" aria-hidden="true">Документ</p>
+              <button type="button" class="button button--ghost" data-export="pdf">Экспорт PDF</button>
+              <button type="button" class="button button--ghost" data-export="html">Экспорт HTML</button>
+              <button type="button" class="button button--ghost" data-export="zip">Всё в ZIP-архив</button>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="Другие программы">
+              <p class="editor-menu__title" aria-hidden="true">Другие программы</p>
+              <button type="button" class="button button--ghost" data-export="drawio" title="Блоки и линии становятся фигурами draw.io, их можно править">
+                Экспорт draw.io
+              </button>
+              <button type="button" class="button button--ghost" data-export="puml" aria-disabled="false" aria-describedby="export-text-note">
+                Экспорт PlantUML (.puml)
+              </button>
+              <button type="button" class="button button--ghost" data-export="mmd" aria-disabled="false" aria-describedby="export-text-note">
+                Экспорт Mermaid (.mmd)
+              </button>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="В буфер обмена">
+              <p class="editor-menu__title" aria-hidden="true">В буфер обмена</p>
+              <button type="button" class="button button--ghost" data-export="copy-png">Копировать PNG</button>
+              <button type="button" class="button button--ghost" data-export="copy-svg">Копировать SVG</button>
+            </div>
             <p class="editor-menu__note" id="export-text-note" data-export-note></p>
           </div>
         </details>
