@@ -1511,4 +1511,70 @@ export const MORE_RULES = [
     },
     fix: { ru: 'Сократите работы критического пути, чтобы ускорить проект', en: 'Shorten the activities of the critical path to finish sooner' },
   },
+  {
+    id: 'raci-direction',
+    notations: ['raci'],
+    level: 'error',
+    source: { doc: 'RACI: responsibility assignment matrix (no formal standard)', clause: null, verified: false },
+    message: {
+      ru: 'Связь «{from}» → «{to}» не по матрице: роль ведёт к задаче, а не наоборот',
+      en: 'The link "{from}" → "{to}" does not fit the matrix: a role leads to a task, not the other way round',
+    },
+    fix: { ru: 'Проведите связь от роли к задаче', en: 'Draw the link from a role to a task' },
+  },
+  {
+    id: 'raci-duplicate',
+    notations: ['raci'],
+    level: 'warning',
+    source: { doc: 'RACI: responsibility assignment matrix (no formal standard)', clause: null, verified: false },
+    message: {
+      ru: 'Роль «{role}» уже имеет букву {letter} в задаче «{task}»',
+      en: 'The role "{role}" already has the letter {letter} in the task "{task}"',
+    },
+    fix: { ru: 'Уберите повторную связь', en: 'Remove the repeated link' },
+  },
+  {
+    id: 'raci-no-accountable',
+    notations: ['raci'],
+    level: 'warning',
+    source: { doc: 'RACI: responsibility assignment matrix (no formal standard)', clause: null, verified: false },
+    message: {
+      ru: 'У задачи «{id}» нет ответственного (A): за каждую задачу отвечает ровно одна роль',
+      en: 'The task "{id}" has no accountable role (A): exactly one role answers for each task',
+    },
+    fix: { ru: 'Назначьте одну роль с буквой A', en: 'Give exactly one role the letter A' },
+  },
+  {
+    id: 'raci-many-accountable',
+    notations: ['raci'],
+    level: 'error',
+    source: { doc: 'RACI: responsibility assignment matrix (no formal standard)', clause: null, verified: false },
+    message: {
+      ru: 'У задачи «{id}» ответственных (A) {n}: должен быть один',
+      en: 'The task "{id}" has {n} accountable roles (A): there must be one',
+    },
+    fix: { ru: 'Оставьте одну роль с буквой A', en: 'Keep one role with the letter A' },
+  },
+  {
+    id: 'raci-no-responsible',
+    notations: ['raci'],
+    level: 'warning',
+    source: { doc: 'RACI: responsibility assignment matrix (no formal standard)', clause: null, verified: false },
+    message: {
+      ru: 'У задачи «{id}» нет исполнителя (R): кто-то должен выполнять работу',
+      en: 'The task "{id}" has no responsible role (R): somebody has to do the work',
+    },
+    fix: { ru: 'Назначьте хотя бы одну роль с буквой R', en: 'Give at least one role the letter R' },
+  },
+  {
+    id: 'raci-idle-role',
+    notations: ['raci'],
+    level: 'warning',
+    source: { doc: 'RACI: responsibility assignment matrix (no formal standard)', clause: null, verified: false },
+    message: {
+      ru: 'Роль «{id}» не участвует ни в одной задаче',
+      en: 'The role "{id}" takes part in no task',
+    },
+    fix: { ru: 'Назначьте роль на задачу или уберите её', en: 'Assign the role to a task or remove it' },
+  },
 ];

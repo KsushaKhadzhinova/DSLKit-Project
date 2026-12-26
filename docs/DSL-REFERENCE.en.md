@@ -1526,6 +1526,73 @@ precedes docs -> test
 precedes test -> done
 ```
 
+### RACI — responsibility matrix
+
+- Header: `diagram raci`
+- Elements: `role`, `task`
+- Links: `responsible`, `accountable`, `consulted`, `informed`
+- Export: graphviz, mermaid, plantuml
+
+The rows of the matrix are tasks (`task`), the columns are roles (`role`). A role is linked to a task by the kind of its part: `responsible` (R, does the work), `accountable` (A, answers for the result), `consulted` (C, advises), `informed` (I, is told). One role may hold several letters in a task: `accountable pm -> plan` and `responsible pm -> plan` give R/A in the cell.
+
+Errors with line numbers: a task with more than one A, a link that does not go from a role to a task. Warnings: a task with no A or no R (while the matrix is being written), a repeated link, a role without tasks.
+
+Example:
+
+```
+diagram raci "Release responsibilities"
+role pm "Project manager"
+role dev "Developer"
+role qa "Tester"
+role ops "Operations"
+task plan "Plan the release"
+task build "Build the version"
+task test "Test the version"
+task deploy "Deploy to production"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy
+```
+
+The same example in Russian:
+
+```
+diagram raci "Ответственность за релиз"
+role pm "Руководитель проекта"
+role dev "Разработчик"
+role qa "Тестировщик"
+role ops "Эксплуатация"
+task plan "Спланировать релиз"
+task build "Собрать версию"
+task test "Проверить версию"
+task deploy "Выложить в продакшн"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy
+```
+
 ### eEPC — event-driven process chain
 
 - Header: `diagram epc`

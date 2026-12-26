@@ -18,7 +18,7 @@ const MODELS = [
 ];
 
 test('every template (both languages) comes back from its own SVG and draw.io file with the same notation and code', async () => {
-  assert.equal(MODELS.length, 72);
+  assert.equal(MODELS.length, 74);
   for (const [name, source] of MODELS) {
     const { svg, window } = drawingOf(source);
     const notation = parseDiagram(source).notation;

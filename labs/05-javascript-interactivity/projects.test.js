@@ -249,7 +249,7 @@ test('an empty list of projects says so, the shared examples and the trash are t
   assert.equal(document.querySelector('#section-lead').textContent, 'Проекты — ваши сохранённые диаграммы: их можно менять, переименовывать и удалять.');
   press(document.querySelector('[data-section="shared"]'));
   assert.equal(api.section(), 'shared');
-  assert.equal(visible().length, 36);
+  assert.equal(visible().length, 37);
   assert.equal(document.querySelector('.dashboard__title').textContent, 'Общие примеры');
   assert.equal(document.querySelector('#projects-empty').hidden, true);
   assert.match(document.querySelector('#section-lead').textContent, /только для просмотра/);
@@ -328,7 +328,7 @@ test('a shared example can be copied to the saved projects and opens its own sta
   const [copy] = createProjectStore({ storage }).list();
   assert.equal(copy.title, 'Обработка заказа');
   assert.equal(copy.source, TEMPLATES_RU.idef0);
-  assert.equal(visible().length, 36);
+  assert.equal(visible().length, 37);
   press(document.querySelector('[data-section="mine"]'));
   assert.deepEqual(visible(), ['Обработка заказа']);
 });

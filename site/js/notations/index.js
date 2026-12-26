@@ -15,6 +15,7 @@ import { generators as sequenceGenerators, parseSequence, render as renderSequen
 import { activity, bpmn, dfd, gostFlow, idef3, petri, state, usecase } from './specs.js';
 import { gantt } from './specs-gantt.js';
 import { pert } from './pert.js';
+import { raci } from './raci.js';
 import { c4, decision, epc, mindmap, network, nodetree, orgchart } from './specs-more.js';
 import { communication, component, composite, deployment, idef5, object, overview, packages, profile } from './specs-uml.js';
 import { generators as timingGenerators, parseTiming, render as renderTiming } from './timing.js';
@@ -112,6 +113,7 @@ export const NOTATIONS = {
   network: entry('Network', 'Схема компьютерной сети', 'Network diagram', fromSpec(network)),
   decision: entry('Decision', 'Дерево решений', 'Decision tree', fromSpec(decision)),
   pert: entry('PERT', 'PERT — сетевой график', 'PERT — network chart', fromSpec(pert)),
+  raci: entry('RACI', 'RACI — матрица ответственности', 'RACI — responsibility matrix', { ...fromSpec(raci), colors: false }),
   epc: entry('eEPC', 'eEPC — цепочка процессов по событиям', 'eEPC — event-driven process chain', fromSpec(epc)),
   gantt: entry('Gantt', 'Диаграмма Ганта', 'Gantt chart', gantt),
 };

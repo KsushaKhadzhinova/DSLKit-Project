@@ -5,7 +5,7 @@ import { fixed, sizer } from './svg.js';
 
 const still = (look) => () => look;
 const LINE = still({});
-const ARROW = still({ end: 'arrow' });
+export const ARROW = still({ end: 'arrow' });
 
 const incoming = (model) => {
   const into = new Map(model.nodes.map((node) => [node.id, []]));
