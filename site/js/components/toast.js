@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { pageLanguage, pick } from '../utils/lang.js';
 
 const TEXTS = {
@@ -31,6 +30,7 @@ export const notify = (root, text, kind, action = null) => {
 // A note for the next page: it is shown there once (sign in, sign out, registration).
 export const flash = (storage, text, kind) => storage.set(FLASH, { text, kind });
 
+/** @param {{ root?: Document, storage?: any, setTimer?: (handler: () => void, ms: number) => any, clearTimer?: (id: any) => void }} [options] */
 export const initToasts = ({ root = document, storage, setTimer = setTimeout, clearTimer = clearTimeout } = {}) => {
   if (!root.body) return null;
   const lang = pageLanguage(root);
@@ -47,8 +47,9 @@ export const initToasts = ({ root = document, storage, setTimer = setTimeout, cl
     toast.remove();
   };
   const show = (text, kind = 'success', action = null) => {
-    const same = [...region.children].find((node) => node.dataset.text === text);
+    const same = [...region.children].find((node) => /** @type {HTMLElement} */ (node).dataset.text === text);
     if (same) same.remove();
+    /** @type {HTMLDivElement & { closeNow?: () => void }} */
     const toast = root.createElement('div');
     toast.className = `toast toast--${kind}`;
     toast.dataset.text = text;
@@ -89,11 +90,11 @@ export const initToasts = ({ root = document, storage, setTimer = setTimeout, cl
   root.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'Escape') for (const node of [...region.children]) node.closeNow();
+      if (event.key === 'Escape') for (const node of /** @type {any[]} */ ([...region.children])) node.closeNow();
     },
     true,
   );
-  root.addEventListener(EVENT, (event) => show(event.detail.text, event.detail.kind, event.detail.action));
+  root.addEventListener(EVENT, (/** @type {any} */ event) => show(event.detail.text, event.detail.kind, event.detail.action));
   // Every explicit save (the Save button, Ctrl+S) answers with a toast that repeats the note of the status bar, after the page has written it.
   root.addEventListener('dslkit:save', () => setTimer(() => notify(root, root.querySelector('.editor-status__saved')?.textContent), 0));
 

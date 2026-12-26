@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { importDiagram } from '../utils/import-diagram.js';
 import { showCode } from './code-lines.js';
 import { notify } from './toast.js';
@@ -32,6 +31,7 @@ const TEXT = {
 };
 
 // Import into the editor: a file or the clipboard with Mermaid or PlantUML text becomes DSLKit code that replaces the code on the screen.
+/** @param {{ root?: Document, readClipboard?: () => Promise<string> }} [options] */
 export const initImport = ({ root = document, readClipboard } = {}) => {
   const page = root.querySelector('.app-page--editor');
   const buttons = page ? [...page.querySelectorAll('[data-import]')] : [];
@@ -40,7 +40,7 @@ export const initImport = ({ root = document, readClipboard } = {}) => {
   const status = page.querySelector('.canvas__status');
   const lang = pageLanguage(root);
   const words = TEXT[lang];
-  const input = page.querySelector('.editor-import__file');
+  const input = /** @type {HTMLInputElement | null} */ (page.querySelector('.editor-import__file'));
   const clipboard = readClipboard ?? (() => root.defaultView.navigator.clipboard.readText());
   const say = (text, kind = 'success') => {
     if (status) status.textContent = text;
