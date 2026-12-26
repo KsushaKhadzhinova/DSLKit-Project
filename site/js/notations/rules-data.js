@@ -94,6 +94,7 @@ export const RULE_LIST = [
       'uml-usecase',
       'uml-package',
       'orgchart',
+      'nodetree',
       'mindmap',
       'dag',
       'c4',

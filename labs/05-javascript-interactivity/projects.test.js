@@ -126,6 +126,13 @@ test('an untitled diagram is stored without a title and each page names it in it
   assert.match(document.querySelector('.editor-status__saved').textContent, /Saved to "My projects": Untitled/);
 });
 
+test('the file name keeps combining marks and is normalized like an export name', () => {
+  const storage = memory();
+  const saved = createProjectStore({ storage }).save({ title: 'Кафе\u0301 А\u0308', notation: 'idef0', source: 'diagram idef0 "x"' });
+  const opened = open({ search: `?p=${saved.id}`, storage });
+  assert.equal(opened.document.querySelector('.editor-tabs__tab--active span').textContent, 'кафе\u0301-\u04d3.dsl');
+});
+
 test('a saved project opens from the address, an unknown one says so and opens a new diagram', () => {
   const storage = memory();
   const store = createProjectStore({ storage });
@@ -242,7 +249,7 @@ test('an empty list of projects says so, the shared examples and the trash are t
   assert.equal(document.querySelector('#section-lead').textContent, 'Проекты — ваши сохранённые диаграммы: их можно менять, переименовывать и удалять.');
   press(document.querySelector('[data-section="shared"]'));
   assert.equal(api.section(), 'shared');
-  assert.equal(visible().length, 35);
+  assert.equal(visible().length, 36);
   assert.equal(document.querySelector('.dashboard__title').textContent, 'Общие примеры');
   assert.equal(document.querySelector('#projects-empty').hidden, true);
   assert.match(document.querySelector('#section-lead').textContent, /только для просмотра/);
@@ -321,7 +328,7 @@ test('a shared example can be copied to the saved projects and opens its own sta
   const [copy] = createProjectStore({ storage }).list();
   assert.equal(copy.title, 'Обработка заказа');
   assert.equal(copy.source, TEMPLATES_RU.idef0);
-  assert.equal(visible().length, 35);
+  assert.equal(visible().length, 36);
   press(document.querySelector('[data-section="mine"]'));
   assert.deepEqual(visible(), ['Обработка заказа']);
 });

@@ -14,6 +14,7 @@ Notations and subtypes: 34.
 - The A-0 context diagram holds one box; a decomposition diagram holds 3 to 6 boxes.
 - Every function has at least one control and at least one output.
 - Boxes are numbered in sequence; child nodes extend the number of the parent.
+- A control feedback is drawn "up and over", an input or mechanism feedback "down and under" (FIPS 183, 3.3.3, rule 12); the editor draws it so.
 
 **What the editor checks**
 
@@ -178,6 +179,7 @@ Sources: [ГОСТ 19.701-90 (ISO 5807)](https://meganorm.ru/Data1/7/7707/index.
 
 - Generalization is acyclic and links classifiers of one sort; realization points at an interface.
 - The lower multiplicity bound is not above the upper one. The composite end has an upper bound of 1.
+- Multiplicity per UML 2.5.1, 7.5.3: `1`, `0..1`, `*`, `1..*`, `N`, `N..M`, `N..*` and named bounds (`n`, `1..n`, `0..n`). A list of ranges (`0..1, 3..5`, `0,1`) is accepted as a DSLKit extension; the order of bounds is checked for numbers only.
 
 **What the editor checks**
 

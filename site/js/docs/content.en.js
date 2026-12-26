@@ -14,7 +14,7 @@ export const DOCS = {
 
 ## What is supported
 
-34 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), mind maps, organisation charts, C4, network diagrams, decision trees and eEPC.
+35 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), node trees, mind maps, organisation charts, C4, network diagrams, decision trees and eEPC.
 
 ## What the code looks like
 
@@ -1774,7 +1774,7 @@ For more on the policy see SECURITY.md in the repository root.`,
 - site/js/automation/describe.js: reading a description (steps, conditions, loops, entities, relations, messages).
 - site/js/automation/builders.js: the builders of BPMN, GOST, ERD, DFD and the sequence diagram.
 - site/js/automation/build.js: \`buildFromDescription\`, \`buildFromCode\`, \`check\` (a result always passes \`parseDiagram\`).
-- tools/ai-api.js: \`POST /api/ai/generate\` (body: mode — idea, code or image; text; image and mediaType; notation; lang) and \`GET /api/ai/status\`. Answers: 200 with the code, 503 no key, 429 limit, 422 no correct DSL was obtained, 502 failure of the API. The provider is chosen by AI_PROVIDER (anthropic by default, or openai: any Chat Completions API, code in tools/ai-provider.js); \`GET /api/ai/status\` shows provider and model, never the key. The key is read from \`process.env.ANTHROPIC_API_KEY\` (or AI_API_KEY and AI_BASE_URL for openai, https only), the model from AI_MODEL (claude-sonnet-5-5 by default for anthropic), the daily ceiling from AI_DAILY_LIMIT, the size of a picture from AI_MAX_IMAGE_MB.
+- tools/ai-api.js: \`POST /api/ai/generate\` (body: mode — idea, code or image; text; image and mediaType; notation; lang) \`POST /api/ai/chat\` (one turn of the chat: message, lang, code, problems, history; answer: a reply with summary, question cards, status, diagram changes, next steps) and \`GET /api/ai/status\`. Answers: 200 with the code, 503 no key, 429 limit, 422 no correct DSL was obtained, 502 failure of the API. The provider is chosen by AI_PROVIDER (anthropic by default, or openai: any Chat Completions API, code in tools/ai-provider.js); \`GET /api/ai/status\` shows provider and model, never the key. The key is read from \`process.env.ANTHROPIC_API_KEY\` (or AI_API_KEY and AI_BASE_URL for openai, https only), the model from AI_MODEL (claude-sonnet-5-5 by default for anthropic), the daily ceiling from AI_DAILY_LIMIT, the size of a picture from AI_MAX_IMAGE_MB.
 
 ## Expert system
 

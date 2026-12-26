@@ -309,10 +309,10 @@ with sync_playwright() as p:
     s.done()
 
     # ---------------------------------------------------------------- S14
-    s = Scenario("S14", "Студент ищет пример нужной нотации", "Найти пример любой из 35 нотаций, открыть и сохранить копию себе")
+    s = Scenario("S14", "Студент ищет пример нужной нотации", "Найти пример любой из 36 нотаций, открыть и сохранить копию себе")
     ctx, pg = new_user()
-    s.step("В «Общие примеры» есть пример для каждой из 35 нотаций", lambda: (pg.goto(base + "/app/dashboard.html"), pg.wait_for_timeout(500), pg.click("[data-section=shared]"), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible").count(), 35)))
-    s.step("Список «Другие нотации» содержит остальные 31, выбор «UML · Состояния» оставляет один пример", lambda: (eq(pg.locator("#notation-filter option").count(), 32), pg.select_option("#notation-filter", "uml-state"), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible").count(), 1)))
+    s.step("В «Общие примеры» есть пример для каждой из 36 нотаций", lambda: (pg.goto(base + "/app/dashboard.html"), pg.wait_for_timeout(500), pg.click("[data-section=shared]"), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible").count(), 36)))
+    s.step("Список «Другие нотации» содержит остальные 32, выбор «UML · Состояния» оставляет один пример", lambda: (eq(pg.locator("#notation-filter option").count(), 33), pg.select_option("#notation-filter", "uml-state"), pg.wait_for_timeout(300), eq(pg.locator(".project-list__item:visible").count(), 1)))
     s.step("Открывает пример: в редакторе нужная нотация, диаграмма нарисована, ошибок нет", lambda: (pg.locator(".project-list__item:visible .project-card__link").click(), pg.wait_for_url("**/editor.html?template=uml-state*"), tour(pg), pg.wait_for_timeout(600), yes(code(pg).startswith("diagram uml state"), code(pg)[:30]), yes(pg.locator(".canvas__remote svg").count() == 1, "нет диаграммы"), eq(pg.locator(".button--run").first.get_attribute("aria-disabled"), "false")))
     s.step("Сохраняет копию и находит её в «Мои проекты» с тегом нотации", lambda: (pg.click('[data-action="save"]'), pg.wait_for_timeout(400), pg.goto(base + "/app/dashboard.html"), pg.wait_for_timeout(500), eq(pg.locator(".project-list__item:visible").count(), 1), yes("UML" in pg.locator(".project-list__item:visible .project-card__tag").inner_text(), "тега нет")))
     s.step("Счётчик беты показывает одну созданную сегодня диаграмму", lambda: yes("создано 1 из 5" in pg.inner_text(".app-nav__quota-text"), pg.inner_text(".app-nav__quota-text")))

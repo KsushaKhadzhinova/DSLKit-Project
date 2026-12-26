@@ -98,7 +98,7 @@ test('a new account and a guest start with zero projects: the dashboard and the 
   assert.equal(initEditorProjects({ root: editorPage.window.document, storage, navigate: () => {} }).store.list().length, 0);
   const gallery = new JSDOM(dashboard, { url: 'http://localhost/#shared' }).window;
   initDashboard({ root: gallery.document, storage });
-  assert.equal(gallery.document.querySelectorAll('.project-list__item:not([hidden])').length, 35);
+  assert.equal(gallery.document.querySelectorAll('.project-list__item:not([hidden])').length, 36);
 });
 
 test('an existing user keeps the examples that an older version seeded, and the empty state stays away', () => {
@@ -107,7 +107,7 @@ test('an existing user keeps the examples that an older version seeded, and the 
   old.seed(starterProjects());
   const window = new JSDOM(dashboard, { url: 'http://localhost/' }).window;
   const api = initDashboard({ root: window.document, storage });
-  assert.equal(cards(window.document).length, 35);
+  assert.equal(cards(window.document).length, 36);
   assert.equal(window.document.querySelectorAll('[data-project] .badge').length, 13);
   assert.equal(api.store.createdOn(), 0);
   assert.equal(window.document.querySelector('#projects-empty').hidden, true);

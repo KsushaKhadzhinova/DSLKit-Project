@@ -177,6 +177,7 @@ const COUNTS = {
   'uml-overview': 7,
   mindmap: 2,
   orgchart: 2,
+  nodetree: 2,
   c4: 6,
   network: 6,
   decision: 3,
@@ -185,7 +186,7 @@ const COUNTS = {
   bsc: 2,
 };
 
-test('the palette of every one of the 35 notations has the expected number of cards, each with a Russian and an English name', () => {
+test('the palette of every one of the 36 notations has the expected number of cards, each with a Russian and an English name', () => {
   assert.deepEqual(Object.keys(COUNTS).sort(), Object.keys(NOTATIONS).sort());
   Object.entries(COUNTS).forEach(([key, count]) => {
     const items = paletteFor(key);

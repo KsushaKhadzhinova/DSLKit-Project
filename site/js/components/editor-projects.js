@@ -2,6 +2,7 @@
 import { readCode, showCode } from './code-lines.js';
 import { isFreeSource, withMode } from '../notations/free-mode.js';
 import { notify } from './toast.js';
+import { fileName as exportFileName } from '../utils/exporters.js';
 import { TEMPLATE_LANGS, parseDiagram, templateFor } from '../notations/index.js';
 import { currentUser } from '../storage/accounts.js';
 import { can } from '../auth/permissions.js';
@@ -47,14 +48,7 @@ const TEXTS = {
 };
 export const PROJECT_AUTOSAVE_MS = 1000;
 
-const fileName = (title) =>
-  `${
-    title
-      .trim()
-      .replace(/[^\p{L}\p{N}]+/gu, '-')
-      .replace(/^-+|-+$/g, '')
-      .toLowerCase() || 'diagram'
-  }.dsl`;
+const fileName = (title) => exportFileName(title, 'dsl');
 
 // Connects the editor to the list of projects. The address says what to open: ?p=<id> is a saved project,
 // ?template=<name> a starter, nothing is a new diagram. The Save button and Ctrl+S create the project,

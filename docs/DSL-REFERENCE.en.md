@@ -1290,6 +1290,55 @@ leads lead -> dev1
 leads qa -> tester
 ```
 
+### IDEF0 — node tree
+
+- Header: `diagram nodetree`
+- Elements: `context`, `node`
+- Links: `decomposes`
+- Export: graphviz, mermaid, plantuml
+
+Example:
+
+```
+diagram nodetree "Order processing"
+node A0 "Process orders"
+node A1 "Accept an order"
+node A2 "Pack goods"
+node A3 "Deliver"
+node A4 "Take payment"
+node A11 "Check the form"
+node A12 "Check the stock"
+node A13 "Confirm to the client"
+decomposes A0 -> A1
+decomposes A0 -> A2
+decomposes A0 -> A3
+decomposes A0 -> A4
+decomposes A1 -> A11
+decomposes A1 -> A12
+decomposes A1 -> A13
+```
+
+The same example in Russian:
+
+```
+diagram nodetree "Обработка заказов"
+node A0 "Обработать заказы"
+node A1 "Принять заказ"
+node A2 "Собрать товар"
+node A3 "Доставить"
+node A4 "Принять оплату"
+node A11 "Проверить форму"
+node A12 "Проверить склад"
+node A13 "Подтвердить клиенту"
+decomposes A0 -> A1
+decomposes A0 -> A2
+decomposes A0 -> A3
+decomposes A0 -> A4
+decomposes A1 -> A11
+decomposes A1 -> A12
+decomposes A1 -> A13
+```
+
 ### C4 — context and containers
 
 - Header: `diagram c4`

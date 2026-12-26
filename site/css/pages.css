@@ -123,6 +123,7 @@
 }
 
 .policy__link {
+  padding-block: var(--space-1);
   color: var(--color-link);
   font-weight: 600;
 }

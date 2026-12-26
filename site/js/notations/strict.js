@@ -14,6 +14,7 @@ const NO_SELF_LOOP = new Set([
   'uml-usecase',
   'uml-package',
   'orgchart',
+  'nodetree',
   'mindmap',
   'dag',
   'c4',
