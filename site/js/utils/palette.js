@@ -37,6 +37,8 @@ const NAMES = {
   external: ['Внешняя система', 'External system'],
   container: ['Контейнер', 'Container'],
   database: ['База данных', 'Database'],
+  pool: ['Пул', 'Pool'],
+  lane: ['Дорожка', 'Lane'],
   cloud: ['Облако', 'Cloud'],
   router: ['Маршрутизатор', 'Router'],
   switch: ['Коммутатор', 'Switch'],

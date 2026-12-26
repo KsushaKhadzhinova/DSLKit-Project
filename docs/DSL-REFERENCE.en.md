@@ -442,9 +442,11 @@ relationship Заказ N:M Товар "содержит"
 ### BPMN — business processes
 
 - Header: `diagram bpmn`
-- Elements: `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
+- Elements: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
 - Links: `flow`
 - Export: graphviz, mermaid, plantuml
+
+`pool id "Name"` declares a pool (a participant), `lane id "Name" pool=p` a lane of a pool. An element names its home with an attribute: `lane=l` (the pool is taken from the lane) or `pool=p` (a pool without lanes). A pool is drawn as a frame with its name on the left, the lanes inside. A flow does not end at a pool or a lane and does not cross the boundary of a pool. The text exports (Graphviz, Mermaid, PlantUML) carry only the elements of the process.
 
 Example:
 

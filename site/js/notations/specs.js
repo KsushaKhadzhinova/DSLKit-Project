@@ -1,6 +1,7 @@
 import { problem, textWidth, wrap } from './common.js';
 import { checkFlow, defineGraph, plain } from './graph.js';
 import { fixed, sizer } from './svg.js';
+import { hasContainers, poolProblems, renderPools, withoutContainers } from './bpmn-pools.js';
 
 const still = (look) => () => look;
 const ARROW = still({ end: 'arrow' });
@@ -103,11 +104,23 @@ const BPMN_FLOW = {
   gateways: ['exclusive', 'inclusive', 'parallel'],
   labelled: ['exclusive', 'inclusive'],
 };
-export const bpmn = defineGraph({
+const bpmnGraph = defineGraph({
   notation: 'bpmn',
-  nodes: { start: 'start', end: 'end', intermediate: 'intermediate', task: 'task', exclusive: 'exclusive', inclusive: 'inclusive', parallel: 'parallel' },
+  nodes: {
+    pool: 'pool',
+    lane: 'lane',
+    start: 'start',
+    end: 'end',
+    intermediate: 'intermediate',
+    task: 'task',
+    exclusive: 'exclusive',
+    inclusive: 'inclusive',
+    parallel: 'parallel',
+  },
   edges: { flow: 'flow' },
   kinds: {
+    pool: { shape: 'rect', size: sizer(120, 60, 'box', 18), text: plain, dot: 'shape=box, style=bold', mermaid: ['[', ']'], plantuml: 'rectangle' },
+    lane: { shape: 'rect', size: sizer(120, 50, 'box', 18), text: plain, dot: 'shape=box', mermaid: ['[', ']'], plantuml: 'rectangle' },
     start: { shape: 'event-start', size: fixed(36, 36, 'ellipse', 14), text: plain, dot: 'shape=circle', mermaid: ['((', '))'], plantuml: 'circle' },
     intermediate: {
       shape: 'event-middle',
@@ -138,7 +151,8 @@ export const bpmn = defineGraph({
     },
   },
   edgeKinds: { flow: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' } },
-  validate: (model) => {
+  validate: (whole) => {
+    const model = withoutContainers(whole);
     const count = degrees(model);
     const split = model.nodes
       .filter((node) => node.kind === 'task' && count.get(node.id).out > 1)
@@ -146,9 +160,17 @@ export const bpmn = defineGraph({
     const middle = model.nodes
       .filter((node) => node.kind === 'intermediate' && (count.get(node.id).in === 0 || count.get(node.id).out === 0))
       .map((node) => problem(node.line, 'warning', 'bpmn-intermediate-flow', { id: node.id }));
-    return [...checkFlow(model, BPMN_FLOW), ...split, ...middle];
+    return [...checkFlow(model, BPMN_FLOW), ...split, ...middle, ...poolProblems(whole)];
   },
 });
+
+// Pools and lanes are drawn as swim lanes; the text exports do not know them and get the flow objects only.
+const forFlow = (make) => (model) => make(withoutContainers(model));
+export const bpmn = {
+  ...bpmnGraph,
+  render: (model) => (hasContainers(model) ? renderPools(model, bpmnGraph.spec) : bpmnGraph.render(model)),
+  generators: Object.fromEntries(Object.entries(bpmnGraph.generators).map(([format, make]) => [format, forFlow(make)])),
+};
 
 // ---------- Petri nets ----------
 const count = (value) => (/^\d+$/.test(String(value ?? 0)) ? Number(value ?? 0) : 0);
