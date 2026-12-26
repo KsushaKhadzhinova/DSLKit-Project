@@ -116,8 +116,9 @@ const routeOf = (arrow, from, to, ctx) => {
   const jog = { x: from.x + JOG, y: from.y };
   if (arrow.side === 'input') {
     if (!arrow.back) return [from, jog, { x: jog.x, y: to.y }, to];
-    const lane = target.y - LANE - bump(ctx.top, arrow.to);
-    const column = target.x - ctx.gap + 24 + bump(ctx.left, arrow.to);
+    // FIPS 183, 3.3.3 (12): an input feedback goes "down and under", a control feedback "up and over".
+    const lane = ctx.bottom + STUB + 22 + bump(ctx.under, 'all');
+    const column = Math.max(MARGIN / 2, target.x - ctx.gap + 24) + bump(ctx.left, arrow.to);
     return [from, jog, { x: jog.x, y: lane }, { x: column, y: lane }, { x: column, y: to.y }, to];
   }
   if (arrow.side === 'control') {

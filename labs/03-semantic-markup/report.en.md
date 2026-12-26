@@ -218,9 +218,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
         <meta itemprop="url" content="https://dslkit.app/" />
         <div class="hero__content">
           <h1 class="hero__title" id="hero-title">Пишите код, получайте диаграмму</h1>
-          <p class="hero__lead" itemprop="description">
-            Веб-редактор диаграмм как кода: опишите схему текстом на DSL, а DSLKit проверит её по правилам нотации и нарисует.
-          </p>
+          <p class="hero__lead" itemprop="description">Опишите схему текстом на DSL: DSLKit проверит её по правилам нотации и нарисует.</p>
           <div class="hero__cta">
             <a class="button button--primary button--hero" href="app/editor.html">Создать диаграмму</a>
             <p class="hero__cta-note">Регистрация не нужна. На телефоне: «Код» и «Холст».</p>
@@ -248,11 +246,10 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
 
       <section class="section" id="notations" aria-labelledby="notations-title">
         <h2 class="section__title" id="notations-title">Нотации</h2>
-        <p class="section__lead">В редакторе 34 нотации, здесь показаны основные. SysML, ArchiMate и DMN в планах.</p>
+        <p class="section__lead">В редакторе 34 нотации, здесь основные. SysML, ArchiMate и DMN в планах.</p>
         <ul class="cards" id="notations-list">
           <li class="cards__item" data-status="beta">
             <article class="card">
-              <img class="card__icon" src="images/notations/uml.svg" alt="" width="48" height="48" />
               <h3 class="card__title">UML</h3>
               <p class="card__meta"><span class="badge">доступно</span></p>
               <p class="card__text">Классы, последовательности и другие диаграммы объектной модели.</p>
@@ -261,7 +258,6 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
-              <img class="card__icon" src="images/notations/bpmn.svg" alt="" width="48" height="48" />
               <h3 class="card__title">BPMN</h3>
               <p class="card__meta"><span class="badge">доступно</span></p>
               <p class="card__text">Бизнес-процессы: события, задачи и шлюзы.</p>
@@ -270,7 +266,6 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
-              <img class="card__icon" src="images/notations/erd.svg" alt="" width="48" height="48" />
               <h3 class="card__title">ERD</h3>
               <p class="card__meta"><span class="badge">в бете</span></p>
               <p class="card__text">Сущности и связи для проектирования баз данных.</p>
@@ -279,7 +274,6 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
-              <img class="card__icon" src="images/notations/dfd.svg" alt="" width="48" height="48" />
               <h3 class="card__title">DFD</h3>
               <p class="card__meta"><span class="badge">в бете</span></p>
               <p class="card__text">Диаграммы потоков данных: процессы, хранилища и связи между ними.</p>
@@ -288,7 +282,6 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
-              <img class="card__icon" src="images/notations/idef0.svg" alt="" width="48" height="48" />
               <h3 class="card__title">IDEF0</h3>
               <p class="card__meta"><span class="badge">в бете</span></p>
               <p class="card__text">Функциональное моделирование: блоки, входы, управление, выходы и механизмы.</p>
@@ -297,7 +290,6 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
-              <img class="card__icon" src="images/notations/petri.svg" alt="" width="48" height="48" />
               <h3 class="card__title">Сети Петри</h3>
               <p class="card__meta"><span class="badge">доступно</span></p>
               <p class="card__text">Параллельные процессы: позиции, переходы и фишки.</p>
@@ -353,21 +345,21 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           <li class="cards__item">
             <article class="card">
               <h3 class="card__title">Документация</h3>
-              <p class="card__text">Как писать код диаграмм, какие есть нотации и что означают сообщения об ошибках.</p>
+              <p class="card__text">Синтаксис, нотации и сообщения об ошибках.</p>
               <a class="card__link" href="app/docs.html">Открыть документацию</a>
             </article>
           </li>
           <li class="cards__item">
             <article class="card">
               <h3 class="card__title">Эксперт</h3>
-              <p class="card__text">Помощник проверяет диаграмму по правилам нотации, задаёт уточняющие вопросы и подсказывает, что исправить.</p>
+              <p class="card__text">Проверяет диаграмму по правилам нотации и подсказывает, что исправить.</p>
               <a class="card__link" href="app/expert.html">Открыть помощника</a>
             </article>
           </li>
           <li class="cards__item">
             <article class="card">
               <h3 class="card__title">Решения</h3>
-              <p class="card__text">Помогает выбрать подходящую нотацию и сравнить варианты по понятным критериям.</p>
+              <p class="card__text">Помогает выбрать нотацию и сравнить варианты по критериям.</p>
               <a class="card__link" href="app/decision.html">Открыть выбор решений</a>
             </article>
           </li>
@@ -431,17 +423,14 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
         <details class="faq__item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
           <summary class="faq__question" itemprop="name">Что такое DSLKit?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
-            <p itemprop="text">
-              DSLKit – веб-редактор диаграмм как кода. Вы описываете схему текстом на DSL, а редактор проверяет её по правилам нотации и рисует диаграмму.
-            </p>
+            <p itemprop="text">DSLKit – веб-редактор диаграмм как кода. Схема описывается текстом на DSL, редактор проверяет её и рисует.</p>
           </div>
         </details>
         <details class="faq__item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
           <summary class="faq__question" itemprop="name">Нужно ли уметь программировать?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
             <p itemprop="text">
-              Нет. Синтаксис короткий, а шаблоны нотаций и подсказки помогают написать первую диаграмму. Для тех, кто не пишет код, планируется режим
-              редактирования кликами.
+              Нет. Синтаксис короткий, а шаблоны и подсказки помогают написать первую диаграмму. Для тех, кто не пишет код, планируется редактирование кликами.
             </p>
           </div>
         </details>
@@ -455,8 +444,8 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
           <summary class="faq__question" itemprop="name">Сколько это стоит?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
             <p itemprop="text">
-              Бесплатно в бете, до пяти новых диаграмм в день. Платные тарифы на странице цен пока прототип: купить их сейчас нельзя, оплата появится в
-              следующей версии. Попробовать можно без регистрации; аккаунт нужен, чтобы проекты были привязаны к вам, а не только к этому браузеру.
+              Бесплатно в бете, до пяти новых диаграмм в день. Платные тарифы пока прототип: купить их нельзя, оплата появится в следующей версии. Попробовать
+              можно без регистрации; аккаунт нужен, чтобы проекты были привязаны к вам, а не к браузеру.
             </p>
           </div>
         </details>

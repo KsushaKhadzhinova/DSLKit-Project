@@ -133,3 +133,66 @@ export const wrapText = (text, chars) => {
     return lines;
   });
 };
+
+export const MIN_SIZE = 24;
+export const ROTATE_STEP = 15;
+const turn = (x, y, degrees) => {
+  const rad = (degrees * Math.PI) / 180;
+  return { x: x * Math.cos(rad) - y * Math.sin(rad), y: x * Math.sin(rad) + y * Math.cos(rad) };
+};
+// An angle in degrees, whole, in the range from -179 to 180.
+export const normalizeAngle = (degrees) => {
+  const whole = Math.round(degrees) % 360;
+  if (whole > 180) return whole - 360;
+  return whole <= -180 ? whole + 360 : whole;
+};
+
+// The new frame of an item whose bottom right corner is dragged by (dx, dy) of the board; the top left corner stays where it is on the screen
+// even when the item is turned. `start` is { x, y, w, h, rot } of the item before the drag.
+export const resizeFrame = (start, dx, dy) => {
+  const half = { x: start.w / 2, y: start.h / 2 };
+  const centre = { x: start.x + half.x, y: start.y + half.y };
+  const corner = turn(-half.x, -half.y, start.rot);
+  const pull = turn(dx, dy, -start.rot);
+  const w = Math.max(MIN_SIZE, start.w + pull.x);
+  const h = Math.max(MIN_SIZE, start.h + pull.y);
+  const shift = turn(w / 2, h / 2, start.rot);
+  const middle = { x: centre.x + corner.x + shift.x, y: centre.y + corner.y + shift.y };
+  return { x: round(middle.x - w / 2), y: round(middle.y - h / 2), w: round(w), h: round(h) };
+};
+
+// The angle of an item turned to the point (bx, by) of the board by its handle above the top edge; `snap` rounds to steps of 15 degrees.
+export const angleToward = (item, bx, by, snap) => {
+  const degrees = (Math.atan2(by - (item.y + item.h / 2), bx - (item.x + item.w / 2)) * 180) / Math.PI + 90;
+  return normalizeAngle(snap ? Math.round(degrees / ROTATE_STEP) * ROTATE_STEP : degrees);
+};
+
+// The smallest rectangle around an item, with its turn taken into account.
+export const boxOf = (item) => {
+  const half = { x: item.w / 2, y: item.h / 2 };
+  const corners = [turn(-half.x, -half.y, item.rot), turn(half.x, -half.y, item.rot), turn(half.x, half.y, item.rot), turn(-half.x, half.y, item.rot)];
+  const xs = corners.map((corner) => item.x + half.x + corner.x);
+  const ys = corners.map((corner) => item.y + half.y + corner.y);
+  return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+};
+
+// The ids of the known items that a rectangle { x1, y1, x2, y2 } (any corner first) touches.
+export const idsInRect = (items, rect) => {
+  const [left, right] = [Math.min(rect.x1, rect.x2), Math.max(rect.x1, rect.x2)];
+  const [top, bottom] = [Math.min(rect.y1, rect.y2), Math.max(rect.y1, rect.y2)];
+  return items
+    .filter((item) => SIZES[item.type])
+    .filter((item) => {
+      const box = boxOf(item);
+      return box.left <= right && box.right >= left && box.top <= bottom && box.bottom >= top;
+    })
+    .map((item) => item.id);
+};
+
+// The view that shows a box of the board in the middle of a canvas of `size`; an empty board or a canvas without size gives 100%.
+export const fitView = (box, size) => {
+  if (!box || !size.width || !size.height) return { x: 0, y: 0, k: 1 };
+  const k = Math.min(1, (size.width - 40) / box.w, (size.height - 40) / box.h);
+  const zoomed = zoomView({ x: 0, y: 0, k: 1 }, k, 0, 0);
+  return panView(zoomed, size.width / 2 - (box.x + box.w / 2) * zoomed.k, size.height / 2 - (box.y + box.h / 2) * zoomed.k);
+};

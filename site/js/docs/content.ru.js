@@ -14,7 +14,7 @@ export const DOCS = {
 
 ## Что поддерживается
 
-34 нотации: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, сети Петри, блок-схемы по ГОСТ 19.701-90, графы и DAG, все основные виды UML (классы, объекты, компоненты, развёртывание, пакеты, варианты использования, деятельность, состояния, последовательность, коммуникация, синхронизация и другие), ментальные карты, организационные структуры, C4, схемы сети, деревья решений и eEPC.
+35 нотаций: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, сети Петри, блок-схемы по ГОСТ 19.701-90, графы и DAG, все основные виды UML (классы, объекты, компоненты, развёртывание, пакеты, варианты использования, деятельность, состояния, последовательность, коммуникация, синхронизация и другие), деревья узлов IDEF0, ментальные карты, организационные структуры, C4, схемы сети, деревья решений и eEPC.
 
 ## Как выглядит код
 
@@ -1727,7 +1727,7 @@ PBKDF2-SHA-256, 100 000 итераций, случайная соль 16 бай�
 - site/js/automation/describe.js: разбор описания (шаги, условия, циклы, сущности, связи, сообщения).
 - site/js/automation/builders.js: построители BPMN, ГОСТ, ERD, DFD и диаграммы последовательности.
 - site/js/automation/build.js: \`buildFromDescription\`, \`buildFromCode\`, \`check\` (результат всегда проходит \`parseDiagram\`).
-- tools/ai-api.js: \`POST /api/ai/generate\` (тело: mode — idea, code или image; text; image и mediaType; notation; lang) и \`GET /api/ai/status\`. Ответы: 200 с кодом, 503 нет ключа, 429 лимит, 422 не удалось получить корректный DSL, 502 сбой API. Провайдер выбирает AI_PROVIDER (anthropic по умолчанию или openai: любой API Chat Completions, код в tools/ai-provider.js); \`GET /api/ai/status\` показывает provider и model, но не ключ. Ключ читается из \`process.env.ANTHROPIC_API_KEY\` (или AI_API_KEY и AI_BASE_URL для openai, адрес только https), модель из AI_MODEL (для anthropic по умолчанию claude-sonnet-5-5), потолок в сутки из AI_DAILY_LIMIT, размер картинки из AI_MAX_IMAGE_MB.
+- tools/ai-api.js: \`POST /api/ai/generate\` (тело: mode — idea, code или image; text; image и mediaType; notation; lang) \`POST /api/ai/chat\` (один ход чата: message, lang, code, problems, history; ответ: reply с итогом, карточками вопросов, статусом, изменениями диаграммы, следующими шагами) и \`GET /api/ai/status\`. Ответы: 200 с кодом, 503 нет ключа, 429 лимит, 422 не удалось получить корректный DSL, 502 сбой API. Провайдер выбирает AI_PROVIDER (anthropic по умолчанию или openai: любой API Chat Completions, код в tools/ai-provider.js); \`GET /api/ai/status\` показывает provider и model, но не ключ. Ключ читается из \`process.env.ANTHROPIC_API_KEY\` (или AI_API_KEY и AI_BASE_URL для openai, адрес только https), модель из AI_MODEL (для anthropic по умолчанию claude-sonnet-5-5), потолок в сутки из AI_DAILY_LIMIT, размер картинки из AI_MAX_IMAGE_MB.
 
 ## Экспертная система
 

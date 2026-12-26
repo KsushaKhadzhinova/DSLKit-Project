@@ -28,5 +28,5 @@
     "**/*.json"
   ],
   "ignoreRegExpList": ["/https?:\\/\\/\\S+/", "/[0-9a-f]{7,}/i", "/\\b[A-Za-z0-9+\\/]{40,}={0,2}/"],
-  "words": ["DSLKit", "Mermaid", "PlantUML", "Graphviz", "esbuild", "Stryker", "Lighthouse", "Resend", "gantt", "gost", "idef", "startuml"]
+  "words": ["DSLKit", "Mermaid", "PlantUML", "Graphviz", "esbuild", "Stryker", "Lighthouse", "Resend", "gantt", "gost", "idef", "startuml", "nodetree"]
 }
