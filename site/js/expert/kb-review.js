@@ -1,14 +1,18 @@
 // Knowledge base 2: the review of a diagram. The facts come from the model of parseDiagram (see review.js).
 // A rule with a priority gives a recommendation; "lines" names the fact with the line numbers to show; {name} in a text is replaced by a fact.
-const rule = (id, conditions, cf, priority, lines, reason, text) => ({
-  id,
-  if: conditions,
-  then: { fact: `advice:${id}`, cf },
-  priority,
-  lines,
-  reason,
-  text,
-});
+// Arguments after the conditions: cf, priority, lines, reason, text.
+const rule = (id, conditions, ...rest) => {
+  const [cf, priority, lines, reason, text] = rest;
+  return {
+    id,
+    if: conditions,
+    then: { fact: `advice:${id}`, cf },
+    priority,
+    lines,
+    reason,
+    text,
+  };
+};
 const yes = (fact) => ({ fact });
 const over = (fact, value) => ({ fact, op: '>', value });
 
