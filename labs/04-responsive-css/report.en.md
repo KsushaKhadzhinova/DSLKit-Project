@@ -266,6 +266,7 @@ The styles of the DSLKit project are split into files following the BEM methodol
   --step-2: 1.625rem;
   --step-3: 2.0625rem;
   --step-4: 2.625rem;
+  --step-5: 3.3125rem;
   /* Display sizes for headings: one step smaller on a phone. */
   --display-1: var(--step-3);
   --display-2: var(--step-2);
