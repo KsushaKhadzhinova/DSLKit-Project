@@ -1,3 +1,4 @@
+import { NOTATION_KEYS } from '../site/js/notations/index.js';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -208,14 +209,14 @@ test('English copy carries the search phrases, Russian copy keeps its own keys, 
   const ru = parse(stampPage(head(), 'index.html'));
   assert.match(en.title, /diagram as code/i);
   assert.match(en.title, /UML/);
-  assert.match(en.querySelector('meta[name="description"]').content, /diagram as code editor with 34 notations/);
+  assert.match(en.querySelector('meta[name="description"]').content, new RegExp(`diagram as code editor with ${NOTATION_KEYS.length} notations`));
   assert.match(ru.title, /диаграммы как код/);
   assert.match(ru.querySelector('meta[name="description"]').content, /UML, BPMN/);
   const compare = parse(stampPage(head(), 'en/compare.html'));
   assert.match(compare.title, /PlantUML/);
   assert.match(compare.title, /Mermaid/);
   const app = JSON.parse(en.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find((item) => item['@type'] === 'SoftwareApplication');
-  assert.ok(app.featureList.some((line) => line.includes('34 notations')));
+  assert.ok(app.featureList.some((line) => line.includes(`${NOTATION_KEYS.length} notations`)));
   const ruApp = JSON.parse(ru.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find(
     (item) => item['@type'] === 'SoftwareApplication',
   );
