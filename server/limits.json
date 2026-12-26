@@ -43,6 +43,7 @@
   "logRetentionDays": 30,
   "trashDays": 30,
   "versionsKept": 30,
+  "membersMax": 200,
   "refreshGraceSeconds": 30,
   "projectsPerDay": 5,
   "storageBytesPerUser": 50000000,
