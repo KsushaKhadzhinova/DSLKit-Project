@@ -63,3 +63,14 @@ test('without the magnifier and with the default navigation the box still works'
   const api = initAppSearch({ root: window.document });
   assert.doesNotThrow(() => api.submit());
 });
+
+test('the help promises Ctrl+K only where the box exists: the editor has no search box, and the help says so', async () => {
+  for (const [file, lang, saying] of [
+    ['site/app/editor.html', 'ru', 'В самом редакторе этого поля нет'],
+    ['site/en/app/editor.html', 'en', 'The editor itself has no such field'],
+  ]) {
+    assert.equal(new JSDOM(readFileSync(file, 'utf8')).window.document.querySelector('#app-search'), null);
+    const { DOCS } = await import(`../../site/js/docs/content.${lang}.js`);
+    assert.match(JSON.stringify(DOCS), new RegExp(saying));
+  }
+});
