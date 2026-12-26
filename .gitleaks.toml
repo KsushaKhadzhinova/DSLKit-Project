@@ -21,3 +21,13 @@ description = "Migration file names in a list of the migration test are long das
 paths = [
   '''server/tests/migrations\.test\.js''',
 ]
+
+[[allowlists]]
+description = "Fixed test password of the email-confirmation test (generic-api-key false positive, checked by hand)"
+condition = "AND"
+paths = [
+  '''labs/05-javascript-interactivity/email-confirm\.test\.js''',
+]
+regexes = [
+  '''Passw0rd-xyz-2026''',
+]
