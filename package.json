@@ -34,7 +34,7 @@
     "seo:ping": "npm run build && node tools/indexnow.mjs dist > payload.json",
     "start:prod": "node tools/serve.js dist 5173",
     "dsl:reference": "node tools/dsl-reference-cli.js docs",
-    "lint": "eslint . --max-warnings=86",
+    "lint": "eslint . --max-warnings=0",
     "lint:dead": "npx --yes knip@6.57.0",
     "lint:css": "npx --yes stylelint@18.2.0 \"site/**/*.css\"",
     "lint:spell": "npx --yes cspell@10.7.0 --no-progress \"site/js/**\" \"tools/**\" \"ci/**\" \"*.md\" \"docs/**/*.md\" \"site/**/*.{html,txt}\"",

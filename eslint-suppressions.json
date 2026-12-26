@@ -1,0 +1,339 @@
+{
+  "site/js/analytics.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/automation/describe.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "site/js/components/auth.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/automation.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/board.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/canvas-view.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/clarify-panel.js": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "site/js/components/code-input.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/dashboard.js": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/decision.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/diagram-runner.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/diff-view.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/docs.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/editor-actions.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/editor-palette.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/editor-projects.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/editor-properties.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/editor-tools.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/editor.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/expert.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/export-menu.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/fonts.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/orientation.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/report-issue.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/review-panel.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/security.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/components/tour.js": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/docs/content.en.js": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "site/js/docs/content.ru.js": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "site/js/early.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "site/js/expert/engine.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "site/js/expert/kb-notation.js": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "site/js/expert/kb-review.js": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "site/js/lang-early.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "site/js/notations/class.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "site/js/notations/er.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "site/js/notations/flow-render.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/notations/graph.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/notations/rules-data-more.js": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "site/js/notations/svg.js": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "site/js/storage/accounts.js": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/storage/projects.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/storage/server-api.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/storage/server-sync.js": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "site/js/utils/diagram-file-import.js": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "site/js/utils/editor-tools.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "site/js/utils/import-diagram.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "tools/ai-api.js": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/ai-questions.js": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "tools/design-check.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "tools/docx.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "tools/part2/lint-report.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "tools/render-api.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "tools/report-rules.js": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "tools/seo.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "tools/server.js": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}
