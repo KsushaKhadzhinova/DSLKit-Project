@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { textWidth } from '../../site/js/notations/common.js';
-import { TEMPLATES, TEMPLATES_RU, formatProblem, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
+import { TEMPLATES, TEMPLATES_RU, formatProblem, generate, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
 import { placeLabels, polyline, segmentsOf } from '../../site/js/notations/routing.js';
 
 const KEYS = ['idef0', 'dfd', 'gost'];
@@ -374,6 +374,31 @@ test('the flowchart draws every symbol of the GOST 19.701 list that the language
   assert.equal(parseDiagram([...source, ...chain].join('\n')).problems.filter((item) => item.severity === 'error').length, 0);
   assert.ok(svg.includes('<polygon') && svg.includes('<path'));
   assert.deepEqual(clashes([...source, ...chain].join('\n')), []);
+});
+
+test('the eight symbols of GOST 19.701-90 (3.1.1.2, 3.1.2.1, 3.1.2.2, 3.1.2.6, 3.1.2.7, 3.3.2.1, 3.3.2.2, 3.4.4) are drawn and exported', () => {
+  const kinds = ['stored', 'memory', 'sequential', 'card', 'papertape', 'transfer', 'channel', 'skip'];
+  const ids = kinds.map((kind) => `n${kind}`);
+  const nl = String.fromCharCode(10);
+  const source = [
+    'diagram gost "Symbols"',
+    'start s "Start"',
+    ...kinds.map((kind, at) => `${kind} ${ids[at]} "${kind}"`),
+    'end e "End"',
+    ...['s', ...ids, 'e'].slice(1).map((to, at) => `flow ${['s', ...ids][at]} -> ${to}`),
+  ].join(nl);
+  const model = parseDiagram(source);
+  assert.equal(model.problems.filter((item) => item.severity === 'error').length, 0);
+  const svg = renderNotation(model);
+  ids.forEach((id) => assert.ok(svg.includes(`data-id="${id}"`)));
+  assert.deepEqual(clashes(source), []);
+  ['graphviz', 'mermaid', 'plantuml'].forEach((format) =>
+    kinds.forEach((kind) =>
+      assert.ok(
+        generate(model, format).includes(format === 'plantuml' ? `"${kind}"` : kind === 'stored' || format === 'mermaid' ? `"${kind}"` : `label="${kind}"`),
+      ),
+    ),
+  );
 });
 
 test('a connector to another page is drawn as the circle of GOST 19.701-90, 4.2.5, not as a pentagon', () => {
