@@ -184,10 +184,31 @@ export const checkFamilies = (css) => {
     .map((name) => ({ file: 'fonts.css', line: 0, rule: 'font-family', text: `${name} is not one of ${FONT_FAMILIES.join(', ')}` }));
 };
 
+// Set from script on an element (canvas-view.js), so no sheet defines them.
+export const RUNTIME_TOKENS = ['--canvas-width', '--canvas-zoom'];
+
+// A var(--name) without a fallback needs a definition in some sheet; otherwise the declaration is dropped (a radius of 0, for example).
+export const checkUndefined = (sheets) => {
+  const defined = new Set([
+    ...RUNTIME_TOKENS,
+    ...Object.values(sheets).flatMap((css) => [...stripComments(css).matchAll(/(--[a-z0-9-]{1,40}):/gi)].map((match) => match[1])),
+  ]);
+  return Object.entries(sheets).flatMap(([file, css]) =>
+    stripComments(css)
+      .split('\n')
+      .flatMap((text, index) =>
+        [...text.matchAll(/var\((--[a-z0-9-]+)\s*\)/gi)]
+          .filter((match) => !defined.has(match[1]))
+          .map((match) => ({ file, line: index + 1, rule: 'token', text: `${match[1]} is not defined` })),
+      ),
+  );
+};
+
 export const checkAll = (sheets, exceptions = EXCEPTIONS) => [
   ...checkTokens(sheets['variables.css']),
   ...checkContrast(sheets['variables.css']),
   ...checkFamilies(sheets['fonts.css']),
+  ...checkUndefined(sheets),
   ...Object.entries(sheets).flatMap(([file, css]) => checkSheet(file, css, exceptions)),
 ];
 

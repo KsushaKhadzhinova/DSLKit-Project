@@ -1,7 +1,7 @@
 name: Neon backup
 # Daily pg_dump of the Neon database into an encrypted artifact. Steps for the owner: docs/backup.md.
 # Needs the repository secret NEON_DATABASE_URL and the repository variable BACKUP_AGE_PUBLIC_KEY;
-# without them the job exits quietly, so nothing turns red before the owner adds them.
+# without them the job fails (red) with an error annotation, so a missing backup is never silent.
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -24,8 +24,9 @@ jobs:
         id: cfg
         run: |
           if [ -z "$DATABASE_URL" ] || [ -z "$AGE_PUBLIC_KEY" ]; then
-            echo "NEON_DATABASE_URL or BACKUP_AGE_PUBLIC_KEY is not set, nothing to do."
+            echo "::error::NEON_DATABASE_URL (secret) or BACKUP_AGE_PUBLIC_KEY (variable) is not set: no backup is made. See docs/backup.md."
             echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 1
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi

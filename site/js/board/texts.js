@@ -18,7 +18,18 @@ export const TEXTS = {
     rect: { ru: 'Прямоугольник', en: 'Rectangle' },
     ellipse: { ru: 'Эллипс', en: 'Ellipse' },
     diamond: { ru: 'Ромб', en: 'Diamond' },
+    diagram: { ru: 'Диаграмма', en: 'Diagram' },
   },
+  insertAsk: { ru: 'Вставить диаграмму на доску. Откуда взять?', en: 'Insert a diagram on the board. Where from?' },
+  fromProject: { ru: 'Из проекта', en: 'From a project' },
+  fromCode: { ru: 'Из кода', en: 'From code' },
+  pickProject: { ru: 'Какой проект вставить?', en: 'Which project to insert?' },
+  codeAsk: { ru: 'Код диаграммы (первая строка: diagram <нотация>)', en: 'Diagram code (first line: diagram <notation>)' },
+  noProjects: {
+    ru: 'Нет проектов с диаграммой. Создайте её в редакторе или вставьте код.',
+    en: 'No projects with a diagram. Create one in the editor or insert code.',
+  },
+  badCode: { ru: 'Диаграмму не удалось нарисовать: проверьте код.', en: 'The diagram could not be drawn: check the code.' },
   editLabel: { ru: 'Текст объекта', en: 'Text of the item' },
   saved: { ru: 'Сохранено', en: 'Saved' },
   unreadable: {
