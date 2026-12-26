@@ -12,7 +12,7 @@
 - Кодекс поведения: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) (English: [`CODE_OF_CONDUCT.en.md`](CODE_OF_CONDUCT.en.md))
 - Вопросы и поддержка: [`SUPPORT.md`](SUPPORT.md) (English: [`SUPPORT.en.md`](SUPPORT.en.md))
 - Уязвимости: [`SECURITY.ru.md`](SECURITY.ru.md) (English: [`SECURITY.md`](SECURITY.md))
-- Лицензия: MIT, файл [`LICENSE`](LICENSE)
+- Лицензия: клиент, документация и шаблоны под MIT, файл [`LICENSE`](LICENSE); серверная часть `server/` под AGPL-3.0, файл [`server/LICENSE`](server/LICENSE)
 
 ## Технологии
 
@@ -85,4 +85,4 @@ DSLKit is a web IDE for diagrams as code. You need Node.js 24 with npm and Git. 
 - Code of Conduct: [`CODE_OF_CONDUCT.en.md`](CODE_OF_CONDUCT.en.md) (Russian: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md))
 - Questions and support: [`SUPPORT.en.md`](SUPPORT.en.md) (Russian: [`SUPPORT.md`](SUPPORT.md))
 - Security: [`SECURITY.md`](SECURITY.md) (Russian: [`SECURITY.ru.md`](SECURITY.ru.md))
-- License: MIT, see [`LICENSE`](LICENSE)
+- License: the client, documentation and templates are MIT, see [`LICENSE`](LICENSE); the server in `server/` is AGPL-3.0, see [`server/LICENSE`](server/LICENSE)
