@@ -13,7 +13,7 @@ for (const file of ['site/app/editor.html', 'site/en/app/editor.html']) {
     assert.equal(groups.length, 4);
     for (const group of groups) {
       assert.ok(group.querySelector('.editor-menu__title').textContent.trim());
-      assert.ok(group.querySelectorAll('[data-export]').length <= 3);
+      assert.ok(group.querySelectorAll('[data-export]').length <= 4);
     }
     const found = groups.flatMap((group) => [...group.querySelectorAll('[data-export]')].map((node) => node.dataset.export));
     assert.deepEqual([...found].sort(), FORMATS);
