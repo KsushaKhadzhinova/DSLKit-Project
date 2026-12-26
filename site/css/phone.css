@@ -199,6 +199,31 @@
 }
 
 @media (not (min-width: 576px)) {
+  /* Tap targets: 44 px at least (T62). A 24 px box stays as drawn, its label and row give the touch area; a link alone in its line
+     and a summary get the height, a link inside a sentence is not changed. */
+  .form__field--checkbox {
+    align-items: center;
+  }
+
+  .form__field--checkbox .form__label,
+  .settings-row__label {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--control-height-touch);
+  }
+
+  .settings-row {
+    min-block-size: var(--control-height-touch);
+  }
+
+  summary.form__link,
+  .docs__role-fold > summary,
+  .note__text > .form__link:only-child {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--control-height-touch);
+  }
+
   .app-page:not(.app-page--editor) .app-topbar__search-input {
     padding-inline: var(--space-2) calc(var(--target-size-small) - 0.25rem);
     font-size: var(--text-small);
