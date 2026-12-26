@@ -1464,8 +1464,6 @@ answer q2 -> mongo "no"
 
 `activity id "Название"` задаёт работу. Время: `duration=4` или три оценки PERT `o=2 m=4 p=6` (оптимистичная, вероятная, пессимистичная). Ожидаемое время te = (o + 4m + p) / 6 печатается под названием. `event id "Название"` это точка плана без длительности. `precedes a -> b`: b начинается после a.
 
-Ошибки с номером строки: время не число, не хватает оценок, нарушен порядок o ≤ m ≤ p, цикл зависимостей. Предупреждения: нет времени, несколько начал или концов, работа без связей. Совет называет критический путь и его длину.
-
 Пример:
 
 ```
@@ -1510,8 +1508,6 @@ precedes test -> done
 - Экспорт: graphviz, mermaid, plantuml
 
 Строки матрицы это задачи (`task`), столбцы это роли (`role`). Роль связывается с задачей по виду участия: `responsible` (R, выполняет), `accountable` (A, отвечает за результат), `consulted` (C, консультирует), `informed` (I, получает сведения). Одна роль может иметь несколько букв в одной задаче: `accountable pm -> plan` и `responsible pm -> plan` дают в клетке R/A.
-
-Ошибки с номером строки: у задачи больше одного A, связь идёт не от роли к задаче. Предупреждения: у задачи нет A или нет R (пока матрица пишется), повторная связь, роль без задач.
 
 Пример:
 
@@ -1567,6 +1563,65 @@ accountable ops -> deploy
 responsible ops -> deploy
 consulted dev -> deploy
 informed pm -> deploy
+```
+
+### WBS — иерархическая структура работ
+
+- Заголовок: `diagram wbs`
+- Элементы: `project`, `deliverable`, `work`
+- Связи: `contains`
+- Экспорт: graphviz, mermaid, plantuml
+
+`project id "Название"` задаёт корень, `deliverable` результат, `work` пакет работ (лист дерева). `contains a -> b`: блок a состоит из b. Коды вида 1, 1.1, 1.1.1 продолжают друг друга. Необязательное `effort=12` задаёт трудоёмкость блока.
+
+Пример:
+
+```
+diagram wbs "Сайт"
+project 1 "Сайт"
+deliverable 1.1 "Дизайн" effort=30
+deliverable 1.2 "Разработка" effort=60
+deliverable 1.3 "Запуск" effort=10
+work 1.1.1 "Макеты страниц" effort=18
+work 1.1.2 "Руководство по стилю" effort=12
+work 1.2.1 "Клиентская часть" effort=35
+work 1.2.2 "Серверная часть" effort=25
+work 1.3.1 "Тестирование" effort=6
+work 1.3.2 "Развёртывание" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2
+```
+
+Тот же пример на английском:
+
+```
+diagram wbs "Website"
+project 1 "Website"
+deliverable 1.1 "Design" effort=30
+deliverable 1.2 "Development" effort=60
+deliverable 1.3 "Launch" effort=10
+work 1.1.1 "Page layouts" effort=18
+work 1.1.2 "Style guide" effort=12
+work 1.2.1 "Front end" effort=35
+work 1.2.2 "Back end" effort=25
+work 1.3.1 "Testing" effort=6
+work 1.3.2 "Deployment" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2
 ```
 
 ### eEPC — цепочка процессов по событиям

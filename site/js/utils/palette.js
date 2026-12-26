@@ -45,6 +45,8 @@ const NAMES = {
   event: ['Событие', 'Event'],
   activity: ['Работа', 'Activity'],
   role: ['Роль', 'Role'],
+  deliverable: ['Результат', 'Deliverable'],
+  work: ['Пакет работ', 'Work package'],
   responsible: ['Исполнитель (R)', 'Responsible (R)'],
   accountable: ['Ответственный (A)', 'Accountable (A)'],
   consulted: ['Консультант (C)', 'Consulted (C)'],

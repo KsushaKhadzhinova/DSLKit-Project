@@ -4,17 +4,17 @@ import { degrees, isolated, kindMap } from './specs.js';
 import { fixed, sizer } from './svg.js';
 
 const still = (look) => () => look;
-const LINE = still({});
+export const LINE = still({});
 export const ARROW = still({ end: 'arrow' });
 
-const incoming = (model) => {
+export const incoming = (model) => {
   const into = new Map(model.nodes.map((node) => [node.id, []]));
   model.edges.forEach((edge) => into.get(edge.to).push(edge));
   return into;
 };
 
 // Nodes that nothing leads to, and the nodes that can be reached from them.
-const reachableFrom = (model, startIds) => {
+export const reachableFrom = (model, startIds) => {
   const seen = new Set(startIds);
   const queue = [...seen];
   while (queue.length > 0) {
@@ -31,7 +31,7 @@ const reachableFrom = (model, startIds) => {
   return seen;
 };
 
-const loopProblems = (model, code) => {
+export const loopProblems = (model, code) => {
   const cycle = findCycle(model.edges);
   return cycle.length > 0 ? [problem(cycle[0].line, 'error', code, { path: cycle.map((edge) => edge.from).join(' → ') })] : [];
 };
