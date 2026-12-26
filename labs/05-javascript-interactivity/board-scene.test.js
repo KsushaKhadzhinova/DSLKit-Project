@@ -23,7 +23,9 @@ test('the client limit of a board is the limit of the server', () => {
 
 test('a scene survives the way through its text', () => {
   const scene = emptyScene();
-  TYPES.forEach((type) => scene.items.push(createItem(scene, type, 100, 100)));
+  TYPES.forEach((type) =>
+    scene.items.push(createItem(scene, type, 100, 100, type === 'diagram' ? { fields: { notation: 'idef0', source: 'diagram idef0' } } : {})),
+  );
   scene.items[0].text = 'Привет\nworld';
   assert.deepEqual(parseScene(serializeScene(scene)), scene);
   assert.deepEqual(parseScene(''), emptyScene());
@@ -107,6 +109,7 @@ test('every type is drawn with its shape and text; a tall text is cut', () => {
     ['rect', 'text'],
     ['ellipse', 'text'],
     ['polygon', 'text'],
+    ['rect', 'text'],
   ]);
   const small = { type: 'rect', w: 100, h: 1, text: 'a\nb\nc' };
   assert.equal(shapeOf(small).length, 2);
