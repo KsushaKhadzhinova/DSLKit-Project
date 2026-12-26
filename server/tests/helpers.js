@@ -70,7 +70,7 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
     sendEmailConfirmation: async (mail) => void letters.push({ ...mail, kind: 'confirm' }),
     sendRegistrationNotice: async (mail) => void letters.push({ ...mail, kind: 'notice' }),
   };
-  const { app, quotaFor } = createApp({
+  const { app, quotaFor, confirmed } = createApp({
     config,
     db,
     now: () => clock.now,
@@ -126,7 +126,7 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
     await db.sequelize.close().catch(() => {});
     if (pg) await pg.drop();
   };
-  return { api, app, base, clock, config, db, mails, letters, quotaFor, signup, confirmToken, close };
+  return { api, app, base, clock, config, db, mails, letters, quotaFor, confirmed, signup, confirmToken, close };
 }
 
 const validProject = (over = {}) => ({ title: 'Flow', description: 'demo', notation: 'flowchart', source: 'a -> b', visibility: 'private', ...over });

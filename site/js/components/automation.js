@@ -100,7 +100,7 @@ const TEXTS = {
     tooLarge: 'Запрос слишком велик.',
     media: 'Этот тип картинки не поддерживается.',
     badRequest: 'Запрос отклонён сервером.',
-    signIn: 'Войдите в серверный аккаунт, чтобы пользоваться ИИ на этом сервере.',
+    signIn: 'Войдите и подтвердите почту, чтобы пользоваться ИИ.',
     line: 'стр. {lines}',
     insertWith: 'Вставить с замечаниями',
     rejected: 'Ответ ИИ не прошёл проверку нотации (ошибок: {n}), в редактор он не вставлен. Уточните описание или исправьте код вручную.',
@@ -205,7 +205,7 @@ const TEXTS = {
     tooLarge: 'The request is too large.',
     media: 'This kind of picture is not supported.',
     badRequest: 'The server refused the request.',
-    signIn: 'Sign in to a server account to use the AI on this server.',
+    signIn: 'Sign in and confirm your email to use the AI.',
     line: 'line {lines}',
     insertWith: 'Insert with the remarks',
     rejected: 'The AI answer failed the notation check (errors: {n}), so it was not inserted. Make the description clearer or fix the code by hand.',
@@ -229,7 +229,7 @@ const TEXTS = {
 };
 const MODES = ['idea', 'code', 'image'];
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf'];
-const STATUS_ERRORS = { 401: 'signIn', 503: 'noKey', 429: 'limit', 422: 'invalid', 413: 'tooLarge', 415: 'media' };
+const STATUS_ERRORS = { 401: 'signIn', 403: 'signIn', 503: 'noKey', 429: 'limit', 422: 'invalid', 413: 'tooLarge', 415: 'media' };
 
 // The wizard "Automatic build": the source (description, code, picture), the notation, the build through the AI of the server or by rules,
 // the preview of the code, the check, the review of the expert system, the insertion into the editor and the history of requests.

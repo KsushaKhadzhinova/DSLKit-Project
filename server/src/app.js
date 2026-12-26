@@ -88,6 +88,8 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
   app.use(errorHandler(logger));
   // For the AI proxy that stands next to the API: the account behind a request, or null.
   const identify = (req) => new Promise((resolve) => auth(req, null, (error) => resolve(error ? null : req.user.id)));
+  // For the AI proxy: whether the account has confirmed its email address (read from the database on each call).
+  const confirmed = async (userId) => Boolean((await db.User.findByPk(userId))?.emailVerifiedAt);
   // For the AI proxy: plan and AI limits of an account (null for an unknown one), read from the database on each call.
   const quotaFor = async (userId) => {
     const user = await db.User.findByPk(userId);
@@ -96,7 +98,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
     const { aiPerDay, aiPerMinute } = limitsFor(limits, plan);
     return { plan, aiPerDay, aiPerMinute };
   };
-  return { app, identify, quotaFor, aiUsage: createAiUsage({ db, now }), aiSpend: createAiSpend({ db }) };
+  return { app, identify, confirmed, quotaFor, aiUsage: createAiUsage({ db, now }), aiSpend: createAiSpend({ db }) };
 }
 
 module.exports = { createApp };
