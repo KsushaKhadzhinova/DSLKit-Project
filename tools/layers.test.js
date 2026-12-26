@@ -58,11 +58,6 @@ test('empty dfd and gost diagrams have a finite size', () => {
 
 test('positioned blocks pushed onto one centre by long labels still get finite arrows', () => {
   const label = 'w'.repeat(100);
-  const source = [
-    'diagram dag "Wide"',
-    `task a "A ${label}" pos=110x90`,
-    `task b "B ${label}" pos=310x90`,
-    'depend a -> b',
-  ].join('\n');
+  const source = ['diagram dag "Wide"', `task a "A ${label}" pos=110x90`, `task b "B ${label}" pos=310x90`, 'depend a -> b'].join('\n');
   assert.doesNotMatch(renderNotation(parseDiagram(source)), /NaN|Infinity/);
 });
