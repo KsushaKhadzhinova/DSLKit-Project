@@ -6,6 +6,16 @@ The rules are written in our own words. Links lead to primary sources where they
 
 Notations and subtypes: 34.
 
+## Origin of the rules and check modes
+
+Every rule in the registry has a `source.origin` field:
+
+- `standard`: a clause of the standard checked against the text (needs `clause` and `verified: true`);
+- `method`: an accepted method, or a reference to a standard not yet checked against the text (marked "not checked" in the problems panel);
+- `hygiene`: a DSLKit check, not part of the notation.
+
+The "strict study" mode (the default) applies every rule at its own level. In the "by standard" mode only `standard` rules stay errors; the others are at most a warning. The switch for the mode in the settings is added separately.
+
 ## IDEF0 (`idef0`)
 
 **Rules**

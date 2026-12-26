@@ -33,7 +33,7 @@ export const showProblems = ({ root, page, problems, lang, file }) => {
         const more = root.createElement('small');
         more.className = 'problems__rule';
         more.dataset.rule = rule.id;
-        more.textContent = `${rule.rule} · ${rule.source} · ${rule.fix}`;
+        more.textContent = `${rule.rule} · ${rule.origin} · ${rule.source} · ${rule.fix}`;
         li.querySelector('.problems__message').append(more);
       }
       const link = li.querySelector('.problems__location');
