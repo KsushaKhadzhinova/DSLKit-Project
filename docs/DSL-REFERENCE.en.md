@@ -1454,6 +1454,53 @@ answer q2 -> pg "да"
 answer q2 -> mongo "нет"
 ```
 
+### PERT — network chart
+
+- Header: `diagram pert`
+- Elements: `event`, `activity`
+- Links: `precedes`
+- Export: graphviz, mermaid, plantuml
+
+`activity id "Name"` declares a piece of work. Its time is `duration=4` or the three estimates of PERT `o=2 m=4 p=6` (optimistic, most likely, pessimistic). The expected time te = (o + 4m + p) / 6 is printed under the name. `event id "Name"` is a point of the plan with no length. `precedes a -> b`: b starts after a.
+
+Errors with line numbers: a time that is not a number, missing estimates, the order o ≤ m ≤ p broken, a loop of dependencies. Warnings: no time, several starts or ends, an isolated work. A hint tells the critical path and its length.
+
+Example:
+
+```
+diagram pert "Release network"
+event start "Start"
+activity design "Design" o=2 m=4 p=6
+activity build "Build" o=5 m=8 p=17
+activity docs "Write docs" duration=4
+activity test "Test" o=2 m=3 p=4
+event done "Release"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done
+```
+
+The same example in Russian:
+
+```
+diagram pert "Сетевой график релиза"
+event start "Старт"
+activity design "Проектирование" o=2 m=4 p=6
+activity build "Разработка" o=5 m=8 p=17
+activity docs "Документация" duration=4
+activity test "Тестирование" o=2 m=3 p=4
+event done "Релиз"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done
+```
+
 ### eEPC — event-driven process chain
 
 - Header: `diagram epc`

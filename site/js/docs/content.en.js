@@ -14,7 +14,7 @@ export const DOCS = {
 
 ## What is supported
 
-35 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), node trees, mind maps, organisation charts, C4, network diagrams, decision trees and eEPC.
+36 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), node trees, mind maps, organisation charts, C4, network diagrams, decision trees, PERT and eEPC.
 
 ## What the code looks like
 

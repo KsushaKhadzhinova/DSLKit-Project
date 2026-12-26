@@ -1455,6 +1455,53 @@ answer q2 -> pg "yes"
 answer q2 -> mongo "no"
 ```
 
+### PERT — сетевой график
+
+- Заголовок: `diagram pert`
+- Элементы: `event`, `activity`
+- Связи: `precedes`
+- Экспорт: graphviz, mermaid, plantuml
+
+`activity id "Название"` задаёт работу. Время: `duration=4` или три оценки PERT `o=2 m=4 p=6` (оптимистичная, вероятная, пессимистичная). Ожидаемое время te = (o + 4m + p) / 6 печатается под названием. `event id "Название"` это точка плана без длительности. `precedes a -> b`: b начинается после a.
+
+Ошибки с номером строки: время не число, не хватает оценок, нарушен порядок o ≤ m ≤ p, цикл зависимостей. Предупреждения: нет времени, несколько начал или концов, работа без связей. Совет называет критический путь и его длину.
+
+Пример:
+
+```
+diagram pert "Сетевой график релиза"
+event start "Старт"
+activity design "Проектирование" o=2 m=4 p=6
+activity build "Разработка" o=5 m=8 p=17
+activity docs "Документация" duration=4
+activity test "Тестирование" o=2 m=3 p=4
+event done "Релиз"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done
+```
+
+Тот же пример на английском:
+
+```
+diagram pert "Release network"
+event start "Start"
+activity design "Design" o=2 m=4 p=6
+activity build "Build" o=5 m=8 p=17
+activity docs "Write docs" duration=4
+activity test "Test" o=2 m=3 p=4
+event done "Release"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done
+```
+
 ### eEPC — цепочка процессов по событиям
 
 - Заголовок: `diagram epc`
