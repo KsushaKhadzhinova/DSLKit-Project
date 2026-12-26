@@ -330,6 +330,6 @@ test('the stylesheet keeps the strip of the open panel free on the canvas, so th
   const css = readFileSync('site/css/editor.css', 'utf8');
   assert.match(css, /\.canvas:has\(> \.props:not\(\[hidden\]\)\) \{\s*padding-inline-end: calc\(18\.5rem \+ var\(--space-2\)\);/);
   assert.match(css, /\.canvas:has\(> \.props:not\(\[hidden\]\)\) \{\s*padding-inline-end: calc\(16\.5rem \+ var\(--space-2\)\);/);
-  // A narrow window puts the panel under the drawing instead.
-  assert.match(css, /@media \(max-width: 1100px\) and \(not \(\(orientation: landscape\) and \(max-height: 500px\)\)\) \{\s*\.props \{\s*position: relative;/);
+  // A narrow window puts the panel under the drawing; the corner is for 1024 px and wider.
+  assert.match(css, /@media \(min-width: 1024px\) \{\s*\.canvas > \.props \{\s*position: absolute;/);
 });
