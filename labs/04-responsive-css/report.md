@@ -218,13 +218,14 @@ Flexbox и Grid поддерживаются всеми современными
   --weight-strong: 600;
   --tracking-display: -0.02em;
 
-  /* Motion: short, calm, transform and opacity only. Reduced motion switches it all off (motion.css, base.css). */
-  --duration-fast: 120ms;
+  /* Motion (Material 3 easing, Apple HIG: short, meaningful, never decorative; 150 to 300 ms): short, calm, transform and opacity only. Reduced motion switches it all off (motion.css, base.css). */
+  --duration-fast: 150ms;
   --duration-base: 200ms;
-  --duration-slow: 400ms;
+  --duration-slow: 300ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-out: cubic-bezier(0, 0, 0.2, 1);
-  --reveal-distance: 12px;
+  --ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --reveal-distance: 8px;
 
   --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;

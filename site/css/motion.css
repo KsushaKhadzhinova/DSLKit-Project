@@ -25,31 +25,10 @@
     transform: translateY(1px);
   }
 
-  .card {
-    transition-property: background-color, color, border-color, transform, box-shadow;
-  }
-
-  @media (hover: hover) {
-    .card:hover {
-      transform: translateY(-2px);
-    }
-  }
-
-  /* Hero: the text and the product window come in once on load. */
-  .hero__content,
-  .hero__figure {
-    animation: motion-rise var(--duration-slow) var(--ease-out) both;
-  }
-
-  .hero__figure {
-    animation-delay: var(--duration-fast);
-  }
-
   /* Sections appear while scrolling. Browsers without scroll timelines keep the content visible. */
   @supports (animation-timeline: view()) {
-    .section,
-    .cards__item {
-      animation: motion-rise linear both;
+    .section {
+      animation: motion-rise var(--ease-decelerate) both;
       animation-timeline: view();
       animation-range: entry 0% entry 40%;
     }
