@@ -309,7 +309,7 @@ export const gate = (before, after, lang = 'ru') => {
 
 // Words that open a statement joining two elements, besides the lines that carry an arrow or a dash.
 const LINK_WORDS =
-  /^(arrow|flow|edge|relationship|identifying|nonidentifying|nonspecific|category|depend|precedence|transition|link|include|extend|generalize|association|message|connect|isa|partof|instanceof|path)\b/;
+  /^(arrow|flow|edge|relationship|identifying|nonidentifying|nonspecific|category|depend|precedence|transition|link|include|extend|generalize|association|message|connect|isa|partof|instanceof|path|create|destroy|activate|deactivate)\b/;
 const LINK_MARKS = /->|--|\.\.|\*--|o--/;
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const unquoted = (line) => line.replace(/"(?:[^"\\]|\\.)*"/g, '""');

@@ -525,7 +525,7 @@ arc take -> free
 ### Блок-схема по ГОСТ 19.701-90
 
 - Заголовок: `diagram gost`
-- Элементы: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored` (3.1.1.2), `memory` (3.1.2.1), `sequential` (3.1.2.2), `card` (3.1.2.6), `papertape` (3.1.2.7), `transfer` (3.3.2.1), `channel` (3.3.2.2), `skip` (3.4.4), `loopstart`, `loopend`, `concurrent`, `comment`
+- Элементы: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored`, `memory`, `sequential`, `card`, `papertape`, `transfer`, `channel`, `skip`, `loopstart`, `loopend`, `concurrent`, `comment`
 - Связи: `flow`, `note`
 - Экспорт: graphviz, mermaid, plantuml
 
@@ -569,31 +569,6 @@ flow ls -> a
 flow a -> le
 flow le -> out
 flow out -> e
-```
-
-Символы данных и связей (формы не подтверждены рисунками стандарта):
-
-```
-diagram gost "Символы данных"
-start s "Начало"
-stored d "Данные"
-memory m "ОЗУ"
-sequential t "Лента"
-card c "Карта"
-papertape p "Бумажная лента"
-transfer x "Вызов"
-channel l "Канал"
-skip k "..."
-end e "Конец"
-flow s -> d
-flow d -> m
-flow m -> t
-flow t -> c
-flow c -> p
-flow p -> x
-flow x -> l
-flow l -> k
-flow k -> e
 ```
 
 ### Графы
@@ -1090,11 +1065,22 @@ diagram uml sequence "Оформление заказа"
 actor Покупатель
 participant Магазин "Интернет-магазин"
 participant Банк
+participant Курьер
 Покупатель -> Магазин : оформить заказ
+loop "для каждого товара"
+  Магазин -> Магазин : зарезервировать товар
+end
 Магазин -> Банк : списать с карты
 Банк --> Магазин : одобрено
-Магазин ->> Покупатель : письмо с подтверждением
-Магазин --> Покупатель : заказ принят
+alt "оплата прошла"
+  Магазин --> Покупатель : заказ принят
+  create Курьер
+  Магазин -> Курьер : новая доставка
+  Курьер --> Магазин : доставлено
+  destroy Курьер
+else "оплата отклонена"
+  Магазин ->> Покупатель : уведомление об отказе
+end
 ```
 
 Тот же пример на английском:
@@ -1104,11 +1090,22 @@ diagram uml sequence "Checkout"
 actor Customer
 participant Shop "Online shop"
 participant Bank
+participant Courier
 Customer -> Shop : place order
+loop "each item"
+  Shop -> Shop : reserve stock
+end
 Shop -> Bank : charge card
 Bank --> Shop : approved
-Shop ->> Customer : confirmation email
-Shop --> Customer : order accepted
+alt "payment accepted"
+  Shop --> Customer : order accepted
+  create Courier
+  Shop -> Courier : new delivery
+  Courier --> Shop : delivered
+  destroy Courier
+else "payment declined"
+  Shop ->> Customer : rejection notice
+end
 ```
 
 ### UML — диаграмма коммуникации

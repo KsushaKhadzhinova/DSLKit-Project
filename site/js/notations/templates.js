@@ -306,11 +306,22 @@ transition running -> f "stop"`,
 actor Customer
 participant Shop "Online shop"
 participant Bank
+participant Courier
 Customer -> Shop : place order
+loop "each item"
+  Shop -> Shop : reserve stock
+end
 Shop -> Bank : charge card
 Bank --> Shop : approved
-Shop ->> Customer : confirmation email
-Shop --> Customer : order accepted`,
+alt "payment accepted"
+  Shop --> Customer : order accepted
+  create Courier
+  Shop -> Courier : new delivery
+  Courier --> Shop : delivered
+  destroy Courier
+else "payment declined"
+  Shop ->> Customer : rejection notice
+end`,
   'uml-communication': `diagram uml communication "Checkout"
 object c "customer : Customer"
 object s "shop : Shop"
@@ -456,6 +467,7 @@ export const KEYWORDS = new Set(
     'intermediate task exclusive parallel place transition arc class abstract interface participant actor usecase link include extend generalize action ' +
     'decision merge fork join initial final state object component provide require delegate depend classifier part port connect node device environment ' +
     'artifact deploy communicate package element contains import access profile metaclass stereotype message lifeline at interaction uob and or xor referent ' +
+    'alt opt loop par else create destroy activate deactivate ' +
     'precedence relational objectflow kind individual isa partof instanceof relation predefined io preparation manual document connector offpage storage display keyboard stored memory sequential card papertape transfer channel skip loopstart loopend concurrent ' +
     'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group inclusive choice chance'
   ).split(' '),

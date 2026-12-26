@@ -524,7 +524,7 @@ arc take -> free
 ### Flowchart (GOST 19.701-90)
 
 - Header: `diagram gost`
-- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored` (3.1.1.2), `memory` (3.1.2.1), `sequential` (3.1.2.2), `card` (3.1.2.6), `papertape` (3.1.2.7), `transfer` (3.3.2.1), `channel` (3.3.2.2), `skip` (3.4.4), `loopstart`, `loopend`, `concurrent`, `comment`
+- Elements: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored`, `memory`, `sequential`, `card`, `papertape`, `transfer`, `channel`, `skip`, `loopstart`, `loopend`, `concurrent`, `comment`
 - Links: `flow`, `note`
 - Export: graphviz, mermaid, plantuml
 
@@ -568,31 +568,6 @@ flow ls -> a
 flow a -> le
 flow le -> out
 flow out -> e
-```
-
-Data and link symbols (forms not confirmed against the standard figures):
-
-```
-diagram gost "Data symbols"
-start s "Start"
-stored d "Data"
-memory m "RAM"
-sequential t "Tape"
-card c "Card"
-papertape p "Paper tape"
-transfer x "Call"
-channel l "Link"
-skip k "..."
-end e "End"
-flow s -> d
-flow d -> m
-flow m -> t
-flow t -> c
-flow c -> p
-flow p -> x
-flow x -> l
-flow l -> k
-flow k -> e
 ```
 
 ### Graphs
@@ -1089,11 +1064,22 @@ diagram uml sequence "Checkout"
 actor Customer
 participant Shop "Online shop"
 participant Bank
+participant Courier
 Customer -> Shop : place order
+loop "each item"
+  Shop -> Shop : reserve stock
+end
 Shop -> Bank : charge card
 Bank --> Shop : approved
-Shop ->> Customer : confirmation email
-Shop --> Customer : order accepted
+alt "payment accepted"
+  Shop --> Customer : order accepted
+  create Courier
+  Shop -> Courier : new delivery
+  Courier --> Shop : delivered
+  destroy Courier
+else "payment declined"
+  Shop ->> Customer : rejection notice
+end
 ```
 
 The same example in Russian:
@@ -1103,11 +1089,22 @@ diagram uml sequence "Оформление заказа"
 actor Покупатель
 participant Магазин "Интернет-магазин"
 participant Банк
+participant Курьер
 Покупатель -> Магазин : оформить заказ
+loop "для каждого товара"
+  Магазин -> Магазин : зарезервировать товар
+end
 Магазин -> Банк : списать с карты
 Банк --> Магазин : одобрено
-Магазин ->> Покупатель : письмо с подтверждением
-Магазин --> Покупатель : заказ принят
+alt "оплата прошла"
+  Магазин --> Покупатель : заказ принят
+  create Курьер
+  Магазин -> Курьер : новая доставка
+  Курьер --> Магазин : доставлено
+  destroy Курьер
+else "оплата отклонена"
+  Магазин ->> Покупатель : уведомление об отказе
+end
 ```
 
 ### UML — communication diagram

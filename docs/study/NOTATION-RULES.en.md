@@ -312,10 +312,17 @@ Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 **Rules**
 
 - Messages go between lifelines in time order; a reply answers an earlier call.
+- A call (`->`, solid arrow), an asynchronous message (`->>`), a reply (`-->`, dashed); a message to itself is drawn as a loop.
+- A synchronous call with a reply shows an activation bar on the receiver's lifeline; a bar can also be set by hand: `activate X`, `deactivate X`.
+- Combined fragments: `alt` (branches with `else`), `opt`, `loop`, `par` (branches with `and`), closed by an `end` line; `alt`, `opt` and `loop` carry a guard: `alt "payment accepted"`.
+- Creating a participant: `create X`, then a message to `X` (dashed with «create», the head sits at the level of the message). Destroying: `destroy X` (a cross on the lifeline).
 
 **What the editor checks**
 
-- Participants, replies without a call, silent participants. Combined fragments are not supported.
+- Participants, replies without a call, silent participants.
+- Fragments: an unclosed or stray `end`, `else`/`and` in the wrong fragment, an `alt` with one branch, an empty operand, a fragment without a guard.
+- Life cycle: messages before `create` and after `destroy`, `create` without a creation message, a second `create`, `deactivate` without `activate`, an unfinished activation.
+- These rules are marked "method" for now: the clauses are named but not yet checked against the text of UML 2.5.1.
 
 Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 

@@ -300,7 +300,9 @@ const importSequence = (lines, dialect) => {
     const declared = [...participants].find(([, item]) => item.label === label);
     return { id: declared ? declared[0] : sanitizeId(name), label };
   };
-  lines.forEach((line) => {
+  lines.forEach((source) => {
+    // Mermaid declares a created participant in the line "create participant X": here it is a plain declaration.
+    const line = source.replace(/^create\s+(?=(?:participant|actor)\b)/i, '');
     if (/^(sequenceDiagram|title\b)/i.test(line) || line === 'end') return;
     const word = new RegExp(`^${PARTICIPANT_WORD}\\s+(.+)$`, 'i').exec(line);
     if (word) {

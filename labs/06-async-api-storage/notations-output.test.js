@@ -149,7 +149,7 @@ test('generators write native syntax for each format', () => {
   assert.match(generate(model('uml-state'), 'plantuml'), /@startuml\ntitle Player\nstate "Idle" as n1/);
   assert.doesNotMatch(generate(parseDiagram('diagram uml state\ninitial i\nstate a\ntransition i -> a'), 'plantuml'), /title/);
   assert.match(generate(model('uml-sequence'), 'mermaid'), /sequenceDiagram[\s\S]*pCustomer->>pShop: place order[\s\S]*pShop-\)pCustomer|pShop->>/);
-  assert.match(generate(model('uml-sequence'), 'plantuml'), /pShop ->> pCustomer : confirmation email/);
+  assert.match(generate(model('uml-sequence'), 'plantuml'), /pShop ->> pCustomer : rejection notice/);
   assert.match(generate(model('uml-sequence'), 'mermaid'), /pBank-->>pShop: approved/);
   assert.match(generate(parseDiagram('diagram uml sequence\nparticipant A\nA -> A'), 'mermaid'), /: -$/);
   assert.match(generate(model('uml-timing'), 'plantuml'), /robust "Traffic light" as light\n[\s\S]*@0\nlight is "Red"\ncar is "Stopped"/);
