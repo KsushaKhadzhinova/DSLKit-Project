@@ -121,7 +121,7 @@ test('generators write native syntax for each format', () => {
   const cls = model('uml-class');
   assert.match(generate(cls, 'mermaid'), /classDiagram[\s\S]*Person <\|-- Customer/);
   assert.match(generate(cls, 'mermaid'), /Payable <\|\.\. Order/);
-  assert.match(generate(cls, 'mermaid'), /Customer "1" --> "0\.\.\*" Order : places/);
+  assert.match(generate(cls, 'mermaid'), /Customer "buyer 1" --> "orders 0\.\.\*" Order : places/);
   assert.match(generate(cls, 'plantuml'), /abstract class "Person" as Person \{/);
   assert.match(generate(cls, 'plantuml'), /Customer --\|> Person/);
   assert.match(generate(cls, 'graphviz'), /taillabel="1"/);

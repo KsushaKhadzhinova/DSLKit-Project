@@ -678,8 +678,11 @@ depend test -> package
 ### UML — class diagram
 
 - Header: `diagram uml class`
-- Elements: written in the code, see the example
-- Links: written in the code, see the example
+- Elements: `class`, `abstract class`, `interface`; a stereotype goes after the name: `class Customer <<entity>>`
+- Members: `+` public, `-` private, `#` protected, `~` package; `/name` is a derived attribute; `{static}` (drawn underlined) and `{abstract}` (italic) stand before the name; an attribute is `name: Type [0..*] = default`
+- Links: `--|>` inheritance, `..|>` realization, `-->` and `--` association, `o--` aggregation, `*--` composition, `..>` dependency; an end is `"multiplicity"` or `"multiplicity : role"`
+- Checks: abstract operations only in an abstract class, abstract attributes and static abstract members are errors, interface members are public, a role does not repeat an attribute name, multiplicity and role only on association-like links
+- Export: graphviz, mermaid, plantuml, SVG
 - Export: graphviz, mermaid, plantuml
 
 Example:
