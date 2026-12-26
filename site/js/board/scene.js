@@ -6,6 +6,8 @@ export const SCENE_VERSION = 1;
 export const SOURCE_MAX = 2_000_000;
 export const ITEMS_MAX = 5000;
 export const TEXT_MAX = 2000;
+// The source of a diagram placed on the board.
+export const DIAGRAM_SOURCE_MAX = 20_000;
 const COORD_MAX = 1_000_000;
 export const SIZES = {
   sticky: { w: 180, h: 180 },
@@ -13,6 +15,7 @@ export const SIZES = {
   rect: { w: 200, h: 120 },
   ellipse: { w: 180, h: 120 },
   diamond: { w: 180, h: 140 },
+  diagram: { w: 320, h: 220 },
 };
 export const TYPES = Object.keys(SIZES);
 
@@ -37,6 +40,12 @@ const readItem = (raw) => {
     z: number(item.z, 0),
     text: typeof item.text === 'string' ? item.text.slice(0, TEXT_MAX) : '',
     style: object(item.style) ?? {},
+    ...(item.type === 'diagram'
+      ? {
+          notation: typeof item.notation === 'string' ? item.notation.slice(0, 40) : '',
+          source: typeof item.source === 'string' ? item.source.slice(0, DIAGRAM_SOURCE_MAX) : '',
+        }
+      : {}),
   };
 };
 
@@ -67,8 +76,8 @@ export const serializeScene = (scene) => JSON.stringify(scene);
 const round = (value) => Math.round(value);
 
 // A new item of the type, centred at the point of the board; it lies above all others.
-export const createItem = (scene, type, cx, cy) => {
-  const size = SIZES[type];
+export const createItem = (scene, type, cx, cy, extra = {}) => {
+  const size = { ...SIZES[type], ...extra.size };
   let n = scene.items.length + 1;
   const taken = new Set(scene.items.map((item) => item.id));
   while (taken.has(`i${n}`)) n += 1;
@@ -84,6 +93,7 @@ export const createItem = (scene, type, cx, cy) => {
     z,
     text: '',
     style: {},
+    ...extra.fields,
   };
 };
 

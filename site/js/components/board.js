@@ -24,6 +24,7 @@ import {
   TYPES,
   zoomView,
 } from '../board/scene.js';
+import { createInserter } from '../board/insert.js';
 import { question, REFUSALS, TEXTS } from '../board/texts.js';
 import { canvasOf, storeOf } from '../board/page.js';
 import { pageLanguage, pick } from '../utils/lang.js';
@@ -73,9 +74,7 @@ export const initBoard = ({
   let editing = null;
   let spaceHeld = false;
 
-  const say = (text) => {
-    if (status) status.textContent = text;
-  };
+  const say = (text) => status && (status.textContent = text);
   const complain = (key) => {
     say(pick(TEXTS[key], lang));
     notify(root, pick(TEXTS[key], lang), 'error');
@@ -213,6 +212,7 @@ export const initBoard = ({
       titleInput.readOnly = readOnly;
     }
     toolButtons.forEach((button) => (button.disabled = readOnly && button.dataset.tool !== 'hand'));
+    page.querySelector('[data-insert-diagram]')?.toggleAttribute('disabled', readOnly);
     if (readOnly) {
       tool = 'hand';
       complain('unreadable');
@@ -258,10 +258,10 @@ export const initBoard = ({
     const box = svg.getBoundingClientRect();
     return { x: box.width / 2, y: box.height / 2 };
   };
-  const add = (type, at) => {
+  const add = (type, at, extra) => {
     if (scene.items.length >= ITEMS_MAX) return complain('tooMany');
     const where = toBoard(scene.view, at.x, at.y);
-    const item = createItem(scene, type, where.x, where.y);
+    const item = createItem(scene, type, where.x, where.y, extra);
     remember();
     scene.items.push(item);
     selected = [item.id];
@@ -291,6 +291,7 @@ export const initBoard = ({
   const edit = (id) => {
     const item = itemOf(id);
     finishEdit();
+    if (item.type === 'diagram') return;
     const field = root.createElement('textarea');
     field.className = `board__editor board__editor--${item.type}`;
     field.setAttribute('aria-label', pick(TEXTS.editLabel, lang));
@@ -600,6 +601,7 @@ export const initBoard = ({
     ['[data-undo]', undo],
     ['[data-redo]', redo],
     ['[data-delete]', () => remove()],
+    ['[data-insert-diagram]', createInserter({ store, dialogs, lang, complain, finishEdit, put: (extra) => add('diagram', centre(), extra) })],
   ]);
   clicks.forEach(([selector, run]) => page.querySelector(selector)?.addEventListener('click', run));
   page.querySelector('[data-zoom-in]')?.addEventListener('click', () => zoom(ZOOM_STEP));
