@@ -444,10 +444,12 @@ relationship Order N:M Product "contains"
 
 - Заголовок: `diagram bpmn`
 - Элементы: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
-- Связи: `flow`
+- Связи: `flow`, `message`
 - Экспорт: graphviz, mermaid, plantuml
 
 `pool id "Название"` задаёт пул (участника), `lane id "Название" pool=p` дорожку пула. Элемент называет свой дом атрибутом: `lane=l` (пул берётся из дорожки) или `pool=p` (пул без дорожек). Пул рисуется рамкой с названием слева, дорожки внутри. Поток не заканчивается на пуле и дорожке и не пересекает границу пула. В текстовые экспорты (Graphviz, Mermaid, PlantUML) попадают только элементы процесса.
+
+`message a -> b "Название"` задаёт поток сообщений: пунктирная линия между пулами. Концом может быть пул целиком («чёрный ящик»), но не дорожка и не шлюз. Поток сообщений не идёт внутри одного пула, из начального события и в конечное, и не входит в проверки потока управления.
 
 Пример:
 
@@ -527,7 +529,7 @@ arc take -> free
 ### Блок-схема по ГОСТ 19.701-90
 
 - Заголовок: `diagram gost`
-- Элементы: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored` (3.1.1.2), `memory` (3.1.2.1), `sequential` (3.1.2.2), `card` (3.1.2.6), `papertape` (3.1.2.7), `transfer` (3.3.2.1), `channel` (3.3.2.2), `skip` (3.4.4), `loopstart`, `loopend`, `concurrent`, `comment`
+- Элементы: `start`, `end`, `process`, `decision`, `predefined`, `io`, `preparation`, `manual`, `document`, `connector`, `offpage`, `storage`, `display`, `keyboard`, `stored`, `memory`, `sequential`, `card`, `papertape`, `transfer`, `channel`, `skip`, `loopstart`, `loopend`, `concurrent`, `comment`
 - Связи: `flow`, `note`
 - Экспорт: graphviz, mermaid, plantuml
 
@@ -571,31 +573,6 @@ flow ls -> a
 flow a -> le
 flow le -> out
 flow out -> e
-```
-
-Символы данных и связей (формы не подтверждены рисунками стандарта):
-
-```
-diagram gost "Символы данных"
-start s "Начало"
-stored d "Данные"
-memory m "ОЗУ"
-sequential t "Лента"
-card c "Карта"
-papertape p "Бумажная лента"
-transfer x "Вызов"
-channel l "Канал"
-skip k "..."
-end e "Конец"
-flow s -> d
-flow d -> m
-flow m -> t
-flow t -> c
-flow c -> p
-flow p -> x
-flow x -> l
-flow l -> k
-flow k -> e
 ```
 
 ### Графы
