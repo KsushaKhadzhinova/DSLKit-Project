@@ -27,8 +27,8 @@ export const TEXTS = {
   },
   notFound: { ru: 'Доска не найдена, открыта новая.', en: 'The board is not found, a new one is open.' },
   limit: {
-    ru: 'Лимит беты: 5 новых диаграмм и досок в день. Доска не сохранена.',
-    en: 'Beta limit: 5 new diagrams and boards a day. The board is not saved.',
+    ru: 'Лимит беты: 20 новых диаграмм и досок в день. Доска не сохранена.',
+    en: 'Beta limit: 20 new diagrams and boards a day. The board is not saved.',
   },
   storage: {
     ru: 'Не сохранено: хранилище браузера переполнено или отключено.',

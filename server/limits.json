@@ -44,7 +44,7 @@
   "trashDays": 30,
   "versionsKept": 30,
   "refreshGraceSeconds": 30,
-  "projectsPerDay": 5,
+  "projectsPerDay": 20,
   "storageBytesPerUser": 50000000,
   "aiPerDayFree": 20,
   "aiPerMinuteFree": 5,

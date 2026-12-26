@@ -227,7 +227,7 @@ Google Rich Results Test не запускался: сайт не опублик
             <meta itemprop="price" content="0" />
             <meta itemprop="priceCurrency" content="USD" />
             <link itemprop="availability" href="https://schema.org/PreOrder" />
-            Бесплатно: до 5 диаграмм в день.
+            Бесплатно: до 20 диаграмм в день.
           </p>
         </div>
         <figure class="hero__figure">
@@ -373,7 +373,7 @@ Google Rich Results Test не запускался: сайт не опублик
             <h3 class="plan__title">Free</h3>
             <p class="plan__price"><span class="plan__amount">0 USD</span> <span class="plan__period">бесплатно, с квотами</span></p>
             <ul class="plan__list">
-              <li>До 5 новых диаграмм в день (UTC), до 500 всего</li>
+              <li>До 20 новых диаграмм в день (UTC), до 500 всего</li>
               <li>Хранилище до 50 МБ</li>
               <li>ИИ: 20 запросов в сутки, 5 в минуту</li>
               <li>Все доступные нотации</li>
@@ -422,7 +422,7 @@ Google Rich Results Test не запускался: сайт не опублик
           <summary class="faq__question" itemprop="name">Сколько это стоит?</summary>
           <div class="faq__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
             <p itemprop="text">
-              Бесплатно в бете, до пяти новых диаграмм в день. Платные тарифы пока прототип: купить их нельзя, оплата появится в следующей версии. Попробовать
+              Бесплатно в бете, до 20 новых диаграмм в день. Платные тарифы пока прототип: купить их нельзя, оплата появится в следующей версии. Попробовать
               можно без регистрации; аккаунт нужен, чтобы проекты были привязаны к вам, а не к браузеру.
             </p>
           </div>

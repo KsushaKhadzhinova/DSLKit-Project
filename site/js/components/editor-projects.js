@@ -33,8 +33,8 @@ const TEXTS = {
   },
   editingTemplate: { ru: 'Шаблон (изменение)', en: 'Template (editing)' },
   limit: {
-    ru: 'Лимит беты: 5 новых диаграмм в день. Проект не сохранён, завтра лимит обновится.',
-    en: 'Beta limit: 5 new diagrams a day. The project is not saved, the limit renews tomorrow.',
+    ru: 'Лимит беты: 20 новых диаграмм в день. Проект не сохранён, завтра лимит обновится.',
+    en: 'Beta limit: 20 new diagrams a day. The project is not saved, the limit renews tomorrow.',
   },
   fresh: { ru: 'Новая диаграмма (не сохранена)', en: 'New diagram (not saved)' },
   storage: {

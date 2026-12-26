@@ -177,7 +177,7 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     // The mark is set only after the examples are stored: a refused write leaves the next visit another try.
     return written && storage.set(seededKey, true);
   };
-  // How many diagrams were created on the day of `at`; the beta allows five a day, a deleted one still counts. Seeds are not counted.
+  // How many diagrams were created on the day of `at`; the beta allows 20 a day, a deleted one still counts. Seeds are not counted.
   const createdOn = (at = now()) => read().filter((item) => counted(item, dayOf(at))).length + removedOn(dayOf(at));
   const raw = (id) => read().find((item) => item.id === id) ?? null;
   const adopt = (item) => {
@@ -245,7 +245,7 @@ export const createTemplateStore = ({ storage, now = () => Date.now(), owner = n
   return { list, get, save, rename, remove };
 };
 
-export const DAILY_LIMIT = 5;
+export const DAILY_LIMIT = 20;
 
 const TEXTS = {
   untitled: { ru: 'Без названия', en: 'Untitled' },
@@ -267,7 +267,7 @@ const TEXTS = {
 // the server does not take an empty title, a project without one comes back from it as "Untitled".
 export const titleOf = (item, lang) => (['', TEXTS.untitled.ru, TEXTS.untitled.en].includes(item.title) ? pick(TEXTS.untitled, lang) : item.title);
 
-// The text under the quota bar: the beta allows five new diagrams a day to a user, none to a developer and an admin; a sixth new project of a user is refused by the store.
+// The text under the quota bar: the beta allows 20 new diagrams a day to a user, none to a developer and an admin; a twenty-first new project of a user is refused by the store.
 export const quotaLabel = (used, lang, unlimited = false) => {
   const text = unlimited ? TEXTS.unlimited : used > DAILY_LIMIT ? TEXTS.over : used === DAILY_LIMIT ? TEXTS.full : TEXTS.within;
   return pick(text, lang, { used, limit: DAILY_LIMIT });
