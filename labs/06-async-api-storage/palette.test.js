@@ -158,7 +158,7 @@ const COUNTS = {
   erd: 1,
   bpmn: 9,
   petri: 2,
-  gost: 18,
+  gost: 26,
   graph: 1,
   dag: 1,
   'uml-class': 3,

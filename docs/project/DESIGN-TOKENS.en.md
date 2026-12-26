@@ -42,6 +42,10 @@ The list in code is `EXCEPTIONS` in `tools/design-check.js`; a test fails when a
 
 The check also fails on a `var(--name)` without a fallback whose token no sheet defines (the declaration is dropped, for example a radius of 0). Tokens set from script (`--canvas-width`, `--canvas-zoom`) are listed in `RUNTIME_TOKENS`.
 
+## Motion
+
+Motion tokens live in `variables.css`: `--duration-fast` (150 ms), `--duration-base` (200 ms), `--duration-slow` (300 ms), `--ease-standard`, `--ease-decelerate`, `--ease-accelerate`, `--reveal-distance`. The rules are in `site/css/motion.css`: only `transform`, `opacity` and colours change; sections appear on scroll through `animation-timeline: view()` with no JS; no glow, pulse or gradient text. Under `prefers-reduced-motion: reduce` the animations are off.
+
 ## Not done
 
 Mockup SVGs under `site/design` and `tools/build-design-gallery.js` still use the old palette. The separate `course-project` and `part-2` apps have their own CSS.

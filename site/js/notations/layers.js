@@ -16,13 +16,25 @@ export const backEdgesOf = (nodes, edges) => {
   const outgoing = outgoingOf(edges);
   const state = new Map();
   const back = new Set();
-  const visit = (id) => {
-    state.set(id, 1);
-    (outgoing.get(id) ?? []).forEach((edge) => {
+  // Iterative depth-first walk: a chain of thousands of nodes must not overflow the call stack.
+  const visit = (root) => {
+    const stack = [{ id: root, next: 0 }];
+    state.set(root, 1);
+    while (stack.length) {
+      const top = stack[stack.length - 1];
+      const list = outgoing.get(top.id) ?? [];
+      if (top.next >= list.length) {
+        state.set(top.id, 2);
+        stack.pop();
+        continue;
+      }
+      const edge = list[top.next++];
       if (state.get(edge.to) === 1) back.add(edge);
-      else if (!state.has(edge.to)) visit(edge.to);
-    });
-    state.set(id, 2);
+      else if (!state.has(edge.to)) {
+        state.set(edge.to, 1);
+        stack.push({ id: edge.to, next: 0 });
+      }
+    }
   };
   nodes.forEach((node) => state.has(node.id) || visit(node.id));
   return back;
