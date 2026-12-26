@@ -2,6 +2,7 @@
 const express = require('express');
 const { createTokens } = require('./tokens');
 const { createAiUsage } = require('./ai-usage');
+const { createAiSpend } = require('./ai-spend');
 const { createLoginLock } = require('./login-lock');
 const { createRateLimiter } = require('./rate-limit');
 const { securityHeaders, cors, requireJson, requestLog, authenticate, errorHandler, notFoundHandler } = require('./middleware');
@@ -95,7 +96,7 @@ function createApp({ config, db, now = Date.now, logger = console, mailer = crea
     const { aiPerDay, aiPerMinute } = limitsFor(limits, plan);
     return { plan, aiPerDay, aiPerMinute };
   };
-  return { app, identify, quotaFor, aiUsage: createAiUsage({ db, now }) };
+  return { app, identify, quotaFor, aiUsage: createAiUsage({ db, now }), aiSpend: createAiSpend({ db }) };
 }
 
 module.exports = { createApp };
