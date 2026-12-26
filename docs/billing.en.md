@@ -14,4 +14,4 @@ The AI proxy (`tools/ai-api.js`) receives `quotaFor(userId)` from `createApp` th
 
 ## Still open
 
-Plans page, upgrade prompt, legal pages, e2e, lifting the export limit for Pro.
+Plans page, upgrade prompt, e2e, lifting the export limit for Pro. Legal pages exist as drafts (`site/terms.html`, `offer.html`, `refund.html`, `privacy.html` and the English ones in `site/en/`); the "FILL IN" places (operator, seller details, refund period, governing law) are for the owner to fill and a lawyer to check before going live.

@@ -88,11 +88,24 @@
     <main class="main" id="main">
       <article class="policy" aria-labelledby="policy-title">
         <h1 class="policy__title" id="policy-title">Политика конфиденциальности</h1>
-        <p class="policy__updated">Обновлено <time datetime="2026-12-11">11 декабря 2026</time></p>
+        <p class="policy__updated">Обновлено <time datetime="2026-12-26">26 декабря 2026</time></p>
         <p class="policy__text">
-          DSLKit – студенческий проект в стадии бета-разработки. Эта страница объясняет, какие данные мы получаем через сайт, зачем они нужны и как с ними
-          обращаемся.
+          DSLKit находится в стадии беты. Эта страница объясняет, какие данные мы получаем через сайт, зачем они нужны и как с ними обращаемся.
         </p>
+
+        <p class="policy__text"><strong>Черновик: пункты с пометкой «ЗАПОЛНИТЬ» ждут решения владельца и проверки юристом.</strong></p>
+
+        <section class="policy__section" aria-labelledby="policy-operator">
+          <h2 class="policy__heading" id="policy-operator">Кто отвечает за данные</h2>
+          <p class="policy__text">
+            Оператор данных: ЗАПОЛНИТЬ (имя или наименование, страна, адрес). Связь по любым вопросам о данных:
+            <a class="policy__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a>.
+          </p>
+          <p class="policy__text">
+            Основания обработки: данные аккаунта и проектов нужны, чтобы работал сервис (исполнение условий использования); аналитика включается только с вашего
+            согласия, его можно отозвать. ЗАПОЛНИТЬ: подтвердить основания и применимое право (проверить юристу).
+          </p>
+        </section>
 
         <section class="policy__section" aria-labelledby="policy-data">
           <h2 class="policy__heading" id="policy-data">Что хранится в вашем браузере</h2>
@@ -127,8 +140,8 @@
           <h2 class="policy__heading" id="policy-render">Отрисовка и помощник ИИ</h2>
           <p class="policy__text">
             Диаграмма по умолчанию рисуется в вашем браузере. Если выбран движок Kroki, текст диаграммы отправляется на сервис kroki.io, чтобы тот вернул
-            картинку. Помощник ИИ работает только тогда, когда сервер запущен с ключом провайдера: тогда текст вашего вопроса и диаграммы уходит выбранному
-            провайдеру ИИ. Без ключа ИИ выключен.
+            картинку. Помощник ИИ работает только тогда, когда сервер запущен с ключом провайдера: тогда текст вашего вопроса и диаграммы уходит провайдеру ИИ,
+            выбранному в настройках сервера. Без ключа ИИ выключен.
           </p>
         </section>
 
@@ -136,7 +149,9 @@
           <h2 class="policy__heading" id="policy-third-parties">Передача третьим лицам</h2>
           <p class="policy__text">
             Хостинг: сайт и сервер работают на Render, трафик проходит через сеть Cloudflare. Отрисовка движком Kroki: kroki.io. Помощник ИИ, если он включён:
-            Anthropic, Google (Gemini), Groq, OpenRouter или Mistral, в зависимости от настройки сервера. Письма по заявке, если отправка включена: Resend.
+            один из провайдеров Anthropic, Google (Gemini), Groq, OpenRouter или Mistral, каждый действует по своим условиям. Письма по заявке, если отправка
+            включена: Resend. Серверы этих сервисов могут быть за пределами вашей страны, в том числе в США; ЗАПОЛНИТЬ: регион хостинга и основание передачи
+            данных.
           </p>
         </section>
 
@@ -157,8 +172,12 @@
           </p>
           <p class="policy__text">
             Сроки хранения на сервере: журнал запросов (с IP-адресом) 30 дней, проекты в корзине 30 дней, заявки на доступ 12 месяцев. Удалить заявку раньше
-            можно, попросив об этом (страница открытая, не пишите там личные данные) через
-            <a class="policy__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">обращения на GitHub</a>.
+            можно, написав на <a class="policy__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a>.
+          </p>
+          <p class="policy__text">
+            Вы можете запросить доступ к своим данным, их исправление, удаление или перенос, возразить против обработки и снять согласие на аналитику, написав
+            на <a class="policy__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a>. Если считаете, что данные обрабатываются неправильно, можно
+            обратиться в орган по защите персональных данных своей страны. ЗАПОЛНИТЬ: срок ответа.
           </p>
         </section>
       </article>
@@ -174,12 +193,13 @@
             <li class="footer__item"><a class="footer__link" href="./#faq">Вопросы и ответы</a></li>
             <li class="footer__item"><a class="footer__link" href="request.html">Заявка на связь</a></li>
             <li class="footer__item"><a class="footer__link" href="privacy.html">Политика конфиденциальности</a></li>
+            <li class="footer__item"><a class="footer__link" href="terms.html">Условия использования</a></li>
+            <li class="footer__item"><a class="footer__link" href="offer.html">Оферта</a></li>
+            <li class="footer__item"><a class="footer__link" href="refund.html">Возврат</a></li>
             <li class="footer__item"><a class="footer__link" href="en/privacy.html" hreflang="en" lang="en">English version</a></li>
           </ul>
         </nav>
-        <address class="footer__address">
-          Контакты: <a class="footer__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">обращения на GitHub</a>
-        </address>
+        <address class="footer__address">Контакты: <a class="footer__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a></address>
         <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>

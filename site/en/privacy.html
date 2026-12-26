@@ -87,10 +87,22 @@
     <main class="main" id="main">
       <article class="policy" aria-labelledby="policy-title">
         <h1 class="policy__title" id="policy-title">Privacy policy</h1>
-        <p class="policy__updated">Updated <time datetime="2026-12-11">11 December 2026</time></p>
-        <p class="policy__text">
-          DSLKit is a student project in beta development. This page explains what data we receive through the website, why we need it and how we handle it.
-        </p>
+        <p class="policy__updated">Updated <time datetime="2026-12-26">26 December 2026</time></p>
+        <p class="policy__text">DSLKit is in beta. This page explains what data we receive through the website, why we need it and how we handle it.</p>
+
+        <p class="policy__text"><strong>Draft: items marked “FILL IN” await the owner’s decision and review by a lawyer.</strong></p>
+
+        <section class="policy__section" aria-labelledby="policy-operator">
+          <h2 class="policy__heading" id="policy-operator">Who is responsible for the data</h2>
+          <p class="policy__text">
+            Data controller: FILL IN (name, country, address). Contact for any question about data:
+            <a class="policy__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a>.
+          </p>
+          <p class="policy__text">
+            Legal bases: account and project data are needed to run the service (performance of the terms of use); analytics is switched on only with your
+            consent, which you can withdraw. FILL IN: confirm the bases and the applicable law (have a lawyer check).
+          </p>
+        </section>
 
         <section class="policy__section" aria-labelledby="policy-data">
           <h2 class="policy__heading" id="policy-data">What is kept in your browser</h2>
@@ -127,7 +139,7 @@
           <p class="policy__text">
             By default a diagram is drawn in your browser. If the Kroki engine is chosen, the text of the diagram is sent to the kroki.io service so that it
             returns the picture. The AI assistant works only when the server is started with a provider key: then the text of your question and diagram goes to
-            the chosen AI provider. Without a key the AI is off.
+            the AI provider chosen in the server settings. Without a key the AI is off.
           </p>
         </section>
 
@@ -135,8 +147,9 @@
           <h2 class="policy__heading" id="policy-third-parties">Sharing with others</h2>
           <p class="policy__text">
             Hosting: the site and the server run on Render, and the traffic passes through the Cloudflare network. Drawing with the Kroki engine: kroki.io. AI
-            assistant, when it is switched on: one of Anthropic, Google (Gemini), Groq, OpenRouter or Mistral, whichever the server is set up with. Request
-            emails, when they are switched on: Resend.
+            assistant, when it is switched on: one of Anthropic, Google (Gemini), Groq, OpenRouter or Mistral, each under its own terms. Request emails, when
+            they are switched on: Resend. The servers of these services may be outside your country, including in the USA; FILL IN: hosting region and the basis
+            for the transfer.
           </p>
         </section>
 
@@ -158,8 +171,12 @@
           </p>
           <p class="policy__text">
             Retention on the server: the request log (with the IP address) 30 days, projects in the trash 30 days, access requests 12 months. To delete a
-            request earlier ask in (the page is public, do not write personal data there)
-            <a class="policy__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">issues on GitHub</a>.
+            request earlier, write to <a class="policy__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a>.
+          </p>
+          <p class="policy__text">
+            You can ask for access to your data, its correction, deletion or transfer, object to processing and take back your analytics consent by writing to
+            <a class="policy__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a>. If you think your data is handled wrongly, you can contact the data
+            protection authority of your country. FILL IN: reply time.
           </p>
         </section>
       </article>
@@ -175,12 +192,13 @@
             <li class="footer__item"><a class="footer__link" href="./#faq">Questions and answers</a></li>
             <li class="footer__item"><a class="footer__link" href="request.html">Contact request</a></li>
             <li class="footer__item"><a class="footer__link" href="privacy.html">Privacy policy</a></li>
+            <li class="footer__item"><a class="footer__link" href="terms.html">Terms of use</a></li>
+            <li class="footer__item"><a class="footer__link" href="offer.html">Offer</a></li>
+            <li class="footer__item"><a class="footer__link" href="refund.html">Refunds</a></li>
             <li class="footer__item"><a class="footer__link" href="../privacy.html" hreflang="ru" lang="ru">Русская версия</a></li>
           </ul>
         </nav>
-        <address class="footer__address">
-          Contacts: <a class="footer__link" href="https://github.com/KsushaKhadzhinova/DSLKit-Project/issues">issues on GitHub</a>
-        </address>
+        <address class="footer__address">Contacts: <a class="footer__link" href="mailto:hello@dslkit.app">hello@dslkit.app</a></address>
         <p class="footer__copy"><small>© 2026 DSLKit.</small></p>
       </div>
     </footer>
