@@ -9,7 +9,7 @@ const TEXTS = {
   close: { ru: 'Закрыть окно', en: 'Close the window' },
 };
 
-const open = (root, { message, value = null, accept, choices = null, maxLength = 0, hint = '' }) =>
+const open = (root, { message, value = null, accept, choices = null, maxLength = 0, hint = '', multiline = false }) =>
   new Promise((resolve) => {
     const lang = pageLanguage(root);
     const opener = root.activeElement;
@@ -29,8 +29,8 @@ const open = (root, { message, value = null, accept, choices = null, maxLength =
     form.noValidate = true;
     let field = null;
     if (value !== null) {
-      field = root.createElement('input');
-      field.type = 'text';
+      field = root.createElement(multiline ? 'textarea' : 'input');
+      Object.assign(field, multiline ? { rows: 8 } : { type: 'text' });
       field.className = 'dialog__input';
       field.value = value;
       field.setAttribute('aria-labelledby', 'dialog-message');
@@ -90,7 +90,7 @@ const open = (root, { message, value = null, accept, choices = null, maxLength =
         event.preventDefault();
         finish(accept(null, false));
       } else if (event.key === 'Tab') {
-        const stops = [...box.querySelectorAll('input, button')];
+        const stops = [...box.querySelectorAll('input, textarea, button')];
         const at = stops.indexOf(root.activeElement);
         const next = stops[(at + (event.shiftKey ? -1 : 1) + stops.length) % stops.length];
         event.preventDefault();

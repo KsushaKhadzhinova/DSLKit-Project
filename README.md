@@ -17,7 +17,7 @@
 ## Технологии
 
 - HTML5, CSS3 (БЭМ, CSS-переменные, Flexbox, Grid), JavaScript ES2022
-- Node.js 24, npm, nodemon, Prettier
+- Node.js 22 или новее, npm, nodemon, Prettier
 - Тесты: встроенный раннер Node.js, jsdom, html-validate, stylelint, Playwright
 - Макеты: Figma
 
@@ -28,7 +28,7 @@
 
 ## Запуск
 
-Нужны Node.js 24 с npm и Git. Репозиторий большой (около 700 МБ после клонирования), первый `git clone` идёт несколько минут.
+Нужны Node.js 22 или новее (в CI 24, `.nvmrc`) с npm и Git. Репозиторий большой (около 700 МБ после клонирования), первый `git clone` идёт несколько минут.
 
 ```bash
 git clone https://github.com/KsushaKhadzhinova/DSLKit-Project.git
@@ -73,7 +73,7 @@ npm run dev
 
 ## Project
 
-DSLKit is a web IDE for diagrams as code. You need Node.js 24 with npm and Git. The repository is large (about 700 MB after cloning).
+DSLKit is a web IDE for diagrams as code. You need Node.js 22 or newer (CI uses 24, see `.nvmrc`) with npm and Git. The repository is large (about 700 MB after cloning).
 
 1. Site: `npm install`, then `npm run dev` (http://localhost:5173) and `npm test`. `npm run check:env` also expects `git config --global user.name` and `user.email`.
 2. Editor server (separate dependencies): `cd server`, `npm install`, copy `.env.example` to `.env`, set `JWT_SECRET` (at least 32 characters), `npm start`. See [`server/README.en.md`](server/README.en.md).
