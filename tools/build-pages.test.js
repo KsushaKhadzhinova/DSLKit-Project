@@ -10,7 +10,7 @@ import { renderPage, TEXT } from './pages/shell.js';
 
 const SITE = fileURLToPath(new URL('../site/', import.meta.url));
 
-test('the site files of compare and privacy are the output of the template (run npm run pages after a change)', async () => {
+test('the site files of compare and privacy are the output of the template (run npm run pages:frame after a change)', async () => {
   for (const [path, html] of await renderAll()) assert.equal(readFileSync(join(SITE, path), 'utf8'), html, path);
 });
 

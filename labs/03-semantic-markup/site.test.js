@@ -63,6 +63,8 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/app/login.html',
     'app/reset.html',
     'en/app/reset.html',
+    'app/confirm.html',
+    'en/app/confirm.html',
     'app/register.html',
     'en/app/register.html',
     'app/docs.html',
@@ -77,7 +79,7 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/request-received.html',
   ])
     assert.ok(names.includes(page), page);
-  assert.equal(names.length, 50);
+  assert.equal(names.length, 52);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);

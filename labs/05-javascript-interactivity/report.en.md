@@ -136,6 +136,7 @@ import { initAppSearch } from './components/app-search.js';
 import { initAuthForm, initAuthMenu } from './components/auth.js';
 import { initAuthGate } from './components/auth-gate.js';
 import { initPasswordReset } from './components/password-reset.js';
+import { initEmailConfirm } from './components/email-confirm.js';
 import { initBurger } from './components/burger.js';
 import { initCanvasDrag } from './components/canvas-drag.js';
 import { initDashboard } from './components/dashboard.js';
@@ -158,7 +159,6 @@ import { initExport } from './components/export-menu.js';
 import { initImport } from './components/import-menu.js';
 import { initLanguageDefault } from './components/language-default.js';
 import { initLangSwitch } from './components/lang-switch.js';
-import { initPricing } from './components/pricing.js';
 import { registerServiceWorker } from './components/pwa.js';
 import { initOrientation } from './components/orientation.js';
 import { initEditorLayout } from './components/editor-layout.js';
@@ -195,9 +195,9 @@ export const COMPONENTS = [
   initWaitlistForm,
   initReportIssue,
   initServerAdmin,
-  initPricing,
   initAuthForm,
   initPasswordReset,
+  initEmailConfirm,
   initNativeValidation,
   initDashboard,
   initQuota,

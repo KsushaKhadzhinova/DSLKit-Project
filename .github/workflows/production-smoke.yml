@@ -24,6 +24,23 @@ jobs:
           node-version: 24
       - name: Pages, scripts, styles and offline files of the site
         run: node ci/smoke-site.mjs https://dslkit.app/
+      # The headers are set by the host (render.yaml), not by the pages: a meta tag does not replace them.
+      - name: Security headers and the manifest type of the site
+        if: always()
+        run: |
+          fail=0
+          check() {
+            headers=$(curl -sSI --retry 3 --retry-delay 10 --max-time 30 "$1")
+            if ! echo "$headers" | grep -iq "^$2"; then
+              echo "::error::$1 has no header matching '$2' (expected from render.yaml)"
+              fail=1
+            fi
+          }
+          check https://dslkit.app/ 'content-security-policy:'
+          check https://dslkit.app/ 'cross-origin-opener-policy: same-origin'
+          check https://dslkit.app/ 'permissions-policy:.*payment=()'
+          check https://dslkit.app/manifest.webmanifest 'content-type: application/manifest+json'
+          exit $fail
       # A sleeping instance answers late, so the first request is asked again.
       - name: The API answers and keeps projects behind sign-in
         if: always()
