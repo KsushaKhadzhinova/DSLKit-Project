@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { showCode } from '../../site/js/components/code-lines.js';
-import { TEMPLATES } from '../../site/js/notations/index.js';
+import { NOTATIONS, TEMPLATES, parseDiagram } from '../../site/js/notations/index.js';
 import { SYNC_DELAY_MS, initExport } from '../../site/js/components/export-menu.js';
 import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from '../../site/js/utils/exporters.js';
 
@@ -216,7 +216,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   context.document.querySelector('[data-export="svg"]').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(context.saved.length, 1);
-  assert.equal(context.document.querySelectorAll('[data-export]').length, 11);
+  assert.equal(context.document.querySelectorAll('[data-export]').length, 12);
   const english = editor(editorHtmlEn);
   english.remote.hidden = true;
   await english.api.exportAs('svg');
@@ -224,7 +224,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   draw(english);
   await english.api.exportAs('svg');
   assert.match(english.status.textContent, /^File .*\.svg saved\.$/);
-  assert.equal(english.document.querySelectorAll('[data-export]').length, 11);
+  assert.equal(english.document.querySelectorAll('[data-export]').length, 12);
 });
 
 test('the file is handed to the browser as a download link', () => {
@@ -497,4 +497,17 @@ test('a big code is checked for the text formats after a pause, and a new run re
   run(TEMPLATES.idef0);
   assert.deepEqual(cleared, [1], 'nothing is waiting any more, so nothing is cancelled');
   assert.match(note.textContent, /нет точного соответствия/);
+});
+
+test('Visio export is refused for a picture without blocks and saved for a drawing with blocks', async () => {
+  const context = editor();
+  draw(context);
+  assert.equal(await context.api.exportAs('vsdx'), false);
+  assert.equal(context.status.textContent, 'Не удалось подготовить файл. Попробуйте ещё раз.');
+  const markup = NOTATIONS.bpmn.render(parseDiagram(TEMPLATES.bpmn));
+  context.remote.replaceChildren(new JSDOM(`<body>${markup}</body>`).window.document.querySelector('svg'));
+  assert.equal(await context.api.exportAs('vsdx'), true);
+  const { blob, name } = context.saved.at(-1);
+  assert.match(name, /\.vsdx$/);
+  assert.equal(blob.type, 'application/vnd.ms-visio.drawing');
 });
