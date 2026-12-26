@@ -45,11 +45,11 @@ export async function setCode(page, text) {
   // Wait until the editor has loaded its template and drawn it, or the late load overwrites the edit.
   await expect(area).not.toHaveValue('');
   await expect(page.locator('.canvas__remote svg')).toHaveCount(1);
-  await page.waitForTimeout(1500);
+  await page.waitForLoadState('networkidle');
   // The editor loads the template after the first paint and may overwrite an early edit: type again until the code keeps the text.
   await expect(async () => {
     await area.fill(text);
-    await page.waitForTimeout(300);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     expect(await area.inputValue()).toBe(text);
   }).toPass({ timeout: 15_000 });
 }

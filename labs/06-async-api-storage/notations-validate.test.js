@@ -122,7 +122,8 @@ test('BPMN: one start, an end, no flows into start or out of end, no dead ends o
   const ok = 'diagram bpmn\nstart s\ntask t\nend e\nflow s -> t\nflow t -> e';
   assert.deepEqual(parseDiagram(ok).problems, []);
   has('diagram bpmn\ntask t\nend e\nflow t -> e', 'flow-no-start');
-  has(`${ok}\nstart s2\nflow s2 -> t`, 'flow-multi-start-parallel');
+  // BPMN allows several start events: no warning (the study mode is silent, the standard mode too).
+  lacks(`${ok}\nstart s2\nflow s2 -> t`, 'flow-multi-start-parallel');
   lacks(`${ok}\nstart s2\nflow s2 -> t`, 'flow-multi-start');
   const two = parseDiagram(`diagram uml activity\nstart a\nstart b\naction t\nend e\nflow a -> t\nflow b -> t\nflow t -> e`).problems;
   assert.deepEqual(

@@ -124,6 +124,8 @@ Sources: [P. Chen, The Entity-Relationship Model, 1976](https://www.comp.nus.edu
 **What the editor checks**
 
 - Start and end, reachability, dead ends, gateway shape, implicit task splits, equal conditions, condition on a parallel gateway. Pools, lanes and message flows are not supported.
+- A start and an end event are always required: this is a DSLKit rule, stricter than the standard (BPMN 2.0.2, 5.1.27 makes them optional; the clause comes from a secondary source and is not confirmed against the OMG text). In the "by standard" mode (rule data, the switch in the settings comes later) their absence stays a warning, and the message is marked as a DSLKit rule.
+- Several start events are allowed by the standard and raise no remark. The editor has no sub-processes or event handlers, so no start or end is required inside them.
 
 Sources: [OMG BPMN 2.0.2](https://www.omg.org/spec/BPMN/)
 
