@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exportText } from '../../site/js/export/text-formats.js';
-import { formatProblem, NOTATION_KEYS, parseDiagram, TEMPLATE_LANGS, templateFor } from '../../site/js/notations/index.js';
+import { formatProblem, NOTATIONS, NOTATION_KEYS, parseDiagram, renderNotation, TEMPLATE_LANGS, templateFor } from '../../site/js/notations/index.js';
 import { importDiagram } from '../../site/js/utils/import-diagram.js';
 
 const codes = (source) => parseDiagram(source).problems.map((item) => item.code);
@@ -169,4 +169,63 @@ test('class diagram: multiplicities by UML 2.5.1, 7.5.3', () => {
   ['', 'x y', '1..', '..2', '*..3', '1...2', '1;2', '-1'].forEach((value) => value !== '' && has(`${two}\nA "${value}" -- B`, 'class-mult'));
   has(`${two}\nA "0..1, 5..3" -- B`, 'class-mult-order');
   lacks(`${two}\nA "1..n" -- B`, 'class-mult-order');
+});
+
+test('class diagram: members by UML 2.5.1 (visibility, static, abstract, derived, multiplicity, default)', () => {
+  const model = parseDiagram(
+    'diagram uml class\nclass A <<entity>> {\n - /total: Money [0..1] = 0\n {static} # count: int\n static ~ make()\n {abstract} + run(): void\n abstract static + stop()\n}',
+  );
+  const [total, count, make, run, stop] = model.classes[0].members;
+  assert.equal(model.classes[0].tag, 'entity');
+  assert.deepEqual([total.vis, total.derived, total.type, total.mult, total.def], ['-', true, 'Money', '0..1', '0']);
+  assert.deepEqual([count.vis, count.isStatic, make.vis, make.isStatic, make.method], ['#', true, '~', true, true]);
+  assert.deepEqual([run.isAbstract, stop.isAbstract, stop.isStatic], [true, true, true]);
+  has('diagram uml class\nclass A {\n x: int [1..]\n}', 'class-mult');
+  lacks('diagram uml class\nclass A {\n x: int [0..*]\n}', 'class-mult');
+  assert.match(exportText('diagram uml class\nclass A {\n - /t: int [0..1] = 0\n}', 'plantuml').text, /-\/t: int \[0\.\.1\] = 0/);
+});
+
+test('class diagram: abstract and static members, interface visibility', () => {
+  const head = 'diagram uml class\n';
+  has(`${head}class A {\n {abstract} + run()\n}`, 'class-abstract-member');
+  lacks(`${head}abstract class A {\n {abstract} + run()\n}`, 'class-abstract-member');
+  lacks(`${head}interface A {\n + run()\n}`, 'class-abstract-member');
+  has(`${head}abstract class A {\n {abstract} x: int\n}`, 'class-abstract-attr');
+  has(`${head}abstract class A {\n abstract static run()\n}`, 'class-static-abstract');
+  has(`${head}interface A {\n - run()\n}`, 'class-iface-visibility');
+  lacks(`${head}interface A {\n + run()\n}`, 'class-iface-visibility');
+});
+
+test('class diagram: roles and ends of relations', () => {
+  const two = 'diagram uml class\nclass A {\n owner: int\n}\nclass B';
+  const rel = parseDiagram(`${two}\nA "1 : boss" --> "0..* : - items" B`).relations[0];
+  assert.deepEqual([rel.fromMult, rel.fromRole, rel.toMult, rel.toRole], ['1', 'boss', '0..*', '- items']);
+  has(`${two}\nA "1 : 9x" --> B`, 'class-role');
+  lacks(`${two}\nA "1 : boss" --> B`, 'class-role');
+  has(`${two}\nA "1" ..> B`, 'class-end-on-nonassoc');
+  has(`${two}\nA --|> "x : r" B`, 'class-end-on-nonassoc');
+  lacks(`${two}\nA --|> B`, 'class-end-on-nonassoc');
+  has(`${two}\nA --> "1 : owner" B`, 'class-role-dup');
+  has(`${two}\nA --> "1 : item" B\nA --> "1 : item" B`, 'class-role-dup');
+  lacks(`${two}\nA --> "1 : item" B\nA --> "1 : other" B\nB --> "1: pal" A`, 'class-role-dup');
+});
+
+test('class diagram: SVG and exports show modifiers, stereotypes and roles', () => {
+  const source =
+    'diagram uml class\nabstract class A <<entity>> {\n {static} + n: int\n {abstract} + run()\n}\ninterface I\nclass B\nB "1 : b" --|> I\nA "1 : who" --> "0..* : items" B : has';
+  const svg = renderNotation(parseDiagram(source));
+  assert.match(svg, /text-decoration="underline"/);
+  assert.match(svg, /font-style="italic"/);
+  assert.match(svg, /«abstract, entity»/);
+  assert.match(svg, /items 0\.\.\*/);
+  const dot = NOTATIONS['uml-class'].generators.graphviz(parseDiagram(source));
+  assert.match(dot, /<U>\+n: int<\/U>/);
+  assert.match(dot, /<I>\+run\(\)<\/I>/);
+  assert.match(dot, /headlabel="items 0\.\.\*"/);
+  assert.match(exportText(source, 'plantuml').text, /\{static\} \+n: int/);
+  assert.match(exportText(source, 'plantuml').text, /\{abstract\} \+run\(\)/);
+  const mermaid = exportText(source, 'mermaid').text;
+  assert.match(mermaid, /\+int n\$/);
+  assert.match(mermaid, /\+run\(\)\*/);
+  assert.match(mermaid, /<<entity>>/);
 });
