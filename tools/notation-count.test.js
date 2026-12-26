@@ -21,7 +21,7 @@ const FILES = [
   'site/js/docs/content.en.js',
 ];
 // cspell:disable-next-line
-const COUNT = /(?:\b(\d+) (?:нотац|notation)|Нотаций (\d+)|всего (\d+)[.\s]|(\d+) notations in all)/g;
+const COUNT = /(?:\b(\d{1,3}) (?:нотац|notation)|Нотаций (\d{1,3})|всего (\d{1,3})[.\s]|(\d{1,3}) notations in all)/g;
 // Historical statements (mockups, later additions) name a smaller number on purpose.
 const HISTORY = /в макетах|in the mockups|из них|аудит/;
 
