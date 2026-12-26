@@ -160,3 +160,13 @@ test('the graph analysis says "да" and "нет" in the Russian text and "yes" 
   assert.match(formatProblem(info[0], 'ru'), /ориентированный: да, взвешенный: нет/);
   assert.match(formatProblem(info[0], 'en'), /directed: yes, weighted: no/);
 });
+
+test('class diagram: multiplicities by UML 2.5.1, 7.5.3', () => {
+  const two = 'diagram uml class\nclass A\nclass B';
+  ['0..*', '1..*', '*', '3', '2..5', '2..*', 'n', 'm', '1..n', '0..n', '0..1, 3..5', '0,1'].forEach((value) =>
+    lacks(`${two}\nA "${value}" -- B`, 'class-mult'),
+  );
+  ['', 'x y', '1..', '..2', '*..3', '1...2', '1;2', '-1'].forEach((value) => value !== '' && has(`${two}\nA "${value}" -- B`, 'class-mult'));
+  has(`${two}\nA "0..1, 5..3" -- B`, 'class-mult-order');
+  lacks(`${two}\nA "1..n" -- B`, 'class-mult-order');
+});

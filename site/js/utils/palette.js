@@ -263,6 +263,8 @@ const UNFINISHED = new Set([
   'idef3-unpaired',
   'idef3-no-start',
   'mm-unreachable',
+  'nt-top',
+  'nt-unreachable',
   'dfd-miracle',
   'dfd-black-hole',
   'idef0-no-output',
