@@ -674,3 +674,49 @@ test('a drawing too large to fit readably is fitted at the readable scale and th
   small.press('[data-action="zoom-fit"]');
   assert.equal('fitLimited' in small.remote.dataset, false);
 });
+
+test('zoom keys: + and Ctrl+= zoom in, - and Ctrl+- zoom out, Ctrl+0 fits; only over or inside the canvas and never while typing', async () => {
+  const { window, document, api, remote } = await drawn();
+  const key = (init, target = remote) => {
+    const event = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+  assert.equal(api.zoom(), 0.5);
+  assert.equal(key({ key: '=', ctrlKey: true }).defaultPrevented, true);
+  assert.equal(api.zoom(), 0.5 * ZOOM_STEP);
+  key({ key: '+' });
+  assert.equal(api.zoom(), 0.5 * ZOOM_STEP ** 2);
+  key({ key: 'x', code: 'NumpadAdd' });
+  assert.equal(api.zoom(), 0.5 * ZOOM_STEP ** 3);
+  key({ key: '-', ctrlKey: true });
+  key({ key: '_' });
+  key({ key: 'x', code: 'NumpadSubtract' });
+  assert.equal(api.zoom(), 0.5);
+  key({ key: '+' });
+  assert.equal(key({ key: '0', ctrlKey: true }).defaultPrevented, true);
+  assert.equal(api.zoom(), 0.5);
+  assert.equal('zoom' in remote.dataset, false);
+  key({ key: '+' });
+  key({ key: 'x', code: 'Digit0', metaKey: true });
+  assert.equal(api.zoom(), 0.5);
+  key({ key: 'x', code: 'Numpad0', ctrlKey: true });
+  // Other keys, a plain 0, Alt and keys already handled are left alone.
+  assert.equal(key({ key: 'a' }).defaultPrevented, false);
+  assert.equal(key({ key: '0' }).defaultPrevented, false);
+  assert.equal(key({ key: '+', altKey: true }).defaultPrevented, false);
+  assert.equal(api.zoom(), 0.5);
+  // Typing in a field and a page outside the canvas keep their keys.
+  const input = document.createElement('input');
+  document.body.append(input);
+  assert.equal(key({ key: '+' }, input).defaultPrevented, false);
+  assert.equal(key({ key: '+' }, document.body).defaultPrevented, false);
+  // The pointer over the canvas is enough.
+  remote.dispatchEvent(new window.Event('pointerenter'));
+  assert.equal(key({ key: '+' }, document.body).defaultPrevented, true);
+  assert.equal(api.zoom(), 0.5 * ZOOM_STEP);
+  remote.dispatchEvent(new window.Event('pointerleave'));
+  // Without a drawing there is nothing to zoom.
+  remote.innerHTML = '';
+  assert.equal(key({ key: '+' }).defaultPrevented, false);
+});
