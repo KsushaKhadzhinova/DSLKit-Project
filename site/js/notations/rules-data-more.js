@@ -1409,4 +1409,86 @@ export const MORE_RULES = [
     },
     fix: { ru: 'Назовите потомка номером родителя и цифрой 1–6', en: 'Number the child with the parent number and a digit 1 to 6' },
   },
+  {
+    id: 'bpmn-flow-container',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), pools and lanes', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Поток нельзя вести к пулу или дорожке «{id}»: потоки соединяют элементы процесса',
+      en: 'A flow cannot end at or start from the pool or lane "{id}": flows join the elements of a process',
+    },
+    fix: { ru: 'Проведите поток между элементами, а не к контейнеру', en: 'Draw the flow between elements, not to a container' },
+  },
+  {
+    id: 'bpmn-lane-orphan',
+    notations: ['bpmn'],
+    level: 'warning',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), pools and lanes', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Дорожка «{id}» не входит ни в один пул: добавьте pool=<пул>',
+      en: 'The lane "{id}" is in no pool: add pool=<pool>',
+    },
+    fix: { ru: 'Укажите пул дорожки: pool=<id пула>', en: 'Name the pool of the lane: pool=<pool id>' },
+  },
+  {
+    id: 'bpmn-home-unknown',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), pools and lanes', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'У «{id}» атрибут {name}= указывает на «{value}», а такого {name} нет',
+      en: '"{id}" has {name}= pointing at "{value}", and there is no such {name}',
+    },
+    fix: { ru: 'Назовите существующий пул или дорожку', en: 'Name an existing pool or lane' },
+  },
+  {
+    id: 'bpmn-lane-mismatch',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), pools and lanes', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Элемент «{id}» лежит в дорожке «{lane}», которая не входит в пул «{pool}»',
+      en: 'The element "{id}" is in the lane "{lane}", which is not in the pool "{pool}"',
+    },
+    fix: { ru: 'Оставьте у элемента только lane= или согласуйте пул', en: 'Keep only lane= on the element or make the pool agree' },
+  },
+  {
+    id: 'bpmn-pool-empty',
+    notations: ['bpmn'],
+    level: 'warning',
+    standard: { bpmn: 'off' },
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), pools and lanes', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'В пуле «{id}» нет элементов',
+      en: 'The pool "{id}" has no elements',
+    },
+    fix: {
+      ru: 'Добавьте элементы или оставьте пул пустым как «чёрный ящик» (в режиме по стандарту это допустимо)',
+      en: 'Add elements or keep the pool empty as a black box (allowed in the standard mode)',
+    },
+  },
+  {
+    id: 'bpmn-outside-pool',
+    notations: ['bpmn'],
+    level: 'warning',
+    standard: { bpmn: 'off' },
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), pools and lanes', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Элемент «{id}» стоит вне пулов, хотя другие элементы лежат в пулах',
+      en: 'The element "{id}" is outside the pools while other elements are in pools',
+    },
+    fix: { ru: 'Поместите элемент в пул (pool= или lane=)', en: 'Put the element in a pool (pool= or lane=)' },
+  },
+  {
+    id: 'bpmn-cross-pool',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), pools and lanes', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Поток «{from}» → «{to}» пересекает границу пула: между пулами идут потоки сообщений, а не потоки управления',
+      en: 'The flow "{from}" → "{to}" crosses a pool boundary: pools talk by message flows, not by sequence flows',
+    },
+    fix: { ru: 'Соедините пулы потоком сообщений или переместите элемент', en: 'Join the pools with a message flow or move the element' },
+  },
 ];
