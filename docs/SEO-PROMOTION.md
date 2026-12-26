@@ -67,12 +67,12 @@ English version: [SEO-PROMOTION.en.md](SEO-PROMOTION.en.md).
 ### Черновик поста (RU)
 
 > **DSLKit: IDEF0, BPMN и DFD текстом**
-> Надоело двигать стрелки мышью при каждом изменении процесса, поэтому я сделал DSLKit, редактор диаграмм как кода. Пишете `diagram idef0 "Процесс заказа"` и несколько строк, редактор проверяет правила нотации и рисует диаграмму рядом с кодом. 34 нотации (UML, BPMN, ERD, DFD, IDEF0, сети Петри и другие), работает в браузере без сети, экспорт в SVG, PNG и draw.io. Это студенческий проект в бете: до пяти новых диаграмм в день, платные тарифы на странице цен пока купить нельзя. Попробовать без регистрации: https://dslkit.app. Расскажите, какой нотации или проверки не хватает.
+> Надоело двигать стрелки мышью при каждом изменении процесса, поэтому я сделал DSLKit, редактор диаграмм как кода. Пишете `diagram idef0 "Процесс заказа"` и несколько строк, редактор проверяет правила нотации и рисует диаграмму рядом с кодом. 35 нотации (UML, BPMN, ERD, DFD, IDEF0, сети Петри и другие), работает в браузере без сети, экспорт в SVG, PNG и draw.io. Это студенческий проект в бете: до пяти новых диаграмм в день, платные тарифы на странице цен пока купить нельзя. Попробовать без регистрации: https://dslkit.app. Расскажите, какой нотации или проверки не хватает.
 
 ### Draft launch post (EN)
 
 > **DSLKit: write IDEF0, BPMN and DFD as text**
-> I got tired of moving arrows in a mouse editor every time a process changed, so I built DSLKit, a diagram-as-code editor. You write `diagram idef0 "Order process"` and a few lines, and the editor checks the rules of the notation and draws the diagram next to the code. It covers 34 notations (UML, BPMN, ERD, DFD, IDEF0, Petri nets and others), works offline in the browser and exports SVG, PNG and draw.io. It is a student project in beta: up to five new diagrams a day, the paid plans on the pricing page cannot be bought yet. Try it without sign-up: https://dslkit.app. I would like to hear which notation or check you miss.
+> I got tired of moving arrows in a mouse editor every time a process changed, so I built DSLKit, a diagram-as-code editor. You write `diagram idef0 "Order process"` and a few lines, and the editor checks the rules of the notation and draws the diagram next to the code. It covers 35 notations (UML, BPMN, ERD, DFD, IDEF0, Petri nets and others), works offline in the browser and exports SVG, PNG and draw.io. It is a student project in beta: up to five new diagrams a day, the paid plans on the pricing page cannot be bought yet. Try it without sign-up: https://dslkit.app. I would like to hear which notation or check you miss.
 
 ### План статьи «Как перестать двигать стрелки в draw.io: IDEF0 и BPMN как код»
 

@@ -8,7 +8,7 @@ State as of 23 October 2026. The latest state (14 November 2026) is in `HANDOVER
 
 ## 1 Goal and context
 
-- A BSUIR student, the course "Internet technologies and web programming" (ITiVP), **variant 26 (even)**. All works use one theme, DSLKit: a web editor of "diagrams as code" (IDEF0, DFD, ERD, BPMN, UML, Petri nets and others, 27 notations in all).
+- A BSUIR student, the course "Internet technologies and web programming" (ITiVP), **variant 26 (even)**. All works use one theme, DSLKit: a web editor of "diagrams as code" (IDEF0, DFD, ERD, BPMN, UML, Petri nets and others, 35 notations in all).
 - Part 1: eight labs (network, environment, semantic HTML, responsive CSS, JavaScript and DOM, API and storage, React components, tests). Result: the site in `site/`.
 - Part 2: eight labs (Node.js, Sequelize, authentication, React state, React and a server, MongoDB, WebSocket, Docker), four practicals (middleware and EJS, REST API design, routing, Context and reducer) and a course project.
 - At the defence the teacher asks questions about the code and asks to write code live. So every work has a study guide in [`study/`](study/): what the work does, how it is built, likely questions, "write it live" exercises.
