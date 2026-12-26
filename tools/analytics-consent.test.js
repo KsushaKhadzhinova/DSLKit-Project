@@ -74,6 +74,7 @@ test('analytics loads once after consent and is disabled on withdrawal', () => {
   assert.match(root.scripts[0].src, /GTM-TEST000$/);
   assert.equal(window.dataLayer[0][2].ad_storage, 'denied');
   assert.equal(window.dataLayer[1][2].analytics_storage, 'granted');
+  assert.deepEqual(window.dataLayer[2], ['set', { allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: 5184000 }]);
   root.cookie = '_ga=sample; Path=/; Secure';
   deny.click();
   assert.equal(root.cookie, '');
