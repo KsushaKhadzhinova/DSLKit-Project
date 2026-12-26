@@ -1502,6 +1502,73 @@ precedes docs -> test
 precedes test -> done
 ```
 
+### RACI — матрица ответственности
+
+- Заголовок: `diagram raci`
+- Элементы: `role`, `task`
+- Связи: `responsible`, `accountable`, `consulted`, `informed`
+- Экспорт: graphviz, mermaid, plantuml
+
+Строки матрицы это задачи (`task`), столбцы это роли (`role`). Роль связывается с задачей по виду участия: `responsible` (R, выполняет), `accountable` (A, отвечает за результат), `consulted` (C, консультирует), `informed` (I, получает сведения). Одна роль может иметь несколько букв в одной задаче: `accountable pm -> plan` и `responsible pm -> plan` дают в клетке R/A.
+
+Ошибки с номером строки: у задачи больше одного A, связь идёт не от роли к задаче. Предупреждения: у задачи нет A или нет R (пока матрица пишется), повторная связь, роль без задач.
+
+Пример:
+
+```
+diagram raci "Ответственность за релиз"
+role pm "Руководитель проекта"
+role dev "Разработчик"
+role qa "Тестировщик"
+role ops "Эксплуатация"
+task plan "Спланировать релиз"
+task build "Собрать версию"
+task test "Проверить версию"
+task deploy "Выложить в продакшн"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy
+```
+
+Тот же пример на английском:
+
+```
+diagram raci "Release responsibilities"
+role pm "Project manager"
+role dev "Developer"
+role qa "Tester"
+role ops "Operations"
+task plan "Plan the release"
+task build "Build the version"
+task test "Test the version"
+task deploy "Deploy to production"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy
+```
+
 ### eEPC — цепочка процессов по событиям
 
 - Заголовок: `diagram epc`

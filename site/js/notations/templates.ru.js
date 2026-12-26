@@ -452,6 +452,29 @@ precedes design -> docs
 precedes build -> test
 precedes docs -> test
 precedes test -> done`,
+  raci: `diagram raci "Ответственность за релиз"
+role pm "Руководитель проекта"
+role dev "Разработчик"
+role qa "Тестировщик"
+role ops "Эксплуатация"
+task plan "Спланировать релиз"
+task build "Собрать версию"
+task test "Проверить версию"
+task deploy "Выложить в продакшн"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy`,
   gantt: `diagram gantt "План выпуска"
 group prep "Подготовка"
 task design "Проектирование" days=5 done=100 group=prep
