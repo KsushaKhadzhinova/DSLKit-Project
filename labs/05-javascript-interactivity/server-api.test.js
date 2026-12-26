@@ -13,6 +13,13 @@ const setup = (over = {}) => {
   const api = createServerApi({ storage, fetchImpl: server.fetchImpl, now: clock.now, ...over });
   return { server, storage, clock, api };
 };
+// The server of the confirmation flow: the account is made by the link of the letter, where the password is chosen.
+const join = async (api, server, who = account) => {
+  server.state.confirmRequired = true;
+  const { password, ...rest } = who;
+  assert.deepEqual(await api.register(rest), { ok: true, pending: true });
+  return api.confirmEmail({ token: server.state.links.at(-1).token, password });
+};
 const account = { email: 'a@example.test', password: 'Passw0rd-x', displayName: 'Ann' };
 
 test('the base address: the same-origin default, a path, or an http(s) address; anything else falls back', () => {
@@ -85,13 +92,13 @@ test('the probe is asked once, a failed probe again after half a minute', async 
 
 test('register and login keep the session; the access token is not stored, the refresh token is', async () => {
   const { api, storage, server } = setup();
-  const registered = await api.register(account);
+  const registered = await join(api, server, account);
   assert.equal(registered.ok, true);
   assert.equal(registered.user.displayName, 'Ann');
   assert.equal(api.signedIn(), true);
   assert.equal(api.user().email, account.email);
   assert.deepEqual(Object.keys(storage.get('server.session')).sort(), ['user']);
-  assert.equal((await api.register(account)).error, 'email_taken');
+  assert.deepEqual(await api.register({ email: account.email, displayName: 'Other' }), { ok: true, pending: true }, 'a taken address looks like a new one');
   assert.equal((await api.login({ ...account, password: 'wrong-pass1' })).error, 'invalid_credentials');
   assert.equal((await api.login(account)).ok, true);
   assert.equal(server.users.length, 1);
@@ -99,7 +106,7 @@ test('register and login keep the session; the access token is not stored, the r
 
 test('an expired access token is refreshed once, parallel calls share one refresh even without Web Locks', async () => {
   const { api, server, clock } = setup({ locks: null });
-  await api.register(account);
+  await join(api, server, account);
   clock.advance(10 * 60_000);
   server.state.calls.length = 0;
   const [a, b] = await Promise.all([api.list(), api.list()]);
@@ -116,7 +123,7 @@ test('two tabs serialize refresh and each uses the currently stored token', asyn
     },
   };
   const { api, server, storage, clock } = setup({ locks });
-  await api.register(account);
+  await join(api, server, account);
   clock.advance(10 * 60_000);
   const tab = createServerApi({ storage, fetchImpl: server.fetchImpl, now: clock.now, locks });
   const results = await Promise.all([api.list(), tab.list()]);
@@ -130,10 +137,10 @@ test('two tabs serialize refresh and each uses the currently stored token', asyn
 
 test('a page cannot use another account session after a sign-in in a different tab', async () => {
   const { api, server, storage } = setup();
-  const first = await api.register(account);
+  const first = await join(api, server, account);
   const oldPage = createServerApi({ storage, fetchImpl: server.fetchImpl, expectedUserId: first.user.id });
   assert.equal((await oldPage.list()).ok, true);
-  await api.register({ ...account, email: 'different@example.test' });
+  await join(api, server, { ...account, email: 'different@example.test' });
   assert.equal(oldPage.signedIn(), false);
   assert.equal((await oldPage.create({ title: 'Private work', notation: 'idef0', source: 'old' })).error, 'unauthorized');
   assert.equal(server.projects.length, 0);
@@ -148,7 +155,7 @@ test('a refresh queued behind another tab does not revive a session after logout
       }),
   };
   const { api, server, storage } = setup({ locks });
-  await api.register(account);
+  await join(api, server, account);
   const tab = createServerApi({ storage, fetchImpl: server.fetchImpl, locks });
   const pending = tab.list();
   await api.logout();
@@ -159,7 +166,7 @@ test('a refresh queued behind another tab does not revive a session after logout
 
 test('a delayed refresh from an old session cannot overwrite a new account', async () => {
   const { api, server, storage } = setup();
-  await api.register(account);
+  await join(api, server, account);
   let deliver;
   const oldPage = createServerApi({
     storage,
@@ -169,15 +176,15 @@ test('a delayed refresh from an old session cannot overwrite a new account', asy
       }),
   });
   const pending = oldPage.list();
-  const next = await api.register({ ...account, email: 'new@example.test' });
+  const next = await join(api, server, { ...account, email: 'new@example.test' });
   deliver();
   assert.equal((await pending).error, 'unauthorized');
   assert.equal(api.user().id, next.user.id);
 });
 
 test('an invalid refresh answer leaves the saved session available for retry', async () => {
-  const { api, storage } = setup();
-  await api.register(account);
+  const { api, server, storage } = setup();
+  await join(api, server, account);
   const before = storage.get('server.session');
   const tab = createServerApi({ storage, fetchImpl: async () => new Response('{"status":"ok"}') });
   assert.equal((await tab.list()).error, 'offline');
@@ -186,7 +193,7 @@ test('an invalid refresh answer leaves the saved session available for retry', a
 
 test('a 401 on a valid-looking token refreshes and retries; a dead refresh token ends the session', async () => {
   const { api, server, storage } = setup();
-  await api.register(account);
+  await join(api, server, account);
   server.access.clear();
   assert.equal((await api.list()).ok, true, 'refreshed after the 401');
   server.access.clear();
@@ -200,7 +207,7 @@ test('a 401 on a valid-looking token refreshes and retries; a dead refresh token
 test('an expired access token with a dead refresh token is unauthorized', async () => {
   const { api, server, clock } = setup();
   assert.equal(api.user(), null);
-  await api.register(account);
+  await join(api, server, account);
   clock.advance(10 * 60_000);
   server.refresh.clear();
   assert.equal((await api.list()).error, 'unauthorized');
@@ -209,7 +216,7 @@ test('an expired access token with a dead refresh token is unauthorized', async 
 
 test('a refresh that finds no server keeps the session for later', async () => {
   const { api, server, clock } = setup();
-  await api.register(account);
+  await join(api, server, account);
   clock.advance(10 * 60_000);
   server.state.down = true;
   assert.equal((await api.list()).error, 'offline');
@@ -221,13 +228,13 @@ test('a retry after the 401 that still fails is unauthorized, the session is kep
   const fetchImpl = async (url, init) =>
     url.endsWith('/projects?mine=true&full=true&trashed=false&page=1&pageSize=50') ? new Response('{}', { status: 401 }) : server.fetchImpl(url, init);
   const api = createServerApi({ storage: memory(), fetchImpl });
-  await api.register(account);
+  await join(api, server, account);
   assert.deepEqual(await api.list(), { ok: false, error: 'unauthorized', status: 401 });
 });
 
 test('projects: create, update with a revision, conflict, trash, restore, versions, remove', async () => {
   const { api, server } = setup();
-  await api.register(account);
+  await join(api, server, account);
   const created = await api.create({ title: 'A', notation: 'idef0', source: 'x', clientId: 'p1' });
   assert.equal(created.ok, true);
   assert.equal(created.existing, false);
@@ -254,7 +261,7 @@ test('projects: create, update with a revision, conflict, trash, restore, versio
 
 test('the list is read page by page and stops on an error or on an empty page', async () => {
   const { api, server } = setup();
-  await api.register(account);
+  await join(api, server, account);
   for (let i = 0; i < 55; i += 1) await api.create({ title: `P${i}`, notation: 'idef0', source: 's' });
   assert.equal((await api.list()).items.length, 55);
   server.state.failWith = { status: 500, code: 'internal_error' };
@@ -278,13 +285,13 @@ test('the list is read page by page and stops on an error or on an empty page', 
 
 test('logout ends the session here even when the server is away, and tells the server when it can', async () => {
   const { api, server } = setup();
-  await api.register(account);
+  await join(api, server, account);
   const token = server.state.cookie;
   await api.logout();
   assert.equal(api.signedIn(), false);
   assert.equal(server.refresh.has(token), false);
   await api.logout();
-  await api.register({ ...account, email: 'b@example.test' });
+  await join(api, server, { ...account, email: 'b@example.test' });
   server.state.down = true;
   await api.logout();
   assert.equal(api.signedIn(), false);
@@ -325,7 +332,7 @@ test('the published site talks to its API subdomain and other pages keep the sam
 
 test('the refresh token is never stored; an older stored one is used once and dropped', async () => {
   const { api, storage, server, clock } = setup();
-  await api.register(account);
+  await join(api, server, account);
   assert.equal(JSON.stringify(storage.get('server.session')).includes(server.state.cookie), false);
   const user = storage.get('server.session').user;
   const legacy = [...server.refresh.keys()].at(-1);
@@ -356,7 +363,7 @@ test('a slow server is waited for: sign-in, the list and a save answer after 8 a
     }
     return promise;
   };
-  await api.register(account);
+  await join(api, server, account);
   assert.equal((await after(slow(8000).login(account), 8000)).ok, true);
   let delay = 0;
   const saving = createServerApi({

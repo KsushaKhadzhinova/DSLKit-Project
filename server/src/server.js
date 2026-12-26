@@ -5,7 +5,7 @@ const { createDatabase } = require('./db');
 const { createApp } = require('./app');
 const { bootstrapAdmin } = require('./bootstrap-admin');
 const { purgeOldRecords } = require('./retention');
-const { resetLetter } = require('./mail-text');
+const { accountMailer } = require('./mail-text');
 const { waitlistMailer, deliverWaitlist } = require('./waitlist-mail');
 const { deliverFeedback } = require('./feedback-mail');
 
@@ -15,9 +15,7 @@ async function main() {
   const db = await createDatabase(config);
   const boot = await bootstrapAdmin({ db, config, email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
   if (boot.created) console.log('First administrator created');
-  const passwordMailer = mailer && {
-    sendPasswordReset: (mail) => mailer.send({ to: mail.to, ...resetLetter(mail) }),
-  };
+  const passwordMailer = mailer && accountMailer(mailer);
   const { app, identify, quotaFor, aiUsage, aiSpend } = createApp({ config, db, mailer: passwordMailer || undefined });
   if (config.production && !mailer) console.warn('RESEND_API_KEY is not set: password reset and application letters are not sent');
   const purge = () =>
