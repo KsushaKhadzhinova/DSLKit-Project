@@ -1,0 +1,24 @@
+classDiagram
+  class Person["Person"] {
+    <<abstract>>
+    -String name
+    +getName() String
+  }
+  class Payable["Payable"] {
+    <<interface>>
+    +pay(amount: Money) Receipt
+  }
+  class Customer["Customer"] {
+    -String email
+    +placeOrder(item: Item) Order
+  }
+  class Order["Order"] {
+    +total() Money
+  }
+  class Item["Item"] {
+    +Money price
+  }
+  Person <|-- Customer
+  Payable <|.. Order
+  Customer "1" --> "0..*" Order : places
+  Order "1" *-- "1..*" Item : contains

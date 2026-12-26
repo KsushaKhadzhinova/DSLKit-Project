@@ -1,0 +1,6 @@
+flowchart LR
+  n0["A1 Receive order<br/>input: Order<br/>control: Sales policy<br/>output: Accepted order<br/>mechanism: Manager"]
+  n1["A2 Check stock<br/>input: Accepted order<br/>control: Stock rules<br/>output: Reserved goods"]
+  n2["A3 Ship goods<br/>input: Reserved goods<br/>control: Delivery rules<br/>output: Shipment<br/>mechanism: Courier"]
+  n0 -->|"from: output to: input"| n1
+  n1 -->|"from: output to: input"| n2

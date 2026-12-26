@@ -1,0 +1,18 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Online shop";
+  labelloc=t;
+  n0 [label="Customer", shape=box];
+  n1 [label="Clerk", shape=box];
+  n2 [label="Browse catalog", shape=ellipse];
+  n3 [label="Place order", shape=ellipse];
+  n4 [label="Pay", shape=ellipse];
+  n5 [label="Add gift wrap", shape=ellipse];
+  n0 -> n2 [arrowhead=none];
+  n0 -> n3 [arrowhead=none];
+  n1 -> n3 [arrowhead=none];
+  n3 -> n4 [style=dashed, label="«include»"];
+  n5 -> n3 [style=dashed, label="«extend»"];
+}

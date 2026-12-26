@@ -1,0 +1,16 @@
+@startuml
+skinparam classAttributeIconSize 0
+title Vehicles
+class "Vehicle" as Vehicle {
+  -speed: int
+  +move(): void
+}
+class "Car" as Car {
+  +doors: int
+}
+class "Engine" as Engine {
+  +power: int
+}
+Car --|> Vehicle
+Car "1" *-- "1" Engine : has
+@enduml

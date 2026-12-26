@@ -1,0 +1,9 @@
+sequenceDiagram
+  actor pCustomer as Customer
+  participant pShop as Online shop
+  participant pBank as Bank
+  pCustomer->>pShop: place order
+  pShop->>pBank: charge card
+  pBank-->>pShop: approved
+  pShop-)pCustomer: confirmation email
+  pShop-->>pCustomer: order accepted

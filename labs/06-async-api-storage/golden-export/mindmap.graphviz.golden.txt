@@ -1,0 +1,22 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Learning plan";
+  labelloc=t;
+  n0 [label="DSLKit course", shape=ellipse, style=filled, fillcolor="#e8efff"];
+  n1 [label="Server", shape=box, style=rounded];
+  n2 [label="Client", shape=box, style=rounded];
+  n3 [label="Operations", shape=box, style=rounded];
+  n4 [label="REST API", shape=box, style=rounded];
+  n5 [label="Authentication", shape=box, style=rounded];
+  n6 [label="React", shape=box, style=rounded];
+  n7 [label="Docker", shape=box, style=rounded];
+  n0 -> n1 [arrowhead=none];
+  n0 -> n2 [arrowhead=none];
+  n0 -> n3 [arrowhead=none];
+  n1 -> n4 [arrowhead=none];
+  n1 -> n5 [arrowhead=none];
+  n2 -> n6 [arrowhead=none];
+  n3 -> n7 [arrowhead=none];
+}

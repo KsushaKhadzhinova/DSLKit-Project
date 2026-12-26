@@ -1,0 +1,17 @@
+flowchart LR
+  n0(("DSLKit course"))
+  n1(["Server"])
+  n2(["Client"])
+  n3(["Operations"])
+  n4(["REST API"])
+  n5(["Authentication"])
+  n6(["React"])
+  n7(["Docker"])
+  n0 --- n1
+  n0 --- n2
+  n0 --- n3
+  n1 --- n4
+  n1 --- n5
+  n2 --- n6
+  n3 --- n7
+  %% dslkit {"notation":"mindmap","title":"Learning plan","nodes":{"n0":{"id":"r","word":"root"},"n1":{"id":"server","word":"topic"},"n2":{"id":"client","word":"topic"},"n3":{"id":"ops","word":"topic"},"n4":{"id":"api","word":"topic"},"n5":{"id":"auth","word":"topic"},"n6":{"id":"react","word":"topic"},"n7":{"id":"docker","word":"topic"}},"edges":["branch","branch","branch","branch","branch","branch","branch"]}

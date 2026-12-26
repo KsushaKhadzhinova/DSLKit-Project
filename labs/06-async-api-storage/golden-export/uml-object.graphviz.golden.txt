@@ -1,0 +1,12 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Order snapshot";
+  labelloc=t;
+  n0 [label="alice : Customer", shape=box];
+  n1 [label="order42 : Order", shape=box];
+  n2 [label="book : Item", shape=box];
+  n0 -> n1 [arrowhead=none, label="places"];
+  n1 -> n2 [arrowhead=none, label="contains"];
+}

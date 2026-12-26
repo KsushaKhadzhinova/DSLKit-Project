@@ -1,0 +1,11 @@
+flowchart LR
+  n0["Application server"]
+  n1["«execution environment» Tomcat"]
+  n2["«device» Mobile phone"]
+  n3["«artifact» shop.war"]
+  n4["«artifact» shop.apk"]
+  n3 -.->|"«deploy»"| n1
+  n4 -.->|"«deploy»"| n2
+  n1 ---|"HTTPS"| n2
+  n0 --- n1
+  %% dslkit {"notation":"uml-deployment","title":"Shop deployment","nodes":{"n0":{"id":"server","word":"node"},"n1":{"id":"tomcat","word":"environment"},"n2":{"id":"phone","word":"device"},"n3":{"id":"app","word":"artifact"},"n4":{"id":"mobile","word":"artifact"}},"edges":["deploy","deploy","communicate","communicate"]}

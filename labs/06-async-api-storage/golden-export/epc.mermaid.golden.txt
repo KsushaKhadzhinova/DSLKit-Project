@@ -1,0 +1,19 @@
+flowchart LR
+  n0{{"Order received"}}
+  n1("Check order")
+  n2{"XOR"}
+  n3{{"Order is valid"}}
+  n4{{"Order is invalid"}}
+  n5("Ship goods")
+  n6("Reject order")
+  n7{{"Goods shipped"}}
+  n8{{"Order rejected"}}
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n2 --> n4
+  n3 --> n5
+  n4 --> n6
+  n5 --> n7
+  n6 --> n8
+  %% dslkit {"notation":"epc","title":"Order handling","nodes":{"n0":{"id":"e1","word":"event"},"n1":{"id":"f1","word":"function"},"n2":{"id":"g1","word":"xor"},"n3":{"id":"e2","word":"event"},"n4":{"id":"e3","word":"event"},"n5":{"id":"f2","word":"function"},"n6":{"id":"f3","word":"function"},"n7":{"id":"e4","word":"event"},"n8":{"id":"e5","word":"event"}},"edges":["flow","flow","flow","flow","flow","flow","flow","flow"]}

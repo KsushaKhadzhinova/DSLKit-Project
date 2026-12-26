@@ -1,0 +1,21 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Order fulfilment";
+  labelloc=t;
+  n0 [label="Receive order", shape=box];
+  n1 [label="X", shape=box];
+  n2 [label="Check stock", shape=box];
+  n3 [label="Reject order", shape=box];
+  n4 [label="X", shape=box];
+  n5 [label="Close order", shape=box];
+  n6 [label="Stock policy", shape=note];
+  n0 -> n1 [arrowhead=normal];
+  n1 -> n2 [arrowhead=normal];
+  n1 -> n3 [arrowhead=normal];
+  n2 -> n4 [arrowhead=normal];
+  n3 -> n4 [arrowhead=normal];
+  n4 -> n5 [arrowhead=normal];
+  n6 -> n2 [style=dashed];
+}

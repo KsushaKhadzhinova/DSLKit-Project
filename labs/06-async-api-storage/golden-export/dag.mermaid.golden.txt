@@ -1,0 +1,12 @@
+flowchart LR
+  n0("Fetch (2)")
+  n1("Compile (5)")
+  n2("Test (8)")
+  n3("Lint (3)")
+  n4("Package (2)")
+  n0 --> n1
+  n0 --> n3
+  n1 --> n2
+  n3 --> n4
+  n2 --> n4
+  %% dslkit {"notation":"dag","title":"Build pipeline","nodes":{"n0":{"id":"fetch","word":"task"},"n1":{"id":"compile","word":"task"},"n2":{"id":"test","word":"task"},"n3":{"id":"lint","word":"task"},"n4":{"id":"package","word":"task"}},"edges":["depend","depend","depend","depend","depend"]}

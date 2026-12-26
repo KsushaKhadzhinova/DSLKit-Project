@@ -1,0 +1,12 @@
+digraph diagram {
+  rankdir=BT;
+  node [shape=none, fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Vehicles";
+  labelloc=t;
+  c0 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD><B>Vehicle</B></TD></TR><HR/><TR><TD ALIGN="LEFT">-speed: int<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+move(): void<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  c1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD><B>Car</B></TD></TR><HR/><TR><TD ALIGN="LEFT">+doors: int<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
+  c2 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD><B>Engine</B></TD></TR><HR/><TR><TD ALIGN="LEFT">+power: int<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
+  c1 -> c0 [arrowhead=empty];
+  c1 -> c2 [dir=both, arrowtail=diamond, arrowhead=none, label="has", taillabel="1", headlabel="1"];
+}

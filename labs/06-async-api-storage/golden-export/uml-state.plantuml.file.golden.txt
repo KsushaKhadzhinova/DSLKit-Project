@@ -1,0 +1,12 @@
+@startuml
+title Player
+state "Idle" as n1
+state "Running" as n2
+state "Paused" as n3
+[*] --> n1
+n1 --> n2 : start
+n2 --> n3 : pause
+n3 --> n2 : resume
+n2 --> [*] : stop
+' dslkit-source: ZGlhZ3JhbSB1bWwgc3RhdGUgIlBsYXllciIKaW5pdGlhbCBpIHBvcz02MHgxNzAKc3RhdGUgaWRsZSAiSWRsZSIgcG9zPTE5MHgxNzAKc3RhdGUgcnVubmluZyAiUnVubmluZyIgcG9zPTQzMHgxNzAKc3RhdGUgcGF1c2VkICJQYXVzZWQiIHBvcz02ODB4OTAKZmluYWwgZiBwb3M9NjgweDI1MAp0cmFuc2l0aW9uIGkgLT4gaWRsZQp0cmFuc2l0aW9uIGlkbGUgLT4gcnVubmluZyAic3RhcnQiCnRyYW5zaXRpb24gcnVubmluZyAtPiBwYXVzZWQgInBhdXNlIgp0cmFuc2l0aW9uIHBhdXNlZCAtPiBydW5uaW5nICJyZXN1bWUiCnRyYW5zaXRpb24gcnVubmluZyAtPiBmICJzdG9wIg==
+@enduml

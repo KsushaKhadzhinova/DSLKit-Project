@@ -1,0 +1,10 @@
+flowchart LR
+  n0[["shop"]]
+  n1[["ui"]]
+  n2[["domain"]]
+  n3["Order"]
+  n0 --- n1
+  n0 --- n2
+  n2 --- n3
+  n1 -.->|"«import»"| n2
+  %% dslkit {"notation":"uml-package","title":"Shop modules","nodes":{"n0":{"id":"shop","word":"package"},"n1":{"id":"ui","word":"package"},"n2":{"id":"domain","word":"package"},"n3":{"id":"order","word":"element"}},"edges":["contains","contains","contains","import"]}

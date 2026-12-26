@@ -1,0 +1,16 @@
+flowchart LR
+  n0(("s"))
+  n1[["ref Login"]]
+  n2{"Valid?"}
+  n3[["ref Checkout"]]
+  n4[["ref Show error"]]
+  n5{"m"}
+  n6((("e")))
+  n0 --> n1
+  n1 --> n2
+  n2 -->|"yes"| n3
+  n2 -->|"no"| n4
+  n3 --> n5
+  n4 --> n5
+  n5 --> n6
+  %% dslkit {"notation":"uml-overview","title":"Checkout overview","nodes":{"n0":{"id":"s","word":"start"},"n1":{"id":"i1","word":"interaction"},"n2":{"id":"d","word":"decision"},"n3":{"id":"i2","word":"interaction"},"n4":{"id":"i3","word":"interaction"},"n5":{"id":"m","word":"merge"},"n6":{"id":"e","word":"end"}},"edges":["flow","flow","flow","flow","flow","flow","flow"]}

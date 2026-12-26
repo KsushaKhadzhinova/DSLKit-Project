@@ -1,0 +1,17 @@
+flowchart LR
+  n0(("Order received"))
+  n1("Check order")
+  n2{"In stock?"}
+  n3("Ship goods")
+  n4("Notify customer")
+  n5{"Merge"}
+  n6(["Done"])
+  n0 --> n1
+  n1 --> n2
+  n2 -->|"yes"| n3
+  n2 -->|"no"| n4
+  n3 --> n5
+  n4 --> n5
+  n5 --> n6
+  %% dslkit {"notation":"bpmn","title":"Order handling","nodes":{"n0":{"id":"s","word":"start"},"n1":{"id":"t1","word":"task"},"n2":{"id":"g1","word":"exclusive"},"n3":{"id":"t2","word":"task"},"n4":{"id":"t3","word":"task"},"n5":{"id":"g2","word":"exclusive"},"n6":{"id":"e","word":"end"}},"edges":["flow","flow","flow","flow","flow","flow","flow"]}
+%% dslkit-source: ZGlhZ3JhbSBicG1uICJPcmRlciBoYW5kbGluZyIKc3RhcnQgcyAiT3JkZXIgcmVjZWl2ZWQiCnRhc2sgdDEgIkNoZWNrIG9yZGVyIgpleGNsdXNpdmUgZzEgIkluIHN0b2NrPyIKdGFzayB0MiAiU2hpcCBnb29kcyIKdGFzayB0MyAiTm90aWZ5IGN1c3RvbWVyIgpleGNsdXNpdmUgZzIgIk1lcmdlIgplbmQgZSAiRG9uZSIKZmxvdyBzIC0+IHQxCmZsb3cgdDEgLT4gZzEKZmxvdyBnMSAtPiB0MiAieWVzIgpmbG93IGcxIC0+IHQzICJubyIKZmxvdyB0MiAtPiBnMgpmbG93IHQzIC0+IGcyCmZsb3cgZzIgLT4gZQ==

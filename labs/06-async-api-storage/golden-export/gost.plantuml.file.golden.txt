@@ -1,0 +1,20 @@
+@startuml
+left to right direction
+title Sum of numbers
+rectangle "Start" as n0
+rectangle "Input n" as n1
+hexagon "sum = 0" as n2
+rectangle "i = 1..n" as n3
+rectangle "sum = sum + i, i = i + 1" as n4
+rectangle "i = 1..n" as n5
+rectangle "Output sum" as n6
+rectangle "End" as n7
+n0 --> n1
+n1 --> n2
+n2 --> n3
+n3 --> n4
+n4 --> n5
+n5 --> n6
+n6 --> n7
+' dslkit-source: ZGlhZ3JhbSBnb3N0ICJTdW0gb2YgbnVtYmVycyIKc3RhcnQgcyAiU3RhcnQiCmlvIGluICJJbnB1dCBuIgpwcmVwYXJhdGlvbiBwICJzdW0gPSAwIgpsb29wc3RhcnQgbHMgImkgPSAxLi5uIgpwcm9jZXNzIGEgInN1bSA9IHN1bSArIGksIGkgPSBpICsgMSIKbG9vcGVuZCBsZSAiaSA9IDEuLm4iCmlvIG91dCAiT3V0cHV0IHN1bSIKZW5kIGUgIkVuZCIKZmxvdyBzIC0+IGluCmZsb3cgaW4gLT4gcApmbG93IHAgLT4gbHMKZmxvdyBscyAtPiBhCmZsb3cgYSAtPiBsZQpmbG93IGxlIC0+IG91dApmbG93IG91dCAtPiBl
+@enduml

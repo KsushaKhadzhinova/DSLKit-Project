@@ -1,0 +1,13 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Checkout";
+  labelloc=t;
+  n0 [label="customer : Customer", shape=box];
+  n1 [label="shop : Shop", shape=box];
+  n2 [label="bank : Bank", shape=box];
+  n0 -> n1 [arrowhead=normal, label="1: place order"];
+  n1 -> n2 [arrowhead=normal, label="1.1: charge card"];
+  n1 -> n0 [arrowhead=normal, label="2: confirm"];
+}
