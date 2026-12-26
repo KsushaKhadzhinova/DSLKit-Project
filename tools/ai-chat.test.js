@@ -42,8 +42,8 @@ const REPLY = JSON.stringify({
 });
 
 test('checkChat accepts a good body and names the first fault of a bad one', () => {
-  assert.equal(checkChat({ message: 'hi' }), null);
-  assert.equal(checkChat({ message: 'hi', lang: 'ru', code: 'x', problems: ['p'], history: [{ role: 'user', content: 'a' }] }), null);
+  assert.equal(checkChat({ message: 'check my diagram' }), null);
+  assert.equal(checkChat({ message: 'check my diagram', lang: 'ru', code: 'x', problems: ['p'], history: [{ role: 'user', content: 'a' }] }), null);
   const codes = (body) => checkChat(body).code;
   assert.equal(codes(null), 'body');
   assert.equal(codes([]), 'body');
@@ -67,7 +67,7 @@ test('chatMessages puts the earlier turns first and the diagram and problems int
   const list = chatMessages({ message: ' hi ', code: 'diagram dfd', problems: ['line 2: bad'], history: [{ role: 'assistant', content: 'old', extra: 1 }] });
   assert.deepEqual(list[0], { role: 'assistant', content: 'old' });
   assert.match(list[1].content, /^hi\n\nCurrent diagram:\ndiagram dfd\n\nProblems of the panel:\nline 2: bad$/);
-  assert.equal(chatMessages({ message: 'hi', code: '  ' })[0].content, 'hi');
+  assert.equal(chatMessages({ message: 'check my diagram', code: '  ' })[0].content, 'check my diagram');
 });
 
 test('replyOf keeps a model text that is not JSON as the summary', () => {
@@ -87,12 +87,12 @@ test('the chat endpoint answers with a normalized reply and sends the language p
   assert.equal(reply.questions[0].allowOther, true);
   assert.match(JSON.stringify(calls[0].system), /Russian/);
   assert.match(calls[0].messages.at(-1).content, /Current diagram/);
-  const en = await run(make(REPLY).handler, { body: { message: 'hi' } });
+  const en = await run(make(REPLY).handler, { body: { message: 'check my diagram' } });
   assert.equal(en.status, 200);
 });
 
 test('no key gives an honest 503, a wrong method 405, a broken body 400, a bad field 400, a huge body 413', async () => {
-  assert.equal((await run(make(REPLY, {}).handler, { body: { message: 'hi' } })).json().error.code, 'no-key');
+  assert.equal((await run(make(REPLY, {}).handler, { body: { message: 'check my diagram' } })).json().error.code, 'no-key');
   const { handler } = make(REPLY);
   assert.equal((await run(handler, { method: 'GET' })).status, 405);
   assert.equal((await run(handler, { body: '{' })).json().error.code, 'json');
@@ -102,13 +102,13 @@ test('no key gives an honest 503, a wrong method 405, a broken body 400, a bad f
 });
 
 test('a failing provider is a 502 and the limits apply', async () => {
-  assert.equal((await run(make(new Error('down')).handler, { body: { message: 'hi' } })).json().error.code, 'upstream');
+  assert.equal((await run(make(new Error('down')).handler, { body: { message: 'check my diagram' } })).json().error.code, 'upstream');
   const limited = make(REPLY, { ANTHROPIC_API_KEY: KEY, AI_DAILY_LIMIT: '1' }).handler;
-  assert.equal((await run(limited, { body: { message: 'a' } })).status, 200);
-  assert.equal((await run(limited, { body: { message: 'b' } })).json().error.code, 'daily-limit');
+  assert.equal((await run(limited, { body: { message: 'diagram a' } })).status, 200);
+  assert.equal((await run(limited, { body: { message: 'diagram b' } })).json().error.code, 'daily-limit');
   const rate = make(REPLY).handler;
   let last;
-  for (let i = 0; i < 40 && (last === undefined || last.status === 200); i += 1) last = await run(rate, { body: { message: 'a' } });
+  for (let i = 0; i < 40 && (last === undefined || last.status === 200); i += 1) last = await run(rate, { body: { message: 'diagram a' } });
   assert.equal(last.json().error.code, 'rate-limit');
 });
 
@@ -124,7 +124,7 @@ test('on a server the chat needs a sign-in and counts the daily limit of the acc
   const fetchImpl = async () => ({ ok: true, json: async () => ({ content: [{ type: 'text', text: REPLY }] }) });
   const call = (authorize) => {
     const handler = createAiHandler({ env, fetchImpl, readReference: () => 'REF', authorize, usage });
-    const req = Object.assign(Readable.from([Buffer.from('{"message":"hi"}')]), {
+    const req = Object.assign(Readable.from([Buffer.from('{"message":"check my diagram"}')]), {
       method: 'POST',
       url: '/api/ai/chat',
       headers: { host: 'app.example.com', origin: 'https://app.example.com' },
