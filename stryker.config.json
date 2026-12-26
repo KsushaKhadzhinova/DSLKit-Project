@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "command",
   "commandRunner": {
-    "command": "node --test labs/05-javascript-interactivity/auth-modules.test.js labs/05-javascript-interactivity/role-seal.test.js labs/05-javascript-interactivity/developer-role.test.js labs/05-javascript-interactivity/validation.test.js labs/05-javascript-interactivity/boundary.test.js labs/05-javascript-interactivity/docs.test.js labs/06-async-api-storage/storage-parser.test.js labs/06-async-api-storage/header-quotes.test.js labs/06-async-api-storage/engines.test.js"
+    "command": "node --test labs/05-javascript-interactivity/auth-modules.test.js labs/05-javascript-interactivity/role-seal.test.js labs/05-javascript-interactivity/developer-role.test.js labs/05-javascript-interactivity/validation.test.js labs/05-javascript-interactivity/boundary.test.js labs/05-javascript-interactivity/docs.test.js tests/site/storage-parser.test.js tests/site/header-quotes.test.js tests/site/engines.test.js"
   },
   "mutate": [
     "site/js/auth/{audit,bytes,lockout,password-policy,permissions,role-code,totp}.js",
