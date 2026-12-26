@@ -1,0 +1,115 @@
+      <article class="policy" aria-labelledby="policy-title">
+        <h1 class="policy__title" id="policy-title">DSLKit, PlantUML, Mermaid и draw.io: сравнение</h1>
+        <p class="policy__updated">Источники проверены <time datetime="2026-10-14">14 октября 2026</time></p>
+        <p class="policy__text">
+          Четыре способа нарисовать диаграмму: DSLKit (его же пишут DSL Kit App), PlantUML и Mermaid описывают схему текстом, draw.io рисуется мышью. Страницу
+          написал владелец DSLKit: данные конкурентов взяты с их официальных сайтов, чего там нет, помечено как не заявленное. Цены и возможности меняются,
+          перед выбором проверьте сайты продуктов.
+        </p>
+
+        <section class="policy__section" aria-labelledby="compare-table-title">
+          <h2 class="policy__heading" id="compare-table-title">Коротко в таблице</h2>
+          <div class="security-table-scroll">
+            <table class="security-table">
+              <caption>
+                Сравнение редакторов диаграмм
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Что сравниваем</th>
+                  <th scope="col">DSLKit</th>
+                  <th scope="col">PlantUML</th>
+                  <th scope="col">Mermaid</th>
+                  <th scope="col">draw.io</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Как рисуется</th>
+                  <td>Текст на DSL, диаграмма рядом</td>
+                  <td>Текст</td>
+                  <td>Текст</td>
+                  <td>Мышью, фигура за фигурой</td>
+                </tr>
+                <tr>
+                  <th scope="row">Нотации</th>
+                  <td>34, в том числе UML, BPMN, ERD, DFD, IDEF0, IDEF3, сети Петри, блок-схемы по ГОСТ 19.701-90 и другие</td>
+                  <td>UML и около 20 других видов; IDEF0, DFD и сети Петри на сайте не заявлены</td>
+                  <td>Потоковые диаграммы, последовательности и другие виды</td>
+                  <td>Любые: нарисовать можно что угодно, но правил нотации редактор не знает</td>
+                </tr>
+                <tr>
+                  <th scope="row">Проверка по правилам нотации</th>
+                  <td>Да: ошибки и предупреждения с номером строки</td>
+                  <td>Не заявлена</td>
+                  <td>Не заявлена</td>
+                  <td>Нет</td>
+                </tr>
+                <tr>
+                  <th scope="row">Цена</th>
+                  <td>Бесплатно в бете, до пяти новых диаграмм в день; платный тариф сейчас купить нельзя</td>
+                  <td>Бесплатно, открытый код</td>
+                  <td>Есть бесплатный тариф и платные</td>
+                  <td>Бесплатно, лицензия Apache 2.0</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="policy__section" aria-labelledby="compare-dslkit">
+          <h2 class="policy__heading" id="compare-dslkit">Что у DSLKit есть и чего нет</h2>
+          <p class="policy__text">
+            Есть: русский и английский интерфейс, собственный движок отрисовки в браузере (диаграммы рисуются без сети и без сервера), экспорт в SVG, PNG, JPEG,
+            draw.io и HTML, импорт части Mermaid и PlantUML, работа как веб-приложение без сети, правила IDEF0, DFD, BPMN и других нотаций.
+          </p>
+          <p class="policy__text">
+            Нет или ограничено: студенческий проект в бете, не больше пяти новых диаграмм в день, платные тарифы пока прототип, купить их нельзя. Импорт
+            понимает только потоковые диаграммы, последовательности и состояния Mermaid и PlantUML; остальное редактор помечает как не поддержанное.
+          </p>
+        </section>
+
+        <section class="policy__section" aria-labelledby="compare-notations">
+          <h2 class="policy__heading" id="compare-notations">Какие диаграммы можно описать текстом в DSLKit</h2>
+          <p class="policy__text">
+            Для основных нотаций есть готовые шаблоны, которые открываются в редакторе одной кнопкой:
+            <a class="form__link" href="templates/bpmn/">BPMN</a>, <a class="form__link" href="templates/uml-class/">UML-диаграмма классов</a>,
+            <a class="form__link" href="templates/erd/">ER-диаграмма</a>, <a class="form__link" href="templates/idef0/">IDEF0</a>,
+            <a class="form__link" href="templates/dfd/">DFD</a>, <a class="form__link" href="templates/petri/">сети Петри</a> и
+            <a class="form__link" href="templates/gost/">блок-схема по ГОСТ 19.701-90</a>. Все шаблоны собраны на странице
+            <a class="form__link" href="templates/">«Шаблоны диаграмм как кода»</a>.
+          </p>
+        </section>
+
+        <section class="policy__section" aria-labelledby="compare-choose">
+          <h2 class="policy__heading" id="compare-choose">Что выбрать</h2>
+          <ul>
+            <li>Нужны IDEF0, DFD, сети Петри или проверка схемы по правилам нотации: попробуйте DSLKit.</li>
+            <li>Нужны именно UML-диаграммы в документах и репозитории, и у вас уже есть PlantUML: оставайтесь на нём.</li>
+            <li>Нужны быстрые схемы прямо в Markdown: подойдёт Mermaid.</li>
+            <li>Нужна свободная раскладка и произвольные фигуры мышью: подойдёт draw.io, а DSLKit умеет экспорт в файл draw.io.</li>
+          </ul>
+          <p class="policy__text">
+            <a class="form__link" href="app/editor.html">Открыть редактор</a> · <a class="form__link" href="app/docs.html">Документация</a> ·
+            <a class="form__link" href="pricing.html">Тарифы</a> · <a class="form__link" href="templates/">Шаблоны</a>
+          </p>
+        </section>
+
+        <section class="policy__section" aria-labelledby="compare-faq">
+          <h2 class="policy__heading" id="compare-faq">Частые вопросы</h2>
+          <h3 class="policy__subheading">Чем DSLKit отличается от PlantUML и Mermaid?</h3>
+          <p class="policy__text">
+            Все три описывают схему текстом. В DSLKit 34 нотации, среди них IDEF0, DFD, сети Петри и блок-схемы по ГОСТ 19.701-90, а ошибки по правилам нотации
+            показываются с номером строки. На сайте PlantUML IDEF0, DFD и сети Петри не заявлены.
+          </p>
+          <h3 class="policy__subheading">Можно ли рисовать BPMN и UML онлайн без установки?</h3>
+          <p class="policy__text">
+            Да. Редактор DSLKit работает в браузере: слева текст на DSL, справа диаграмма. Для пробы регистрация не нужна, в бете редактор бесплатен.
+          </p>
+          <h3 class="policy__subheading">Чем DSLKit отличается от draw.io?</h3>
+          <p class="policy__text">
+            draw.io рисуется мышью, фигура за фигурой, и правил нотации не проверяет. DSLKit строит диаграмму из текста и проверяет её по правилам выбранной
+            нотации. Результат можно сохранить в файл draw.io.
+          </p>
+        </section>
+      </article>
