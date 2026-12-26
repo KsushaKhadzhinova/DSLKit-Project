@@ -1,0 +1,48 @@
+/* Motion for the site pages: calm and purposeful. Only transform and opacity change, no glow, pulse or gradient text.
+   Durations and easing come from variables.css. Everything is inside no-preference, so reduced motion shows the plain page. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Smooth theme and menu changes: colours fade, the page does not flash. */
+  body,
+  .header,
+  .card,
+  .nav {
+    transition:
+      background-color var(--duration-base) var(--ease-standard),
+      color var(--duration-base) var(--ease-standard),
+      border-color var(--duration-base) var(--ease-standard);
+  }
+
+  .button,
+  .card__link,
+  .nav__link,
+  .theme__button,
+  .burger__button {
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  .button:active {
+    transform: translateY(1px);
+  }
+
+  /* Sections appear while scrolling. Browsers without scroll timelines keep the content visible. */
+  @supports (animation-timeline: view()) {
+    .section {
+      animation: motion-rise var(--ease-decelerate) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-distance));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
