@@ -101,6 +101,15 @@ jobs:
     name: Server load smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -111,6 +120,8 @@ jobs:
       - run: npm ci
         working-directory: server
       - run: node ci/load-smoke.mjs
+        env:
+          TEST_PG_URL: postgres://postgres@localhost:5432/postgres
 
   passed:
     name: Checks passed

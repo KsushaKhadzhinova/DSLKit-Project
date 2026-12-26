@@ -2,7 +2,7 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 module.exports = [
-  { ignores: ['node_modules/**', 'coverage/**', 'figures/**', 'shots/**', 'dev.sqlite', '*.sqlite'] },
+  { ignores: ['node_modules/**', 'coverage/**', 'figures/**', 'shots/**'] },
   js.configs.recommended,
   {
     files: ['**/*.js'],

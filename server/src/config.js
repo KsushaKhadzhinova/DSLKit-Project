@@ -32,9 +32,8 @@ function cookieDomain(requested, production) {
 // Reads the environment once and refuses to start with a weak or missing setup.
 function loadConfig(env, limitsOverride = {}) {
   const production = env.NODE_ENV === 'production';
-  const dialect = env.DB_DIALECT || 'sqlite';
-  if (!['sqlite', 'postgres'].includes(dialect)) fail('DB_DIALECT', 'must be sqlite or postgres');
-  if (dialect === 'postgres' && !env.DATABASE_URL) fail('DATABASE_URL', 'is required for postgres');
+  // PostgreSQL is the only database: production, development and tests run on the same engine.
+  if (!env.DATABASE_URL) fail('DATABASE_URL', 'is required (a PostgreSQL connection string)');
 
   const jwtSecret = env.JWT_SECRET || '';
   if (jwtSecret.length < 32) fail('JWT_SECRET', 'must be at least 32 characters');
@@ -78,8 +77,6 @@ function loadConfig(env, limitsOverride = {}) {
     siteUrl,
     port: parseInteger('PORT', env.PORT, 4100, 0, 65535),
     host: env.HOST || '127.0.0.1',
-    dialect,
-    storage: env.DB_STORAGE || './data/dslkit.sqlite',
     databaseUrl: env.DATABASE_URL || '',
     // Outside production tables may be created by sync(); production must use `npm run migrate`.
     dbSync: env.DB_SYNC === undefined || env.DB_SYNC === '' ? !production : env.DB_SYNC === 'true',

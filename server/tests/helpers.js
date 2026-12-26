@@ -6,6 +6,7 @@ const { createDatabase } = require('../src/db');
 
 // With TEST_PG_URL (an admin connection string) every test server gets its own throw-away PostgreSQL database.
 async function pgDatabase() {
+  if (!process.env.TEST_PG_URL) throw new Error('TEST_PG_URL is required: the tests run on PostgreSQL (see server/README.md, "Tests")');
   const { Client } = require('pg');
   const name = `dslkit_t_${crypto.randomBytes(6).toString('hex')}`;
   const admin = new Client({ connectionString: process.env.TEST_PG_URL });
@@ -49,13 +50,11 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, readyT
       this.now += ms;
     },
   };
-  const pg = process.env.TEST_PG_URL ? await pgDatabase() : null;
+  const pg = await pgDatabase();
   const config = loadConfig(
     {
       NODE_ENV: 'test',
-      DB_DIALECT: pg ? 'postgres' : 'sqlite',
-      DB_STORAGE: ':memory:',
-      DATABASE_URL: pg ? pg.url : '',
+      DATABASE_URL: pg.url,
       JWT_SECRET: randomSecret(),
       CORS_ORIGINS: 'http://localhost:5173,http://127.0.0.1:5173',
       BCRYPT_ROUNDS: '4',

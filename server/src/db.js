@@ -1,6 +1,4 @@
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
 const { Sequelize, DataTypes } = require('sequelize');
 const { normalize } = require('./search');
 
@@ -191,28 +189,12 @@ function defineModels(sequelize) {
   };
 }
 
-function createTransactionRunner(sequelize, serialize) {
-  let tail = Promise.resolve();
-  return (work) => {
-    if (!serialize) return sequelize.transaction(work);
-    const run = tail.then(() => sequelize.transaction(work));
-    tail = run.catch(() => {});
-    return run;
-  };
-}
-
 async function createDatabase(config) {
-  let sequelize;
-  if (config.dialect === 'postgres') {
-    sequelize = new Sequelize(config.databaseUrl, { dialect: 'postgres', logging: false });
-  } else {
-    if (config.storage !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(config.storage)), { recursive: true });
-    sequelize = new Sequelize({ dialect: 'sqlite', storage: config.storage, logging: false });
-  }
+  const sequelize = new Sequelize(config.databaseUrl, { dialect: 'postgres', logging: false });
   const models = defineModels(sequelize);
   await sequelize.authenticate();
   if (config.dbSync) await sequelize.sync();
-  return { sequelize, transaction: createTransactionRunner(sequelize, config.dialect !== 'postgres'), ...models };
+  return { sequelize, transaction: (work) => sequelize.transaction(work), ...models };
 }
 
-module.exports = { createDatabase, createTransactionRunner };
+module.exports = { createDatabase };

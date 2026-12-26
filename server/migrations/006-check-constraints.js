@@ -37,22 +37,10 @@ const RULES = [
 ];
 
 async function up(q, transaction) {
-  const dialect = q.sequelize.getDialect();
   for (const rule of RULES) {
     // Older rows that break a rule are repaired first, so adding the rule cannot fail on them.
     await q.sequelize.query(rule.fix, { transaction });
-    if (dialect === 'postgres') {
-      await q.sequelize.query(`ALTER TABLE ${rule.table} ADD CONSTRAINT ${rule.name} CHECK (${rule.expr})`, { transaction });
-      continue;
-    }
-    // SQLite cannot add a CHECK to an existing table; triggers give the same result.
-    const message = rule.name.replace(/'/g, '');
-    for (const event of ['INSERT', 'UPDATE']) {
-      await q.sequelize.query(
-        `CREATE TRIGGER ${rule.name}_${event.toLowerCase()} BEFORE ${event} ON ${rule.table} FOR EACH ROW WHEN NOT (${rule.expr.replace(/"(\w+)"/g, 'NEW."$1"')}) BEGIN SELECT RAISE(ABORT, '${message}'); END`,
-        { transaction },
-      );
-    }
+    await q.sequelize.query(`ALTER TABLE ${rule.table} ADD CONSTRAINT ${rule.name} CHECK (${rule.expr})`, { transaction });
   }
 }
 

@@ -4,13 +4,13 @@ const assert = require('node:assert/strict');
 const { loadConfig } = require('../src/config');
 const { createDatabase } = require('../src/db');
 const { runMigrations } = require('../src/migrate');
-const { randomSecret } = require('./helpers');
+const { randomSecret, pgDatabase } = require('./helpers');
 
-const config = () =>
-  loadConfig({ NODE_ENV: 'test', DB_DIALECT: 'sqlite', DB_STORAGE: ':memory:', JWT_SECRET: randomSecret(), BCRYPT_ROUNDS: '4', DB_SYNC: 'false' });
+const config = (url) => loadConfig({ NODE_ENV: 'test', DATABASE_URL: url, JWT_SECRET: randomSecret(), BCRYPT_ROUNDS: '4', DB_SYNC: 'false' });
 
 test('the database refuses values outside the rules (migration 006)', async () => {
-  const db = await createDatabase(config());
+  const pg = await pgDatabase();
+  const db = await createDatabase(config(pg.url));
   await runMigrations(db.sequelize);
   const sql = (text) => db.sequelize.query(text);
   const user = await db.User.create({ email: 'c@example.test', passwordHash: 'x', displayName: 'C' });
@@ -22,11 +22,12 @@ test('the database refuses values outside the rules (migration 006)', async () =
     `UPDATE projects SET visibility = 'weird' WHERE id = '${project.id}'`,
     `UPDATE projects SET rev = -3 WHERE id = '${project.id}'`,
     `UPDATE projects SET title = '' WHERE id = '${project.id}'`,
-    `INSERT INTO project_members ("projectId", "userId", access, "createdAt", "updatedAt") VALUES ('${project.id}', '${user.id}', 'own', datetime(), datetime())`,
+    `INSERT INTO project_members ("projectId", "userId", access, "createdAt", "updatedAt") VALUES ('${project.id}', '${user.id}', 'own', now(), now())`,
   ];
   for (const text of bad) await assert.rejects(sql(text), (e) => /_valid/.test(`${e.message} ${e.parent?.message}`), text);
   await assert.rejects(db.User.create({ email: 'd@example.test', passwordHash: 'x', displayName: '', role: 'root' }));
   await db.User.update({ role: 'editor' }, { where: { id: user.id } });
   assert.equal((await db.User.findByPk(user.id)).role, 'editor');
   await db.sequelize.close();
+  await pg.drop();
 });

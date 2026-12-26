@@ -4,11 +4,11 @@ const assert = require('node:assert/strict');
 const { loadConfig, ConfigError } = require('../src/config');
 const { randomSecret } = require('./helpers');
 
-const base = () => ({ NODE_ENV: 'test', DB_DIALECT: 'sqlite', JWT_SECRET: randomSecret() });
+const base = () => ({ NODE_ENV: 'test', DATABASE_URL: 'postgres://h/db', JWT_SECRET: randomSecret() });
 
-test('loads defaults for sqlite', () => {
+test('loads defaults', () => {
   const c = loadConfig(base());
-  assert.equal(c.dialect, 'sqlite');
+  assert.equal(c.databaseUrl, 'postgres://h/db');
   assert.equal(c.port, 4100);
   assert.deepEqual(c.corsOrigins, []);
   assert.equal(c.limits.loginMaxAttempts, 5);
@@ -19,10 +19,12 @@ test('rejects a missing or short JWT secret', () => {
   assert.throws(() => loadConfig({ ...base(), JWT_SECRET: 'short' }), /JWT_SECRET/);
 });
 
-test('rejects an unknown dialect and postgres without DATABASE_URL', () => {
-  assert.throws(() => loadConfig({ ...base(), DB_DIALECT: 'mysql' }), /DB_DIALECT/);
-  assert.throws(() => loadConfig({ ...base(), DB_DIALECT: 'postgres' }), /DATABASE_URL/);
-  assert.equal(loadConfig({ ...base(), DB_DIALECT: 'postgres', DATABASE_URL: 'postgres://h/db' }).dialect, 'postgres');
+test('refuses to start without DATABASE_URL: PostgreSQL is the only database', () => {
+  const { DATABASE_URL, ...rest } = base();
+  assert.equal(DATABASE_URL, 'postgres://h/db');
+  assert.throws(() => loadConfig(rest), /DATABASE_URL/);
+  // The old switches no longer select another engine, also in production.
+  assert.throws(() => loadConfig({ ...rest, NODE_ENV: 'production', DB_DIALECT: 'sqlite', DB_STORAGE: './x.sqlite', BCRYPT_ROUNDS: '12' }), /DATABASE_URL/);
 });
 
 test('bcrypt cost is bounded and strict in production', () => {
@@ -51,7 +53,7 @@ test('tables are synced automatically outside production only, unless DB_SYNC sa
 
 test('a bad config raises a ConfigError that names the variable only', () => {
   assert.throws(
-    () => loadConfig({ JWT_SECRET: 'short' }),
+    () => loadConfig({ DATABASE_URL: 'postgres://h/db', JWT_SECRET: 'short' }),
     (err) => err instanceof ConfigError && /^JWT_SECRET: /.test(err.message),
   );
 });
@@ -64,16 +66,16 @@ test('the proxy count defaults to one on Render and to none elsewhere, and TRUST
 });
 
 test('the site address defaults to the public site in production and to the local one elsewhere', () => {
-  const db = { DB_DIALECT: 'sqlite', JWT_SECRET: randomSecret() };
+  const db = { DATABASE_URL: 'postgres://h/db', JWT_SECRET: randomSecret() };
   assert.equal(loadConfig({ ...db, NODE_ENV: 'production' }).siteUrl, 'https://dslkit.app');
   assert.equal(loadConfig({ ...db, NODE_ENV: 'test' }).siteUrl, 'http://localhost:5173');
   assert.equal(loadConfig({ ...db, NODE_ENV: 'production', SITE_URL: 'https://example.test/' }).siteUrl, 'https://example.test');
 });
 
 test('the cookie domain must be a known site domain', () => {
-  const base = { NODE_ENV: 'test', JWT_SECRET: 'x'.repeat(40) };
+  const base = { NODE_ENV: 'test', DATABASE_URL: 'postgres://h/db', JWT_SECRET: 'x'.repeat(40) };
   assert.equal(loadConfig(base).cookieDomain, '');
-  assert.equal(loadConfig({ ...base, NODE_ENV: 'production', DB_DIALECT: 'sqlite' }).cookieDomain, '.dslkit.app');
+  assert.equal(loadConfig({ ...base, NODE_ENV: 'production' }).cookieDomain, '.dslkit.app');
   assert.equal(loadConfig({ ...base, COOKIE_DOMAIN: 'dslkit.app' }).cookieDomain, 'dslkit.app');
   assert.throws(() => loadConfig({ ...base, COOKIE_DOMAIN: 'evil.example' }), /COOKIE_DOMAIN/);
 });
