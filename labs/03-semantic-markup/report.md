@@ -246,7 +246,7 @@ Google Rich Results Test не запускался: сайт не опублик
 
       <section class="section" id="notations" aria-labelledby="notations-title">
         <h2 class="section__title" id="notations-title">Нотации</h2>
-        <p class="section__lead">В редакторе 34 нотации, здесь основные. SysML, ArchiMate и DMN в планах.</p>
+        <p class="section__lead">В редакторе 35 нотации, здесь основные. SysML, ArchiMate и DMN в планах.</p>
         <ul class="cards" id="notations-list">
           <li class="cards__item" data-status="beta">
             <article class="card">
@@ -373,7 +373,7 @@ Google Rich Results Test не запускался: сайт не опублик
             <h3 class="plan__title">Free</h3>
             <p class="plan__price"><span class="plan__amount">0 USD</span> <span class="plan__period">бесплатно, с квотами</span></p>
             <ul class="plan__list">
-              <li>До 5 новых диаграмм в день (UTC), до 500 всего</li>
+              <li>До 20 новых диаграмм в день (UTC), до 500 всего</li>
               <li>Хранилище до 50 МБ</li>
               <li>ИИ: 20 запросов в сутки, 5 в минуту</li>
               <li>Все доступные нотации</li>
@@ -441,6 +441,9 @@ Google Rich Results Test не запускался: сайт не опублик
             <li class="footer__item"><a class="footer__link" href="#faq">Вопросы и ответы</a></li>
             <li class="footer__item"><a class="footer__link" href="request.html">Заявка на связь</a></li>
             <li class="footer__item"><a class="footer__link" href="privacy.html">Политика конфиденциальности</a></li>
+            <li class="footer__item"><a class="footer__link" href="terms.html">Условия использования</a></li>
+            <li class="footer__item"><a class="footer__link" href="offer.html">Оферта</a></li>
+            <li class="footer__item"><a class="footer__link" href="refund.html">Возврат</a></li>
             <li class="footer__item"><a class="footer__link" href="en/" hreflang="en" lang="en">English version</a></li>
           </ul>
         </nav>
@@ -710,7 +713,7 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/request-received.html',
   ])
     assert.ok(names.includes(page), page);
-  assert.equal(names.length, 46);
+  assert.equal(names.length, 52);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);

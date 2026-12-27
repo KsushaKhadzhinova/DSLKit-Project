@@ -1,5 +1,5 @@
 // The rules of the balanced scorecard (ССП). The source is the method of Kaplan and Norton and the report of lab 4; the clauses are not checked against the original yet.
-const SOURCE = { doc: 'Kaplan, Norton: The Balanced Scorecard (1996); МБП lab 4', clause: null, verified: false };
+const SOURCE = { doc: 'Kaplan, Norton: The Balanced Scorecard (1996); МБП lab 4', clause: null, verified: false, origin: 'method' };
 
 export const BSC_RULES = [
   {
