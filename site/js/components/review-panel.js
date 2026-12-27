@@ -268,10 +268,8 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
       apply.addEventListener('click', () => {
         showCode(root, codeLines, fix.source);
         page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
-        const after = reviewCode(readCode(codeLines), { lang });
-        show(readCode(codeLines), after);
-        const count = (severity) => after.issues.filter((issue) => issue.severity === severity).length;
-        notify(root, t('fixApplied', { e: count('error'), w: count('warning') }), 'success');
+        show(readCode(codeLines), reviewCode(readCode(codeLines), { lang }));
+        notify(root, t('fixApplied', { e: fix.errors, w: fix.warnings }), 'success');
       });
       const diff = el('div', 'review__diff');
       const rows = diffLines(code, fix.source);
