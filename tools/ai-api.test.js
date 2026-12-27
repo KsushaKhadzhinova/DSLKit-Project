@@ -368,6 +368,35 @@ test('only this computer spends the key without an account; elsewhere the accoun
   assert.equal((await send('second')).status, 200);
 });
 
+test('an account with an unconfirmed email gets 403 on every spending route and no token is spent', async () => {
+  const env = { ANTHROPIC_API_KEY: KEY, AI_ALLOWED_HOSTS: 'app.example.com' };
+  const body = { mode: 'idea', text: 'a flowchart of an order' };
+  const seen = [];
+  const { handler, calls } = make([text(GOOD)], env, {
+    authorize: async (req) => req.headers.authorization ?? null,
+    confirmed: async (user) => (seen.push(user), user === 'ok'),
+  });
+  const send = (url, user) => run(handler, { ip: '203.0.113.5', url, body, headers: { host: 'app.example.com', authorization: user } });
+  for (const url of ['/api/ai/generate', '/api/ai/clarify', '/api/ai/chat']) {
+    const refused = await send(url, 'new');
+    assert.equal(refused.status, 403);
+    assert.equal(refused.json().error.code, 'email-not-confirmed');
+    assert.match(refused.json().error.message, /Confirm your email.*Подтвердите почту/);
+  }
+  assert.equal(calls.length, 0);
+  assert.equal((await send('/api/ai/generate', 'ok')).status, 200);
+  // A guest is told to sign in and confirm, in both languages.
+  const guest = await run(make([text(GOOD)], env, { authorize: async () => null, confirmed: async () => true }).handler, {
+    ip: '203.0.113.5',
+    url: '/api/ai/generate',
+    body,
+    headers: { host: 'app.example.com' },
+  });
+  assert.equal(guest.status, 401);
+  assert.match(guest.json().error.message, /Sign in and confirm your email.*Войдите и подтвердите почту/);
+  assert.deepEqual(seen.includes('ok'), true);
+});
+
 test('an account has its own daily limit kept by the store, a cap on the input and on the answer (security scenario S-11)', async () => {
   const env = { ANTHROPIC_API_KEY: KEY, AI_USER_DAILY_LIMIT: '2', AI_MAX_INPUT_CHARS: '100', AI_MAX_OUTPUT_TOKENS: '300', AI_ALLOWED_HOSTS: 'app.example.com' };
   const taken = [];
