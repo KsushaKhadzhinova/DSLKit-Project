@@ -20,7 +20,7 @@ const open = ({ html = '<!doctype html><html lang="ru"><body></body></html>', st
 
 test('words of refusal make an error toast, other messages a success one', () => {
   assert.equal(kindOf('Не удалось сохранить.'), 'error');
-  assert.equal(kindOf('Beta limit: 5 new diagrams a day'), 'error');
+  assert.equal(kindOf('Beta limit: 20 new diagrams a day'), 'error');
   assert.equal(kindOf('Сохранено 10:05'), 'success');
 });
 
