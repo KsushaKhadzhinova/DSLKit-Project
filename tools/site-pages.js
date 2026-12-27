@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { PRICING } from './site-pages-pricing.js';
 
 // One template of the page frame (header, footer, head) and one dictionary per language.
 // Both site/<slug>.html and site/en/<slug>.html are written from them, so a change of the frame is made once.
@@ -79,12 +80,18 @@ const THEME_ICONS = `<svg class="theme__icon theme__icon--moon" viewBox="0 0 24 
             >`;
 
 // The text of the pages that are built from the template: the title of the tab, the id of the heading and the markup inside <main>.
+const section = (id, body) => `<section class="section" aria-labelledby="${id}">
+        ${body}
+      </section>`;
+
 export const PAGES = {
+  pricing: PRICING,
   thanks: {
-    id: 'thanks-title',
     ru: {
       title: 'Заявка сохранена в этом браузере – DSLKit',
-      main: `<h1 class="section__title" id="thanks-title">Заявка сохранена в этом браузере</h1>
+      main: section(
+        'thanks-title',
+        `<h1 class="section__title" id="thanks-title">Заявка сохранена в этом браузере</h1>
         <p class="section__lead">
           Спасибо за интерес к DSLKit. Заявка записана в память вашего браузера (LocalStorage) и больше никуда не отправлена: письмо не придёт, потому что
           сервера для рассылки пока нет.
@@ -96,10 +103,13 @@ export const PAGES = {
           <a class="button button--primary" href="app/editor.html">Открыть редактор</a>
           <a class="button" href="./">На главную</a>
         </p>`,
+      ),
     },
     en: {
       title: 'Your request is saved in this browser – DSLKit',
-      main: `<h1 class="section__title" id="thanks-title">Your request is saved in this browser</h1>
+      main: section(
+        'thanks-title',
+        `<h1 class="section__title" id="thanks-title">Your request is saved in this browser</h1>
         <p class="section__lead">
           Thank you for your interest in DSLKit. The request is written to the memory of your browser (LocalStorage) and is not sent anywhere: no email will
           arrive, because there is no mailing server yet.
@@ -109,23 +119,64 @@ export const PAGES = {
           <a class="button button--primary" href="app/editor.html">Open the editor</a>
           <a class="button" href="./">Home page</a>
         </p>`,
+      ),
     },
   },
   'request-received': {
-    id: 'request-title',
     ru: {
       title: 'Заявка получена · DSLKit',
-      main: `<h1 class="section__title" id="request-title">Заявка получена</h1>
+      main: section(
+        'request-title',
+        `<h1 class="section__title" id="request-title">Заявка получена</h1>
         <p class="section__lead">Заявка сохранена на сервере. Если отправка почты настроена, подтверждение придёт на указанный адрес.</p>
         <p class="actions"><a class="button button--primary" href="app/editor.html">Открыть редактор</a></p>`,
+      ),
     },
     en: {
       title: 'Request received · DSLKit',
-      main: `<h1 class="section__title" id="request-title">Request received</h1>
+      main: section(
+        'request-title',
+        `<h1 class="section__title" id="request-title">Request received</h1>
         <p class="section__lead">Your request is saved on the server. If email delivery is configured, a confirmation will go to the address you provided.</p>
         <p class="actions"><a class="button button--primary" href="app/editor.html">Open the editor</a></p>`,
+      ),
     },
   },
+};
+
+// A <meta> tag on one line, or one attribute per line when it is longer than the print width of Prettier (as Prettier writes it).
+const meta = (first, second) => {
+  const line = `    <meta ${first} ${second} />`;
+  return line.length <= 160 ? line : `    <meta\n      ${first}\n      ${second}\n    />`;
+};
+
+// The part of <head> between the viewport and the icons: a service page is closed for robots, a page with a `description` is indexed and has the social and language tags.
+const headBody = (slug, lang, up, here) => {
+  const page = PAGES[slug][lang];
+  const icons = `    <link rel="icon" href="${up}images/favicon.svg" type="image/svg+xml" />\n    <link rel="apple-touch-icon" href="${up}images/icons/apple-touch-icon.png" />\n${lang === 'ru' && PAGES[slug].early ? '    <script src="js/lang-early.js"></script>\n' : ''}    <link rel="stylesheet" href="${up}css/style.css" />`;
+  const canonical = `    <link rel="canonical" href="https://dslkit.app/${here}" />`;
+  if (!page.description) {
+    return `    <meta name="robots" content="noindex" />\n    <title>${page.title}</title>\n    <meta name="theme-color" content="#2563eb" />\n${canonical}\n${icons}`;
+  }
+  const url = (path) => `https://dslkit.app/${path}`;
+  const slugPath = `${slug}.html`;
+  return [
+    `    <title>${page.title}</title>`,
+    meta('name="description"', `content="${page.description}"`),
+    '    <meta name="theme-color" content="#2563eb" />',
+    canonical,
+    '    <meta property="og:type" content="website" />',
+    '    <meta property="og:site_name" content="DSLKit" />',
+    `    <meta property="og:title" content="${page.title}" />`,
+    meta('property="og:description"', `content="${page.description}"`),
+    `    <meta property="og:url" content="${url(here)}" />`,
+    `    <meta property="og:locale" content="${lang === 'ru' ? 'ru_RU' : 'en_US'}" />`,
+    `    <meta property="og:locale:alternate" content="${lang === 'ru' ? 'en_US' : 'ru_RU'}" />`,
+    `    <link rel="alternate" hreflang="ru" href="${url(slugPath)}" />`,
+    `    <link rel="alternate" hreflang="en" href="${url(`en/${slugPath}`)}" />`,
+    `    <link rel="alternate" hreflang="x-default" href="${url(`en/${slugPath}`)}" />`,
+    icons,
+  ].join('\n');
 };
 
 export const renderPage = (slug, lang) => {
@@ -140,13 +191,7 @@ export const renderPage = (slug, lang) => {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="robots" content="noindex" />
-    <title>${page[lang].title}</title>
-    <meta name="theme-color" content="#2563eb" />
-    <link rel="canonical" href="https://dslkit.app/${here}" />
-    <link rel="icon" href="${up}images/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="${up}images/icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="${up}css/style.css" />
+${headBody(slug, lang, up, here)}
   </head>
   <body class="page">
     <a class="skip-link" href="#main">${t.skip}</a>
@@ -188,9 +233,7 @@ export const renderPage = (slug, lang) => {
       </div>
     </header>
     <main class="main" id="main">
-      <section class="section" aria-labelledby="${page.id}">
-        ${page[lang].main}
-      </section>
+      ${page[lang].main}
     </main>
     <footer class="footer">
       <div class="footer__inner">
