@@ -11,7 +11,7 @@ const looksLikeEmail = (value) => {
 };
 
 export const TEXTS = {
-  title: { ru: 'Поделиться', en: 'Share' },
+  title: { ru: 'Участники проекта', en: 'Project people' },
   close: { ru: 'Закрыть', en: 'Close' },
   members: { ru: 'Участники', en: 'People with access' },
   invitations: { ru: 'Приглашения', en: 'Invitations' },
@@ -114,7 +114,7 @@ const inviteForm = ({ root, t, lang, body }, api, id, status, again) => {
 
 /** @param {{ root?: Document, storage?: any, navigate?: (url: string) => void, connect?: typeof openApi }} [options] */
 export const initShareDialog = ({ root = document, storage, navigate, connect = openApi } = {}) => {
-  const opener = root.querySelector('[data-action="share"]');
+  const opener = root.querySelector('[data-action="collab"]');
   if (!opener) return null;
   const lang = pageLanguage(root);
   const t = (key) => pick(TEXTS[key], lang);

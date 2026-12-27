@@ -7,7 +7,7 @@ import { createServerApi } from '../../site/js/storage/server-api.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 import { createFakeServer } from './fake-server.js';
 
-const EDITOR = '<button data-action="share">Share</button>';
+const EDITOR = '<button data-action="collab">Share</button>';
 const DASH = '<main class="dashboard"><h1>x</h1></main>';
 const page = (body, lang = 'en', url = 'http://localhost/app/editor.html?p=L1') => {
   const window = new JSDOM(`<!doctype html><html lang="${lang}"><body>${body}</body></html>`, { url }).window;
@@ -48,7 +48,7 @@ const WAITING = ['GET /projects/p1/invitations', [200, { items: [{ id: 'i1', ema
 const owned = () => Object.fromEntries([MEMBERS, WAITING]);
 const open = async (f, options = {}) => {
   const api = initShareDialog({ root: f.d, storage: f.storage, ...options });
-  f.d.querySelector('[data-action="share"]').click();
+  f.d.querySelector('[data-action="collab"]').click();
   await tick();
   return api;
 };
@@ -62,7 +62,7 @@ test('a guest is asked to sign in', async () => {
   const window = page(EDITOR);
   const storage = createStorage(createMemoryBackend());
   initShareDialog({ root: window.document, storage });
-  window.document.querySelector('[data-action="share"]').click();
+  window.document.querySelector('[data-action="collab"]').click();
   assert.match(window.document.querySelector('.share__body').textContent, /sign in to invite/);
   window.document.querySelector('.modal__close').click();
   assert.equal(window.document.querySelector('dialog').hasAttribute('open'), false);
