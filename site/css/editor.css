@@ -3432,3 +3432,7 @@ textarea.dialog__input {
   min-height: 2.75rem;
   font: inherit;
 }
+
+.lessons__badge {
+  font-weight: 600;
+}

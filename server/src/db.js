@@ -213,6 +213,18 @@ function defineModels(sequelize) {
 
   const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
   const FeedbackReport = sequelize.define('FeedbackReport', require('./feedback-model').columns, { tableName: 'feedback_reports', timestamps: false });
+  const LessonProgress = sequelize.define(
+    'LessonProgress',
+    {
+      userId: { type: DataTypes.UUID, primaryKey: true },
+      lessonId: { type: DataTypes.STRING(40), primaryKey: true },
+      stepId: { type: DataTypes.STRING(40), primaryKey: true },
+      doneAt: { type: DataTypes.DATE, allowNull: false },
+    },
+    { tableName: 'lesson_progress', timestamps: false },
+  );
+  User.hasMany(LessonProgress, { foreignKey: 'userId', onDelete: 'CASCADE' });
+
   return {
     User,
     Project,
@@ -228,6 +240,7 @@ function defineModels(sequelize) {
     RequestLog,
     WaitlistRequest,
     FeedbackReport,
+    LessonProgress,
   };
 }
 

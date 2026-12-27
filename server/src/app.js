@@ -13,6 +13,7 @@ const { projectRoutes } = require('./routes-projects');
 const { waitlistRoutes } = require('./routes-waitlist');
 const { feedbackRoutes } = require('./routes-feedback');
 const { adminRoutes } = require('./routes-admin');
+const { lessonRoutes } = require('./routes-lessons');
 const { billingRoutes } = require('./routes-billing');
 const { createProvider } = require('./billing/provider');
 const { effectivePlan, limitsFor } = require('./plans');
@@ -89,6 +90,7 @@ function createApp({
   );
   const provider = createProvider(config.billing, config.siteUrl, billingFetch);
   app.use('/api', billingRoutes({ config, db, authenticate: auth, limit, now, provider, logger }));
+  app.use('/api', lessonRoutes({ db, authenticate: auth, now }));
   app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
   app.use(
     '/api',

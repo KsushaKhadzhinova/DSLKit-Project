@@ -4,7 +4,7 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
   const refresh = new Map();
   const access = new Map();
   let serial = 0;
-  const state = { down: false, calls: [], failWith: null, accessSeconds: 600, confirmRequired: false, links: [], bodies: [] };
+  const state = { down: false, calls: [], failWith: null, accessSeconds: 600, confirmRequired: false, links: [], bodies: [], lessons: {} };
   const id = () => `00000000-0000-4000-8000-${String(++serial).padStart(12, '0')}`;
   const json = (status, data) => new Response(data === null ? null : JSON.stringify(data), { status });
   const fail = (status, code, extra = {}) => json(status, { error: { code, message: code, ...extra } });
@@ -84,6 +84,11 @@ export const createFakeServer = ({ now = () => Date.now() } = {}) => {
     const token = (init.headers?.Authorization ?? '').replace('Bearer ', '');
     const owner = access.get(token);
     if (!owner) return fail(401, 'unauthorized');
+    if (path === '/lessons/progress') {
+      const saved = (state.lessons[owner] ??= {});
+      if (method === 'PUT') for (const [lesson, steps] of Object.entries(body.progress)) saved[lesson] = [...new Set([...(saved[lesson] ?? []), ...steps])];
+      return json(200, { progress: saved });
+    }
     const mine = projects.filter((p) => p.owner === owner);
     if (path === '/me' && method === 'DELETE') {
       const user = users.find((u) => u.id === owner);

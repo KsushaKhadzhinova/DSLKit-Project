@@ -35,4 +35,17 @@ export const markDone = (storage, lesson, stepId) => {
   return next;
 };
 
+// The union of two progress maps: a step done in either place stays done (the order of the lesson decides the order of the steps).
+export const mergeProgress = (first, second) => {
+  const merged = {};
+  for (const lesson of LESSONS) {
+    const ids = new Set([...doneSteps(first, lesson), ...doneSteps(second, lesson)]);
+    const steps = lesson.steps.filter((step) => ids.has(step.id)).map((step) => step.id);
+    if (steps.length > 0) merged[lesson.id] = steps;
+  }
+  return merged;
+};
+
+export const writeProgress = (storage, progress) => storage.set(STORAGE_KEY, progress);
+
 export const isLessonDone = (progress, lesson) => doneSteps(progress, lesson).length === lesson.steps.length;
