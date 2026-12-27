@@ -160,7 +160,7 @@ describe('password reset', () => {
       },
     });
     try {
-      const user = await failing.signup();
+      const user = await failing.db.User.create({ email: uniqueEmail(), passwordHash: 'x', displayName: 'A', emailVerifiedAt: new Date() });
       const res = await failing.api('POST', REQUEST, { body: { email: user.email } });
       assert.equal(res.status, 202);
     } finally {

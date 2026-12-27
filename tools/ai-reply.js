@@ -1,3 +1,4 @@
+import { TOPIC_FRAME } from './ai-topic.js';
 // The shape of an answer of the AI chat and the system prompt that asks for it. The model answers with one JSON object (REPLY_SCHEMA);
 // normalizeReply makes whatever came back safe for the page: limits, order and the always-present "Other" are enforced here, not trusted to the model.
 export const REPLY_LIMITS = { questions: 4, options: 4, minOptions: 2, nextSteps: 3, text: 2000, label: 80, description: 140, change: 160, changes: 12 };
@@ -61,6 +62,8 @@ export const systemPrompt = (lang) =>
     'Say plainly what is done, what is not done and what is not checked (status).',
     'When you change the diagram, list what changes in diagram.changes and give the full new text in diagram.source; the user applies or rejects it.',
     `Finish with ${REPLY_LIMITS.nextSteps - 1} to ${REPLY_LIMITS.nextSteps} short next steps (nextSteps).`,
+    TOPIC_FRAME,
+    'In this chat a refusal is the summary alone, with no questions and no diagram.',
   ].join('\n');
 
 const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');

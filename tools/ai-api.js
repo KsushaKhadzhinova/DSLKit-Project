@@ -2,6 +2,21 @@ import { NOTATION_KEYS, formatProblem, parseDiagram } from '../site/js/notations
 import { handleChat } from './ai-chat.js';
 import { handleClarify } from './ai-questions.js';
 import { PROVIDERS, checkBaseUrl, createAsk } from './ai-provider.js';
+import {
+  WORST_INPUT_TOKENS,
+  DEFAULT_BUDGET_USD,
+  DEFAULT_PRICE_IN,
+  DEFAULT_PRICE_OUT,
+  WARN_SHARE,
+  budgetMessage,
+  costMicro,
+  createMemorySpend,
+  monthEnd,
+  monthOf,
+  tokensOf,
+  worstCase,
+} from './ai-budget.js';
+import { TOPIC_FRAME, checkTopic, refusalText } from './ai-topic.js';
 import { reviewWithAi } from './ai-review.js';
 import { buildReference } from './dsl-reference.js';
 import { listNotations } from './render-api.js';
@@ -58,6 +73,7 @@ export const buildSystemPrompt = (reference, lang) => {
     `Write the labels in ${lang === 'en' ? 'English' : 'Russian'} unless the input uses another language. Identifiers may be Latin or Cyrillic letters, digits, "_" and "-"; labels go in double quotes.`,
     'Every link must point to declared elements. Give every diagram a start and an end where the notation has them.',
     `Language reference:\n${reference.slice(0, MAX_REFERENCE)}`,
+    TOPIC_FRAME,
   ].join('\n\n');
 };
 
@@ -127,7 +143,18 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 // `quotaFor(user)` gives `{plan, aiPerDay, aiPerMinute}`; the limits of a Pro account replace the defaults.
 // `usage.take(user, limit)` keeps the requests of each account per day in the database (see server/src/ai-usage.js); without it only the limits in memory apply.
 // A request is counted right before the provider is called, and `usage.refund(user, day)` gives it back when the provider did not answer.
-export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now, readReference, authorize, usage, quotaFor } = {}) => {
+export const createAiHandler = ({
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  now = Date.now,
+  readReference,
+  authorize,
+  confirmed,
+  usage,
+  spend = createMemorySpend(),
+  warn = console.warn,
+  quotaFor,
+} = {}) => {
   const hits = new Map();
   const day = { key: '', count: 0 };
   const refunds = { key: '', counts: new Map() };
@@ -152,6 +179,8 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       maxInput: positive(env.AI_MAX_INPUT_CHARS, DEFAULT_MAX_INPUT),
       maxTokens: positive(env.AI_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT),
       imageBytes: positive(env.AI_MAX_IMAGE_MB, DEFAULT_IMAGE_MB) * 1024 * 1024,
+      budget: Math.round(positive(env.AI_MONTHLY_BUDGET_USD, DEFAULT_BUDGET_USD) * 1_000_000),
+      prices: { input: positive(env.AI_PRICE_INPUT_USD, DEFAULT_PRICE_IN), output: positive(env.AI_PRICE_OUTPUT_USD, DEFAULT_PRICE_OUT) },
     };
   };
 
@@ -179,13 +208,33 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
     return false;
   };
 
+  const costOf = (body, config) => costMicro(tokensOf(body) ?? { input: WORST_INPUT_TOKENS, output: config.maxTokens }, config.prices);
+  // One warning to the log when a month passes 80% of its money.
+  const warned = { month: '' };
+  const warnAt = (month, spent, limit) => {
+    if (spent < limit * WARN_SHARE || warned.month === month) return;
+    warned.month = month;
+    warn(`AI budget: ${Math.round((spent / limit) * 100)}% of the month ${month} is used (${(spent / 1e6).toFixed(2)} of ${(limit / 1e6).toFixed(2)} USD)`);
+  };
+
   // Counts one provider request of an account. `refused` is the answer of the store when the day is used up;
   // `settle` gives the request back unless the provider answered. An account gets back at most `limit` requests a day,
   // so failures made on purpose cannot call the provider without end.
   const meter = (user, limit) => {
     let taken = null;
     let answered = false;
+    let reserved = null;
+    let cost = 0;
     return {
+      // Takes the worst case of this request from the money of the month; answers the refusal or null.
+      async reserve(config) {
+        const month = monthOf(now());
+        const amount = worstCase(config) * (MAX_RETRIES + 1);
+        const result = await spend.reserve(month, amount, config.budget);
+        if (!result.ok) return { resetAt: monthEnd(now()) };
+        reserved = { month, amount, limit: config.budget };
+        return null;
+      },
       async charge() {
         if (!usage || user === null) return null;
         const used = await usage.take(user, limit);
@@ -199,10 +248,29 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
           fetchImpl: async (url, options) => {
             const answer = await fetchImpl(url, options);
             answered ||= answer.ok;
-            return answer;
+            if (!answer.ok) return answer;
+            // The real cost comes from the tokens of the answer; an answer without them is counted at its worst case.
+            return {
+              ok: true,
+              status: answer.status,
+              json: async () => {
+                const body = await answer.json();
+                cost += costOf(body, config);
+                return body;
+              },
+            };
           },
         })(system, messages),
       async settle() {
+        if (reserved !== null) {
+          const { month, amount, limit } = reserved;
+          reserved = null;
+          // The reservation is replaced by the real cost; a failing store only keeps the reservation, which is the safe side.
+          await spend
+            .adjust(month, cost - amount)
+            .then((spent) => warnAt(month, spent, limit))
+            .catch(() => {});
+        }
         if (taken === null || answered) return;
         if (refunds.key !== taken.day) {
           refunds.key = taken.day;
@@ -218,10 +286,16 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
   };
   // The limit of the whole server, then the limit of the account. Answers the request and is true when one of them is used up.
   const exhausted = async (res, config, quota) => {
-    if (dayExhausted(config.daily)) return fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up', dayInfo(config.daily));
+    const over = await quota.reserve(config);
+    if (over) return fail(res, 429, 'budget-exhausted', budgetMessage, { resetAt: over.resetAt });
+    if (dayExhausted(config.daily)) {
+      await quota.settle();
+      return fail(res, 429, 'daily-limit', 'The daily limit of AI requests is used up', dayInfo(config.daily));
+    }
     const refused = await quota.charge();
     if (!refused) return false;
     day.count -= 1;
+    await quota.settle();
     return fail(res, 429, 'user-daily-limit', 'Your daily limit of AI requests is used up', { limit: refused.limit, resetAt: refused.resetAt });
   };
 
@@ -299,7 +373,10 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       let account = null;
       if (SPENDING.has(pathname) && !isLocal(req)) {
         const user = authorize ? await authorize(req) : null;
-        if (!user) return fail(res, 401, 'auth', 'Sign in to use the AI on this server');
+        if (!user) return fail(res, 401, 'auth', 'Sign in and confirm your email to use the AI / Войдите и подтвердите почту, чтобы пользоваться ИИ');
+        // The AI is for accounts whose email address is confirmed; a server without the check (`confirmed`) keeps the old rule.
+        if (confirmed && !(await confirmed(user)))
+          return fail(res, 403, 'email-not-confirmed', 'Confirm your email to use the AI / Подтвердите почту, чтобы пользоваться ИИ');
         // Behind a proxy every visitor has one address, so the limit follows the account.
         client = `user:${user}`;
         account = user;
@@ -351,6 +428,8 @@ export const createAiHandler = ({ env = process.env, fetchImpl = globalThis.fetc
       if (checked.input === undefined) return fail(res, checked.status, checked.code, checked.message);
       const wait = rateLimited(client, perMinute);
       if (wait > 0) return fail(res, 429, 'rate-limit', 'Too many requests, try again later', { retryAfter: wait }, { 'Retry-After': String(wait) });
+      // A question about something else gets a refusal before any token is spent. Code, pictures and reviews are checked by the parser.
+      if (checked.input.mode === 'idea' && !checkTopic(checked.input.text).ok) return fail(res, 422, 'off-topic', refusalText(body.lang ?? 'ru'));
       if (await exhausted(res, config, quota)) return true;
       let result;
       try {

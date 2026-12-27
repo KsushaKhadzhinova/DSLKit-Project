@@ -106,6 +106,8 @@ export function initAnalytics({ root, storage = getStorage(root.defaultView), co
       ad_personalization: 'denied',
     });
     consent('consent', 'update', { analytics_storage: 'granted' });
+    // Measurement only: no Google signals, no ad personalization, cookies live two months at most.
+    queue.push(['set', { allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: 5184000 }]);
     queue.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
 
     const script = root.createElement('script');
