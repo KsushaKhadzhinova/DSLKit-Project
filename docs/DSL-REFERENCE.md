@@ -658,11 +658,8 @@ depend test -> package
 ### UML — диаграмма классов
 
 - Заголовок: `diagram uml class`
-- Элементы: `class`, `abstract class`, `interface`; стереотип после имени: `class Покупатель <<сущность>>`
-- Члены: `+` открытый, `-` закрытый, `#` защищённый, `~` пакетный; `/имя` производный атрибут; `{static}` (подчёркивается) и `{abstract}` (курсив) ставят перед именем; атрибут `имя: Тип [0..*] = значение`
-- Связи: `--|>` наследование, `..|>` реализация, `-->` и `--` ассоциация, `o--` агрегация, `*--` композиция, `..>` зависимость; конец связи `"кратность"` или `"кратность : роль"`
-- Проверки: абстрактные операции только в абстрактном классе, абстрактный атрибут и static abstract есть ошибка, члены интерфейса открыты, роль не повторяет имя атрибута, кратность и роль только у ассоциаций
-- Экспорт: graphviz, mermaid, plantuml, SVG
+- Элементы: пишутся в коде, см. пример
+- Связи: пишутся в коде, см. пример
 - Экспорт: graphviz, mermaid, plantuml
 
 Пример:
@@ -672,15 +669,18 @@ diagram uml class "Магазин"
 abstract class Человек pos=170x120 {
   - имя: String
   + получитьИмя(): String
+  {abstract} + описать(): String
 }
 interface Оплачиваемый pos=520x120 {
   + оплатить(сумма: Деньги): Чек
 }
-class Покупатель pos=170x290 {
+class Покупатель <<сущность>> pos=170x290 {
   - почта: String
+  - /скидка: Деньги
   + оформитьЗаказ(товар: Товар): Заказ
 }
 class Заказ pos=520x290 {
+  {static} # счётчик: Integer = 0
   + итого(): Деньги
 }
 class Товар pos=840x290 {
@@ -688,8 +688,9 @@ class Товар pos=840x290 {
 }
 Покупатель --|> Человек
 Заказ ..|> Оплачиваемый
-Покупатель "1" --> "0..*" Заказ : оформляет
+Покупатель "1" --> "0..* : заказы" Заказ : оформляет
 Заказ "1" *-- "1..*" Товар : содержит
+Заказ ..> Товар
 ```
 
 Тот же пример на английском:
@@ -699,15 +700,18 @@ diagram uml class "Shop"
 abstract class Person pos=170x120 {
   - name: String
   + getName(): String
+  {abstract} + describe(): String
 }
 interface Payable pos=520x120 {
   + pay(amount: Money): Receipt
 }
-class Customer pos=170x290 {
+class Customer <<entity>> pos=170x290 {
   - email: String
+  - /discount: Money
   + placeOrder(item: Item): Order
 }
 class Order pos=520x290 {
+  {static} # count: Integer = 0
   + total(): Money
 }
 class Item pos=840x290 {
@@ -715,8 +719,9 @@ class Item pos=840x290 {
 }
 Customer --|> Person
 Order ..|> Payable
-Customer "1" --> "0..*" Order : places
-Order "1" *-- "1..*" Item : contains
+Customer "1 : buyer" --> "0..* : orders" Order : places
+Order "1" *-- "1..* : lines" Item : contains
+Order ..> Item : uses
 ```
 
 ### UML — диаграмма объектов
@@ -1482,6 +1487,53 @@ answer q1 -> q2 "yes"
 answer q1 -> sqlite "no"
 answer q2 -> pg "yes"
 answer q2 -> mongo "no"
+```
+
+### PERT — сетевой график
+
+- Заголовок: `diagram pert`
+- Элементы: `event`, `activity`
+- Связи: `precedes`
+- Экспорт: graphviz, mermaid, plantuml
+
+`activity id "Название"` задаёт работу. Время: `duration=4` или три оценки PERT `o=2 m=4 p=6` (оптимистичная, вероятная, пессимистичная). Ожидаемое время te = (o + 4m + p) / 6 печатается под названием. `event id "Название"` это точка плана без длительности. `precedes a -> b`: b начинается после a.
+
+Ошибки с номером строки: время не число, не хватает оценок, нарушен порядок o ≤ m ≤ p, цикл зависимостей. Предупреждения: нет времени, несколько начал или концов, работа без связей. Совет называет критический путь и его длину.
+
+Пример:
+
+```
+diagram pert "Сетевой график релиза"
+event start "Старт"
+activity design "Проектирование" o=2 m=4 p=6
+activity build "Разработка" o=5 m=8 p=17
+activity docs "Документация" duration=4
+activity test "Тестирование" o=2 m=3 p=4
+event done "Релиз"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done
+```
+
+Тот же пример на английском:
+
+```
+diagram pert "Release network"
+event start "Start"
+activity design "Design" o=2 m=4 p=6
+activity build "Build" o=5 m=8 p=17
+activity docs "Write docs" duration=4
+activity test "Test" o=2 m=3 p=4
+event done "Release"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done
 ```
 
 ### eEPC — цепочка процессов по событиям

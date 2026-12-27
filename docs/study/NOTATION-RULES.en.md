@@ -455,3 +455,13 @@ Sources: [Nüttgens, Rump: EPC syntax and semantics](https://www.bwl.uni-hamburg
 
 - A perspective of every goal, a type (lead or lag) and a goal for every measure, the ends of every link, the strength, loops of influences (errors).
 - An influence that runs down the perspectives, a goal without a measure, more than 3 measures per goal, more than 25 goals (warnings).
+
+## PERT (`pert`)
+
+**Rules**
+
+- Source: the PERT/Cost guide of the US Department of Defense and NASA (1962), clause not confirmed against the original. Work is a network of activities and events without loops; each activity has the expected time te = (o + 4m + p) / 6 with o ≤ m ≤ p; the longest chain is the critical path.
+
+**What the editor checks**
+
+- Numbers and order of the estimates, loops, several starts or ends, isolated work; the critical path is given as a hint.

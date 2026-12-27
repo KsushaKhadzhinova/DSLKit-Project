@@ -102,6 +102,7 @@ export const RULE_LIST = [
       'decision',
       'epc',
       'bsc',
+      'pert',
     ],
     level: 'error',
     source: { doc: 'DSLKit editor hygiene', clause: null, verified: false, origin: 'hygiene' },

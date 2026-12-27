@@ -1,0 +1,24 @@
+# Lessons
+
+The page `site/app/lessons.html` (en: `site/en/app/lessons.html`) shows a list of lessons; a lesson has steps. A step has a short text, a task, a hint and a field with the diagram code.
+
+## How a step is checked
+
+The code is read by `parseDiagram(source, 'study')`, the strict study mode: the rules of the notation registry. A step is done when there is no error and no warning and the diagram does the task of the step (`test` in the lesson data). The messages come from the rule registry, in the language of the page.
+
+## Progress
+
+In the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] }`. There are no grades and no teacher mode.
+
+## The IDEF0 lesson
+
+1. Context A-0: one box with the four ICOM arrows.
+2. Decomposition A1…A6: numbering from A1, 3 to 6 boxes.
+3. ICOM arrows: an output of one box enters an input or a control of another.
+4. Errors: the first box is not A1, names like "Process" or "Function" (FIPS PUB 183, 3.3.3).
+
+## A new lesson
+
+Add a file `site/js/lessons/<notation>.js` with the data (steps: `title`, `text`, `task`, `hint`, `start`, `test`, texts in ru and en) and list it in `LESSONS` in `site/js/lessons/engine.js`. Write the step test in `tests/site/lessons.test.js`.
+
+Accessibility: the list and the steps work with the Tab key, the current step has `aria-current="step"`, the result is read through `role="status"`.

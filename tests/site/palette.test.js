@@ -182,6 +182,7 @@ const COUNTS = {
   network: 6,
   decision: 3,
   epc: 5,
+  pert: 2,
   gantt: 3,
   bsc: 2,
 };

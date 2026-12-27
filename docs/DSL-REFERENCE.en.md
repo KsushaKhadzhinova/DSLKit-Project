@@ -657,11 +657,8 @@ depend test -> package
 ### UML — class diagram
 
 - Header: `diagram uml class`
-- Elements: `class`, `abstract class`, `interface`; a stereotype goes after the name: `class Customer <<entity>>`
-- Members: `+` public, `-` private, `#` protected, `~` package; `/name` is a derived attribute; `{static}` (drawn underlined) and `{abstract}` (italic) stand before the name; an attribute is `name: Type [0..*] = default`
-- Links: `--|>` inheritance, `..|>` realization, `-->` and `--` association, `o--` aggregation, `*--` composition, `..>` dependency; an end is `"multiplicity"` or `"multiplicity : role"`
-- Checks: abstract operations only in an abstract class, abstract attributes and static abstract members are errors, interface members are public, a role does not repeat an attribute name, multiplicity and role only on association-like links
-- Export: graphviz, mermaid, plantuml, SVG
+- Elements: written in the code, see the example
+- Links: written in the code, see the example
 - Export: graphviz, mermaid, plantuml
 
 Example:
@@ -671,15 +668,18 @@ diagram uml class "Shop"
 abstract class Person pos=170x120 {
   - name: String
   + getName(): String
+  {abstract} + describe(): String
 }
 interface Payable pos=520x120 {
   + pay(amount: Money): Receipt
 }
-class Customer pos=170x290 {
+class Customer <<entity>> pos=170x290 {
   - email: String
+  - /discount: Money
   + placeOrder(item: Item): Order
 }
 class Order pos=520x290 {
+  {static} # count: Integer = 0
   + total(): Money
 }
 class Item pos=840x290 {
@@ -687,8 +687,9 @@ class Item pos=840x290 {
 }
 Customer --|> Person
 Order ..|> Payable
-Customer "1" --> "0..*" Order : places
-Order "1" *-- "1..*" Item : contains
+Customer "1 : buyer" --> "0..* : orders" Order : places
+Order "1" *-- "1..* : lines" Item : contains
+Order ..> Item : uses
 ```
 
 The same example in Russian:
@@ -698,15 +699,18 @@ diagram uml class "Магазин"
 abstract class Человек pos=170x120 {
   - имя: String
   + получитьИмя(): String
+  {abstract} + описать(): String
 }
 interface Оплачиваемый pos=520x120 {
   + оплатить(сумма: Деньги): Чек
 }
-class Покупатель pos=170x290 {
+class Покупатель <<сущность>> pos=170x290 {
   - почта: String
+  - /скидка: Деньги
   + оформитьЗаказ(товар: Товар): Заказ
 }
 class Заказ pos=520x290 {
+  {static} # счётчик: Integer = 0
   + итого(): Деньги
 }
 class Товар pos=840x290 {
@@ -714,8 +718,9 @@ class Товар pos=840x290 {
 }
 Покупатель --|> Человек
 Заказ ..|> Оплачиваемый
-Покупатель "1" --> "0..*" Заказ : оформляет
+Покупатель "1" --> "0..* : заказы" Заказ : оформляет
 Заказ "1" *-- "1..*" Товар : содержит
+Заказ ..> Товар
 ```
 
 ### UML — object diagram
@@ -1481,6 +1486,53 @@ answer q1 -> q2 "да"
 answer q1 -> sqlite "нет"
 answer q2 -> pg "да"
 answer q2 -> mongo "нет"
+```
+
+### PERT — network chart
+
+- Header: `diagram pert`
+- Elements: `event`, `activity`
+- Links: `precedes`
+- Export: graphviz, mermaid, plantuml
+
+`activity id "Name"` declares a piece of work. Its time is `duration=4` or the three estimates of PERT `o=2 m=4 p=6` (optimistic, most likely, pessimistic). The expected time te = (o + 4m + p) / 6 is printed under the name. `event id "Name"` is a point of the plan with no length. `precedes a -> b`: b starts after a.
+
+Errors with line numbers: a time that is not a number, missing estimates, the order o ≤ m ≤ p broken, a loop of dependencies. Warnings: no time, several starts or ends, an isolated work. A hint tells the critical path and its length.
+
+Example:
+
+```
+diagram pert "Release network"
+event start "Start"
+activity design "Design" o=2 m=4 p=6
+activity build "Build" o=5 m=8 p=17
+activity docs "Write docs" duration=4
+activity test "Test" o=2 m=3 p=4
+event done "Release"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done
+```
+
+The same example in Russian:
+
+```
+diagram pert "Сетевой график релиза"
+event start "Старт"
+activity design "Проектирование" o=2 m=4 p=6
+activity build "Разработка" o=5 m=8 p=17
+activity docs "Документация" duration=4
+activity test "Тестирование" o=2 m=3 p=4
+event done "Релиз"
+precedes start -> design
+precedes design -> build
+precedes design -> docs
+precedes build -> test
+precedes docs -> test
+precedes test -> done
 ```
 
 ### eEPC — event-driven process chain
