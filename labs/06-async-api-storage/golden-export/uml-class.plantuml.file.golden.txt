@@ -4,15 +4,18 @@ title Shop
 abstract class "Person" as Person {
   -name: String
   +getName(): String
+  {abstract} +describe(): String
 }
 interface "Payable" as Payable {
   +pay(amount: Money): Receipt
 }
-class "Customer" as Customer {
+class "Customer" as Customer <<entity>> {
   -email: String
+  -/discount: Money
   +placeOrder(item: Item): Order
 }
 class "Order" as Order {
+  {static} #count: Integer = 0
   +total(): Money
 }
 class "Item" as Item {
@@ -20,7 +23,8 @@ class "Item" as Item {
 }
 Customer --|> Person
 Order ..|> Payable
-Customer "1" --> "0..*" Order : places
-Order "1" *-- "1..*" Item : contains
-' dslkit-source: ZGlhZ3JhbSB1bWwgY2xhc3MgIlNob3AiCmFic3RyYWN0IGNsYXNzIFBlcnNvbiBwb3M9MTcweDEyMCB7CiAgLSBuYW1lOiBTdHJpbmcKICArIGdldE5hbWUoKTogU3RyaW5nCn0KaW50ZXJmYWNlIFBheWFibGUgcG9zPTUyMHgxMjAgewogICsgcGF5KGFtb3VudDogTW9uZXkpOiBSZWNlaXB0Cn0KY2xhc3MgQ3VzdG9tZXIgcG9zPTE3MHgyOTAgewogIC0gZW1haWw6IFN0cmluZwogICsgcGxhY2VPcmRlcihpdGVtOiBJdGVtKTogT3JkZXIKfQpjbGFzcyBPcmRlciBwb3M9NTIweDI5MCB7CiAgKyB0b3RhbCgpOiBNb25leQp9CmNsYXNzIEl0ZW0gcG9zPTg0MHgyOTAgewogICsgcHJpY2U6IE1vbmV5Cn0KQ3VzdG9tZXIgLS18PiBQZXJzb24KT3JkZXIgLi58PiBQYXlhYmxlCkN1c3RvbWVyICIxIiAtLT4gIjAuLioiIE9yZGVyIDogcGxhY2VzCk9yZGVyICIxIiAqLS0gIjEuLioiIEl0ZW0gOiBjb250YWlucw==
+Customer "buyer 1" --> "orders 0..*" Order : places
+Order "1" *-- "lines 1..*" Item : contains
+Order ..> Item : uses
+' dslkit-source: ZGlhZ3JhbSB1bWwgY2xhc3MgIlNob3AiCmFic3RyYWN0IGNsYXNzIFBlcnNvbiBwb3M9MTcweDEyMCB7CiAgLSBuYW1lOiBTdHJpbmcKICArIGdldE5hbWUoKTogU3RyaW5nCiAge2Fic3RyYWN0fSArIGRlc2NyaWJlKCk6IFN0cmluZwp9CmludGVyZmFjZSBQYXlhYmxlIHBvcz01MjB4MTIwIHsKICArIHBheShhbW91bnQ6IE1vbmV5KTogUmVjZWlwdAp9CmNsYXNzIEN1c3RvbWVyIDw8ZW50aXR5Pj4gcG9zPTE3MHgyOTAgewogIC0gZW1haWw6IFN0cmluZwogIC0gL2Rpc2NvdW50OiBNb25leQogICsgcGxhY2VPcmRlcihpdGVtOiBJdGVtKTogT3JkZXIKfQpjbGFzcyBPcmRlciBwb3M9NTIweDI5MCB7CiAge3N0YXRpY30gIyBjb3VudDogSW50ZWdlciA9IDAKICArIHRvdGFsKCk6IE1vbmV5Cn0KY2xhc3MgSXRlbSBwb3M9ODQweDI5MCB7CiAgKyBwcmljZTogTW9uZXkKfQpDdXN0b21lciAtLXw+IFBlcnNvbgpPcmRlciAuLnw+IFBheWFibGUKQ3VzdG9tZXIgIjEgOiBidXllciIgLS0+ICIwLi4qIDogb3JkZXJzIiBPcmRlciA6IHBsYWNlcwpPcmRlciAiMSIgKi0tICIxLi4qIDogbGluZXMiIEl0ZW0gOiBjb250YWlucwpPcmRlciAuLj4gSXRlbSA6IHVzZXM=
 @enduml

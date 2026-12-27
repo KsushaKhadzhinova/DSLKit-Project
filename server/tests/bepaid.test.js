@@ -11,7 +11,7 @@ const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLen
 const PUBLIC_PEM = publicKey.export({ type: 'spki', format: 'pem' });
 const SHOP = { shopId: '123', secretKey: randomSecret(), planId: 'pln_test', publicKey: PUBLIC_PEM };
 const sign = (raw) => crypto.sign('sha256', Buffer.from(raw), privateKey).toString('base64');
-const baseEnv = { NODE_ENV: 'test', JWT_SECRET: randomSecret() };
+const baseEnv = { NODE_ENV: 'test', DATABASE_URL: 'postgres://h/db', JWT_SECRET: randomSecret() };
 const BEPAID_ENV = {
   BILLING_ENABLED: 'true',
   BILLING_PROVIDER: 'bepaid',

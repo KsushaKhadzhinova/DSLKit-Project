@@ -99,10 +99,7 @@ jobs:
       - name: Lint the server
         working-directory: server
         run: npm run lint
-      - name: Test the server (coverage thresholds are set in package.json)
-        working-directory: server
-        run: npm test
-      - name: Test the server on PostgreSQL
+      - name: Test the server on PostgreSQL (coverage thresholds are set in package.json)
         working-directory: server
         env:
           TEST_PG_URL: postgres://postgres@localhost:5432/postgres
