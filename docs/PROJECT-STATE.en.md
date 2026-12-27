@@ -8,7 +8,7 @@ State as of 23 October 2026. The latest state (14 November 2026) is in `HANDOVER
 
 ## 1 Goal and context
 
-- A BSUIR student, the course "Internet technologies and web programming" (ITiVP), **variant 26 (even)**. All works use one theme, DSLKit: a web editor of "diagrams as code" (IDEF0, DFD, ERD, BPMN, UML, Petri nets and others, 35 notations in all).
+- A BSUIR student, the course "Internet technologies and web programming" (ITiVP), **variant 26 (even)**. All works use one theme, DSLKit: a web editor of "diagrams as code" (IDEF0, DFD, ERD, BPMN, UML, Petri nets and others, 36 notations in all).
 - Part 1: eight labs (network, environment, semantic HTML, responsive CSS, JavaScript and DOM, API and storage, React components, tests). Result: the site in `site/`.
 - Part 2: eight labs (Node.js, Sequelize, authentication, React state, React and a server, MongoDB, WebSocket, Docker), four practicals (middleware and EJS, REST API design, routing, Context and reducer) and a course project.
 - At the defence the teacher asks questions about the code and asks to write code live. So every work has a study guide in [`study/`](study/): what the work does, how it is built, likely questions, "write it live" exercises.
@@ -65,7 +65,7 @@ Part 2 branches carry overlapping copies of earlier works (for example `25` hold
 
 Details are in the guides [`study/10`–`study/21`](study/), overviews in [`study/30`](study/30-PART1-ITIVP-OVERVIEW.en.md) (Part 1), [`study/31`](study/31-PART2-ITIVP-OVERVIEW.en.md) (Part 2) and [`study/32`](study/32-COURSE-PROJECT.en.md) (course project).
 
-- **Part 1.** 35 notations (27 of them in the mockups, seven added later: mind map, org chart, C4, network, decision tree, eEPC, Gantt chart), 4 rendering engines (Graphviz, Mermaid, PlantUML through the Kroki service, and an own engine in the browser), light and dark themes, Russian and English, an offline cache. On a service error the old drawing is hidden. The diagram field is blurred while drawing. Three large render functions are split into small ones. Security: a strict CSP, cleaning of foreign SVG, output through `textContent`.
+- **Part 1.** 36 notations (27 of them in the mockups, eight added later: mind map, org chart, C4, network, decision tree, eEPC, Gantt chart, PERT), 4 rendering engines (Graphviz, Mermaid, PlantUML through the Kroki service, and an own engine in the browser), light and dark themes, Russian and English, an offline cache. On a service error the old drawing is hidden. The diagram field is blurred while drawing. Three large render functions are split into small ones. Security: a strict CSP, cleaning of foreign SVG, output through `textContent`.
 - **Labs 1–3.** A REST API of diagrams on Express: layers, input checked at the edges, one error format, `PATCH`, a `createdAt` field, a `?notation=` filter and `?q=` search, paging and sorting, graceful stop, ESLint. Lab 2 adds a database, migrations, a one-to-many link and 409. Lab 3 adds bcrypt, JWT, roles and a login lock (limits in `limits.json`). The reports have an architecture paragraph.
 - **Lab 4.** `useState`, `useEffect`, `localStorage`: a damaged record is dropped on its own, a notation filter, `memo`, `maxLength`.
 - **Lab 5.** An axios client: optimistic updates with rollback, cancelling outdated requests, debounced search, "Load more", notation editing, automatic retry of the list read. `App.jsx` is split into the `useSession` hook, a screen and small components.

@@ -292,7 +292,7 @@ Google Rich Results Test не запускался: сайт не опублик
             </article>
           </li>
         </ul>
-        <p class="section__more"><a class="card__link" href="app/docs.html">Все 35 нотаций</a></p>
+        <p class="section__more"><a class="card__link" href="app/docs.html">Все 36 нотаций</a></p>
       </section>
 
       <section class="section" id="how" aria-labelledby="how-title">
