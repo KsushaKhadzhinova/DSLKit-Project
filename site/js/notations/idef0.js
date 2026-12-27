@@ -2,7 +2,8 @@ import { parseDsl } from '../utils/dataParser.js';
 import { problem } from './common.js';
 
 const INPUT_PORTS = ['input', 'control', 'mechanism'];
-const BOX_ID = /^A-?\d+$/;
+// FIPS 183, 3.3.3: the box of the context diagram is A-0 (A0), the boxes of a decomposition are numbered 1 to 6.
+const BOX_ID = /^A(-?0|[1-6])$/;
 // The context diagram holds one block, written A-0 or A0.
 const CONTEXT = /^A-?0$/;
 
@@ -51,6 +52,8 @@ const validate = (model, lines) => {
   const decomposed = model.boxes.filter((box) => !CONTEXT.test(box.id));
   if (model.boxes.length > decomposed.length && model.boxes.length > 1)
     out.push(problem(model.boxLines[model.boxes.findIndex((box) => CONTEXT.test(box.id))], 'warning', 'idef0-context', {}));
+  if (decomposed.length > 0 && !decomposed.some((box) => box.id === 'A1'))
+    out.push(problem(model.boxLines[model.boxes.indexOf(decomposed[0])], 'error', 'idef0-first-box', { id: decomposed[0].id }));
   if (decomposed.length > 0 && (decomposed.length < 3 || decomposed.length > 6))
     out.push(problem(model.boxLines[0], 'warning', 'idef0-count', { n: decomposed.length }));
   return out;
