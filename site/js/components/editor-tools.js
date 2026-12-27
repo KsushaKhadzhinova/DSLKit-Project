@@ -395,7 +395,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   aiView.hidden = true;
   panel?.append(aiView);
   const expert = createExpertPanel({ root, lang, storage, getCode: code, showLine: (line) => revealLine(codeLines, line) });
-  const model = createModelPanel({ root, lang, getCode: code, getVersions: commits });
+  const model = createModelPanel({ root, lang, getCode: code, getVersions: commits, showLine: (line) => revealLine(codeLines, line) });
   const extra = { output: outputList, versions: versionsList, ai: aiView, expert: expert.node, model: model.node };
   let currentTab = 'problems';
   Object.values(extra).forEach((node) => {
