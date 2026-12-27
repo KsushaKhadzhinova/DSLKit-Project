@@ -142,6 +142,7 @@ import { initCanvasDrag } from './components/canvas-drag.js';
 import { initDashboard } from './components/dashboard.js';
 import { initDecision } from './components/decision.js';
 import { initDocs } from './components/docs.js';
+import { initLessons } from './components/lessons.js';
 import { initExpert } from './components/expert.js';
 import { initFilePick } from './components/file-pick.js';
 import { initFonts } from './components/fonts.js';
@@ -203,6 +204,7 @@ export const COMPONENTS = [
   initQuota,
   initWelcome,
   initDocs,
+  initLessons,
   initExpert,
   initDecision,
   initAppSearch,

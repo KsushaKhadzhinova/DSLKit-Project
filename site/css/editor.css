@@ -3360,3 +3360,55 @@ textarea.dialog__input {
   resize: vertical;
   font-family: var(--font-mono, monospace);
 }
+
+/* Lessons */
+.lessons {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+.lessons__list,
+.lessons__steps,
+.lessons__messages {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lessons__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.lessons__steps {
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  overflow-x: auto;
+}
+.lessons__view {
+  display: grid;
+  gap: var(--space-3);
+}
+.lessons__code {
+  inline-size: 100%;
+  padding: var(--space-3);
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+.lessons__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.lessons__task {
+  font-weight: var(--weight-strong);
+}
+.lessons [aria-current='step'] {
+  border-color: var(--color-primary);
+}
