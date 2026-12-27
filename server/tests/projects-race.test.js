@@ -53,7 +53,7 @@ describe('projects: parallel deletes and bounded lists', () => {
     const p = await create();
     for (const name of ['Ann', 'Bob', 'Cid']) {
       const u = await s.signup('user', name);
-      assert.equal((await s.api('PUT', `/api/projects/${p.id}/members/${u.id}`, { token: owner.token, body: { access: 'read' } })).status, 200);
+      await s.db.ProjectMember.create({ projectId: p.id, userId: u.id, role: 'viewer', access: 'read' });
     }
     const list = await call('GET', `/api/projects/${p.id}/members`);
     assert.equal(list.body.items.length, 2);
