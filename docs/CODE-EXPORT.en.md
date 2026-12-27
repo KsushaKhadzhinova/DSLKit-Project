@@ -4,12 +4,12 @@ Module: `site/js/export/code-models.js`. Four pure functions, each takes the DSL
 and returns `{ ok, code, files, notes }`. `ok` is `false` (and `code` is empty) when the text is not a diagram of the needed notation or has errors.
 DSLKit never runs the generated code.
 
-| Function | Input | Result |
-| --- | --- | --- |
-| `erdToSequelize` | ERD | `models.js`: `sequelize.define` per entity, `belongsTo` and `hasMany` per declared foreign key |
-| `erdToPrisma` | ERD | `schema.prisma`: PostgreSQL datasource, a `model` per entity, back-relations with unique names |
-| `classToTypeScript` | UML class | `model.ts`: interfaces and classes, parents first |
-| `classToJava` | UML class | one `Name.java` per type with imports; `code` joins them with `// ---- Name.java ----` lines |
+| Function            | Input     | Result                                                                                         |
+| ------------------- | --------- | ---------------------------------------------------------------------------------------------- |
+| `erdToSequelize`    | ERD       | `models.js`: `sequelize.define` per entity, `belongsTo` and `hasMany` per declared foreign key |
+| `erdToPrisma`       | ERD       | `schema.prisma`: PostgreSQL datasource, a `model` per entity, back-relations with unique names |
+| `classToTypeScript` | UML class | `model.ts`: interfaces and classes, parents first                                              |
+| `classToJava`       | UML class | one `Name.java` per type with imports; `code` joins them with `// ---- Name.java ----` lines   |
 
 ## Rules: strictly by the diagram
 
