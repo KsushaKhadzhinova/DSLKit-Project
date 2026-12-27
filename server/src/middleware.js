@@ -1,6 +1,17 @@
 'use strict';
 const { HttpError, unauthorized, forbidden, notFound } = require('./errors');
+const { randomUUID } = require('node:crypto');
 const { can } = require('./permissions');
+
+// Every request gets an id: the caller's X-Request-Id when it is short and plain, else a new one. It goes back in the
+// response header and into the log line, so one report from a user finds the line of the server.
+const REQUEST_ID = /^[\w.-]{8,64}$/;
+function requestId(req, res, next) {
+  const given = req.get('x-request-id');
+  req.id = given && REQUEST_ID.test(given) ? given : randomUUID();
+  res.set('X-Request-Id', req.id);
+  next();
+}
 
 function securityHeaders(production) {
   return (_req, res, next) => {
@@ -89,13 +100,16 @@ function requestLog({ db, now, logger }) {
       // Probes of unknown paths would only fill the table; known routes (also their 404s) are logged.
       // Health checks come every few seconds from the host and say nothing.
       if ((res.statusCode === 404 && !req.route) || url === '/api/health' || url === '/api/ready') return;
+      const durationMs = Math.max(0, now() - started);
+      // One JSON line per request for the host's log search; the database row below has the same fields.
+      logger.info(JSON.stringify({ requestId: req.id, method: req.method, path: url, status: res.statusCode, userId: req.user?.id ?? null, durationMs }));
       write({
         method: req.method,
         path: url,
         status: res.statusCode,
         userId: req.user?.id ?? null,
         ip: req.ip ?? null,
-        durationMs: Math.max(0, now() - started),
+        durationMs,
       });
     });
     next();
@@ -152,4 +166,4 @@ function errorHandler(logger) {
 
 const notFoundHandler = (_req, _res, next) => next(notFound());
 
-module.exports = { LOG_QUEUE_MAX, securityHeaders, cors, requireJson, requestLog, authenticate, requireAction, errorHandler, notFoundHandler };
+module.exports = { LOG_QUEUE_MAX, requestId, securityHeaders, cors, requireJson, requestLog, authenticate, requireAction, errorHandler, notFoundHandler };

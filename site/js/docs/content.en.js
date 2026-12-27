@@ -352,7 +352,7 @@ Check the network and the engine chosen in the settings. For the "DSLKit server"
 
 ## Sign-up does not work
 
-The browser must offer safe storage: https or localhost. Private mode and a full storage also prevent saving.
+The browser must offer safe storage: https or localhost. Private mode and a full storage also prevent saving. If the account is made on the server, confirm the email first: open the link from the letter (valid for 24 hours) and choose the password there. Sign-in does not work before that.
 
 ## A block cannot be dragged
 

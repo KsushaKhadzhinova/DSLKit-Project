@@ -49,26 +49,28 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 
 ## API (prefix `/api`, errors: `{"error":{"code","message","details?"}}`)
 
-| Method and path                            | Access         | Purpose                                                              |
-| ------------------------------------------ | -------------- | -------------------------------------------------------------------- |
-| `GET /health`                              | anyone         | liveness                                                             |
-| `POST /auth/register`                      | anyone         | register (always role `user`)                                        |
-| `POST /auth/login`                         | anyone         | sign in, returns access (10 min) and refresh (7 days) tokens         |
-| `POST /auth/refresh`                       | anyone         | refresh with rotation                                                |
-| `POST /auth/logout`                        | anyone         | revoke a refresh token                                               |
-| `POST /auth/password-reset/request`        | anyone         | mail a link; the 202 answer is always the same, rate limited         |
-| `POST /auth/password-reset/confirm`        | anyone         | new password with a one-time link (30 minutes); all sessions end     |
-| `GET /me`                                  | signed in      | own profile                                                          |
-| `DELETE /me`                               | signed in      | delete the account and its data; body `{"password"}`                 |
-| `GET /projects`                            | signed in      | list: `page`, `pageSize`, `q`, `sort`, `order`, `mine`, `visibility` |
-| `POST /projects`                           | signed in      | create                                                               |
-| `GET/PATCH/DELETE /projects/:id`           | per the matrix | read, update, delete                                                 |
-| `GET /projects/:id/members`                | owner, admin   | members                                                              |
-| `PUT/DELETE /projects/:id/members/:userId` | owner, admin   | grant (`read`/`write`) or revoke access                              |
-| `GET /users`                               | admin          | users with emails, paging and search                                 |
-| `PATCH /users/:id`                         | admin          | change a role (not one's own)                                        |
-| `POST /users/:id/unlock`                   | admin          | clear a login lockout                                                |
-| `GET /logs`                                | admin          | request log                                                          |
+| Method and path                            | Access         | Purpose                                                                                                                                                                                      |
+| ------------------------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                              | anyone         | liveness                                                                                                                                                                                     |
+| `POST /auth/register`                      | anyone         | starts a registration without a password (email and name): the 202 answer is the same for a new and a taken address; a new one gets a confirmation link, a taken one a notice of the attempt |
+| `POST /auth/confirm-email`                 | anyone         | the link of the letter (24 hours, once) and the password chosen by the owner of the mailbox: activates the account and returns a session                                                     |
+| `POST /auth/confirm-email/resend`          | anyone         | sends the link again; the 202 answer is always the same, one letter per account in 2 minutes, rate limited                                                                                   |
+| `POST /auth/login`                         | anyone         | sign in, returns access (10 min) and refresh (7 days) tokens                                                                                                                                 |
+| `POST /auth/refresh`                       | anyone         | refresh with rotation                                                                                                                                                                        |
+| `POST /auth/logout`                        | anyone         | revoke a refresh token                                                                                                                                                                       |
+| `POST /auth/password-reset/request`        | anyone         | mail a link; the 202 answer is always the same, rate limited                                                                                                                                 |
+| `POST /auth/password-reset/confirm`        | anyone         | new password with a one-time link (30 minutes); all sessions end                                                                                                                             |
+| `GET /me`                                  | signed in      | own profile                                                                                                                                                                                  |
+| `DELETE /me`                               | signed in      | delete the account and its data; body `{"password"}`                                                                                                                                         |
+| `GET /projects`                            | signed in      | list: `page`, `pageSize`, `q`, `sort`, `order`, `mine`, `visibility`                                                                                                                         |
+| `POST /projects`                           | signed in      | create                                                                                                                                                                                       |
+| `GET/PATCH/DELETE /projects/:id`           | per the matrix | read, update, delete                                                                                                                                                                         |
+| `GET /projects/:id/members`                | owner, admin   | members                                                                                                                                                                                      |
+| `PUT/DELETE /projects/:id/members/:userId` | owner, admin   | grant (`read`/`write`) or revoke access                                                                                                                                                      |
+| `GET /users`                               | admin          | users with emails, paging and search                                                                                                                                                         |
+| `PATCH /users/:id`                         | admin          | change a role (not one's own)                                                                                                                                                                |
+| `POST /users/:id/unlock`                   | admin          | clear a login lockout                                                                                                                                                                        |
+| `GET /logs`                                | admin          | request log                                                                                                                                                                                  |
 
 ## Security
 
@@ -77,6 +79,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 - Sign-in: 5 wrong passwords lock the account for 15 minutes. The counter is atomic (parallel requests cannot dodge the lock). A locked account answers like a wrong password (401), so the lock does not reveal that the account exists; an admin can unlock. Remaining risk: someone else's email can be locked by guessing, softened by per-IP limits. Per-IP limits: general traffic, login, registration, refresh.
 - Input is validated strictly at the boundary (schema in `src/schema.js`): types, lengths, unknown fields rejected (no mass assignment of role or owner), search escapes `%` and `_`, SQL only through Sequelize parameters.
 - Permissions are enforced on the server on every request from the role in the database (a role change applies at once). A foreign private project, a missing one and a malformed id all give the same 404.
+- Parallel DELETEs of one project: one answers 204, the rest 404; trash and restore of a deleted project give 404. The member list is capped by `membersMax` (200), the version list by `versionsKept` (30).
 - Email is visible only to its owner and to admins. The log never holds bodies, passwords or tokens.
 - CORS only from the `CORS_ORIGINS` list (no `*`); the access token travels in the `Authorization` header (kept in memory only on the client); the refresh token is in the `dslkit_rt` cookie (HttpOnly, SameSite=Lax, Secure and `Domain=.dslkit.app` in production, path `/api/auth`; the domain is set by `COOKIE_DOMAIN`). CORS sends `Access-Control-Allow-Credentials` to listed origins only. CSRF guard for `/auth/refresh` and `/auth/logout`: a token taken from the cookie needs the header `X-Requested-With: dslkit` (else 403); with that header the refresh token is not repeated in the response body. An older client that sends the token in the body works as before; a session saved in the browser with an old token is used once and then replaced by the cookie. Headers: `nosniff`, `X-Frame-Options`, `no-store`, strict CSP.
 - Known trade-offs: duplicate registration returns 409 (reveals a taken email); rate limits live in one process memory; set `TRUST_PROXY` (number of proxies) behind a reverse proxy, otherwise the limit is counted per proxy address.
