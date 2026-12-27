@@ -284,9 +284,9 @@ const SIGNS = { sync: '->', async: '->>', return: '-->' };
 const NAME = `("[^"]+"|[${CH}.]+(?:-[${CH}.]+)*)`;
 const MESSAGE = new RegExp(`^${NAME}\\s*(<<-|<--|<-|-->>|->>|--\\)|-\\)|--x|-x|-->|->)\\s*[+-]?\\s*${NAME}\\s*(?::\\s*(.*))?$`, 'u');
 
-const FRAGMENT_LINE = /^(alt|opt|loop|par)(?:\s+(.*))?$/i;
-const NEXT_LINE = /^(else|and)(?:\s+(.*))?$/i;
-const LIFE_LINE = /^(create|destroy|activate|deactivate)\s+(\S.*)$/i;
+const FRAGMENT_LINE = /^(alt|opt|loop|par)(?:\s(.*))?$/i;
+const NEXT_LINE = /^(else|and)(?:\s(.*))?$/i;
+const LIFE_LINE = /^(create|destroy|activate|deactivate)\s(.+)$/i;
 
 // The statements of a sequence diagram that are not messages: fragments, their branches, creation, destruction and activation.
 // Returns the line of the DSL, '' for a line that is dropped on purpose, null for a line that is not of this kind.
@@ -302,7 +302,7 @@ const sequenceStatement = (line, stack, touch) => {
     return quoted(open[1].toLowerCase(), open[2]);
   }
   if (next) return stack.length ? quoted(stack.at(-1) === 'par' ? 'and' : 'else', next[2]) : null;
-  return life ? `${life[1].toLowerCase()} ${touch(life[2])}` : null;
+  return life ? `${life[1].toLowerCase()} ${touch(life[2].trim())}` : null;
 };
 
 // Sequence diagrams: participants first, then the messages in the order of the lines.
