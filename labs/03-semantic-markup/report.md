@@ -441,6 +441,9 @@ Google Rich Results Test не запускался: сайт не опублик
             <li class="footer__item"><a class="footer__link" href="#faq">Вопросы и ответы</a></li>
             <li class="footer__item"><a class="footer__link" href="request.html">Заявка на связь</a></li>
             <li class="footer__item"><a class="footer__link" href="privacy.html">Политика конфиденциальности</a></li>
+            <li class="footer__item"><a class="footer__link" href="terms.html">Условия использования</a></li>
+            <li class="footer__item"><a class="footer__link" href="offer.html">Оферта</a></li>
+            <li class="footer__item"><a class="footer__link" href="refund.html">Возврат</a></li>
             <li class="footer__item"><a class="footer__link" href="en/" hreflang="en" lang="en">English version</a></li>
           </ul>
         </nav>
@@ -710,7 +713,7 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/request-received.html',
   ])
     assert.ok(names.includes(page), page);
-  assert.equal(names.length, 46);
+  assert.equal(names.length, 52);
 });
 
 eachPage('every page has lang, title, charset and viewport', documentProblems);
