@@ -144,9 +144,10 @@ const editor = (page = editorHtml, extra = {}) => {
   if (extra.imageWindow) window.document.documentElement.innerHTML = new JSDOM(page).window.document.documentElement.innerHTML;
   const { document } = window;
   const saved = [];
-  const api = initExport({ root: document, save: (blob, name) => saved.push({ blob, name }) });
+  const printed = [];
+  const api = initExport({ root: document, save: (blob, name) => saved.push({ blob, name }), print: (html) => printed.push(html) });
   const remote = document.querySelector('.canvas__remote');
-  return { window, document, api, saved, remote, status: document.querySelector('.canvas__status') };
+  return { window, document, api, saved, printed, remote, status: document.querySelector('.canvas__status') };
 };
 const draw = ({ window, remote }) => {
   remote.hidden = false;
@@ -216,7 +217,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   context.document.querySelector('[data-export="svg"]').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(context.saved.length, 1);
-  assert.equal(context.document.querySelectorAll('[data-export]').length, 12);
+  assert.equal(context.document.querySelectorAll('[data-export]').length, 13);
   const english = editor(editorHtmlEn);
   english.remote.hidden = true;
   await english.api.exportAs('svg');
@@ -224,7 +225,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   draw(english);
   await english.api.exportAs('svg');
   assert.match(english.status.textContent, /^File .*\.svg saved\.$/);
-  assert.equal(english.document.querySelectorAll('[data-export]').length, 12);
+  assert.equal(english.document.querySelectorAll('[data-export]').length, 13);
 });
 
 test('the file is handed to the browser as a download link', () => {
@@ -510,4 +511,44 @@ test('Visio export is refused for a picture without blocks and saved for a drawi
   const { blob, name } = context.saved.at(-1);
   assert.match(name, /\.vsdx$/);
   assert.equal(blob.type, 'application/vnd.ms-visio.drawing');
+});
+
+test('printing builds a page from the chosen sheet, orientation and frame and hands it to the printer', async () => {
+  const context = editor();
+  context.remote.hidden = false;
+  context.remote.replaceChildren(new JSDOM(`<body>${NOTATIONS.bpmn.render(parseDiagram(TEMPLATES.bpmn))}</body>`).window.document.querySelector('svg'));
+  context.document.querySelector('[data-print="sheet"]').value = 'A3';
+  context.document.querySelector('[data-print="frame"]').value = 'stamp';
+  assert.equal(await context.api.exportAs('print'), true);
+  assert.equal(context.saved.length, 0, 'nothing is downloaded');
+  assert.match(context.printed[0], /size:420mm 297mm/);
+  assert.match(context.printed[0], /<table class="stamp">/);
+  assert.equal(context.status.textContent, 'Открыт диалог печати.');
+  showCode(context.document, context.document.querySelector('.code__lines'), 'diagram foo');
+  assert.equal(await context.api.exportAs('print'), true);
+  assert.doesNotMatch(context.printed[1], /undefined/, 'a code without a known notation leaves the notation of the title block empty');
+});
+
+test('the print frame is removed after the print dialog, and a page without the controls prints with defaults', async () => {
+  const html =
+    '<!doctype html><html><body><div class="app-page--editor"><button data-export="print"></button><div class="canvas__remote"><svg viewBox="0 0 10 10"></svg></div><div class="code__lines"></div></div></body></html>';
+  const window = new JSDOM(html).window;
+  const calls = [];
+  const original = window.HTMLIFrameElement.prototype;
+  const api = initExport({ root: window.document });
+  assert.ok(api);
+  Object.defineProperty(original, 'contentWindow', {
+    configurable: true,
+    get() {
+      const frame = this;
+      return { print: () => calls.push('print'), addEventListener: (type, handler) => type === 'afterprint' && calls.push(() => (handler(), frame)) };
+    },
+  });
+  assert.equal(await api.exportAs('print'), true);
+  const frame = window.document.querySelector('iframe');
+  assert.ok(frame);
+  frame.dispatchEvent(new window.Event('load'));
+  assert.equal(calls[1], 'print');
+  calls[0]();
+  assert.equal(window.document.querySelector('iframe'), null);
 });
