@@ -217,7 +217,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   context.document.querySelector('[data-export="svg"]').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(context.saved.length, 1);
-  assert.equal(context.document.querySelectorAll('[data-export]').length, 13);
+  assert.equal(context.document.querySelectorAll('[data-export]').length, 16);
   const english = editor(editorHtmlEn);
   english.remote.hidden = true;
   await english.api.exportAs('svg');
@@ -225,7 +225,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   draw(english);
   await english.api.exportAs('svg');
   assert.match(english.status.textContent, /^File .*\.svg saved\.$/);
-  assert.equal(english.document.querySelectorAll('[data-export]').length, 13);
+  assert.equal(english.document.querySelectorAll('[data-export]').length, 16);
 });
 
 test('the file is handed to the browser as a download link', () => {
@@ -390,6 +390,20 @@ test('PDF export puts the picture on a page of the size of the drawing', async (
   const broken = editor(editorHtml, { imageWindow: imageWindow() });
   draw(broken);
   assert.equal(await broken.api.exportAs('pdf'), false);
+});
+
+test('documentation export makes Markdown, a Word file and a PDF sheet with the frame', async () => {
+  const context = editor(editorHtml, { imageWindow: imageWindow({ content: JPEG }) });
+  draw(context);
+  assert.equal(await context.api.exportAs('doc-md'), true);
+  assert.match(context.saved[0].name, /\.md$/);
+  assert.match(await context.saved[0].blob.text(), /\*\*Таблица 1 – Блоки диаграммы\*\*/);
+  assert.equal(await context.api.exportAs('doc-docx'), true);
+  assert.match(context.saved[1].name, /\.docx$/);
+  assert.equal(context.saved[1].blob.type, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  assert.equal(await context.api.exportAs('doc-pdf'), true);
+  assert.equal(context.saved[2].blob.type, 'application/pdf');
+  assert.match(await context.saved[2].blob.text(), /^%PDF-1\.4[\s\S]*\/MediaBox \[0 0 \d+ \d+\]/);
 });
 
 test('ZIP export holds the code, the drawing in every form and the text formats of the notation', async () => {

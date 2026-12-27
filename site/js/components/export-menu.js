@@ -8,6 +8,7 @@ import { embedFont } from '../utils/fonts.js';
 import { printPage } from '../utils/print-sheet.js';
 import { vsdxFile } from '../utils/vsdx-file.js';
 import { pdfFromJpeg } from '../utils/pdf-file.js';
+import { docModel, docxFile, markdownDoc, sheetSvg } from '../utils/model-docs.js';
 import { zipFiles } from '../utils/zip-writer.js';
 import { readCode } from './code-lines.js';
 import { notify } from './toast.js';
@@ -123,6 +124,37 @@ const FORMATS = {
     make: async ({ svg, window }) => {
       const jpeg = await bytesOf(await rasterize({ svg, window, type: 'image/jpeg' }));
       return new window.Blob([pdfFromJpeg({ jpeg, ...sizeOf(svg) })], { type: 'application/pdf' });
+    },
+  },
+  // Documentation from the model: a Markdown file, a Word file and a PDF sheet with the frame and the title block of GOST.
+  'doc-md': {
+    extension: 'md',
+    make: ({ svg, window, source, lang }) => {
+      const model = docModel(source, lang, formatDateTime(Date.now(), lang));
+      return new window.Blob([markdownDoc(model, fileName(model.title, 'svg'))], { type: 'text/markdown' });
+    },
+  },
+  'doc-docx': {
+    extension: 'docx',
+    make: async ({ svg, window, source, lang }) => {
+      const model = docModel(source, lang, formatDateTime(Date.now(), lang));
+      const png = await bytesOf(await rasterize({ svg, window, type: 'image/png' }));
+      return new window.Blob([docxFile(model, png, ...Object.values(sizeOf(svg)))], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      });
+    },
+  },
+  'doc-pdf': {
+    extension: 'pdf',
+    make: async ({ svg, window, source, lang }) => {
+      const model = docModel(source, lang, formatDateTime(Date.now(), lang));
+      const { width, height } = sizeOf(svg);
+      const sheet = new window.DOMParser().parseFromString(sheetSvg(model, serializeSvg(svg, window), width, height), 'image/svg+xml').documentElement;
+      const jpeg = await bytesOf(await rasterize({ svg: sheet, window, type: 'image/jpeg' }));
+      const page = sizeOf(sheet);
+      return new window.Blob([pdfFromJpeg({ jpeg, width: Math.round(page.width * 0.75), height: Math.round(page.height * 0.75) })], {
+        type: 'application/pdf',
+      });
     },
   },
   // The whole diagram in one archive: the code, the drawing as SVG, PNG, JPEG, PDF, draw.io and HTML, and the text formats that are exact for this notation.
