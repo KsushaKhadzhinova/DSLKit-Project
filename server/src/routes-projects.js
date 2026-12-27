@@ -58,7 +58,7 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     if (old.length) await ProjectVersion.destroy({ where: { id: { [Op.in]: old.map((v) => v.id) } }, transaction });
   }
   // Bytes (UTF-8), not characters: a text of two-byte letters takes twice the room.
-  const size = (column) => (sequelize.getDialect() === 'postgres' ? `OCTET_LENGTH(${column})` : `LENGTH(CAST(${column} AS BLOB))`);
+  const size = (column) => `OCTET_LENGTH(${column})`;
   // Bytes of source text held for an owner: projects (also trashed) plus their kept versions.
   async function usedBytes(ownerId, transaction) {
     const [rows] = await sequelize.query(
@@ -76,7 +76,7 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     if ((await usedBytes(ownerId, transaction)) + extra > planLimits(owner).storageBytesPerUser)
       throw tooLarge('storage_quota', 'The storage quota of the account is used up, delete some diagrams first');
   }
-  // Row lock on the account whose limits are checked (PostgreSQL); SQLite runs one writer at a time anyway.
+  // Row lock on the account whose limits are checked.
   const lockOwner = (ownerId, transaction) =>
     User.findByPk(ownerId, { attributes: ['id', 'createdDay', 'createdCount'], transaction, lock: transaction.LOCK.UPDATE });
   const ownerInclude = { model: User, as: 'owner', attributes: ['id', 'displayName'] };
