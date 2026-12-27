@@ -14,7 +14,7 @@ const PAYMENT_TEST_SETUP = {
   LEMONSQUEEZY_VARIANT_ID: '22',
   LEMONSQUEEZY_WEBHOOK_SECRET: SECRET,
 };
-const baseEnv = { NODE_ENV: 'test', JWT_SECRET: randomSecret() };
+const baseEnv = { NODE_ENV: 'test', DATABASE_URL: 'postgres://h/db', JWT_SECRET: randomSecret() };
 
 describe('billing config', () => {
   test('payments are off by default and in test mode', () => {

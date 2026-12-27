@@ -1,10 +1,10 @@
 'use strict';
 const { Sequelize } = require('sequelize');
 
-// Search text is normalised in code (NFC + lower case), because SQL lower() in SQLite handles only ASCII.
+// Search text is normalised in code (NFC + lower case), so the match does not depend on the collation of the database.
 const normalize = (s) => s.normalize('NFC').toLowerCase();
 
-// LIKE needs an explicit escape character: sqlite has none by default. "!" avoids backslash quoting differences.
+// LIKE gets an explicit escape character; "!" avoids backslash quoting differences.
 const escapeLike = (s) => s.replace(/[!%_]/g, (c) => `!${c}`);
 
 // "Contains" over the precomputed searchText column; `sequelize.escape` quotes the value for the dialect.

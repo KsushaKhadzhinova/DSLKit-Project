@@ -6,7 +6,7 @@ import { initImport } from '../../site/js/components/import-menu.js';
 
 const html = readFileSync('site/app/editor.html', 'utf8');
 const htmlEn = readFileSync('site/en/app/editor.html', 'utf8');
-const MERMAID = 'sequenceDiagram\n  participant A as Alice\n  A->>B: hello\n  loop x\n  end';
+const MERMAID = 'sequenceDiagram\n  participant A as Alice\n  A->>B: hello\n  Note right of B: n';
 
 const setup = (page = html, options = {}) => {
   const window = new JSDOM(page, { url: 'http://localhost/' }).window;
@@ -31,7 +31,7 @@ test('text from the clipboard replaces the code, asks for a run and reports what
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.match(context.code(), /^diagram uml sequence "Импортированная диаграмма последовательности"\nparticipant A "Alice"\nparticipant B\nA -> B : hello$/);
   assert.deepEqual(context.runs, ['run']);
-  assert.equal(context.status.textContent, 'Импортировано: диаграмма последовательности. Не перенесено: loop.');
+  assert.equal(context.status.textContent, 'Импортировано: диаграмма последовательности. Не перенесено: Note.');
 });
 
 test('a clean import says only what was imported', async () => {

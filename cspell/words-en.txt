@@ -260,6 +260,7 @@ nüttgens
 objec
 objectflow
 odiamond
+onormal
 officedocument
 offpage
 olefile
@@ -472,6 +473,7 @@ validat
 bepaid
 papertape
 rarrow
+nonassoc
 UUIDV
 inproc
 unrevokable

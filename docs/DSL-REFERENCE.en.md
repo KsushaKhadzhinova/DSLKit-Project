@@ -442,9 +442,13 @@ relationship Заказ N:M Товар "содержит"
 ### BPMN — business processes
 
 - Header: `diagram bpmn`
-- Elements: `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
-- Links: `flow`
+- Elements: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
+- Links: `flow`, `message`
 - Export: graphviz, mermaid, plantuml
+
+`pool id "Name"` declares a pool (a participant), `lane id "Name" pool=p` a lane of a pool. An element names its home with an attribute: `lane=l` (the pool is taken from the lane) or `pool=p` (a pool without lanes). A pool is drawn as a frame with its name on the left, the lanes inside. A flow does not end at a pool or a lane and does not cross the boundary of a pool. The text exports (Graphviz, Mermaid, PlantUML) carry only the elements of the process.
+
+`message a -> b "Name"` declares a message flow: a dashed line between pools. An end may be a whole pool (a black box) but not a lane or a gateway. A message flow does not run inside one pool, out of a start event or into an end event, and it takes no part in the sequence flow checks.
 
 Example:
 
@@ -653,8 +657,11 @@ depend test -> package
 ### UML — class diagram
 
 - Header: `diagram uml class`
-- Elements: written in the code, see the example
-- Links: written in the code, see the example
+- Elements: `class`, `abstract class`, `interface`; a stereotype goes after the name: `class Customer <<entity>>`
+- Members: `+` public, `-` private, `#` protected, `~` package; `/name` is a derived attribute; `{static}` (drawn underlined) and `{abstract}` (italic) stand before the name; an attribute is `name: Type [0..*] = default`
+- Links: `--|>` inheritance, `..|>` realization, `-->` and `--` association, `o--` aggregation, `*--` composition, `..>` dependency; an end is `"multiplicity"` or `"multiplicity : role"`
+- Checks: abstract operations only in an abstract class, abstract attributes and static abstract members are errors, interface members are public, a role does not repeat an attribute name, multiplicity and role only on association-like links
+- Export: graphviz, mermaid, plantuml, SVG
 - Export: graphviz, mermaid, plantuml
 
 Example:

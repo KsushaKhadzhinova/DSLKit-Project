@@ -15,7 +15,7 @@ npm test                 # тесты и пороги покрытия
 npm run lint
 ```
 
-Тесты на PostgreSQL: задайте `TEST_PG_URL` (строка подключения администратора, например контейнер `postgres:16`), на каждый тестовый сервер создаётся и удаляется отдельная база.
+PostgreSQL — единственная СУБД: и сервер (`DATABASE_URL`), и тесты работают на ней, SQLite нет. Для тестов задайте `TEST_PG_URL` (строка подключения администратора, например контейнер `postgres:16`), на каждый тестовый сервер создаётся и удаляется отдельная база. Без `TEST_PG_URL` тесты сразу падают с понятным сообщением. Контейнер: `docker run -d --rm -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:55432:5432 postgres:16-alpine`.
 
 ```powershell
 $env:TEST_PG_URL = "postgres://postgres:<пароль>@127.0.0.1:55432/postgres"; npm test
@@ -25,7 +25,7 @@ $env:TEST_PG_URL = "postgres://postgres:<пароль>@127.0.0.1:55432/postgres"
 
 ## Сайт и API на одном адресе
 
-В корне репозитория выполните `npm run build`. В локальном файле `server/.env` задайте `SITE_ROOT=../dist` и заполните `JWT_SECRET`. Запустите сервер командой `npm start` из каталога `server/`. Для PostgreSQL задайте `DB_DIALECT=postgres` и локальную строку `DATABASE_URL`. При отключённом `DB_SYNC` сначала выполните `npm run migrate`. Гости работают в браузере. После входа можно перенести гостевые проекты по выбору пользователя.
+В корне репозитория выполните `npm run build`. В локальном файле `server/.env` задайте `SITE_ROOT=../dist` и заполните `JWT_SECRET`. Запустите сервер командой `npm start` из каталога `server/`. Задайте `DATABASE_URL` (локальный PostgreSQL). При отключённом `DB_SYNC` сначала выполните `npm run migrate`. Гости работают в браузере. После входа можно перенести гостевые проекты по выбору пользователя.
 
 ## Заявки на связь и почта
 
@@ -43,7 +43,7 @@ $env:TEST_PG_URL = "postgres://postgres:<пароль>@127.0.0.1:55432/postgres"
 
 ## База данных
 
-`DB_DIALECT=sqlite` (разработка и тесты, файл `DB_STORAGE`) или `postgres` (боевой режим, `DATABASE_URL`). Таблицы: `users` (роль в поле `role`), `projects`, `project_members`, `refresh_tokens` (только хэши), `request_logs` (журнал запросов: метод, путь без query, статус, пользователь, IP, время). Таблицы: вне production создаются через `sequelize.sync()` (`DB_SYNC` по умолчанию `true`), в production `DB_SYNC` по умолчанию `false`, схему создаёт миграция: `npm run migrate` (применяет `migrations/*.js` по порядку, журнал в таблице `schema_migrations`, повторный запуск ничего не делает). Тест сверяет, что миграция даёт ту же схему, что и модели (SQLite и PostgreSQL).
+Единственная СУБД — PostgreSQL (`DATABASE_URL`), одна и та же в разработке, тестах и боевом режиме. Таблицы: `users` (роль в поле `role`), `projects`, `project_members`, `refresh_tokens` (только хэши), `request_logs` (журнал запросов: метод, путь без query, статус, пользователь, IP, время). Таблицы: вне production создаются через `sequelize.sync()` (`DB_SYNC` по умолчанию `true`), в production `DB_SYNC` по умолчанию `false`, схему создаёт миграция: `npm run migrate` (применяет `migrations/*.js` по порядку, журнал в таблице `schema_migrations`, повторный запуск ничего не делает). Тест сверяет, что миграция даёт ту же схему, что и модели (SQLite и PostgreSQL).
 
 Поиск идёт по предвычисленному полю `searchText` (нижний регистр и NFC считаются в коде), поэтому кириллица и регистр работают одинаково в SQLite и PostgreSQL.
 
