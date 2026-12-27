@@ -1,0 +1,16 @@
+@startuml
+left to right direction
+title Release network
+usecase "Start" as n0
+rectangle "Design\nte = 4" as n1
+rectangle "Build\nte = 9" as n2
+rectangle "Write docs\nte = 4" as n3
+rectangle "Test\nte = 3" as n4
+usecase "Release" as n5
+n0 --> n1
+n1 --> n2
+n1 --> n3
+n2 --> n4
+n3 --> n4
+n4 --> n5
+@enduml

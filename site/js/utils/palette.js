@@ -45,6 +45,7 @@ const NAMES = {
   server: ['Сервер', 'Server'],
   client: ['Клиент', 'Client'],
   event: ['Событие', 'Event'],
+  activity: ['Работа', 'Activity'],
   function: ['Функция', 'Function'],
   and: ['И', 'AND'],
   or: ['ИЛИ', 'OR'],

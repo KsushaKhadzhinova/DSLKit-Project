@@ -56,6 +56,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initToasts',
     'initAuthMenu',
     'initReportIssue',
+    'initShareDialog',
     'initNativeValidation',
     'initEditor',
     'initEditorProjects',

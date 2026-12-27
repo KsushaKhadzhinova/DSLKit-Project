@@ -21,6 +21,7 @@ const NO_SELF_LOOP = new Set([
   'network',
   'decision',
   'epc',
+  'pert',
 ]);
 
 const POSITION = /^-?\d+(?:\.\d+)?x-?\d+(?:\.\d+)?$/;
