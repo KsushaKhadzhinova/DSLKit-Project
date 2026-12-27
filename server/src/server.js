@@ -16,7 +16,7 @@ async function main() {
   const boot = await bootstrapAdmin({ db, config, email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
   if (boot.created) console.log('First administrator created');
   const passwordMailer = mailer && accountMailer(mailer);
-  const { app, identify, quotaFor, aiUsage, aiSpend } = createApp({ config, db, mailer: passwordMailer || undefined });
+  const { app, identify, confirmed, quotaFor, aiUsage, aiSpend } = createApp({ config, db, mailer: passwordMailer || undefined });
   if (config.production && !mailer) console.warn('RESEND_API_KEY is not set: password reset and application letters are not sent');
   const purge = () =>
     purgeOldRecords({ db, config, now: Date.now })
@@ -33,7 +33,7 @@ async function main() {
   if (siteRoot) {
     const { staticServer } = await import('../../tools/server.js');
     const { createAiHandler } = await import('../../tools/ai-api.js');
-    server = staticServer(siteRoot, undefined, app, createAiHandler({ authorize: identify, usage: aiUsage, spend: aiSpend, quotaFor }));
+    server = staticServer(siteRoot, undefined, app, createAiHandler({ authorize: identify, confirmed, usage: aiUsage, spend: aiSpend, quotaFor }));
   } else server = require('node:http').createServer(app);
   server.listen(config.port, config.host, () => console.log(`DSLKit server listening on ${config.host}:${server.address().port}`));
   const stop = () => {

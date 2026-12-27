@@ -17,14 +17,14 @@ test('the quota block shows the real count in both languages and does nothing wi
   createProjectStore({ storage }).save({ title: 'A', notation: 'idef0', source: 'a' });
   const ru = page('app/settings.html');
   const api = initQuota({ root: ru.document, storage });
-  assert.match(ru.document.querySelector('.app-nav__quota-text').textContent, /создано 1 из 5/);
+  assert.match(ru.document.querySelector('.app-nav__quota-text').textContent, /создано 1 из 20/);
   assert.equal(ru.document.querySelector('.app-nav__progress').value, 1);
   createProjectStore({ storage }).save({ title: 'B', notation: 'idef0', source: 'b' });
   api.refresh();
-  assert.match(ru.document.querySelector('.app-nav__quota-text').textContent, /создано 2 из 5/);
+  assert.match(ru.document.querySelector('.app-nav__quota-text').textContent, /создано 2 из 20/);
   const en = page('en/app/welcome.html');
   initQuota({ root: en.document, storage });
-  assert.match(en.document.querySelector('.app-nav__quota-text').textContent, /2 of 5 created today/);
+  assert.match(en.document.querySelector('.app-nav__quota-text').textContent, /2 of 20 created today/);
   assert.equal(initQuota({ root: new JSDOM('<!doctype html><html><body></body></html>').window.document, storage }), null);
 });
 
@@ -66,18 +66,18 @@ test('the quota counts the projects of the signed-in user only', async () => {
   await createAccountStore({ storage }).register({ name: 'Ксения', email: 'k@example.com', password: 'correct horse' });
   const window = page('app/welcome.html');
   initQuota({ root: window.document, storage });
-  assert.match(window.document.querySelector('.app-nav__quota-text').textContent, /создано 0 из 5/);
+  assert.match(window.document.querySelector('.app-nav__quota-text').textContent, /создано 0 из 20/);
 });
 
 test('a spent quota is marked, the text says so and the new-diagram button is switched off with a reason in both languages', () => {
   const storage = memory();
-  for (const title of ['A', 'B', 'C', 'D', 'E']) createProjectStore({ storage }).save({ title, notation: 'idef0', source: title });
+  for (const title of Array.from({ length: 20 }, (_, index) => `P${index}`)) createProjectStore({ storage }).save({ title, notation: 'idef0', source: title });
   const ru = page('app/dashboard.html');
   initQuota({ root: ru.document, storage });
   const block = ru.document.querySelector('.app-nav__quota');
   const button = ru.document.querySelector('.app-topbar__new');
   assert.equal(block.dataset.state, 'full');
-  assert.match(block.querySelector('.app-nav__quota-text').textContent, /Лимит исчерпан: сегодня создано 5 из 5/);
+  assert.match(block.querySelector('.app-nav__quota-text').textContent, /Лимит исчерпан: сегодня создано 20 из 20/);
   assert.equal(button.getAttribute('aria-disabled'), 'true');
   assert.match(button.title, /недоступна/);
   const click = new ru.MouseEvent('click', { bubbles: true, cancelable: true });
@@ -85,7 +85,7 @@ test('a spent quota is marked, the text says so and the new-diagram button is sw
   assert.equal(click.defaultPrevented, true);
   const en = page('en/app/dashboard.html');
   initQuota({ root: en.document, storage });
-  assert.match(en.document.querySelector('.app-nav__quota-text').textContent, /Limit reached: 5 of 5/);
+  assert.match(en.document.querySelector('.app-nav__quota-text').textContent, /Limit reached: 20 of 20/);
   assert.match(en.document.querySelector('.app-topbar__new').title, /unavailable/);
   // The sixth project is refused by the store; a free day opens the button again
   const later = createProjectStore({ storage, now: () => Date.now() + 2 * 86400000 });

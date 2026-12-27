@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { createAccountStore } from '../storage/accounts.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 
@@ -33,6 +32,7 @@ export const downloadText = (root, name, text, type = 'application/json') => {
 
 // Export of the account of the signed-in user (settings) and import of such a file (sign-in page). There is no server, so the file is the only way
 // to carry an account to another browser. The password is not in the file; the import adds an account and never replaces one.
+/** @param {{ root?: Document, storage?: any, crypto?: any, now?: () => number, save?: (name: string, text: string) => void }} [options] */
 export const initAccountTransfer = ({
   root = document,
   storage,
@@ -41,13 +41,13 @@ export const initAccountTransfer = ({
   save = (name, text) => downloadText(root, name, text),
 } = {}) => {
   const exportButton = root.querySelector('[data-account-export]');
-  const importInput = root.querySelector('[data-account-import]');
+  const importInput = /** @type {HTMLInputElement | null} */ (root.querySelector('[data-account-import]'));
   if (!exportButton && !importInput) return null;
 
   const lang = pageLanguage(root);
   const store = createAccountStore({ storage, crypto, now });
   const say = (name, text, kind) => {
-    const line = root.querySelector(`[data-transfer-status="${name}"]`);
+    const line = /** @type {HTMLElement} */ (root.querySelector(`[data-transfer-status="${name}"]`));
     line.textContent = text;
     line.dataset.kind = kind;
   };
