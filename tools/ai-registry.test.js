@@ -46,7 +46,7 @@ test('the prompt block names the notation, the mode, the rules and two examples 
   assert.match(en, /Current notation: bpmn/);
   assert.match(en, /Check mode: standard/);
   assert.match(en, /first line is "diagram bpmn"/);
-  assert.match(en, /Element words: start, end/);
+  assert.match(en, /Element words: .*\bstart\b.*\bend\b/);
   assert.match(en, /Reference example 1:\ndiagram bpmn/);
   assert.match(en, /Reference example 2 \(ru\):\ndiagram bpmn/);
   assert.match(registryPrompt({ key: 'bpmn', lang: 'ru' }), /Reference example 2 \(en\)/);

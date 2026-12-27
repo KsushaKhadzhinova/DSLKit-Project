@@ -3,8 +3,11 @@ import { ID, safeName, uniqueNames, STR, escapeXml, findCycle, problem, quoteDot
 import { INK, MUTED, renderLayout, text } from './svg.js';
 import { ruleProblem } from './rules.js';
 
-const CLASS = new RegExp(`^(class|abstract class|interface)\\s+(${ID})(?:\\s+${STR})?((?:\\s+pos=\\S+)?)\\s*(\\{)?\\s*$`);
-const MEMBER = /^([+\-#~])?\s*([A-Za-z_À-ɏЀ-ӿ][\wÀ-ɏЀ-ӿ]*)\s*(?:\(([^)]*)\))?\s*(?::\s*(.+?))?\s*$/;
+const CLASS = new RegExp(`^(class|abstract class|interface)\\s+(${ID})(?:\\s+${STR})?(?:\\s+<<([^<>]+)>>)?((?:\\s+pos=\\S+)?)\\s*(\\{)?\\s*$`);
+const MEMBER = /^([A-Za-z_À-ɏЀ-ӿ][\wÀ-ɏЀ-ӿ]*)\s*(?:\(([^)]*)\))?\s*(?::\s*(.+?))?\s*$/;
+// UML 2.5.1, 9.5.4 (Property) and 9.6.4 (Operation): a visibility (+ - # ~), a derived mark (/), and the modifiers static and abstract, in braces or as a word, before the name.
+const PREFIX = /^(?:([+\-#~])|(\/)|\{(static|abstract)\}|(static|abstract)\s)\s*/;
+const ROLE = /^[+\-#~]?\s*[A-Za-z_À-ɏЀ-ӿ][\wÀ-ɏЀ-ӿ]*$/;
 const REL = new RegExp(
   `^(${ID})(?:\\s+"([^"]*)")?\\s+(--\\|>|\\.\\.\\|>|<\\|--|<\\|\\.\\.|-->|--|o--|\\*--|\\.\\.>)\\s+(?:"([^"]*)"\\s+)?(${ID})(?:\\s*:\\s*(.+?))?\\s*$`,
 );
@@ -45,8 +48,71 @@ const DOT_EDGE = {
 const PLANT = { inheritance: '--|>', realization: '..|>', association: '-->', aggregation: 'o--', composition: '*--', dependency: '..>' };
 const MERMAID = { inheritance: '--|>', realization: '..|>', association: '-->', aggregation: 'o--', composition: '*--', dependency: '..>' };
 
-const signature = (member) => `${member.vis}${member.name}${member.method ? `(${member.params})` : ''}${member.type ? `: ${member.type}` : ''}`;
-const stereotype = (cls) => ({ interface: '«interface»', 'abstract class': '«abstract»', class: '' })[cls.stereotype];
+const signature = (member) =>
+  `${member.vis}${member.derived ? '/' : ''}${member.name}${member.method ? `(${member.params})` : ''}${member.type ? `: ${member.type}` : ''}${member.mult ? ` [${member.mult}]` : ''}${member.def ? ` = ${member.def}` : ''}`;
+const stereotype = (cls) => {
+  const base = { interface: '«interface»', 'abstract class': '«abstract»', class: '' }[cls.stereotype];
+  if (!cls.tag) return base;
+  return base ? `${base.slice(0, -1)}, ${cls.tag}»` : `«${cls.tag}»`;
+};
+// The text at an end of a relation: role and multiplicity.
+const endText = (mult, role) => [role, mult].filter(Boolean).join(' ');
+
+// UML 2.5.1, 9.5.4: an attribute type may carry a multiplicity in brackets and a default value after "=".
+const splitType = (member) => {
+  if (member.method || member.type === '') return;
+  let type = member.type;
+  const equals = type.indexOf('=');
+  if (equals >= 0) {
+    member.def = type.slice(equals + 1).trim();
+    type = type.slice(0, equals).trim();
+  }
+  const open = type.lastIndexOf('[');
+  if (type.endsWith(']') && open >= 0) {
+    member.mult = type.slice(open + 1, -1).trim();
+    type = type.slice(0, open).trim();
+  }
+  member.type = type;
+};
+
+// An end of a relation is written "multiplicity" or "multiplicity : role" (UML 2.5.1, 11.5.3: the role is the name of the end, it may start with a visibility).
+const splitEnd = (end) => {
+  const colon = end.indexOf(':');
+  return colon < 0 ? [end, ''] : [end.slice(0, colon).trim(), end.slice(colon + 1).trim()];
+};
+
+// One line of a class body: modifiers, a name, parameters and a type.
+const parseMember = (line, n, problems) => {
+  const flags = { vis: '', derived: false, isStatic: false, isAbstract: false };
+  let rest = line;
+  for (let found = PREFIX.exec(rest); found; found = PREFIX.exec(rest)) {
+    if (found[1]) flags.vis = found[1];
+    if (found[2]) flags.derived = true;
+    const word = found[3] ?? found[4];
+    if (word === 'static') flags.isStatic = true;
+    if (word === 'abstract') flags.isAbstract = true;
+    rest = rest.slice(found[0].length);
+  }
+  const match = MEMBER.exec(rest);
+  if (!match) {
+    problems.push(problem(n, 'error', 'syntax', { text: line }));
+    return null;
+  }
+  const member = {
+    ...flags,
+    vis: flags.vis || '+',
+    name: match[1],
+    method: match[2] !== undefined,
+    params: (match[2] ?? '').trim(),
+    type: match[3] ?? '',
+    mult: '',
+    def: '',
+    line: n,
+  };
+  splitType(member);
+  if (member.mult !== '' && !validMultiplicity(member.mult)) problems.push(problem(n, 'error', 'class-mult', { value: member.mult }));
+  return member;
+};
 
 export const parseClassModel = (lines, header, notation) => {
   const model = { notation, kind: 'class', title: header.title, classes: [], relations: [], problems: [] };
@@ -58,26 +124,37 @@ export const parseClassModel = (lines, header, notation) => {
     if (open && line === '}') {
       open = null;
     } else if (open) {
-      if ((match = MEMBER.exec(line))) {
-        const member = { vis: match[1] ?? '+', name: match[2], method: match[3] !== undefined, params: (match[3] ?? '').trim(), type: match[4] ?? '', line: n };
-        open.members.push(member);
-      } else model.problems.push(problem(n, 'error', 'syntax', { text: line }));
+      const member = parseMember(line, n, model.problems);
+      if (member) open.members.push(member);
     } else if ((match = CLASS.exec(line))) {
       const known = byId.get(match[2]);
-      const cls = { id: match[2], label: unquote(match[3] ?? match[2]), stereotype: match[1], members: [], line: n };
-      if (match[4]) cls.pos = match[4].trim().slice(4);
+      const cls = { id: match[2], label: unquote(match[3] ?? match[2]), stereotype: match[1], tag: (match[4] ?? '').trim(), members: [], line: n };
+      if (match[5]) cls.pos = match[5].trim().slice(4);
       if (known) model.problems.push(problem(n, 'error', 'duplicate', { id: match[2], first: known.line }));
       else {
         model.classes.push(cls);
         byId.set(cls.id, cls);
       }
-      if (match[5]) open = known ? { members: [], id: match[2], line: n } : cls;
+      if (match[6]) open = known ? { members: [], id: match[2], line: n } : cls;
     } else if ((match = REL.exec(line))) {
       const token = TOKENS[match[3]];
-      const [from, to, fromMult, toMult] = token.swap
+      const [from, to, fromEnd, toEnd] = token.swap
         ? [match[5], match[1], match[4] ?? '', match[2] ?? '']
         : [match[1], match[5], match[2] ?? '', match[4] ?? ''];
-      model.relations.push({ from, to, kind: token.kind, directed: token.directed ?? true, fromMult, toMult, label: match[6] ?? '', line: n });
+      const [fromMult, fromRole] = splitEnd(fromEnd);
+      const [toMult, toRole] = splitEnd(toEnd);
+      model.relations.push({
+        from,
+        to,
+        kind: token.kind,
+        directed: token.directed ?? true,
+        fromMult,
+        toMult,
+        fromRole,
+        toRole,
+        label: match[6] ?? '',
+        line: n,
+      });
     } else model.problems.push(problem(n, 'error', 'syntax', { text: line }));
   });
   if (open) model.problems.push(problem(open.line, 'error', 'unclosed', { id: open.id }));
@@ -91,6 +168,11 @@ export const parseClassModel = (lines, header, notation) => {
   model.relations = model.relations.filter((relation) => [relation.from, relation.to].every((id) => byId.has(id)));
 
   const kindOf = (id) => byId.get(id).stereotype;
+  model.relations.forEach((relation) =>
+    [relation.fromRole, relation.toRole]
+      .filter((role) => role !== '' && !ROLE.test(role))
+      .forEach((role) => model.problems.push(ruleProblem('class-role', relation.line, { value: role }))),
+  );
   model.relations
     .filter((relation) => relation.kind === 'realization' && kindOf(relation.to) !== 'interface')
     .forEach((relation) => model.problems.push(problem(relation.line, 'warning', 'class-realization', { id: relation.to })));
@@ -121,15 +203,20 @@ export const parseClassModel = (lines, header, notation) => {
 
 const attrsOf = (cls) => cls.members.filter((member) => !member.method);
 const methodsOf = (cls) => cls.members.filter((member) => member.method);
-const mults = (relation) => `${relation.fromMult ? `${relation.fromMult} ` : ''}${relation.label}${relation.toMult ? ` ${relation.toMult}` : ''}`.trim();
+const mults = (relation) =>
+  [endText(relation.fromMult, relation.fromRole), relation.label, endText(relation.toMult, relation.toRole)].filter(Boolean).join(' ');
 
 const toDot = (model) => {
   const alias = new Map(model.classes.map((cls, index) => [cls.id, `c${index}`]));
   const lines = ['digraph diagram {', '  rankdir=BT;', '  node [shape=none, fontname="Helvetica"];', '  edge [fontname="Helvetica", fontsize=10];'];
   if (model.title) lines.push(`  label=${quoteDot(model.title)};`, '  labelloc=t;');
-  const rows = (members) => members.map((member) => `${escapeXml(signature(member))}<BR ALIGN="LEFT"/>`).join('') || ' ';
+  const styled = (member) => {
+    const sign = escapeXml(signature(member));
+    return member.isStatic ? `<U>${member.isAbstract ? `<I>${sign}</I>` : sign}</U>` : member.isAbstract ? `<I>${sign}</I>` : sign;
+  };
+  const rows = (members) => members.map((member) => `${styled(member)}<BR ALIGN="LEFT"/>`).join('') || ' ';
   model.classes.forEach((cls) => {
-    const head = `${stereotype(cls) ? `${escapeXml(stereotype(cls))}<BR/>` : ''}<B>${escapeXml(cls.label)}</B>`;
+    const head = `${stereotype(cls) ? `${escapeXml(stereotype(cls))}<BR/>` : ''}<B>${cls.stereotype === 'abstract class' ? `<I>${escapeXml(cls.label)}</I>` : escapeXml(cls.label)}</B>`;
     lines.push(
       `  ${alias.get(cls.id)} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD>${head}</TD></TR><HR/><TR><TD ALIGN="LEFT">${rows(attrsOf(cls))}</TD></TR><HR/><TR><TD ALIGN="LEFT">${rows(methodsOf(cls))}</TD></TR></TABLE>>];`,
     );
@@ -137,8 +224,8 @@ const toDot = (model) => {
   model.relations.forEach((relation) => {
     const extra = [
       relation.label && `label=${quoteDot(relation.label)}`,
-      relation.fromMult && `taillabel=${quoteDot(relation.fromMult)}`,
-      relation.toMult && `headlabel=${quoteDot(relation.toMult)}`,
+      endText(relation.fromMult, relation.fromRole) && `taillabel=${quoteDot(endText(relation.fromMult, relation.fromRole))}`,
+      endText(relation.toMult, relation.toRole) && `headlabel=${quoteDot(endText(relation.toMult, relation.toRole))}`,
     ].filter(Boolean);
     const arrow = relation.kind === 'association' && !relation.directed ? 'arrowhead=none' : DOT_EDGE[relation.kind];
     lines.push(`  ${alias.get(relation.from)} -> ${alias.get(relation.to)} [${[arrow, ...extra].join(', ')}];`);
@@ -151,10 +238,10 @@ const toMermaid = (model) => {
   const name = uniqueNames(model.classes.map((cls) => cls.id));
   model.classes.forEach((cls) => {
     lines.push(`  class ${name(cls.id)}["${cls.label.replace(/"/g, "'")}"] {`);
-    if (stereotype(cls)) lines.push(`    <<${cls.stereotype === 'interface' ? 'interface' : 'abstract'}>>`);
+    if (stereotype(cls)) lines.push(`    <<${cls.tag || (cls.stereotype === 'interface' ? 'interface' : 'abstract')}>>`);
     cls.members.forEach((member) =>
       lines.push(
-        `    ${member.vis}${member.method ? `${member.name}(${member.params})${member.type ? ` ${member.type}` : ''}` : `${member.type ? `${safeName(member.type)} ` : ''}${member.name}`}`,
+        `    ${member.vis}${member.method ? `${member.name}(${member.params})${member.isStatic ? '$' : ''}${member.isAbstract ? '*' : ''}${member.type ? ` ${member.type}` : ''}` : `${member.type ? `${safeName(member.type)} ` : ''}${member.name}${member.isStatic ? '$' : ''}${member.isAbstract ? '*' : ''}`}`,
       ),
     );
     lines.push('  }');
@@ -162,9 +249,11 @@ const toMermaid = (model) => {
   model.relations.forEach((relation) => {
     const quoted = (value) => (value ? `"${value}" ` : '');
     const arrow = relation.kind === 'association' && !relation.directed ? '--' : MERMAID[relation.kind];
+    const fromEnd = quoted(endText(relation.fromMult, relation.fromRole));
+    const toEnd = quoted(endText(relation.toMult, relation.toRole));
     const head = ['inheritance', 'realization'].includes(relation.kind)
-      ? `${name(relation.to)} ${quoted(relation.toMult)}${relation.kind === 'inheritance' ? '<|--' : '<|..'} ${quoted(relation.fromMult)}${name(relation.from)}`
-      : `${name(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${name(relation.to)}`;
+      ? `${name(relation.to)} ${toEnd}${relation.kind === 'inheritance' ? '<|--' : '<|..'} ${fromEnd}${name(relation.from)}`
+      : `${name(relation.from)} ${fromEnd}${arrow} ${toEnd}${name(relation.to)}`;
     lines.push(`  ${head}${relation.label ? ` : ${relation.label.replace(/[:\n]/g, ' ')}` : ''}`);
   });
   return lines.join('\n');
@@ -175,15 +264,15 @@ const toPlantUml = (model) => {
   const name = uniqueNames(model.classes.map((cls) => cls.id));
   if (model.title) lines.push(`title ${model.title}`);
   model.classes.forEach((cls) => {
-    lines.push(`${cls.stereotype} "${cls.label.replace(/"/g, "'")}" as ${name(cls.id)} {`);
-    cls.members.forEach((member) => lines.push(`  ${signature(member)}`));
+    lines.push(`${cls.stereotype} "${cls.label.replace(/"/g, "'")}" as ${name(cls.id)}${cls.tag ? ` <<${cls.tag}>>` : ''} {`);
+    cls.members.forEach((member) => lines.push(`  ${member.isStatic ? '{static} ' : ''}${member.isAbstract ? '{abstract} ' : ''}${signature(member)}`));
     lines.push('}');
   });
   model.relations.forEach((relation) => {
     const quoted = (value) => (value ? `"${value}" ` : '');
     const arrow = relation.kind === 'association' && !relation.directed ? '--' : PLANT[relation.kind];
     lines.push(
-      `${name(relation.from)} ${quoted(relation.fromMult)}${arrow} ${quoted(relation.toMult)}${name(relation.to)}${relation.label ? ` : ${relation.label}` : ''}`,
+      `${name(relation.from)} ${quoted(endText(relation.fromMult, relation.fromRole))}${arrow} ${quoted(endText(relation.toMult, relation.toRole))}${name(relation.to)}${relation.label ? ` : ${relation.label}` : ''}`,
     );
   });
   return [...lines, '@enduml'].join('\n');
@@ -203,12 +292,12 @@ const sizeOf = (cls) => {
 
 // One line of a compartment: attribute or method, vertically centred in its row.
 const memberRow = (member, x, top, index) =>
-  `<text x="${x + 8}" y="${top + index * ROW + ROW / 2}" dy="0.35em" font-size="12" fill="${INK}">${escapeXml(signature(member))}</text>`;
+  `<text x="${x + 8}" y="${top + index * ROW + ROW / 2}" dy="0.35em" font-size="12" fill="${INK}"${member.isStatic ? ' text-decoration="underline"' : ''}${member.isAbstract ? ' font-style="italic"' : ''}>${escapeXml(signature(member))}</text>`;
 
 // The name (and the stereotype above it) of a class.
 const classTitle = (cls, cx, y) => {
   const head = stereotype(cls) ? 2 : 1;
-  return `${stereotype(cls) ? text(cx, y + 11, [stereotype(cls)], 11, 400, MUTED) : ''}${text(cx, y + (head - 1) * 20 + 14, [cls.label], 13, 700, '#0f172a')}`;
+  return `${stereotype(cls) ? text(cx, y + 11, [stereotype(cls)], 11, 400, MUTED) : ''}${text(cx, y + (head - 1) * 20 + 14, [cls.label], 13, 700, '#0f172a').replace('<text ', cls.stereotype === 'abstract class' ? '<text font-style="italic" ' : '<text ')}`;
 };
 
 const drawClass = (item) => {
