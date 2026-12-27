@@ -291,6 +291,13 @@ Google Rich Results Test не запускался: сайт не опублик
               <a class="card__link" href="app/editor.html?template=petri">Открыть сеть Петри</a>
             </article>
           </li>
+          <li class="cards__item" data-status="beta">
+            <article class="card">
+              <h3 class="card__title">DMN: Требования к решениям</h3>
+              <p class="card__text">Решения, входные данные, модели знаний (экспериментальная).</p>
+              <a class="card__link" href="app/editor.html?template=dmn">Открыть DMN</a>
+            </article>
+          </li>
         </ul>
         <p class="section__more"><a class="card__link" href="app/docs.html">Все 36 нотаций</a></p>
       </section>

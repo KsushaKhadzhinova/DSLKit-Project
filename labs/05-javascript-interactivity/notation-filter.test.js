@@ -31,10 +31,10 @@ test('the Russian page gets two chips and a live region and shows all six cards'
     ['Все', 'Доступны'],
   );
   assert.equal(group.nextElementSibling.getAttribute('role'), 'status');
-  assert.equal(group.nextElementSibling.textContent, 'Показано 6 из 6 нотаций');
+  assert.equal(group.nextElementSibling.textContent, 'Показано 7 из 7 нотаций');
   assert.equal(chip(document, 'all').getAttribute('aria-pressed'), 'true');
   assert.equal(api.current(), 'all');
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 7);
 });
 
 test('clicking a chip hides the cards of the other status and updates the pressed state', () => {
@@ -43,14 +43,14 @@ test('clicking a chip hides the cards of the other status and updates the presse
   const storage = memory();
   initNotationFilter({ root: document, storage });
   click(window, chip(document, 'beta'));
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 7);
   assert.equal(chip(document, 'beta').getAttribute('aria-pressed'), 'true');
   assert.equal(chip(document, 'all').getAttribute('aria-pressed'), 'false');
   assert.ok(chip(document, 'beta').classList.contains('filter__chip--active'));
-  assert.equal(document.querySelector('.filter + p').textContent, 'Показано 6 из 6 нотаций');
+  assert.equal(document.querySelector('.filter + p').textContent, 'Показано 7 из 7 нотаций');
   assert.equal(storage.get('notation-filter'), 'beta');
   click(window, chip(document, 'all'));
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 7);
   assert.equal(storage.get('notation-filter'), 'all');
 });
 
@@ -59,7 +59,7 @@ test('a click outside the chips changes nothing', () => {
   const { document } = window;
   initNotationFilter({ root: document, storage: memory() });
   click(window, document.querySelector('.filter'));
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 7);
 });
 
 test('the saved filter is restored after a reload', () => {
@@ -67,7 +67,7 @@ test('the saved filter is restored after a reload', () => {
   storage.set('notation-filter', 'beta');
   const { document } = load('index.html');
   initNotationFilter({ root: document, storage });
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 7);
   assert.equal(chip(document, 'beta').getAttribute('aria-pressed'), 'true');
 });
 
@@ -77,7 +77,7 @@ test('an unknown saved value falls back to all', () => {
   const { document } = load('index.html');
   const api = initNotationFilter({ root: document, storage });
   assert.equal(api.current(), 'all');
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 7);
 });
 
 test('select works from the API and ignores unknown names', () => {
@@ -98,7 +98,7 @@ test('the English page gets English labels', () => {
     [...group.querySelectorAll('button')].map((button) => button.textContent),
     ['All', 'Available'],
   );
-  assert.equal(group.nextElementSibling.textContent, 'Showing 6 of 6 notations');
+  assert.equal(group.nextElementSibling.textContent, 'Showing 7 of 7 notations');
 });
 
 test('a failing storage does not break the filter', () => {
@@ -115,5 +115,5 @@ test('a failing storage does not break the filter', () => {
   const { document } = window;
   initNotationFilter({ root: document, storage: broken });
   click(window, chip(document, 'beta'));
-  assert.equal(visible(document), 6);
+  assert.equal(visible(document), 7);
 });

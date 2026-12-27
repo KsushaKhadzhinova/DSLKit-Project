@@ -13,6 +13,7 @@ import { TEMPLATES_RU } from './templates.ru.js';
 import { renderIdef0 } from './idef0-render.js';
 import { generators as sequenceGenerators, parseSequence, render as renderSequence } from './sequence.js';
 import { activity, bpmn, dfd, gostFlow, idef3, petri, state, usecase } from './specs.js';
+import { dmn } from './specs-dmn.js';
 import { gantt } from './specs-gantt.js';
 import { pert } from './pert.js';
 import { c4, decision, epc, mindmap, network, nodetree, orgchart } from './specs-more.js';
@@ -108,6 +109,7 @@ export const NOTATIONS = {
   mindmap: entry('Mind map', 'Ментальная карта', 'Mind map', fromSpec(mindmap)),
   orgchart: entry('Org chart', 'Организационная структура', 'Organisation chart', fromSpec(orgchart)),
   nodetree: entry('Node tree', 'IDEF0 — дерево узлов', 'IDEF0 — node tree', fromSpec(nodetree)),
+  dmn: entry('DMN', 'DMN — требования к решениям (DRD)', 'DMN — decision requirements diagram (DRD)', fromSpec(dmn)),
   c4: entry('C4', 'C4 — контекст и контейнеры', 'C4 — context and containers', fromSpec(c4)),
   network: entry('Network', 'Схема компьютерной сети', 'Network diagram', fromSpec(network)),
   decision: entry('Decision', 'Дерево решений', 'Decision tree', fromSpec(decision)),

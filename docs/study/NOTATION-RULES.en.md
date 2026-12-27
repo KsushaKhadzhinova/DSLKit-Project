@@ -169,6 +169,20 @@ Sources: [T. Murata, Petri Nets, Proc. IEEE 77(4), 1989](https://doi.org/10.1109
 
 Sources: [ГОСТ 19.701-90 (ISO 5807)](https://meganorm.ru/Data1/7/7707/index.htm)
 
+## DMN, decision requirements diagram (`dmn`)
+
+**Rules**
+
+- An information requirement goes from a decision or input data to a decision; a knowledge requirement goes from a business knowledge model to a decision or another model.
+- An authority requirement goes from input data, a decision or a source to a decision, a business knowledge model or a source.
+- Nothing leads into input data; the diagram has no cycles.
+
+**What the editor checks**
+
+- The ends of every requirement, incoming links of input data, cycles, the presence of a decision, decisions without information requirements, unconnected elements.
+
+Source: OMG, Decision Model and Notation (DMN) 1.x. Status: experimental, the rules are not checked against the text of the standard.
+
 ## Graph (`graph`)
 
 **Rules**

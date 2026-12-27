@@ -1789,4 +1789,81 @@ export const MORE_RULES = [
     },
     fix: { ru: 'Добавьте название: message a -> b "Заказ"', en: 'Add a name: message a -> b "Order"' },
   },
+  {
+    id: 'dmn-info-ends',
+    notations: ['dmn'],
+    level: 'error',
+    source: { doc: 'DMN 1.x (OMG): DRD, requirements', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Информационное требование «{from} → {to}» ведёт от решения или входных данных к решению',
+      en: 'The information requirement "{from} → {to}" goes from a decision or input data to a decision',
+    },
+    fix: { ru: 'Соедините решение или входные данные с решением', en: 'Link a decision or input data to a decision' },
+  },
+  {
+    id: 'dmn-knowledge-ends',
+    notations: ['dmn'],
+    level: 'error',
+    source: { doc: 'DMN 1.x (OMG): DRD, requirements', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Требование знаний «{from} → {to}» ведёт от модели знаний (bkm) к решению или другой модели знаний',
+      en: 'The knowledge requirement "{from} → {to}" goes from a business knowledge model (bkm) to a decision or another bkm',
+    },
+    fix: { ru: 'Начните связь в модели знаний (bkm)', en: 'Start the link at a business knowledge model (bkm)' },
+  },
+  {
+    id: 'dmn-authority-ends',
+    notations: ['dmn'],
+    level: 'error',
+    source: { doc: 'DMN 1.x (OMG): DRD, requirements', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Требование полномочий «{from} → {to}» ведёт от входных данных, решения или источника к решению, модели знаний или источнику',
+      en: 'The authority requirement "{from} → {to}" goes from input data, a decision or a source to a decision, a bkm or a source',
+    },
+    fix: { ru: 'Проверьте концы связи authority', en: 'Check the ends of the authority link' },
+  },
+  {
+    id: 'dmn-input-in',
+    notations: ['dmn'],
+    level: 'error',
+    source: { doc: 'DMN 1.x (OMG): DRD, requirements', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Во входные данные «{id}» ничего не должно вести: они не вычисляются',
+      en: 'Nothing may lead into the input data "{id}": it is not computed',
+    },
+    fix: { ru: 'Уберите входящую связь или сделайте элемент решением', en: 'Remove the incoming link or make the element a decision' },
+  },
+  {
+    id: 'dmn-cycle',
+    notations: ['dmn'],
+    level: 'error',
+    source: { doc: 'DMN 1.x (OMG): DRD, requirements', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Требования замкнулись в кольцо: {path}. DRD не должна содержать циклов',
+      en: 'The requirements form a loop: {path}. A DRD must not contain cycles',
+    },
+    fix: { ru: 'Разорвите цикл', en: 'Break the loop' },
+  },
+  {
+    id: 'dmn-no-decision',
+    notations: ['dmn'],
+    level: 'warning',
+    source: { doc: 'DMN 1.x (OMG): DRD, requirements', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'В диаграмме нет ни одного решения (decision)',
+      en: 'The diagram has no decision',
+    },
+    fix: { ru: 'Добавьте решение', en: 'Add a decision' },
+  },
+  {
+    id: 'dmn-no-input',
+    notations: ['dmn'],
+    level: 'hint',
+    source: { doc: 'DMN 1.x (OMG): DRD, requirements', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'У решения «{id}» нет информационных требований: чем оно вычисляется?',
+      en: 'The decision "{id}" has no information requirements: what is it computed from?',
+    },
+    fix: { ru: 'Свяжите входные данные или решение с ним связью info', en: 'Link input data or a decision to it with info' },
+  },
 ];

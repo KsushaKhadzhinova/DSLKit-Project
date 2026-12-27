@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+title Loan approval
+rectangle "Application" as n0
+rectangle "Credit history" as n1
+rectangle "Assess risk" as n2
+rectangle "Check for fraud" as n3
+rectangle "Approve the loan" as n4
+rectangle "Lending policy" as n5
+file "Bank regulation" as n6
+n0 --> n2
+n1 --> n2
+n0 --> n3
+n2 --> n4
+n3 --> n4
+n5 ..> n4
+n6 ..> n5
+@enduml

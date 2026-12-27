@@ -1368,6 +1368,54 @@ decomposes A1 -> A12
 decomposes A1 -> A13
 ```
 
+### DMN — decision requirements diagram (DRD)
+
+- Header: `diagram dmn`
+- Elements: `decision`, `input` (input data), `bkm` (business knowledge model), `source` (knowledge source)
+- Links: `info` (information requirement), `knowledge` (knowledge requirement), `authority` (authority requirement)
+- Export: graphviz, mermaid, plantuml
+- Status: experimental, the rules are not checked against the text of the DMN standard (OMG); decision tables are not part of the notation yet
+
+Example:
+
+```
+diagram dmn "Loan approval"
+input app "Application"
+input history "Credit history"
+decision risk "Assess risk"
+decision fraud "Check for fraud"
+decision verdict "Approve the loan"
+bkm policy "Lending policy"
+source rules "Bank regulation"
+info app -> risk
+info history -> risk
+info app -> fraud
+info risk -> verdict
+info fraud -> verdict
+knowledge policy -> verdict
+authority rules -> policy
+```
+
+The same example in Russian:
+
+```
+diagram dmn "Выдача кредита"
+input app "Заявка"
+input history "Кредитная история"
+decision risk "Оценить риск"
+decision fraud "Проверить на мошенничество"
+decision verdict "Принять решение о кредите"
+bkm policy "Кредитная политика"
+source rules "Регламент банка"
+info app -> risk
+info history -> risk
+info app -> fraud
+info risk -> verdict
+info fraud -> verdict
+knowledge policy -> verdict
+authority rules -> policy
+```
+
 ### C4 — context and containers
 
 - Header: `diagram c4`

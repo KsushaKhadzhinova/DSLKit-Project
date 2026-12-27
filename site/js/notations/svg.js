@@ -18,6 +18,7 @@ const MARKERS =
   '<defs>' +
   marker('arrow', 10, 10, 10, 5, `<path d="M0 0L10 5L0 10Z" fill="${INK}"/>`) +
   marker('open', 10, 10, 10, 5, `<path d="M0 0L10 5L0 10" fill="none" stroke="${INK}" stroke-width="1.5"/>`) +
+  marker('dot', 10, 10, 10, 5, `<circle cx="5" cy="5" r="4" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>`) +
   marker('triangle', 12, 12, 12, 6, `<path d="M0 0L12 6L0 12Z" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>`) +
   marker('diamond', 16, 10, 16, 5, `<path d="M0 5L8 0L16 5L8 10Z" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>`) +
   marker('diamond-filled', 16, 10, 16, 5, `<path d="M0 5L8 0L16 5L8 10Z" fill="${INK}"/>`) +
@@ -97,6 +98,8 @@ export const SHAPES = {
     `<polygon points="${p.x},${p.y} ${p.x + p.w - 14},${p.y} ${p.x + p.w},${p.cy} ${p.x + p.w - 14},${p.y + p.h} ${p.x},${p.y + p.h}" ${strokeOf(1.5)}/>${inside(p)}`,
   channel: (p) =>
     `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01" data-paint="1"/><path d="M${p.x} ${p.cy}H${p.x + p.w * 0.3}L${p.x + p.w * 0.45} ${p.y}L${p.x + p.w * 0.55} ${p.y + p.h}L${p.x + p.w * 0.7} ${p.cy}H${p.x + p.w}" fill="none" stroke="${INK}" stroke-width="1.5"/>${caption(p)}`,
+  bkm: (p) =>
+    `<polygon points="${p.x + 10},${p.y} ${p.x + p.w},${p.y} ${p.x + p.w},${p.y + p.h - 10} ${p.x + p.w - 10},${p.y + p.h} ${p.x},${p.y + p.h} ${p.x},${p.y + 10}" ${strokeOf(1.5)}/>${inside(p)}`,
   skip: (p) =>
     `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#ffffff" fill-opacity="0.01" data-paint="1"/><path d="M${p.cx} ${p.cy - 12}v0M${p.cx} ${p.cy}v0M${p.cx} ${p.cy + 12}v0" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>${caption(p)}`,
   loopstart: (p) =>
