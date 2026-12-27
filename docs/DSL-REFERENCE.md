@@ -28,31 +28,31 @@ string     = '"' , { char | "\\" , any } , '"' ;
 
 ## API
 
-| Method | Path | Body and answer |
-| --- | --- | --- |
-| GET | `/api/notations` | { notations: [{ id, short, name, header, formats, nodes, edges }] } |
-| GET | `/api/grammar` | { grammar, header } |
-| GET | `/api/engines` | { own, external: [{ id, endpoint }] } |
-| POST | `/api/validate` | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] } |
-| POST | `/api/parse` | { source, lang } -> { notation, valid, problems, model } |
-| POST | `/api/generate` | { source, format, lang } -> { notation, format, text } |
-| POST | `/api/render` | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
-| POST | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL) |
+| Method | Path                       | Body and answer                                                                                   |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------------------- |
+| GET    | `/api/notations`           | { notations: [{ id, short, name, header, formats, nodes, edges }] }                               |
+| GET    | `/api/grammar`             | { grammar, header }                                                                               |
+| GET    | `/api/engines`             | { own, external: [{ id, endpoint }] }                                                             |
+| POST   | `/api/validate`            | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] }            |
+| POST   | `/api/parse`               | { source, lang } -> { notation, valid, problems, model }                                          |
+| POST   | `/api/generate`            | { source, format, lang } -> { notation, format, text }                                            |
+| POST   | `/api/render`              | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
+| POST   | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL)                           |
 
 ## Импорт файлов и картинок
 
 Мастер «Автоматическое построение» принимает файлы до 10 МБ. Формат определяется по содержимому, затем по расширению. Структурные форматы читает детерминированный импортёр без ключа ИИ (site/js/utils/diagram-file-import.js), картинки и PDF читает только ИИ сервера. Связи Mermaid всех видов (`--o`, `--x`, `<-->`, `==>`, `-.->`) становятся обычными связями: вид наконечника и двусторонность не переносятся. CSV читается по RFC 4180. Обрезанные до 80 знаков подписи, узлы с повторным id и незакрытая кавычка CSV перечисляются в замечаниях.
 
-| Формат | Результат |
-| --- | --- |
-| draw.io (.drawio, .dio, сжатое и несжатое), SVG (экспорт draw.io, Graphviz, Mermaid) | блок-схема ГОСТ, BPMN или граф, положения pos=XxY сохраняются |
-| JSON (nodes и edges, Cytoscape, Excalidraw, Lucid) | граф или блок-схема ГОСТ |
-| BPMN 2.0 XML (.bpmn) | BPMN с положениями из BPMNShape |
-| XMI (.xmi, .uml) | UML, диаграмма классов |
-| GraphML, GEXF, DOT (.dot, .gv), CSV и TSV со связями | граф |
-| Visio (.vdx, .vsdx) | блок-схема ГОСТ или граф |
-| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), текст | существующий импорт блок-схем, последовательностей и состояний |
-| png, jpeg, webp, gif, pdf | только ИИ с ключом на сервере; BMP не принимается |
+| Формат                                                                               | Результат                                                      |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| draw.io (.drawio, .dio, сжатое и несжатое), SVG (экспорт draw.io, Graphviz, Mermaid) | блок-схема ГОСТ, BPMN или граф, положения pos=XxY сохраняются  |
+| JSON (nodes и edges, Cytoscape, Excalidraw, Lucid)                                   | граф или блок-схема ГОСТ                                       |
+| BPMN 2.0 XML (.bpmn)                                                                 | BPMN с положениями из BPMNShape                                |
+| XMI (.xmi, .uml)                                                                     | UML, диаграмма классов                                         |
+| GraphML, GEXF, DOT (.dot, .gv), CSV и TSV со связями                                 | граф                                                           |
+| Visio (.vdx, .vsdx)                                                                  | блок-схема ГОСТ или граф                                       |
+| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), текст    | существующий импорт блок-схем, последовательностей и состояний |
+| png, jpeg, webp, gif, pdf                                                            | только ИИ с ключом на сервере; BMP не принимается              |
 
 ## Нотации
 
