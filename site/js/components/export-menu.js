@@ -57,6 +57,15 @@ const TEXT = {
   },
 };
 const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
+// Opening the storage can throw (a page of an opaque origin, blocked cookies): then there is none.
+const browserStorage = (root) => {
+  try {
+    return root.defaultView.localStorage;
+  } catch {
+    return null;
+  }
+};
+const THEME_KEY = 'dslkit.export-theme';
 const LANGUAGE_NAME = { plantuml: 'PlantUML', mermaid: 'Mermaid' };
 
 // The browser downloads a file when a link to a temporary address of the data is clicked.
@@ -196,6 +205,7 @@ export const initExport = ({
   fonts = fontSources(root),
   copy = (blob) => copyToClipboard(root, blob),
   print = printFrame(root),
+  storage = browserStorage(root),
   setTimer = setTimeout,
   clearTimer = clearTimeout,
 } = {}) => {
@@ -203,6 +213,23 @@ export const initExport = ({
   const buttons = page ? [...page.querySelectorAll('[data-export]')] : [];
   if (buttons.length === 0) return null;
   const status = page.querySelector('.canvas__status');
+  // The chosen theme of the drawing is remembered; a browser without storage just forgets it.
+  const themeSelect = page.querySelector('[data-export-theme]');
+  const remembered = (() => {
+    try {
+      return storage?.getItem(THEME_KEY);
+    } catch {
+      return null;
+    }
+  })();
+  if (themeSelect && isTheme(remembered)) themeSelect.value = remembered;
+  themeSelect?.addEventListener('change', () => {
+    try {
+      storage?.setItem(THEME_KEY, themeSelect.value);
+    } catch {
+      /* the choice then lasts until the page is closed */
+    }
+  });
   const lang = pageLanguage(root);
   const say = (text) => {
     if (status) status.textContent = text;
