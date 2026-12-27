@@ -132,16 +132,21 @@ export const API_CONFIG = {
 ## Appendix B – Listing of apiService.js
 
 ```js
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { API_CONFIG } from './config.js';
 import { apiOrigin } from '../storage/server-api.js';
 
 export class ApiError extends Error {
+  /**
+   * @param {string} message
+   * @param {{ kind?: string, status?: number | null }} [details]
+   */
   constructor(message, { kind, status = null } = {}) {
     super(message);
     this.name = 'ApiError';
     this.kind = kind;
     this.status = status;
+    /** @type {Response | undefined} */
+    this.response = undefined;
   }
 }
 
@@ -191,6 +196,7 @@ export const createApi = ({ config = API_CONFIG, fetchImpl = globalThis.fetch?.b
   };
 
   // Retries network failures, 429 and 5xx (a timeout is final, it already took the whole time limit) up to `retries` times with exponential backoff.
+  /** @type {(path: string, options?: { method?: string, body?: any, headers?: Record<string, string>, baseUrl?: string, signal?: AbortSignal, timeoutMs?: number, retries?: number, parse?: string }) => Promise<any>} */
   const send = async (
     path,
     { method = 'GET', body, headers = {}, baseUrl, signal, timeoutMs = config.timeoutMs, retries = config.retries, parse = 'text' } = {},
@@ -226,11 +232,13 @@ export const createApi = ({ config = API_CONFIG, fetchImpl = globalThis.fetch?.b
     return inflight.get(key);
   };
 
+  /** @param {string} path @param {{ params?: Record<string, string>, [option: string]: any }} [config] */
   const fetchData = (path, { params = {}, ...options } = {}) => {
     const query = new URLSearchParams(params).toString();
     return request(query ? `${path}?${query}` : path, options);
   };
 
+  /** @param {string} path @param {any} body @param {{ headers?: Record<string, string>, [option: string]: any }} [config] */
   const postData = (path, body, { headers = {}, ...options } = {}) => request(path, { ...options, method: 'POST', body, headers });
 
   const checkHealth = (options = {}) => fetchData('/health', { ...options, parse: 'json' });
