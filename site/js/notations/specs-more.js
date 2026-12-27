@@ -132,11 +132,27 @@ export const nodetree = defineGraph({
   },
 });
 
-// ---------- C4 model (context and containers) ----------
+// ---------- C4 model: context, containers, components, code, dynamic and deployment ----------
+// One notation covers the six kinds of C4 diagrams: the level is the set of elements that are drawn.
+// A `boundary` holds the elements that name it in `in=`; a `deploy` node runs containers (`runs`); a `step` is a numbered call of a dynamic diagram.
+const LOWER_LEVEL = ['container', 'component', 'code'];
+const WHOLE = ['person', 'system', 'external', 'container', 'component', 'database'];
+const stepNumber = (edge) => (/^[1-9]\d*$/.test(String(edge.attrs.n)) ? Number(edge.attrs.n) : null);
 export const c4 = defineGraph({
   notation: 'c4',
-  nodes: { person: 'person', system: 'system', external: 'external', container: 'container', component: 'component', database: 'database' },
-  edges: { uses: 'uses' },
+  nodes: {
+    person: 'person',
+    system: 'system',
+    external: 'external',
+    container: 'container',
+    component: 'component',
+    database: 'database',
+    code: 'code',
+    boundary: 'boundary',
+    deploy: 'deploy',
+  },
+  edges: { uses: 'uses', step: 'step', runs: 'runs' },
+  frame: { host: 'boundary', by: 'in' },
   kinds: {
     person: { shape: 'actor', size: fixed(70, 84, 'actor', 12), text: plain, dot: 'shape=box', mermaid: ['([', '])'], plantuml: 'actor' },
     system: {
@@ -158,19 +174,43 @@ export const c4 = defineGraph({
     container: { shape: 'rounded', size: sizer(140, 56, 'box', 18), text: plain, dot: 'shape=box, style=rounded', mermaid: ['[', ']'], plantuml: 'component' },
     component: { shape: 'rect', size: sizer(130, 52, 'box', 18), text: plain, dot: 'shape=component', mermaid: ['[', ']'], plantuml: 'component' },
     database: { shape: 'cylinder', size: sizer(120, 60, 'box', 16), text: plain, dot: 'shape=cylinder', mermaid: ['[(', ')]'], plantuml: 'database' },
+    code: { shape: 'rect', size: sizer(120, 44, 'box', 16), text: plain, dot: 'shape=box, style=dashed', mermaid: ['[[', ']]'], plantuml: 'class' },
+    boundary: { shape: 'frame', size: sizer(150, 64, 'box', 20), text: plain, dot: 'shape=box, style=dashed', mermaid: ['[', ']'], plantuml: 'rectangle' },
+    deploy: { shape: 'box3d', size: sizer(150, 64, 'box', 20), text: plain, dot: 'shape=box3d', mermaid: ['[[', ']]'], plantuml: 'node' },
   },
-  edgeKinds: { uses: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' } },
+  edgeKinds: {
+    uses: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' },
+    step: { look: ARROW, dot: 'arrowhead=normal, style=bold', mermaid: '==>', plantuml: '-->' },
+    runs: { look: LINE, dot: 'arrowhead=none, style=dashed', mermaid: '-.-', plantuml: '..' },
+  },
+  // A step is drawn with its number in front of the text: «2. asks to draw».
+  edgeLabel: (edge) => (edge.kind === 'step' && stepNumber(edge) !== null ? `${edge.attrs.n}. ${edge.label}` : edge.label),
   validate: (model) => {
     const out = [];
     const kinds = kindMap(model);
     model.edges.forEach((edge) => {
-      if (edge.label === '') out.push(problem(edge.line, 'warning', 'c4-unlabelled', { from: edge.from, to: edge.to }));
-      if (kinds.get(edge.from) === 'database') out.push(problem(edge.line, 'warning', 'c4-database-source', { id: edge.from }));
+      if (edge.label === '' && edge.kind !== 'runs') out.push(problem(edge.line, 'warning', 'c4-unlabelled', { from: edge.from, to: edge.to }));
+      if (kinds.get(edge.from) === 'database' && edge.kind !== 'runs') out.push(problem(edge.line, 'warning', 'c4-database-source', { id: edge.from }));
+      if (edge.kind === 'runs' && (kinds.get(edge.from) !== 'deploy' || !WHOLE.includes(kinds.get(edge.to)) || kinds.get(edge.to) === 'person'))
+        out.push(problem(edge.line, 'warning', 'c4-runs-target', { from: edge.from, to: edge.to }));
     });
-    // Context and Container are two levels: a system of the diagram is drawn either as one box or opened into its containers.
-    const container = model.nodes.find((node) => node.kind === 'container');
-    if (container && model.nodes.some((node) => node.kind === 'system')) out.push(problem(container.line, 'warning', 'c4-level-mix', { id: container.id }));
-    return [...out, ...isolated(model, [])];
+    // Dynamic diagram: the steps are numbered 1, 2, 3 ... in the order of the calls, every number once.
+    const steps = model.edges.filter((edge) => edge.kind === 'step');
+    const seen = new Set();
+    steps.forEach((edge) => {
+      const number = stepNumber(edge);
+      if (number === null) out.push(problem(edge.line, 'warning', 'c4-step-number', { from: edge.from, to: edge.to }));
+      else if (seen.has(number)) out.push(problem(edge.line, 'warning', 'c4-step-duplicate', { n: number }));
+      else seen.add(number);
+    });
+    // A node of the deployment that runs nothing says nothing about the deployment.
+    model.nodes
+      .filter((node) => node.kind === 'deploy' && !model.edges.some((edge) => edge.kind === 'runs' && edge.from === node.id))
+      .forEach((node) => out.push(problem(node.line, 'warning', 'c4-deploy-empty', { id: node.id })));
+    // The levels are separate diagrams: a system is drawn either as one box or opened into its containers, components or code.
+    const lower = model.nodes.find((node) => LOWER_LEVEL.includes(node.kind));
+    if (lower && model.nodes.some((node) => node.kind === 'system')) out.push(problem(lower.line, 'warning', 'c4-level-mix', { id: lower.id }));
+    return [...out, ...isolated(model, ['boundary'])];
   },
 });
 

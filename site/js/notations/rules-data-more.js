@@ -1301,6 +1301,47 @@ export const MORE_RULES = [
     fix: { ru: 'Раскройте систему в контейнеры или уберите контейнеры', en: 'Open the system into containers or drop the containers' },
   },
   {
+    id: 'c4-step-number',
+    notations: ['c4'],
+    level: 'warning',
+    source: { doc: 'C4 model: Brown', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Шаг {from} → {to} динамической диаграммы без номера: задайте n=1, n=2 ... по порядку вызовов',
+      en: 'The step {from} → {to} of a dynamic diagram has no number: give n=1, n=2 ... in the order of the calls',
+    },
+    fix: { ru: 'Добавьте номер шага: n=1, n=2 ...', en: 'Add the step number: n=1, n=2 ...' },
+  },
+  {
+    id: 'c4-step-duplicate',
+    notations: ['c4'],
+    level: 'warning',
+    source: { doc: 'C4 model: Brown', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Номер шага {n} уже занят: в динамической диаграмме у каждого вызова свой номер',
+      en: 'Step number {n} is already taken: every call of a dynamic diagram has its own number',
+    },
+    fix: { ru: 'Дайте шагу свободный номер', en: 'Give the step a free number' },
+  },
+  {
+    id: 'c4-runs-target',
+    notations: ['c4'],
+    level: 'warning',
+    source: { doc: 'C4 model: Brown', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Связь «runs» {from} → {to}: узел развёртывания (deploy) запускает систему, контейнер, компонент или базу, а не человека и не другой узел',
+      en: 'The "runs" link {from} → {to}: a deployment node (deploy) runs a system, a container, a component or a database, not a person or another node',
+    },
+    fix: { ru: 'Свяжите узел развёртывания с тем, что на нём запущено', en: 'Link the deployment node to what runs on it' },
+  },
+  {
+    id: 'c4-deploy-empty',
+    notations: ['c4'],
+    level: 'warning',
+    source: { doc: 'C4 model: Brown', clause: null, verified: false, origin: 'method' },
+    message: { ru: 'Узел развёртывания «{id}» ничего не запускает: добавьте связь runs', en: 'Deployment node "{id}" runs nothing: add a runs link' },
+    fix: { ru: 'Добавьте связь runs к запускаемому контейнеру', en: 'Add a runs link to the container that runs on it' },
+  },
+  {
     id: 'c4-database-source',
     notations: ['c4'],
     level: 'warning',

@@ -25,6 +25,9 @@ const TEXT = {
     exampleOther: 'Тот же пример на английском',
     none: 'пишутся в коде, см. пример',
     notes: {
+      c4: [
+        'Уровни C4 это отдельные диаграммы одной нотации (экспериментально, сверка с первоисточником не закончена). Контекст: `person`, `system`, `external`. Контейнеры, компоненты, код: `container`, `component`, `database`, `code`; `boundary id "Система"` рисуется рамкой вокруг элементов с `in=id`. Динамическая: связь `step a -> b "текст" n=1`, номера по порядку вызовов, каждый один раз. Развёртывание: `deploy id "Узел"` и связь `runs узел -> контейнер`. Уровни не смешивайте: система рядом с контейнерами, компонентами или кодом даёт предупреждение.',
+      ],
       pert: [
         '`activity id "Название"` задаёт работу. Время: `duration=4` или три оценки PERT `o=2 m=4 p=6` (оптимистичная, вероятная, пессимистичная). Ожидаемое время te = (o + 4m + p) / 6 печатается под названием. `event id "Название"` это точка плана без длительности. `precedes a -> b`: b начинается после a.',
         'Ошибки с номером строки: время не число, не хватает оценок, нарушен порядок o ≤ m ≤ p, цикл зависимостей. Предупреждения: нет времени, несколько начал или концов, работа без связей. Совет называет критический путь и его длину.',
@@ -78,6 +81,9 @@ const TEXT = {
     exampleOther: 'The same example in Russian',
     none: 'written in the code, see the example',
     notes: {
+      c4: [
+        'The C4 levels are separate diagrams of one notation (experimental, not yet checked against the source). Context: `person`, `system`, `external`. Containers, components, code: `container`, `component`, `database`, `code`; `boundary id "System"` is drawn as a frame round the elements with `in=id`. Dynamic: the link `step a -> b "text" n=1`, numbers in the order of the calls, each once. Deployment: `deploy id "Node"` and the link `runs node -> container`. Do not mix the levels: a system next to containers, components or code gives a warning.',
+      ],
       pert: [
         '`activity id "Name"` declares a piece of work. Its time is `duration=4` or the three estimates of PERT `o=2 m=4 p=6` (optimistic, most likely, pessimistic). The expected time te = (o + 4m + p) / 6 is printed under the name. `event id "Name"` is a point of the plan with no length. `precedes a -> b`: b starts after a.',
         'Errors with line numbers: a time that is not a number, missing estimates, the order o ≤ m ≤ p broken, a loop of dependencies. Warnings: no time, several starts or ends, an isolated work. A hint tells the critical path and its length.',
