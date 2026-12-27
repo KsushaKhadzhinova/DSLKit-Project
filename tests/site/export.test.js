@@ -552,3 +552,28 @@ test('the print frame is removed after the print dialog, and a page without the 
   calls[0]();
   assert.equal(window.document.querySelector('iframe'), null);
 });
+
+test('the theme chosen in the menu colours the exported SVG, HTML and draw.io files', async () => {
+  const context = editor(editorHtml);
+  draw(context);
+  const select = context.document.querySelector('[data-export-theme]');
+  assert.deepEqual(
+    [...select.options].map((option) => option.value),
+    ['light', 'dark', 'gost', 'print'],
+  );
+  select.value = 'dark';
+  await context.api.exportAs('svg');
+  assert.match(await context.saved.at(-1).blob.text(), /data-theme-background="dark"[^>]*fill="#111827"|fill="#111827"/);
+  await context.api.exportAs('html');
+  assert.match(await context.saved.at(-1).blob.text(), /figure\{[^}]*background:#111827/);
+  await context.api.exportAs('drawio');
+  assert.equal(context.saved.at(-1).blob.type, 'application/vnd.jgraph.mxfile');
+  select.value = 'unknown';
+  await context.api.exportAs('svg');
+  assert.doesNotMatch(await context.saved.at(-1).blob.text(), /data-theme/);
+});
+
+test('the English editor offers the same four themes', () => {
+  const english = editor(editorHtmlEn);
+  assert.equal(english.document.querySelectorAll('[data-export-theme] option').length, 4);
+});

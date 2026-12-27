@@ -5,6 +5,7 @@ import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from 
 import { drawioShapesFile } from '../utils/drawio-shapes.js';
 import { createFontStore } from '../storage/fonts.js';
 import { embedFont } from '../utils/fonts.js';
+import { DEFAULT_THEME, isTheme, paletteOf, themeSvg } from '../utils/diagram-themes.js';
 import { printPage } from '../utils/print-sheet.js';
 import { vsdxFile } from '../utils/vsdx-file.js';
 import { pdfFromJpeg } from '../utils/pdf-file.js';
@@ -128,7 +129,7 @@ const FORMATS = {
   // The whole diagram in one archive: the code, the drawing as SVG, PNG, JPEG, PDF, draw.io and HTML, and the text formats that are exact for this notation.
   zip: {
     extension: 'zip',
-    make: async ({ svg, window, title, source, lang }) => {
+    make: async ({ svg, window, title, source, lang, background }) => {
       const base = fileName(title, 'x').slice(0, -2);
       const jpeg = await bytesOf(await rasterize({ svg, window, type: 'image/jpeg' }));
       const svgText = serializeSvg(svg, window, source);
@@ -139,7 +140,7 @@ const FORMATS = {
         { name: `${base}.jpg`, data: jpeg },
         { name: `${base}.pdf`, data: pdfFromJpeg({ jpeg, ...sizeOf(svg) }) },
         { name: `${base}.drawio`, data: await FORMATS.drawio.make({ svg, window, title, source }).text() },
-        { name: `${base}.html`, data: htmlFile({ title, svgText, source, lang }) },
+        { name: `${base}.html`, data: htmlFile({ title, svgText, source, lang, background }) },
       ];
       for (const format of ['plantuml', 'mermaid']) {
         const result = exportText(source, format);
@@ -158,8 +159,8 @@ const FORMATS = {
   mmd: { text: 'mermaid' },
   html: {
     extension: 'html',
-    make: ({ svg, window, title, source, lang }) =>
-      new window.Blob([htmlFile({ title, svgText: serializeSvg(svg, window), source, lang })], { type: 'text/html' }),
+    make: ({ svg, window, title, source, lang, background }) =>
+      new window.Blob([htmlFile({ title, svgText: serializeSvg(svg, window), source, lang, background })], { type: 'text/html' }),
   },
 };
 
@@ -209,7 +210,7 @@ export const initExport = ({
   };
 
   // The value of a control of the print settings, or the default when the page has none.
-  const pick = (name, fallback) => page.querySelector(`[data-print="${name}"]`)?.value || fallback;
+  const pick = (name, fallback) => page.querySelector(`[data-print="${name}"], [data-export-${name}]`)?.value || fallback;
   const sourceNow = () => readCode(page.querySelector('.code__lines'));
   // While the code has errors, the canvas keeps the last good drawing, and every format is made from the code of that drawing.
   let kept = null;
@@ -275,8 +276,10 @@ export const initExport = ({
       } catch {
         missing = true;
       }
+      const theme = pick('theme', DEFAULT_THEME);
+      drawing = themeSvg(drawing, isTheme(theme) ? theme : DEFAULT_THEME);
       const options = { sheet: pick('sheet', 'A4'), orientation: pick('orientation', 'auto'), frame: pick('frame', 'simple') };
-      const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang, options });
+      const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang, options, background: paletteOf(theme).page });
       if (FORMATS[format].print) {
         print(blob);
         say(`${TEXT[lang].printing}${tail()}`);
