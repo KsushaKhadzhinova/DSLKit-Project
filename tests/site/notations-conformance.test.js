@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { exportText } from '../../site/js/export/text-formats.js';
 import { formatProblem, NOTATION_KEYS, parseDiagram, TEMPLATE_LANGS, templateFor } from '../../site/js/notations/index.js';
 import { importDiagram } from '../../site/js/utils/import-diagram.js';
+import { ruleOf } from '../../site/js/notations/rules.js';
 
 const codes = (source) => parseDiagram(source).problems.map((item) => item.code);
 const has = (source, code) => assert.ok(codes(source).includes(code), `${code} expected in ${codes(source).join()}`);
@@ -169,4 +170,17 @@ test('class diagram: multiplicities by UML 2.5.1, 7.5.3', () => {
   ['', 'x y', '1..', '..2', '*..3', '1...2', '1;2', '-1'].forEach((value) => value !== '' && has(`${two}\nA "${value}" -- B`, 'class-mult'));
   has(`${two}\nA "0..1, 5..3" -- B`, 'class-mult-order');
   lacks(`${two}\nA "1..n" -- B`, 'class-mult-order');
+});
+
+test('IDEF0 by FIPS 183: box numbers, the first box A1 and reserved words as names', () => {
+  const box = (id, name = 'Ship', port = 'Parcel') => `box ${id} "${name}" {\n input: ${port}\n control: Rule\n output: Result\n}`;
+  has(`diagram idef0\n${box('A7')}`, 'idef0-id');
+  has(`diagram idef0\n${box('A4')}\n${box('A5')}\n${box('A6')}`, 'idef0-first-box');
+  lacks(`diagram idef0\n${box('A1')}\n${box('A2')}\n${box('A3')}`, 'idef0-first-box', 'idef0-id');
+  lacks(`diagram idef0\n${box('A-0')}`, 'idef0-first-box');
+  has(`diagram idef0\n${box('A1', 'Function')}`, 'idef0-forbidden-name');
+  has(`diagram idef0\n${box('A1', 'Ship', 'Input')}`, 'idef0-forbidden-name');
+  lacks(`diagram idef0\n${box('A1', 'Process orders')}`, 'idef0-forbidden-name');
+  assert.equal(ruleOf('idef0-forbidden-name').source.verified, true);
+  assert.equal(ruleOf('idef0-first-box').source.origin, 'standard');
 });
