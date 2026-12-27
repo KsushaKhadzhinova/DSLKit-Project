@@ -3,7 +3,17 @@ sequenceDiagram
   participant pShop as Online shop
   participant pBank as Bank
   pCustomer->>pShop: place order
+  loop each item
+  pShop->>pShop: reserve stock
+  end
   pShop->>pBank: charge card
   pBank-->>pShop: approved
-  pShop-)pCustomer: confirmation email
+  alt payment accepted
   pShop-->>pCustomer: order accepted
+  create participant pCourier as Courier
+  pShop->>pCourier: new delivery
+  pCourier-->>pShop: delivered
+  destroy pCourier
+  else payment declined
+  pShop-)pCustomer: rejection notice
+  end
