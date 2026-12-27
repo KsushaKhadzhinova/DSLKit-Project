@@ -15,6 +15,8 @@ MCP-сервер DSLKit (stdio): Claude и другие клиенты MCP пр�
 | `render`         | The diagram as SVG text                                                                            |
 | `explain_rule`   | A rule by its code: requirement, standard clause, how to fix                                       |
 | `convert`        | Mermaid or PlantUML text, only where the mapping loses nothing (otherwise a refusal with a reason) |
+| `export`         | `svg`, `mermaid` or `plantuml` as file text with a suggested file name (`diagram.svg`, `.mmd`, `.puml`) |
+| `editor_link`    | A link that opens the diagram in the DSLKit editor (code after the `#`, never sent to a server)    |
 
 Limits: a source is at most 100 000 characters and 1 000 lines; a job that takes more than 5 seconds is stopped. PNG is not offered (it needs a rasterizer package).
 
