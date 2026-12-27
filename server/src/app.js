@@ -81,6 +81,10 @@ function createApp({
       authenticate: auth,
       now,
       limits,
+      mailer,
+      logger,
+      siteUrl: config.siteUrl,
+      limit,
     }),
   );
   const provider = createProvider(config.billing, config.siteUrl, billingFetch);

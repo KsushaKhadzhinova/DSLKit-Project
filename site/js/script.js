@@ -51,6 +51,7 @@ import { initWelcome } from './components/welcome.js';
 import { initServerAdmin } from './components/server-admin.js';
 import { initWaitlistForm } from './components/waitlist-form.js';
 import { initReportIssue } from './components/report-issue.js';
+import { initInvitations, initShareDialog } from './components/share-dialog.js';
 import { initFunnelEvents } from './components/funnel-events.js';
 import { boot as start } from './boot.js';
 
@@ -69,6 +70,8 @@ export const COMPONENTS = [
   initNotationFilter,
   initWaitlistForm,
   initReportIssue,
+  initShareDialog,
+  initInvitations,
   initServerAdmin,
   initAuthForm,
   initPasswordReset,

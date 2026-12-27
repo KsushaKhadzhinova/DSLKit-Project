@@ -19,6 +19,7 @@ const TABLES = [
   'email_confirmations',
   'projects',
   'project_members',
+  'project_invitations',
   'refresh_tokens',
   'request_logs',
   'project_versions',
@@ -117,4 +118,49 @@ test('migration 007 rebuilds the search text left behind by the repairs of 005-0
   const u = await db.User.findOne({ where: { email: 'old@example.test' } });
   assert.equal(u.searchText, 'user old@example.test');
   await db.sequelize.close();
+});
+
+test('migration 014 turns the read/write access of existing members into roles', async () => {
+  const old = fs.mkdtempSync(path.join(__dirname, '..', 'mig-tmp-'));
+  const dir = path.join(__dirname, '..', 'migrations');
+  for (const f of fs.readdirSync(dir).filter((n) => n < '014')) fs.copyFileSync(path.join(dir, f), path.join(old, f));
+  const db = await createDatabase(config(false));
+  await runMigrations(db.sequelize, old);
+  const now = new Date().toISOString();
+  const sql = (text, replacements) => db.sequelize.query(text, { replacements });
+  const user = (n) => `00000000-0000-4000-8000-00000000000${n}`;
+  for (const n of [1, 2, 3]) {
+    await sql(
+      `INSERT INTO users (id, email, "passwordHash", "displayName", role, "failedAttempts", "searchText", "createdAt", "updatedAt") VALUES (:id, :email, 'x', 'U', 'user', 0, '', :now, :now)`,
+      { id: user(n), email: `m${n}@example.test`, now },
+    );
+  }
+  await sql(
+    `INSERT INTO projects (id, title, description, notation, source, visibility, "searchText", "ownerId", rev, "createdAt", "updatedAt") VALUES (:id, 'T', '', 'n', '', 'private', '', :owner, 1, :now, :now)`,
+    { id: user(9), owner: user(1), now },
+  );
+  for (const [n, access] of [
+    [2, 'read'],
+    [3, 'write'],
+  ])
+    await sql(`INSERT INTO project_members ("projectId", "userId", access, "createdAt", "updatedAt") VALUES (:p, :u, :access, :now, :now)`, {
+      p: user(9),
+      u: user(n),
+      access,
+      now,
+    });
+  assert.deepEqual(
+    await runMigrations(db.sequelize),
+    MIGRATIONS.filter((n) => n >= '014'),
+  );
+  const rows = await db.ProjectMember.findAll({ order: [['userId', 'ASC']] });
+  assert.deepEqual(
+    rows.map((m) => [m.access, m.role]),
+    [
+      ['read', 'viewer'],
+      ['write', 'editor'],
+    ],
+  );
+  await db.sequelize.close();
+  fs.rmSync(old, { recursive: true, force: true });
 });

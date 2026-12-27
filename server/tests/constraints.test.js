@@ -23,6 +23,8 @@ test('the database refuses values outside the rules (migration 006)', async () =
     `UPDATE projects SET rev = -3 WHERE id = '${project.id}'`,
     `UPDATE projects SET title = '' WHERE id = '${project.id}'`,
     `INSERT INTO project_members ("projectId", "userId", access, "createdAt", "updatedAt") VALUES ('${project.id}', '${user.id}', 'own', datetime(), datetime())`,
+    `INSERT INTO project_members ("projectId", "userId", access, role, "createdAt", "updatedAt") VALUES ('${project.id}', '${user.id}', 'read', 'owner', datetime(), datetime())`,
+    `INSERT INTO project_invitations (id, "projectId", "invitedById", email, role, "expiresAt", "createdAt", "updatedAt") VALUES ('${project.id}', '${project.id}', '${user.id}', 'e@example.test', 'owner', datetime(), datetime(), datetime())`,
   ];
   for (const text of bad) await assert.rejects(sql(text), (e) => /_valid/.test(`${e.message} ${e.parent?.message}`), text);
   await assert.rejects(db.User.create({ email: 'd@example.test', passwordHash: 'x', displayName: '', role: 'root' }));

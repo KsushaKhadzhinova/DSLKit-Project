@@ -8,6 +8,7 @@ async function purgeOldRecords({ db, config, now }) {
   const tokens = await db.RefreshToken.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   const resets = await db.PasswordReset.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   await db.EmailConfirmation.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
+  await db.ProjectInvitation.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   // An account that never confirmed its address frees the address again.
   await db.User.destroy({ where: { emailVerifiedAt: null, createdAt: { [Op.lt]: new Date(t - config.limits.unconfirmedAccountDays * 86400_000) } } });
   const trashed = await db.Project.destroy({ where: { deletedAt: { [Op.lt]: new Date(t - config.limits.trashDays * 86400_000) } } });

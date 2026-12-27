@@ -86,12 +86,12 @@ describe('projects: role x action', () => {
   test('shared project: user reads but cannot write or delete (403), editor writes but cannot delete, admin deletes', async () => {
     const p = await create(owner, { visibility: 'shared' });
     assert.equal((await get(other, p.id)).status, 200);
-    assert.equal((await get(other, p.id)).body.project.access, 'read');
+    assert.equal((await get(other, p.id)).body.project.access, 'viewer');
     assert.equal((await patch(other, p.id, { title: 'x' })).status, 403);
     assert.equal((await del(other, p.id)).status, 403);
     const e = await patch(editor, p.id, { title: 'By editor' });
     assert.equal(e.status, 200);
-    assert.equal(e.body.project.access, 'write');
+    assert.equal(e.body.project.access, 'editor');
     assert.equal((await del(editor, p.id)).status, 403);
     assert.equal((await del(admin, p.id)).status, 204);
   });
@@ -107,58 +107,6 @@ describe('projects: role x action', () => {
     assert.equal((await get(other, p.id)).status, 200);
     await patch(owner, p.id, { visibility: 'private' });
     assert.equal((await get(other, p.id)).status, 404);
-  });
-
-  describe('members', () => {
-    test('owner grants read, then write; the member gains exactly that', async () => {
-      const p = await create(owner);
-      const put = (access) => s.api('PUT', `/api/projects/${p.id}/members/${other.id}`, { token: owner.token, body: { access } });
-      assert.equal((await put('read')).status, 200);
-      assert.equal((await get(other, p.id)).body.project.access, 'read');
-      assert.equal((await patch(other, p.id, { title: 'x' })).status, 403);
-      assert.equal((await put('write')).status, 200);
-      assert.equal((await patch(other, p.id, { title: 'Member edit' })).status, 200);
-      assert.equal((await del(other, p.id)).status, 403);
-      const list = await s.api('GET', `/api/projects/${p.id}/members`, { token: owner.token });
-      assert.deepEqual(
-        list.body.items.map((m) => [m.userId, m.access]),
-        [[other.id, 'write']],
-      );
-      assert.equal(list.text.includes(other.email), false, 'no email in member list');
-    });
-
-    test('removing the member removes the access', async () => {
-      const p = await create(owner);
-      await s.api('PUT', `/api/projects/${p.id}/members/${other.id}`, { token: owner.token, body: { access: 'read' } });
-      assert.equal((await s.api('DELETE', `/api/projects/${p.id}/members/${other.id}`, { token: owner.token })).status, 204);
-      assert.equal((await get(other, p.id)).status, 404);
-      assert.equal((await s.api('DELETE', `/api/projects/${p.id}/members/${other.id}`, { token: owner.token })).status, 404);
-    });
-
-    test('a member or a reader of a shared project cannot manage members (403); a stranger gets 404', async () => {
-      const p = await create(owner);
-      await s.api('PUT', `/api/projects/${p.id}/members/${other.id}`, { token: owner.token, body: { access: 'write' } });
-      const attempt = (who) => s.api('PUT', `/api/projects/${p.id}/members/${who.id}`, { token: other.token, body: { access: 'write' } });
-      assert.equal((await attempt(editor)).status, 403);
-      const hidden = await create(owner);
-      const res = await s.api('PUT', `/api/projects/${hidden.id}/members/${editor.id}`, { token: other.token, body: { access: 'read' } });
-      assert.equal(res.status, 404);
-    });
-
-    test('admin may manage members of a foreign project', async () => {
-      const p = await create(owner);
-      assert.equal((await s.api('PUT', `/api/projects/${p.id}/members/${other.id}`, { token: admin.token, body: { access: 'read' } })).status, 200);
-    });
-
-    test('member input is validated; the owner and unknown users cannot be added', async () => {
-      const p = await create(owner);
-      const put = (userId, body) => s.api('PUT', `/api/projects/${p.id}/members/${userId}`, { token: owner.token, body });
-      assert.equal((await put(other.id, { access: 'admin' })).status, 400);
-      assert.equal((await put(other.id, { access: 'read', x: 1 })).status, 400);
-      assert.equal((await put(missingId, { access: 'read' })).status, 404);
-      assert.equal((await put('nope', { access: 'read' })).status, 404);
-      assert.equal((await put(owner.id, { access: 'read' })).status, 400);
-    });
   });
 
   describe('input validation', () => {
@@ -224,7 +172,7 @@ describe('projects: role x action', () => {
       await create(a, { title: 'Beta', visibility: 'shared' });
       await create(b, { title: 'Hidden of B' });
       const m = await create(b, { title: 'Member of B' });
-      await s.api('PUT', `/api/projects/${m.id}/members/${a.id}`, { token: b.token, body: { access: 'read' } });
+      await s.db.ProjectMember.create({ projectId: m.id, userId: a.id, role: 'viewer', access: 'read' });
     });
     const list = (who, qs = '') => s.api('GET', `/api/projects${qs}`, { token: who.token });
 
