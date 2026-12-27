@@ -292,6 +292,14 @@ describe('limits by plan', () => {
     assert.equal((await create(u, { source: big })).status, 201);
   });
 
+  test('confirmed tells whether the account has confirmed its email (the AI needs it)', async () => {
+    const u = await s.signup();
+    assert.equal(await s.confirmed(u.id), true);
+    await s.db.User.update({ emailVerifiedAt: null }, { where: { id: u.id } });
+    assert.equal(await s.confirmed(u.id), false);
+    assert.equal(await s.confirmed(crypto.randomUUID()), false);
+  });
+
   test('quotaFor gives the AI limits of the plan', async () => {
     const u = await s.signup();
     assert.deepEqual(await s.quotaFor(u.id), { plan: 'free', aiPerDay: 20, aiPerMinute: 5 });

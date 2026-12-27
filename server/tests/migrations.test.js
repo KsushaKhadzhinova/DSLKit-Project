@@ -27,6 +27,7 @@ const MIGRATIONS = fs
   .map((f) => f.replace(/\.js$/, ''));
 const TABLES = [
   'users',
+  'email_confirmations',
   'projects',
   'project_members',
   'refresh_tokens',

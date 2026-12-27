@@ -40,6 +40,7 @@ function createLemonSqueezy({ apiKey, storeId, variantId, webhookSecret, live, s
   }
   return {
     name: 'lemonsqueezy',
+    signatureHeader: 'x-signature',
     // The account id travels in custom data and comes back in every webhook of the subscription.
     async createCheckout({ userId, email }) {
       const body = {

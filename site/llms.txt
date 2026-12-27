@@ -1,6 +1,6 @@
 # DSLKit
 
-> DSLKit (also written DSL Kit App) is a free online diagram as code editor with 34 notations (UML, BPMN, ERD, DFD, IDEF0, Petri nets and more). You describe a diagram as text in a compact language (DSL), and the editor checks it against the rules of the notation and draws it next to the code. It is not the football game Dream League Soccer. Russian and English interface. A student project in beta.
+> DSLKit (also written DSL Kit App) is a free online diagram as code editor with 35 notations (UML, BPMN, ERD, DFD, IDEF0, Petri nets and more). You describe a diagram as text in a compact language (DSL), and the editor checks it against the rules of the notation and draws it next to the code. It is not the football game Dream League Soccer. Russian and English interface. A student project in beta.
 
 ## Product
 
@@ -11,11 +11,14 @@
 - [Plans and prices](https://dslkit.app/pricing.html): free in the beta; paid plans are a prototype and cannot be bought yet.
 - [Comparison with PlantUML, Mermaid and draw.io](https://dslkit.app/compare.html)
 - [Privacy policy](https://dslkit.app/privacy.html)
+- [Terms of use](https://dslkit.app/terms.html)
+- [Offer](https://dslkit.app/offer.html)
+- [Refund policy](https://dslkit.app/refund.html)
 - [Source code](https://github.com/KsushaKhadzhinova/DSLKit-Project)
 
 ## Russian pages (Русский)
 
-DSLKit (DSL Kit App) – онлайн-редактор диаграмм как кода: схема описывается текстом на DSL, диаграмма рисуется рядом. Нотации: UML, BPMN, ER-диаграммы, IDEF0, DFD, сети Петри, блок-схемы по ГОСТ 19.701-90 и другие, всего 34. Это не футбольная игра Dream League Soccer.
+DSLKit (DSL Kit App) – онлайн-редактор диаграмм как кода: схема описывается текстом на DSL, диаграмма рисуется рядом. Нотации: UML, BPMN, ER-диаграммы, IDEF0, DFD, сети Петри, блок-схемы по ГОСТ 19.701-90 и другие, всего 35. Это не футбольная игра Dream League Soccer.
 
 - [Главная](https://dslkit.app/): диаграммы как код онлайн
 - [Редактор](https://dslkit.app/app/editor.html): код слева, диаграмма справа
