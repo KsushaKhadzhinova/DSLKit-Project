@@ -49,6 +49,7 @@ The wizard "Automatic build" takes files up to 10 MB. The format is found by the
 | BPMN 2.0 XML (.bpmn)                                                                   | BPMN with the positions of BPMNShape                           |
 | XMI (.xmi, .uml)                                                                       | UML class diagram                                              |
 | GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links                                 | graph                                                          |
+| CSV and TSV with a plan (columns task, days, depends and others), experimental         | Gantt chart                                                    |
 | Visio (.vdx, .vsdx)                                                                    | GOST flowchart or graph                                        |
 | Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text       | the existing import of flowcharts, sequence and state diagrams |
 | png, jpeg, webp, gif, pdf                                                              | only the AI with a key on the server; BMP is not accepted      |
@@ -1597,6 +1598,8 @@ flow f3 -> e5
 `group id "Name"` is a group heading, a task joins it with `group=id`. `depends a -> b`: b comes after a.
 
 Errors with line numbers: a loop of dependencies, an end before the start, an unknown task or group, a dependency on a group.
+
+CSV import (experimental): the first row names the columns `task` (or `name`) and at least one of `days`, `start`, `end`, `depends`, `done`, `group`, `milestone`, `id`. One row is one task; `depends` lists the predecessors by id or by title, separated by `;`, a space or `|`; `1`, `yes` in `milestone` makes the row a milestone; `group` creates a group heading. A value that is neither a number nor a date YYYY-MM-DD is skipped with a warning and its line number. A table with the columns `source` and `target` stays a list of graph links.
 
 The axis shows days, or dates when the code has dates. The critical path is highlighted. In the dark theme the canvas adapts the colours, as for the other notations; an export has white paper.
 
