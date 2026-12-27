@@ -13,6 +13,7 @@ function limitsFor(limits, plan) {
     projectsPerUser: pro ? limits.proProjectsPerUser : limits.projectsPerUser,
     projectsPerDay: pro ? limits.proProjectsPerDay : limits.projectsPerDay,
     storageBytesPerUser: pro ? limits.proStorageBytesPerUser : limits.storageBytesPerUser,
+    membersPerProject: pro ? limits.proMembersPerProject : limits.membersPerProject,
     aiPerDay: pro ? limits.aiPerDayPro : limits.aiPerDayFree,
     aiPerMinute: pro ? limits.aiPerMinutePro : limits.aiPerMinuteFree,
   };

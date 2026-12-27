@@ -235,6 +235,28 @@ export const createServerApi = ({
       const result = await authed(project(id), { method: 'DELETE' });
       return result.ok || result.status === 404 ? { ok: true } : result;
     },
+    // Participants: members with a role and invitations by email (the owner manages, a member may only leave).
+    members: async (id) => {
+      const result = await authed(`${project(id)}/members`);
+      return result.ok ? { ok: true, items: result.data.items } : result;
+    },
+    invitations: async (id) => {
+      const result = await authed(`${project(id)}/invitations`);
+      return result.ok ? { ok: true, items: result.data.items } : result;
+    },
+    invite: async (id, { email, role, language }) => {
+      const result = await authed(`${project(id)}/invitations`, { method: 'POST', body: { email, role, language } });
+      return result.ok ? { ok: true, invitation: result.data.invitation } : result;
+    },
+    revokeInvitation: (id, invitationId) => authed(`${project(id)}/invitations/${encodeURIComponent(invitationId)}`, { method: 'DELETE' }),
+    setMemberRole: (id, userId, role) => authed(`${project(id)}/members/${encodeURIComponent(userId)}`, { method: 'PUT', body: { role } }),
+    removeMember: (id, userId) => authed(`${project(id)}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
+    myInvitations: async () => {
+      const result = await authed('/invitations');
+      return result.ok ? { ok: true, items: result.data.items } : result;
+    },
+    acceptInvitation: (id) => authed(`/invitations/${encodeURIComponent(id)}/accept`, { method: 'POST' }),
+    declineInvitation: (id) => authed(`/invitations/${encodeURIComponent(id)}/decline`, { method: 'POST' }),
     versions: async (id) => {
       const result = await authed(`${project(id)}/versions`);
       return result.ok ? { ok: true, items: result.data.items } : result;

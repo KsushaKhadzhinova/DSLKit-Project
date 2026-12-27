@@ -88,9 +88,30 @@ function defineModels(sequelize) {
     {
       projectId: { type: DataTypes.UUID, primaryKey: true },
       userId: { type: DataTypes.UUID, primaryKey: true },
+      // `access` is the older read/write form, kept in step with the role (editor = write, the others = read).
       access: { type: DataTypes.STRING(5), allowNull: false },
+      role: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'viewer' },
     },
     { tableName: 'project_members' },
+  );
+
+  const ProjectInvitation = sequelize.define(
+    'ProjectInvitation',
+    {
+      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+      projectId: { type: DataTypes.UUID, allowNull: false },
+      invitedById: { type: DataTypes.UUID, allowNull: false },
+      email: { type: DataTypes.STRING(254), allowNull: false },
+      role: { type: DataTypes.STRING(10), allowNull: false },
+      expiresAt: { type: DataTypes.DATE, allowNull: false },
+    },
+    {
+      tableName: 'project_invitations',
+      indexes: [
+        { unique: true, fields: ['projectId', 'email'], name: 'project_invitations_project_email' },
+        { fields: ['email'], name: 'project_invitations_email' },
+      ],
+    },
   );
 
   // Only a hash of the refresh token is stored, so a database leak does not leak sessions.
@@ -169,6 +190,10 @@ function defineModels(sequelize) {
   Project.hasMany(ProjectVersion, { foreignKey: 'projectId', onDelete: 'CASCADE' });
   Project.hasMany(ProjectMember, { foreignKey: 'projectId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(Project, { foreignKey: 'projectId' });
+  Project.hasMany(ProjectInvitation, { foreignKey: 'projectId', onDelete: 'CASCADE' });
+  ProjectInvitation.belongsTo(Project, { as: 'project', foreignKey: 'projectId' });
+  User.hasMany(ProjectInvitation, { foreignKey: 'invitedById', onDelete: 'CASCADE' });
+  ProjectInvitation.belongsTo(User, { as: 'invitedBy', foreignKey: 'invitedById' });
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(User, { as: 'user', foreignKey: 'userId' });
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
@@ -193,6 +218,7 @@ function defineModels(sequelize) {
     Project,
     ProjectVersion,
     ProjectMember,
+    ProjectInvitation,
     RefreshToken,
     PasswordReset,
     EmailConfirmation,
