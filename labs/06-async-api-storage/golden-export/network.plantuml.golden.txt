@@ -1,0 +1,17 @@
+@startuml
+left to right direction
+title Office network
+cloud "Internet" as n0
+node "Router" as n1
+rectangle "Switch" as n2
+node "Web server" as n3
+database "Database" as n4
+agent "Laptop" as n5
+agent "Phone" as n6
+n0 -- n1
+n1 -- n2
+n2 -- n3
+n3 -- n4
+n2 -- n5
+n2 -- n6
+@enduml

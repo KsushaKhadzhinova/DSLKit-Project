@@ -1,0 +1,10 @@
+@startuml
+left to right direction
+title Checkout
+object "customer : Customer" as n0
+object "shop : Shop" as n1
+object "bank : Bank" as n2
+n0 --> n1 : 1: place order
+n1 --> n2 : 1.1: charge card
+n1 --> n0 : 2: confirm
+@enduml

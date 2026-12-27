@@ -1,0 +1,14 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="DSLKit context";
+  labelloc=t;
+  n0 [label="Diagram author", shape=box];
+  n1 [label="DSLKit", shape=box, style="rounded,filled", fillcolor="#e8efff"];
+  n2 [label="Kroki rendering service", shape=box, style=filled, fillcolor="#f1f5f9"];
+  n3 [label="Mail service", shape=box, style=filled, fillcolor="#f1f5f9"];
+  n0 -> n1 [arrowhead=normal, label="writes diagrams"];
+  n1 -> n2 [arrowhead=normal, label="asks to draw"];
+  n1 -> n3 [arrowhead=normal, label="sends notices"];
+}

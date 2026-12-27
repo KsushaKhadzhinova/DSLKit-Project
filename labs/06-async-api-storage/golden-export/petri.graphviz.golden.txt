@@ -1,0 +1,15 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Producer and consumer";
+  labelloc=t;
+  n0 [label="Free slots (2)", shape=circle];
+  n1 [label="Used slots", shape=circle];
+  n2 [label="Produce", shape=box, style=filled, fillcolor="#1e293b", fontcolor=white];
+  n3 [label="Consume", shape=box, style=filled, fillcolor="#1e293b", fontcolor=white];
+  n0 -> n2 [arrowhead=normal];
+  n2 -> n1 [arrowhead=normal];
+  n1 -> n3 [arrowhead=normal];
+  n3 -> n0 [arrowhead=normal];
+}
