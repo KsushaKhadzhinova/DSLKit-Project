@@ -3,16 +3,20 @@ classDiagram
     <<abstract>>
     -String name
     +getName() String
+    +describe()* String
   }
   class Payable["Payable"] {
     <<interface>>
     +pay(amount: Money) Receipt
   }
   class Customer["Customer"] {
+    <<entity>>
     -String email
+    -Money discount
     +placeOrder(item: Item) Order
   }
   class Order["Order"] {
+    #Integer count$
     +total() Money
   }
   class Item["Item"] {
@@ -20,5 +24,6 @@ classDiagram
   }
   Person <|-- Customer
   Payable <|.. Order
-  Customer "1" --> "0..*" Order : places
-  Order "1" *-- "1..*" Item : contains
+  Customer "buyer 1" --> "orders 0..*" Order : places
+  Order "1" *-- "lines 1..*" Item : contains
+  Order ..> Item : uses
