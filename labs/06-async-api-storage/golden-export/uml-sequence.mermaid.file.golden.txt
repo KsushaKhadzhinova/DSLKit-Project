@@ -3,8 +3,18 @@ sequenceDiagram
   participant pShop as Online shop
   participant pBank as Bank
   pCustomer->>pShop: place order
+  loop each item
+  pShop->>pShop: reserve stock
+  end
   pShop->>pBank: charge card
   pBank-->>pShop: approved
-  pShop-)pCustomer: confirmation email
+  alt payment accepted
   pShop-->>pCustomer: order accepted
-%% dslkit-source: ZGlhZ3JhbSB1bWwgc2VxdWVuY2UgIkNoZWNrb3V0IgphY3RvciBDdXN0b21lcgpwYXJ0aWNpcGFudCBTaG9wICJPbmxpbmUgc2hvcCIKcGFydGljaXBhbnQgQmFuawpDdXN0b21lciAtPiBTaG9wIDogcGxhY2Ugb3JkZXIKU2hvcCAtPiBCYW5rIDogY2hhcmdlIGNhcmQKQmFuayAtLT4gU2hvcCA6IGFwcHJvdmVkClNob3AgLT4+IEN1c3RvbWVyIDogY29uZmlybWF0aW9uIGVtYWlsClNob3AgLS0+IEN1c3RvbWVyIDogb3JkZXIgYWNjZXB0ZWQ=
+  create participant pCourier as Courier
+  pShop->>pCourier: new delivery
+  pCourier-->>pShop: delivered
+  destroy pCourier
+  else payment declined
+  pShop-)pCustomer: rejection notice
+  end
+%% dslkit-source: ZGlhZ3JhbSB1bWwgc2VxdWVuY2UgIkNoZWNrb3V0IgphY3RvciBDdXN0b21lcgpwYXJ0aWNpcGFudCBTaG9wICJPbmxpbmUgc2hvcCIKcGFydGljaXBhbnQgQmFuawpwYXJ0aWNpcGFudCBDb3VyaWVyCkN1c3RvbWVyIC0+IFNob3AgOiBwbGFjZSBvcmRlcgpsb29wICJlYWNoIGl0ZW0iCiAgU2hvcCAtPiBTaG9wIDogcmVzZXJ2ZSBzdG9jawplbmQKU2hvcCAtPiBCYW5rIDogY2hhcmdlIGNhcmQKQmFuayAtLT4gU2hvcCA6IGFwcHJvdmVkCmFsdCAicGF5bWVudCBhY2NlcHRlZCIKICBTaG9wIC0tPiBDdXN0b21lciA6IG9yZGVyIGFjY2VwdGVkCiAgY3JlYXRlIENvdXJpZXIKICBTaG9wIC0+IENvdXJpZXIgOiBuZXcgZGVsaXZlcnkKICBDb3VyaWVyIC0tPiBTaG9wIDogZGVsaXZlcmVkCiAgZGVzdHJveSBDb3VyaWVyCmVsc2UgInBheW1lbnQgZGVjbGluZWQiCiAgU2hvcCAtPj4gQ3VzdG9tZXIgOiByZWplY3Rpb24gbm90aWNlCmVuZA==
