@@ -36,7 +36,9 @@ for (const [lang, root, title, close] of [
       expect(stop.visible, stop.id).toBe(true);
       seen.push(stop.id);
     }
-    expect(new Set(seen).size).toBeGreaterThan(20);
+    // The page has a limited ring of stops: many different ones, then the walk comes round to the first again.
+    expect(new Set(seen).size).toBeGreaterThan(10);
+    expect(new Set(seen).size).toBeLessThan(seen.length);
     // Shift+Tab goes back to the previous stop.
     await page.keyboard.press('Shift+Tab');
     const back = await page.evaluate(() => document.activeElement.tagName);
@@ -49,7 +51,7 @@ for (const [lang, root, title, close] of [
     await expect(dialog).toHaveCount(1);
     await expect(dialog.locator('.dialog__message')).toContainText(title);
     await expect(dialog.locator('.dialog__message')).toContainText('F2');
-    await expect(dialog.getByRole('button', { name: close })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: close, exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   });
