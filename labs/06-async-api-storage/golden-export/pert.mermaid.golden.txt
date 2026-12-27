@@ -1,0 +1,14 @@
+flowchart LR
+  n0(("Start"))
+  n1["Design<br/>te = 4"]
+  n2["Build<br/>te = 9"]
+  n3["Write docs<br/>te = 4"]
+  n4["Test<br/>te = 3"]
+  n5(("Release"))
+  n0 --> n1
+  n1 --> n2
+  n1 --> n3
+  n2 --> n4
+  n3 --> n4
+  n4 --> n5
+  %% dslkit {"notation":"pert","title":"Release network","nodes":{"n0":{"id":"start","word":"event"},"n1":{"id":"design","word":"activity"},"n2":{"id":"build","word":"activity"},"n3":{"id":"docs","word":"activity"},"n4":{"id":"test","word":"activity"},"n5":{"id":"done","word":"event"}},"edges":["precedes","precedes","precedes","precedes","precedes","precedes"]}
