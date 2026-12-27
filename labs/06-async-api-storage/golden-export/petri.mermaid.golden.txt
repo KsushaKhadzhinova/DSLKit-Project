@@ -1,0 +1,10 @@
+flowchart LR
+  n0(("Free slots (2)"))
+  n1(("Used slots"))
+  n2["Produce"]
+  n3["Consume"]
+  n0 --> n2
+  n2 --> n1
+  n1 --> n3
+  n3 --> n0
+  %% dslkit {"notation":"petri","title":"Producer and consumer","nodes":{"n0":{"id":"free","word":"place"},"n1":{"id":"used","word":"place"},"n2":{"id":"put","word":"transition"},"n3":{"id":"take","word":"transition"}},"edges":["arc","arc","arc","arc"]}

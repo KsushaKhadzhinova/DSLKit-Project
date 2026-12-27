@@ -1,0 +1,14 @@
+flowchart LR
+  n0["Customer"]
+  n1["Payment bank"]
+  n2(("Validate order"))
+  n3(("Take payment"))
+  n4[("Orders")]
+  n0 -->|"order"| n2
+  n2 -->|"valid order"| n4
+  n4 -->|"order to pay"| n3
+  n3 -->|"payment request"| n1
+  n1 -->|"payment result"| n3
+  n3 -->|"receipt"| n0
+  %% dslkit {"notation":"dfd","title":"Online order","nodes":{"n0":{"id":"Customer","word":"entity"},"n1":{"id":"Bank","word":"entity"},"n2":{"id":"1","word":"process"},"n3":{"id":"2","word":"process"},"n4":{"id":"D1","word":"store"}},"edges":["flow","flow","flow","flow","flow","flow"]}
+%% dslkit-source: ZGlhZ3JhbSBkZmQgIk9ubGluZSBvcmRlciIKZW50aXR5IEN1c3RvbWVyCmVudGl0eSBCYW5rICJQYXltZW50IGJhbmsiCnByb2Nlc3MgMSAiVmFsaWRhdGUgb3JkZXIiCnByb2Nlc3MgMiAiVGFrZSBwYXltZW50IgpzdG9yZSBEMSAiT3JkZXJzIgpmbG93IEN1c3RvbWVyIC0+IDEgIm9yZGVyIgpmbG93IDEgLT4gRDEgInZhbGlkIG9yZGVyIgpmbG93IEQxIC0+IDIgIm9yZGVyIHRvIHBheSIKZmxvdyAyIC0+IEJhbmsgInBheW1lbnQgcmVxdWVzdCIKZmxvdyBCYW5rIC0+IDIgInBheW1lbnQgcmVzdWx0IgpmbG93IDIgLT4gQ3VzdG9tZXIgInJlY2VpcHQi

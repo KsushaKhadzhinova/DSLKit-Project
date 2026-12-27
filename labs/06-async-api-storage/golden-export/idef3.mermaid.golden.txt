@@ -1,0 +1,16 @@
+flowchart LR
+  n0["Receive order"]
+  n1{{"X"}}
+  n2["Check stock"]
+  n3["Reject order"]
+  n4{{"X"}}
+  n5["Close order"]
+  n6>"Stock policy"]
+  n0 --> n1
+  n1 --> n2
+  n1 --> n3
+  n2 --> n4
+  n3 --> n4
+  n4 --> n5
+  n6 -.-> n2
+  %% dslkit {"notation":"idef3","title":"Order fulfilment","nodes":{"n0":{"id":"u1","word":"uob"},"n1":{"id":"j1","word":"xor"},"n2":{"id":"u2","word":"uob"},"n3":{"id":"u3","word":"uob"},"n4":{"id":"j2","word":"xor"},"n5":{"id":"u4","word":"uob"},"n6":{"id":"r1","word":"referent"}},"edges":["precedence","precedence","precedence","precedence","precedence","precedence","relational"]}

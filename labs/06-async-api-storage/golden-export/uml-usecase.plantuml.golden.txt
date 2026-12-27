@@ -1,0 +1,15 @@
+@startuml
+left to right direction
+title Online shop
+actor "Customer" as n0
+actor "Clerk" as n1
+usecase "Browse catalog" as n2
+usecase "Place order" as n3
+usecase "Pay" as n4
+usecase "Add gift wrap" as n5
+n0 -- n2
+n0 -- n3
+n1 -- n3
+n3 ..> n4 : «include»
+n5 ..> n3 : «extend»
+@enduml

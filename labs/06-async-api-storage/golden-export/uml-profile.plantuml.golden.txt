@@ -1,0 +1,10 @@
+@startuml
+left to right direction
+title Shop profile
+package "«profile» Shop" as n0
+class "«metaclass» Class" as n1
+class "«stereotype» Entity" as n2
+class "«stereotype» Service" as n3
+n2 --|> n1
+n3 --|> n1
+@enduml

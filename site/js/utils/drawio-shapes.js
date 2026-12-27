@@ -18,7 +18,7 @@ const MARKERS = {
 };
 
 // The points of a path with absolute commands (M L H V Q C Z): every pair of coordinates, with H and V completed from the current point.
-const pathPoints = (d) => {
+export const pathPoints = (d) => {
   const points = [];
   let at = { x: 0, y: 0 };
   for (const [, command, rest] of String(d).matchAll(/([MLHVQCZ])([^MLHVQCZ]*)/g)) {
@@ -34,12 +34,13 @@ const pathPoints = (d) => {
   return points;
 };
 
-const escapeXml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
-const num = (element, name) => Number.parseFloat(element.getAttribute(name)) || 0;
-const colorOf = (value) => (/^#[0-9a-f]{3,6}$/i.test(String(value)) ? value : null);
+export const escapeXml = (text) =>
+  String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
+export const num = (element, name) => Number.parseFloat(element.getAttribute(name)) || 0;
+export const colorOf = (value) => (/^#[0-9a-f]{3,6}$/i.test(String(value)) ? value : null);
 
 // The corners of one shape element as a box, or null for an element that draws no area.
-const boxOf = (element) => {
+export const boxOf = (element) => {
   const tag = element.localName;
   if (tag === 'rect') return { x: num(element, 'x'), y: num(element, 'y'), w: num(element, 'width'), h: num(element, 'height') };
   if (tag === 'ellipse')
@@ -57,7 +58,7 @@ const boxOf = (element) => {
   return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 };
 
-const union = (boxes) => {
+export const union = (boxes) => {
   const x = Math.min(...boxes.map((box) => box.x));
   const y = Math.min(...boxes.map((box) => box.y));
   return { x, y, w: Math.max(...boxes.map((box) => box.x + box.w)) - x, h: Math.max(...boxes.map((box) => box.y + box.h)) - y };
@@ -86,7 +87,7 @@ const shapeStyle = (group, first) => {
     .join(';');
 };
 
-const markerName = (value) => /#m-([\w-]+)/.exec(value)?.[1] ?? null;
+export const markerName = (value) => /#m-([\w-]+)/.exec(value)?.[1] ?? null;
 
 // An SVG drawn by DSLKit -> the text of a .drawio file, or null when the drawing has no blocks to turn into shapes.
 export const drawioShapesFile = ({ title, svg, width, height, source }) => {

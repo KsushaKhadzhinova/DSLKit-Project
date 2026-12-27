@@ -1,0 +1,13 @@
+@startuml
+left to right direction
+title Shop deployment
+node "Application server" as n0
+node "«execution environment» Tomcat" as n1
+node "«device» Mobile phone" as n2
+artifact "«artifact» shop.war" as n3
+artifact "«artifact» shop.apk" as n4
+n3 ..> n1 : «deploy»
+n4 ..> n2 : «deploy»
+n1 -- n2 : HTTPS
+n0 -- n1
+@enduml

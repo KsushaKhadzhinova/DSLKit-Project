@@ -1,0 +1,18 @@
+flowchart LR
+  n0(("s"))
+  n1("Receive order")
+  n2{"In stock?"}
+  n3("Pack")
+  n4("Back-order")
+  n5{"m"}
+  n6("Ship")
+  n7((("e")))
+  n0 --> n1
+  n1 --> n2
+  n2 -->|"yes"| n3
+  n2 -->|"no"| n4
+  n3 --> n5
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7
+  %% dslkit {"notation":"uml-activity","title":"Order flow","nodes":{"n0":{"id":"s","word":"start"},"n1":{"id":"a1","word":"action"},"n2":{"id":"d","word":"decision"},"n3":{"id":"a2","word":"action"},"n4":{"id":"a3","word":"action"},"n5":{"id":"m","word":"merge"},"n6":{"id":"a4","word":"action"},"n7":{"id":"e","word":"end"}},"edges":["flow","flow","flow","flow","flow","flow","flow","flow"]}
