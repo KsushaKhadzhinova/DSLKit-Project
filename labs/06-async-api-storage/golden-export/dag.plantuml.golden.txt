@@ -1,0 +1,14 @@
+@startuml
+left to right direction
+title Build pipeline
+rectangle "Fetch (2)" as n0
+rectangle "Compile (5)" as n1
+rectangle "Test (8)" as n2
+rectangle "Lint (3)" as n3
+rectangle "Package (2)" as n4
+n0 --> n1
+n0 --> n3
+n1 --> n2
+n3 --> n4
+n2 --> n4
+@enduml

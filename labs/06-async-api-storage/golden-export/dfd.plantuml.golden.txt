@@ -1,0 +1,15 @@
+@startuml
+left to right direction
+title Online order
+rectangle "Customer" as n0
+rectangle "Payment bank" as n1
+usecase "Validate order" as n2
+usecase "Take payment" as n3
+database "Orders" as n4
+n0 --> n2 : order
+n2 --> n4 : valid order
+n4 --> n3 : order to pay
+n3 --> n1 : payment request
+n1 --> n3 : payment result
+n3 --> n0 : receipt
+@enduml

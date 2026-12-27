@@ -1,0 +1,26 @@
+@startuml
+left to right direction
+title Release responsibilities
+rectangle "Project manager" as n0
+rectangle "Developer" as n1
+rectangle "Tester" as n2
+rectangle "Operations" as n3
+rectangle "Plan the release" as n4
+rectangle "Build the version" as n5
+rectangle "Test the version" as n6
+rectangle "Deploy to production" as n7
+n0 --> n4 : A
+n0 --> n4 : R
+n1 --> n4 : C
+n2 --> n4 : I
+n0 --> n5 : A
+n1 --> n5 : R
+n3 --> n5 : I
+n2 --> n6 : A
+n2 --> n6 : R
+n1 --> n6 : C
+n3 --> n7 : A
+n3 --> n7 : R
+n1 --> n7 : C
+n0 --> n7 : I
+@enduml

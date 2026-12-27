@@ -1,0 +1,9 @@
+flowchart LR
+  n0(["Diagram author"])
+  n1["DSLKit"]
+  n2["Kroki rendering service"]
+  n3["Mail service"]
+  n0 -->|"writes diagrams"| n1
+  n1 -->|"asks to draw"| n2
+  n1 -->|"sends notices"| n3
+  %% dslkit {"notation":"c4","title":"DSLKit context","nodes":{"n0":{"id":"user","word":"person"},"n1":{"id":"dslkit","word":"system"},"n2":{"id":"kroki","word":"external"},"n3":{"id":"mail","word":"external"}},"edges":["uses","uses","uses"]}

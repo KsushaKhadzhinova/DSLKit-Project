@@ -1,0 +1,24 @@
+@startuml
+hide circle
+left to right direction
+title Shop
+entity "Customer" as e0 {
+  * id : int
+  --
+  email : string
+}
+entity "Order" as e1 {
+  * id : int
+  --
+  customer_id : int <<FK>>
+  total : decimal
+}
+entity "Product" as e2 {
+  * id : int
+  --
+  name : string
+}
+e0 ||--o{ e1 : places
+e1 }o--o{ e2 : contains
+' dslkit-source: ZGlhZ3JhbSBlcmQgIlNob3AiCmVudGl0eSBDdXN0b21lciB7CiAgaWQ6IGludCBwawogIGVtYWlsOiBzdHJpbmcgdW5pcXVlCn0KZW50aXR5IE9yZGVyIHsKICBpZDogaW50IHBrCiAgY3VzdG9tZXJfaWQ6IGludCBmayAtPiBDdXN0b21lcgogIHRvdGFsOiBkZWNpbWFsCn0KZW50aXR5IFByb2R1Y3QgewogIGlkOiBpbnQgcGsKICBuYW1lOiBzdHJpbmcKfQpyZWxhdGlvbnNoaXAgQ3VzdG9tZXIgMTpOIE9yZGVyICJwbGFjZXMiCnJlbGF0aW9uc2hpcCBPcmRlciBOOk0gUHJvZHVjdCAiY29udGFpbnMi
+@enduml
