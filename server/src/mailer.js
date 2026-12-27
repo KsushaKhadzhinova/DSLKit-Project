@@ -8,6 +8,13 @@ function createLogMailer({ logger, production }) {
       const detail = production ? '' : ` ${link}`;
       logger.info?.(`mail stub: password reset for ${to}, valid until ${expiresAt.toISOString()}${detail}`);
     },
+    async sendEmailConfirmation({ to, link, expiresAt }) {
+      const detail = production ? '' : ` ${link}`;
+      logger.info?.(`mail stub: email confirmation for ${to}, valid until ${expiresAt.toISOString()}${detail}`);
+    },
+    async sendRegistrationNotice({ to }) {
+      logger.info?.(`mail stub: registration attempt notice for ${to}`);
+    },
   };
 }
 
