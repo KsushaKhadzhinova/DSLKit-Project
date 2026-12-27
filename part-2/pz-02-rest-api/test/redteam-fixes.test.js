@@ -302,7 +302,7 @@ test('the schemas object marks description and code as multiline, allowing a sto
 
 test('report #2 (slowloris): src/start.js sets explicit header/request timeouts well below Node\'s own defaults', async () => {
   // Before this fix, src/server.js set no timeout at all: a client that sends headers and then trickles the
-  // body in one byte at a time could hold a socket open for Node's default of 5 minutes (requestTimeout) with
+  // body in one byte at a time could hold a socket open for Node's default of 20 minutes (requestTimeout) with
   // only a 60 s headersTimeout, and the per-IP rate limiter only counts requests that finish, so it does
   // nothing against this. Reading the source (instead of actually waiting minutes for a timeout to fire) keeps
   // the test fast while still failing if the hardening lines are ever removed.

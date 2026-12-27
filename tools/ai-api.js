@@ -149,6 +149,7 @@ export const createAiHandler = ({
   now = Date.now,
   readReference,
   authorize,
+  confirmed,
   usage,
   spend = createMemorySpend(),
   warn = console.warn,
@@ -372,7 +373,10 @@ export const createAiHandler = ({
       let account = null;
       if (SPENDING.has(pathname) && !isLocal(req)) {
         const user = authorize ? await authorize(req) : null;
-        if (!user) return fail(res, 401, 'auth', 'Sign in to use the AI on this server');
+        if (!user) return fail(res, 401, 'auth', 'Sign in and confirm your email to use the AI / Войдите и подтвердите почту, чтобы пользоваться ИИ');
+        // The AI is for accounts whose email address is confirmed; a server without the check (`confirmed`) keeps the old rule.
+        if (confirmed && !(await confirmed(user)))
+          return fail(res, 403, 'email-not-confirmed', 'Confirm your email to use the AI / Подтвердите почту, чтобы пользоваться ИИ');
         // Behind a proxy every visitor has one address, so the limit follows the account.
         client = `user:${user}`;
         account = user;
