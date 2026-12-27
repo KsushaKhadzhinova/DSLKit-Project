@@ -3364,6 +3364,7 @@ textarea.dialog__input {
 /* Print settings of the export menu: the sheet, the orientation and the frame, then the button */
 .editor-print {
   display: grid;
+  min-width: 0;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -3376,7 +3377,13 @@ textarea.dialog__input {
   gap: 0.125rem;
   font-size: var(--text-label);
 }
+.editor-menu__field {
+  min-width: 0;
+}
 .editor-menu__field select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 2.75rem;
   font: inherit;
 }
