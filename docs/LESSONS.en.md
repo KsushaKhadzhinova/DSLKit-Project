@@ -17,6 +17,14 @@ In the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] 
 3. ICOM arrows: an output of one box enters an input or a control of another.
 4. Errors: the first box is not A1, names like "Process" or "Function" (FIPS PUB 183, 3.3.3).
 
+## The BPMN lesson
+
+1. Start and end: a start event, an end event.
+2. Gateways: branches of an exclusive gateway have conditions, those of a parallel one do not.
+3. Pools and lanes: a pool Shop with two lanes, an element carries lane= or pool=.
+4. Message flows: between different pools, never through a gateway, never into a start or out of an end.
+5. Errors: a sequence flow between pools, a message flow inside one pool.
+
 ## A new lesson
 
 Add a file `site/js/lessons/<notation>.js` with the data (steps: `title`, `text`, `task`, `hint`, `start`, `test`, texts in ru and en) and list it in `LESSONS` in `site/js/lessons/engine.js`. Write the step test in `tests/site/lessons.test.js`.
