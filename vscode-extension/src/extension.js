@@ -8,7 +8,6 @@ const isDsl = (doc) => doc.languageId === 'dslkit';
 const activate = (context, vscode = require('vscode'), load = loadMain) => {
   const diagnostics = vscode.languages.createDiagnosticCollection('dslkit');
   let panel;
-  let current;
   const options = () => {
     const config = vscode.workspace.getConfiguration('dslkit');
     return { lang: config.get('language'), standard: config.get('standard') };
