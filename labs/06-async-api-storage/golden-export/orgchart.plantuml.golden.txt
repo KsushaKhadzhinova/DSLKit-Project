@@ -1,0 +1,15 @@
+@startuml
+left to right direction
+title Project team
+card "Head of project" as n0
+rectangle "Development" as n1
+rectangle "Quality" as n2
+card "Tech lead" as n3
+card "Developer" as n4
+card "Tester" as n5
+n0 -- n1
+n0 -- n2
+n1 -- n3
+n3 -- n4
+n2 -- n5
+@enduml

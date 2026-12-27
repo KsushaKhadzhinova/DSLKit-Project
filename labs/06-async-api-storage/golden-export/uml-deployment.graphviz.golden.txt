@@ -1,0 +1,16 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Shop deployment";
+  labelloc=t;
+  n0 [label="Application server", shape=box3d];
+  n1 [label="«execution environment» Tomcat", shape=box3d];
+  n2 [label="«device» Mobile phone", shape=box3d];
+  n3 [label="«artifact» shop.war", shape=note];
+  n4 [label="«artifact» shop.apk", shape=note];
+  n3 -> n1 [style=dashed, arrowhead=vee, label="«deploy»"];
+  n4 -> n2 [style=dashed, arrowhead=vee, label="«deploy»"];
+  n1 -> n2 [arrowhead=none, label="HTTPS"];
+  n0 -> n1 [arrowhead=none];
+}

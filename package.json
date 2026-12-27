@@ -30,7 +30,7 @@
     "e2e:accounts": "python testing-course/accounts/accounts-all.py",
     "tc:reports": "node testing-course/lab3/run.js && node testing-course/build-reports.js",
     "dev:code": "node tools/dev-code-cli.js",
-    "test:golden": "node --test labs/06-async-api-storage/notations-golden.test.js",
+    "test:golden": "node --test labs/06-async-api-storage/notations-golden.test.js labs/06-async-api-storage/exporters-golden.test.js",
     "build": "node tools/build-site-cli.js",
     "pages": "node tools/site-pages-cli.js",
     "seo:ping": "npm run build && node tools/indexnow.mjs dist > payload.json",

@@ -1,0 +1,15 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Shop modules";
+  labelloc=t;
+  n0 [label="shop", shape=tab];
+  n1 [label="ui", shape=tab];
+  n2 [label="domain", shape=tab];
+  n3 [label="Order", shape=box];
+  n0 -> n1 [arrowhead=odot];
+  n0 -> n2 [arrowhead=odot];
+  n2 -> n3 [arrowhead=odot];
+  n1 -> n2 [style=dashed, arrowhead=vee, label="«import»"];
+}
