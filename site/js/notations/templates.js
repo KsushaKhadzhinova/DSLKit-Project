@@ -434,6 +434,22 @@ answer q1 -> q2 "yes"
 answer q1 -> sqlite "no"
 answer q2 -> pg "yes"
 answer q2 -> mongo "no"`,
+  archimate: `diagram archimate "Online order"
+business-actor client "Client"
+business-process order "Handle order"
+business-object invoice "Invoice"
+application-service ordering "Ordering service"
+application-component shop "Shop application"
+data-object orders "Order data"
+node server "Web server"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client`,
   epc: `diagram epc "Order handling"
 event e1 "Order received"
 function f1 "Check order"
@@ -486,6 +502,7 @@ export const KEYWORDS = new Set(
     'artifact deploy communicate package element contains import access profile metaclass stereotype message lifeline at interaction uob and or xor referent ' +
     'alt opt loop par else create destroy activate deactivate ' +
     'precedence relational objectflow kind individual isa partof instanceof relation predefined io preparation manual document connector offpage storage display keyboard stored memory sequential card papertape transfer channel skip loopstart loopend concurrent ' +
+    'business-actor business-role business-process business-service business-object application-component application-service application-interface data-object system-software technology-service composition aggregation assignment realization serving influence triggering specialization association ' +
     'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes inclusive choice chance pool lane'
   ).split(' '),
 );

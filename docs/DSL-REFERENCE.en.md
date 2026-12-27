@@ -27,31 +27,31 @@ string     = '"' , { char | "\\" , any } , '"' ;
 
 ## API
 
-| Method | Path                       | Body and answer                                                                                   |
-| ------ | -------------------------- | ------------------------------------------------------------------------------------------------- |
-| GET    | `/api/notations`           | { notations: [{ id, short, name, header, formats, nodes, edges }] }                               |
-| GET    | `/api/grammar`             | { grammar, header }                                                                               |
-| GET    | `/api/engines`             | { own, external: [{ id, endpoint }] }                                                             |
-| POST   | `/api/validate`            | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] }            |
-| POST   | `/api/parse`               | { source, lang } -> { notation, valid, problems, model }                                          |
-| POST   | `/api/generate`            | { source, format, lang } -> { notation, format, text }                                            |
-| POST   | `/api/render`              | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
-| POST   | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL)                           |
+| Method | Path | Body and answer |
+| --- | --- | --- |
+| GET | `/api/notations` | { notations: [{ id, short, name, header, formats, nodes, edges }] } |
+| GET | `/api/grammar` | { grammar, header } |
+| GET | `/api/engines` | { own, external: [{ id, endpoint }] } |
+| POST | `/api/validate` | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] } |
+| POST | `/api/parse` | { source, lang } -> { notation, valid, problems, model } |
+| POST | `/api/generate` | { source, format, lang } -> { notation, format, text } |
+| POST | `/api/render` | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
+| POST | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL) |
 
 ## Importing files and pictures
 
 The wizard "Automatic build" takes files up to 10 MB. The format is found by the content first, then by the extension. Structured formats are read by the deterministic importer without an AI key (site/js/utils/diagram-file-import.js); pictures and PDF are read only by the AI of the server. Mermaid links of every form (`--o`, `--x`, `<-->`, `==>`, `-.->`) become plain links: the arrowhead and the double direction are not carried over. CSV is read by RFC 4180. Labels cut to 80 characters, nodes with a repeated id and an unclosed CSV quote are listed in the notes.
 
-| Format                                                                                 | Result                                                         |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| draw.io (.drawio, .dio, compressed or not), SVG (export of draw.io, Graphviz, Mermaid) | GOST flowchart, BPMN or graph, positions pos=XxY are kept      |
-| JSON (nodes and edges, Cytoscape, Excalidraw, Lucid)                                   | graph or GOST flowchart                                        |
-| BPMN 2.0 XML (.bpmn)                                                                   | BPMN with the positions of BPMNShape                           |
-| XMI (.xmi, .uml)                                                                       | UML class diagram                                              |
-| GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links                                 | graph                                                          |
-| Visio (.vdx, .vsdx)                                                                    | GOST flowchart or graph                                        |
-| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text       | the existing import of flowcharts, sequence and state diagrams |
-| png, jpeg, webp, gif, pdf                                                              | only the AI with a key on the server; BMP is not accepted      |
+| Format | Result |
+| --- | --- |
+| draw.io (.drawio, .dio, compressed or not), SVG (export of draw.io, Graphviz, Mermaid) | GOST flowchart, BPMN or graph, positions pos=XxY are kept |
+| JSON (nodes and edges, Cytoscape, Excalidraw, Lucid) | graph or GOST flowchart |
+| BPMN 2.0 XML (.bpmn) | BPMN with the positions of BPMNShape |
+| XMI (.xmi, .uml) | UML class diagram |
+| GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links | graph |
+| Visio (.vdx, .vsdx) | GOST flowchart or graph |
+| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text | the existing import of flowcharts, sequence and state diagrams |
+| png, jpeg, webp, gif, pdf | only the AI with a key on the server; BMP is not accepted |
 
 ## Notations
 
@@ -439,6 +439,59 @@ relationship Клиент 1:N Заказ "оформляет"
 relationship Заказ N:M Товар "содержит"
 ```
 
+### ArchiMate 3.2 — enterprise architecture (experimental)
+
+- Header: `diagram archimate`
+- Elements: `business-actor`, `business-role`, `business-process`, `business-service`, `business-object`, `application-component`, `application-service`, `application-interface`, `data-object`, `node`, `system-software`, `technology-service`, `artifact`
+- Links: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`
+- Export: graphviz, mermaid, plantuml
+
+An experimental notation: the rules are named after ArchiMate 3.2 (The Open Group), the clauses are not confirmed. Layers: business (`business-actor`, `business-role`, `business-process`, `business-service`, `business-object`), application (`application-component`, `application-service`, `application-interface`, `data-object`), technology (`node`, `system-software`, `technology-service`, `artifact`). The layer sets the default colour, `color=#rrggbb` changes it.
+
+Relationships: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`. Warnings: composition, aggregation and specialization across layers, serving that points up the stack, triggering or flow not between processes and services. Error: access that does not end at a passive element (business object, data object, artifact).
+
+Example:
+
+```
+diagram archimate "Online order"
+business-actor client "Client"
+business-process order "Handle order"
+business-object invoice "Invoice"
+application-service ordering "Ordering service"
+application-component shop "Shop application"
+data-object orders "Order data"
+node server "Web server"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
+The same example in Russian:
+
+```
+diagram archimate "Онлайн-заказ"
+business-actor client "Клиент"
+business-process order "Оформление заказа"
+business-object invoice "Счёт"
+application-service ordering "Услуга заказа"
+application-component shop "Приложение магазина"
+data-object orders "Данные заказов"
+node server "Веб-сервер"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
 ### BPMN — business processes
 
 - Header: `diagram bpmn`
@@ -657,11 +710,8 @@ depend test -> package
 ### UML — class diagram
 
 - Header: `diagram uml class`
-- Elements: `class`, `abstract class`, `interface`; a stereotype goes after the name: `class Customer <<entity>>`
-- Members: `+` public, `-` private, `#` protected, `~` package; `/name` is a derived attribute; `{static}` (drawn underlined) and `{abstract}` (italic) stand before the name; an attribute is `name: Type [0..*] = default`
-- Links: `--|>` inheritance, `..|>` realization, `-->` and `--` association, `o--` aggregation, `*--` composition, `..>` dependency; an end is `"multiplicity"` or `"multiplicity : role"`
-- Checks: abstract operations only in an abstract class, abstract attributes and static abstract members are errors, interface members are public, a role does not repeat an attribute name, multiplicity and role only on association-like links
-- Export: graphviz, mermaid, plantuml, SVG
+- Elements: written in the code, see the example
+- Links: written in the code, see the example
 - Export: graphviz, mermaid, plantuml
 
 Example:
@@ -671,15 +721,18 @@ diagram uml class "Shop"
 abstract class Person pos=170x120 {
   - name: String
   + getName(): String
+  {abstract} + describe(): String
 }
 interface Payable pos=520x120 {
   + pay(amount: Money): Receipt
 }
-class Customer pos=170x290 {
+class Customer <<entity>> pos=170x290 {
   - email: String
+  - /discount: Money
   + placeOrder(item: Item): Order
 }
 class Order pos=520x290 {
+  {static} # count: Integer = 0
   + total(): Money
 }
 class Item pos=840x290 {
@@ -687,8 +740,9 @@ class Item pos=840x290 {
 }
 Customer --|> Person
 Order ..|> Payable
-Customer "1" --> "0..*" Order : places
-Order "1" *-- "1..*" Item : contains
+Customer "1 : buyer" --> "0..* : orders" Order : places
+Order "1" *-- "1..* : lines" Item : contains
+Order ..> Item : uses
 ```
 
 The same example in Russian:
@@ -698,15 +752,18 @@ diagram uml class "Магазин"
 abstract class Человек pos=170x120 {
   - имя: String
   + получитьИмя(): String
+  {abstract} + описать(): String
 }
 interface Оплачиваемый pos=520x120 {
   + оплатить(сумма: Деньги): Чек
 }
-class Покупатель pos=170x290 {
+class Покупатель <<сущность>> pos=170x290 {
   - почта: String
+  - /скидка: Деньги
   + оформитьЗаказ(товар: Товар): Заказ
 }
 class Заказ pos=520x290 {
+  {static} # счётчик: Integer = 0
   + итого(): Деньги
 }
 class Товар pos=840x290 {
@@ -714,8 +771,9 @@ class Товар pos=840x290 {
 }
 Покупатель --|> Человек
 Заказ ..|> Оплачиваемый
-Покупатель "1" --> "0..*" Заказ : оформляет
+Покупатель "1" --> "0..* : заказы" Заказ : оформляет
 Заказ "1" *-- "1..*" Товар : содержит
+Заказ ..> Товар
 ```
 
 ### UML — object diagram

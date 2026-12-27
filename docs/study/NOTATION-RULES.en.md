@@ -453,3 +453,13 @@ Sources: [Nüttgens, Rump: EPC syntax and semantics](https://www.bwl.uni-hamburg
 **What the editor checks**
 
 - Numbers and order of the estimates, loops, several starts or ends, isolated work; the critical path is given as a hint.
+
+## ArchiMate 3.2 (`archimate`, experimental)
+
+**Rules**
+
+- Source: the ArchiMate 3.2 specification (The Open Group), clauses not confirmed against the text of the standard. Three core layers: business, application, technology; composition, aggregation and specialization stay inside a layer, serving goes from a lower layer to an upper one, access ends at a passive element, triggering and flow join behaviour elements.
+
+**What the editor checks**
+
+- Layers of relationships, direction of serving, target of access, ends of triggering and flow, isolated elements.

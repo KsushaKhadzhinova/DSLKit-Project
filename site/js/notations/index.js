@@ -6,6 +6,7 @@ import { conformanceProblems } from './conformance.js';
 import { applyRegistry } from './rules.js';
 import { erGenerators, erd, idef1, idef1x, renderEr } from './er.js';
 import { dag, graphNotation, parseGraphTheory } from './graphs.js';
+import { archimate } from './archimate.js';
 import { parseIdef0 } from './idef0.js';
 import { strictProblems } from './strict.js';
 import { TEMPLATES } from './templates.js';
@@ -74,6 +75,10 @@ export const NOTATIONS = {
   idef5: entry('IDEF5', 'IDEF5 — онтологическое описание', 'IDEF5 — ontology description', fromSpec(idef5)),
   dfd: entry('DFD', 'DFD — диаграмма потоков данных', 'DFD — data flow diagram', fromSpec(dfd)),
   erd: entry('ERD', 'ERD — диаграмма «сущность — связь»', 'ERD — entity-relationship diagram', { parse: erd, generators: erGenerators, render: renderEr }),
+  archimate: entry('ArchiMate', 'ArchiMate 3.2 — архитектура предприятия (экспериментальная)', 'ArchiMate 3.2 — enterprise architecture (experimental)', {
+    ...fromSpec(archimate),
+    experimental: true,
+  }),
   bpmn: entry('BPMN', 'BPMN — бизнес-процессы', 'BPMN — business processes', fromSpec(bpmn)),
   petri: entry('Petri', 'Сети Петри', 'Petri nets', fromSpec(petri)),
   gost: entry('GOST', 'Блок-схема по ГОСТ 19.701-90', 'Flowchart (GOST 19.701-90)', fromSpec(gostFlow)),

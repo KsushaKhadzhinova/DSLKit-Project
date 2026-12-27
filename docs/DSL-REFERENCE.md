@@ -28,31 +28,31 @@ string     = '"' , { char | "\\" , any } , '"' ;
 
 ## API
 
-| Method | Path                       | Body and answer                                                                                   |
-| ------ | -------------------------- | ------------------------------------------------------------------------------------------------- |
-| GET    | `/api/notations`           | { notations: [{ id, short, name, header, formats, nodes, edges }] }                               |
-| GET    | `/api/grammar`             | { grammar, header }                                                                               |
-| GET    | `/api/engines`             | { own, external: [{ id, endpoint }] }                                                             |
-| POST   | `/api/validate`            | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] }            |
-| POST   | `/api/parse`               | { source, lang } -> { notation, valid, problems, model }                                          |
-| POST   | `/api/generate`            | { source, format, lang } -> { notation, format, text }                                            |
-| POST   | `/api/render`              | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
-| POST   | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL)                           |
+| Method | Path | Body and answer |
+| --- | --- | --- |
+| GET | `/api/notations` | { notations: [{ id, short, name, header, formats, nodes, edges }] } |
+| GET | `/api/grammar` | { grammar, header } |
+| GET | `/api/engines` | { own, external: [{ id, endpoint }] } |
+| POST | `/api/validate` | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] } |
+| POST | `/api/parse` | { source, lang } -> { notation, valid, problems, model } |
+| POST | `/api/generate` | { source, format, lang } -> { notation, format, text } |
+| POST | `/api/render` | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
+| POST | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL) |
 
 ## Импорт файлов и картинок
 
 Мастер «Автоматическое построение» принимает файлы до 10 МБ. Формат определяется по содержимому, затем по расширению. Структурные форматы читает детерминированный импортёр без ключа ИИ (site/js/utils/diagram-file-import.js), картинки и PDF читает только ИИ сервера. Связи Mermaid всех видов (`--o`, `--x`, `<-->`, `==>`, `-.->`) становятся обычными связями: вид наконечника и двусторонность не переносятся. CSV читается по RFC 4180. Обрезанные до 80 знаков подписи, узлы с повторным id и незакрытая кавычка CSV перечисляются в замечаниях.
 
-| Формат                                                                               | Результат                                                      |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| draw.io (.drawio, .dio, сжатое и несжатое), SVG (экспорт draw.io, Graphviz, Mermaid) | блок-схема ГОСТ, BPMN или граф, положения pos=XxY сохраняются  |
-| JSON (nodes и edges, Cytoscape, Excalidraw, Lucid)                                   | граф или блок-схема ГОСТ                                       |
-| BPMN 2.0 XML (.bpmn)                                                                 | BPMN с положениями из BPMNShape                                |
-| XMI (.xmi, .uml)                                                                     | UML, диаграмма классов                                         |
-| GraphML, GEXF, DOT (.dot, .gv), CSV и TSV со связями                                 | граф                                                           |
-| Visio (.vdx, .vsdx)                                                                  | блок-схема ГОСТ или граф                                       |
-| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), текст    | существующий импорт блок-схем, последовательностей и состояний |
-| png, jpeg, webp, gif, pdf                                                            | только ИИ с ключом на сервере; BMP не принимается              |
+| Формат | Результат |
+| --- | --- |
+| draw.io (.drawio, .dio, сжатое и несжатое), SVG (экспорт draw.io, Graphviz, Mermaid) | блок-схема ГОСТ, BPMN или граф, положения pos=XxY сохраняются |
+| JSON (nodes и edges, Cytoscape, Excalidraw, Lucid) | граф или блок-схема ГОСТ |
+| BPMN 2.0 XML (.bpmn) | BPMN с положениями из BPMNShape |
+| XMI (.xmi, .uml) | UML, диаграмма классов |
+| GraphML, GEXF, DOT (.dot, .gv), CSV и TSV со связями | граф |
+| Visio (.vdx, .vsdx) | блок-схема ГОСТ или граф |
+| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), текст | существующий импорт блок-схем, последовательностей и состояний |
+| png, jpeg, webp, gif, pdf | только ИИ с ключом на сервере; BMP не принимается |
 
 ## Нотации
 
@@ -440,6 +440,59 @@ relationship Customer 1:N Order "places"
 relationship Order N:M Product "contains"
 ```
 
+### ArchiMate 3.2 — архитектура предприятия (экспериментальная)
+
+- Заголовок: `diagram archimate`
+- Элементы: `business-actor`, `business-role`, `business-process`, `business-service`, `business-object`, `application-component`, `application-service`, `application-interface`, `data-object`, `node`, `system-software`, `technology-service`, `artifact`
+- Связи: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`
+- Экспорт: graphviz, mermaid, plantuml
+
+Экспериментальная нотация: правила названы по ArchiMate 3.2 (The Open Group), пункты стандарта не подтверждены. Слои: бизнес (`business-actor`, `business-role`, `business-process`, `business-service`, `business-object`), приложение (`application-component`, `application-service`, `application-interface`, `data-object`), технология (`node`, `system-software`, `technology-service`, `artifact`). Слой задаёт цвет по умолчанию, `color=#rrggbb` его меняет.
+
+Связи: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`. Предупреждения: состав, агрегация и специализация между слоями, serving снизу вверх нарушен, триггер и поток не между процессами и услугами. Ошибка: access не к пассивному элементу (бизнес-объект, объект данных, артефакт).
+
+Пример:
+
+```
+diagram archimate "Онлайн-заказ"
+business-actor client "Клиент"
+business-process order "Оформление заказа"
+business-object invoice "Счёт"
+application-service ordering "Услуга заказа"
+application-component shop "Приложение магазина"
+data-object orders "Данные заказов"
+node server "Веб-сервер"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
+Тот же пример на английском:
+
+```
+diagram archimate "Online order"
+business-actor client "Client"
+business-process order "Handle order"
+business-object invoice "Invoice"
+application-service ordering "Ordering service"
+application-component shop "Shop application"
+data-object orders "Order data"
+node server "Web server"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
 ### BPMN — бизнес-процессы
 
 - Заголовок: `diagram bpmn`
@@ -658,11 +711,8 @@ depend test -> package
 ### UML — диаграмма классов
 
 - Заголовок: `diagram uml class`
-- Элементы: `class`, `abstract class`, `interface`; стереотип после имени: `class Покупатель <<сущность>>`
-- Члены: `+` открытый, `-` закрытый, `#` защищённый, `~` пакетный; `/имя` производный атрибут; `{static}` (подчёркивается) и `{abstract}` (курсив) ставят перед именем; атрибут `имя: Тип [0..*] = значение`
-- Связи: `--|>` наследование, `..|>` реализация, `-->` и `--` ассоциация, `o--` агрегация, `*--` композиция, `..>` зависимость; конец связи `"кратность"` или `"кратность : роль"`
-- Проверки: абстрактные операции только в абстрактном классе, абстрактный атрибут и static abstract есть ошибка, члены интерфейса открыты, роль не повторяет имя атрибута, кратность и роль только у ассоциаций
-- Экспорт: graphviz, mermaid, plantuml, SVG
+- Элементы: пишутся в коде, см. пример
+- Связи: пишутся в коде, см. пример
 - Экспорт: graphviz, mermaid, plantuml
 
 Пример:
@@ -672,15 +722,18 @@ diagram uml class "Магазин"
 abstract class Человек pos=170x120 {
   - имя: String
   + получитьИмя(): String
+  {abstract} + описать(): String
 }
 interface Оплачиваемый pos=520x120 {
   + оплатить(сумма: Деньги): Чек
 }
-class Покупатель pos=170x290 {
+class Покупатель <<сущность>> pos=170x290 {
   - почта: String
+  - /скидка: Деньги
   + оформитьЗаказ(товар: Товар): Заказ
 }
 class Заказ pos=520x290 {
+  {static} # счётчик: Integer = 0
   + итого(): Деньги
 }
 class Товар pos=840x290 {
@@ -688,8 +741,9 @@ class Товар pos=840x290 {
 }
 Покупатель --|> Человек
 Заказ ..|> Оплачиваемый
-Покупатель "1" --> "0..*" Заказ : оформляет
+Покупатель "1" --> "0..* : заказы" Заказ : оформляет
 Заказ "1" *-- "1..*" Товар : содержит
+Заказ ..> Товар
 ```
 
 Тот же пример на английском:
@@ -699,15 +753,18 @@ diagram uml class "Shop"
 abstract class Person pos=170x120 {
   - name: String
   + getName(): String
+  {abstract} + describe(): String
 }
 interface Payable pos=520x120 {
   + pay(amount: Money): Receipt
 }
-class Customer pos=170x290 {
+class Customer <<entity>> pos=170x290 {
   - email: String
+  - /discount: Money
   + placeOrder(item: Item): Order
 }
 class Order pos=520x290 {
+  {static} # count: Integer = 0
   + total(): Money
 }
 class Item pos=840x290 {
@@ -715,8 +772,9 @@ class Item pos=840x290 {
 }
 Customer --|> Person
 Order ..|> Payable
-Customer "1" --> "0..*" Order : places
-Order "1" *-- "1..*" Item : contains
+Customer "1 : buyer" --> "0..* : orders" Order : places
+Order "1" *-- "1..* : lines" Item : contains
+Order ..> Item : uses
 ```
 
 ### UML — диаграмма объектов
