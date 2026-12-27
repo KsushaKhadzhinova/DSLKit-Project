@@ -1,0 +1,22 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Order processing";
+  labelloc=t;
+  n0 [label="Process orders", shape=box];
+  n1 [label="Accept an order", shape=box];
+  n2 [label="Pack goods", shape=box];
+  n3 [label="Deliver", shape=box];
+  n4 [label="Take payment", shape=box];
+  n5 [label="Check the form", shape=box];
+  n6 [label="Check the stock", shape=box];
+  n7 [label="Confirm to the client", shape=box];
+  n0 -> n1 [arrowhead=none];
+  n0 -> n2 [arrowhead=none];
+  n0 -> n3 [arrowhead=none];
+  n0 -> n4 [arrowhead=none];
+  n1 -> n5 [arrowhead=none];
+  n1 -> n6 [arrowhead=none];
+  n1 -> n7 [arrowhead=none];
+}

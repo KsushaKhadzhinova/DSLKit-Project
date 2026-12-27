@@ -1,0 +1,12 @@
+@startuml
+left to right direction
+title Producer and consumer
+circle "Free slots (2)" as n0
+circle "Used slots" as n1
+rectangle "Produce" as n2
+rectangle "Consume" as n3
+n0 --> n2
+n2 --> n1
+n1 --> n3
+n3 --> n0
+@enduml

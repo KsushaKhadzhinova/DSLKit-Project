@@ -43,7 +43,7 @@ The full language reference is the file docs/DSL-REFERENCE.md of the repository,
 - **Editor** (editor.html): the code on the left, the canvas on the right, the problems panel at the bottom.
 - **Settings** (settings.html): the rendering engine, the theme and the editor options.
 
-The top bar of every application page has the diagram search (Ctrl+K), the "New diagram" button, the language switch, the account menu and the settings icon. The side menu has the sections and the quota bar "Beta: N of 5 diagrams a day".
+The top bar of every application page has the diagram search (Ctrl+K), the "New diagram" button, the language switch, the account menu and the settings icon. The side menu has the sections and the quota bar "Beta: N of 20 diagrams a day".
 
 Each screen is described in detail in the next sections.`,
     },
@@ -152,14 +152,14 @@ The templates of every account are isolated, like the projects.`,
     },
     {
       id: 'quota',
-      title: 'The "5 diagrams a day" quota',
-      body: `In the beta version the side menu and the editor panel show the bar "Beta: N of 5 diagrams a day".
+      title: 'The "20 diagrams a day" quota',
+      body: `In the beta version the side menu and the editor panel show the bar "Beta: N of 20 diagrams a day".
 
 - N is the real number of diagrams created today (by the calendar day in UTC: the count restarts at 00:00 UTC, the server counts the same way).
 - New projects count, copies of shared examples among them. Starter diagrams of the first visit and edits of existing projects do not count.
 - A deleted project stays in the count.
-- A sixth new project of a day is not created: the editor says "Beta limit: 5 new diagrams a day", and the copy of a shared example is refused with the same message. Templates are not limited. The limit renews at 00:00 UTC.
-- The limit does not apply to the roles "developer" and "admin": instead of "N of 5" the label says "Beta: N created today, no daily limit". The role is turned on with a code on the "Documentation" page.
+- A twenty-first new project of a day is not created: the editor says "Beta limit: 20 new diagrams a day", and the copy of a shared example is refused with the same message. Templates are not limited. The limit renews at 00:00 UTC.
+- The limit does not apply to the roles "developer" and "admin": instead of "N of 20" the label says "Beta: N created today, no daily limit". The role is turned on with a code on the "Documentation" page.
 
 The bar is refreshed on every page of the application.`,
     },
@@ -246,7 +246,7 @@ On a Mac, Cmd works instead of Ctrl.`,
 
 The "⋯" menu of the editor saves the diagram that is on the canvas now (press Run first):
 
-- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **draw.io** is a \`.drawio\` file for diagrams.net with real shapes and connectors you can edit in draw.io (a drawing made by Kroki is placed as one picture); **HTML** is a self-contained page with the drawing and the code; **PDF** is one page with the drawing; **ZIP** is the whole diagram in one archive (the code, SVG, PNG, HTML and, where exact, PlantUML and Mermaid). The buttons **Copy PNG** and **Copy SVG** put the drawing on the clipboard (the image to paste into a document, the SVG as text).
+- **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **Visio** is a \`.vsdx\` file for Microsoft Visio and free viewers with shapes, text and connectors (straight lines are glued to their blocks; a drawing made by Kroki cannot be exported to Visio); **draw.io** is a \`.drawio\` file for diagrams.net with real shapes and connectors you can edit in draw.io (a drawing made by Kroki is placed as one picture); **HTML** is a self-contained page with the drawing and the code; **PDF** is one page with the drawing; **ZIP** is the whole diagram in one archive (the code, SVG, PNG, HTML and, where exact, PlantUML and Mermaid). The buttons **Copy PNG** and **Copy SVG** put the drawing on the clipboard (the image to paste into a document, the SVG as text).
 - The file name comes from the title of the diagram. If the canvas is empty the editor asks you to run first.
 
 ## Import
@@ -1729,7 +1729,7 @@ For more on the policy see SECURITY.md in the repository root.`,
 - site/js/automation/describe.js: reading a description (steps, conditions, loops, entities, relations, messages).
 - site/js/automation/builders.js: the builders of BPMN, GOST, ERD, DFD and the sequence diagram.
 - site/js/automation/build.js: \`buildFromDescription\`, \`buildFromCode\`, \`check\` (a result always passes \`parseDiagram\`).
-- tools/ai-api.js: \`POST /api/ai/generate\` (body: mode — idea, code or image; text; image and mediaType; notation; lang) \`POST /api/ai/chat\` (one turn of the chat: message, lang, code, problems, history; answer: a reply with summary, question cards, status, diagram changes, next steps) and \`GET /api/ai/status\`. Answers: 200 with the code, 503 no key, 429 limit, 422 no correct DSL was obtained, 502 failure of the API. The provider is chosen by AI_PROVIDER (anthropic by default, or openai: any Chat Completions API, code in tools/ai-provider.js); \`GET /api/ai/status\` shows provider and model, never the key. The key is read from \`process.env.ANTHROPIC_API_KEY\` (or AI_API_KEY and AI_BASE_URL for openai, https only), the model from AI_MODEL (claude-sonnet-5-5 by default for anthropic), the daily ceiling from AI_DAILY_LIMIT, the size of a picture from AI_MAX_IMAGE_MB.
+- tools/ai-api.js: \`POST /api/ai/generate\` (body: mode — idea, code or image; text; image and mediaType; notation; lang) \`POST /api/ai/chat\` (one turn of the chat: message, lang, code, problems, history; answer: a reply with summary, question cards, status, diagram changes, next steps) and \`GET /api/ai/status\`. Answers: 200 with the code, 503 no key, 429 limit, 422 no correct DSL was obtained, 502 failure of the API. The AI needs a sign-in with a confirmed email: no sign-in gives 401 \`auth\`, an unconfirmed email gives 403 \`email-not-confirmed\` (message in ru+en), no tokens are spent. The AI answers about diagrams only: a fixed frame in every system prompt, a cheap check of the question before the model is called (a refusal costs no tokens, \`422 off-topic\` or a refusal card in the chat) and a check of the reply (tools/ai-topic.js). The provider is chosen by AI_PROVIDER (anthropic by default, or openai: any Chat Completions API, code in tools/ai-provider.js); \`GET /api/ai/status\` shows provider and model, never the key. The key is read from \`process.env.ANTHROPIC_API_KEY\` (or AI_API_KEY and AI_BASE_URL for openai, https only), the model from AI_MODEL (claude-sonnet-5-5 by default for anthropic), the daily ceiling from AI_DAILY_LIMIT, the size of a picture from AI_MAX_IMAGE_MB.
 
 ## Expert system
 

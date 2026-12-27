@@ -1,0 +1,16 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Shop services";
+  labelloc=t;
+  n0 [label="Web UI", shape=component];
+  n1 [label="Order API", shape=component];
+  n2 [label="Database driver", shape=component];
+  n3 [label="IOrder", shape=circle];
+  n4 [label="ISql", shape=circle];
+  n1 -> n3 [arrowhead=none];
+  n0 -> n3 [style=dashed];
+  n1 -> n4 [style=dashed];
+  n2 -> n4 [arrowhead=none];
+}

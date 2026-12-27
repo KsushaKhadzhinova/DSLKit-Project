@@ -25,6 +25,9 @@ const TEXT = {
     exampleOther: 'Тот же пример на английском',
     none: 'пишутся в коде, см. пример',
     notes: {
+      bpmn: [
+        '`pool id "Название"` задаёт пул (участника), `lane id "Название" pool=p` дорожку пула. Элемент называет свой дом атрибутом: `lane=l` (пул берётся из дорожки) или `pool=p` (пул без дорожек). Пул рисуется рамкой с названием слева, дорожки внутри. Поток не заканчивается на пуле и дорожке и не пересекает границу пула. В текстовые экспорты (Graphviz, Mermaid, PlantUML) попадают только элементы процесса.',
+      ],
       gantt: [
         '`task id "Название"` задаёт задачу. Начало: `start=3` (номер дня) или `start=2026-03-02`. Длительность: `days=5`; вместо неё можно задать конец `end=`. Дата в `end` это последний день работы, число это точка на оси, где задача заканчивается. Без `start` задача начинается после самой поздней задачи, от которой зависит.',
         '`done=40` показывает готовность в процентах, `color=#rrggbb` задаёт цвет, `milestone id` это веха без длительности.',
@@ -70,6 +73,9 @@ const TEXT = {
     exampleOther: 'The same example in Russian',
     none: 'written in the code, see the example',
     notes: {
+      bpmn: [
+        '`pool id "Name"` declares a pool (a participant), `lane id "Name" pool=p` a lane of a pool. An element names its home with an attribute: `lane=l` (the pool is taken from the lane) or `pool=p` (a pool without lanes). A pool is drawn as a frame with its name on the left, the lanes inside. A flow does not end at a pool or a lane and does not cross the boundary of a pool. The text exports (Graphviz, Mermaid, PlantUML) carry only the elements of the process.',
+      ],
       gantt: [
         '`task id "Name"` declares a task. Its start is `start=3` (a day number) or `start=2026-03-02`. Its length is `days=5`, or give the end with `end=`. A date in `end` is the last day of work, a number is the point on the axis where the task stops. Without `start` a task follows the latest task it depends on.',
         '`done=40` shows progress in percent, `color=#rrggbb` sets the colour, `milestone id` is a point without length.',

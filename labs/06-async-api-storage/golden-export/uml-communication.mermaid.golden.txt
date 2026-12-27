@@ -1,0 +1,8 @@
+flowchart LR
+  n0["customer : Customer"]
+  n1["shop : Shop"]
+  n2["bank : Bank"]
+  n0 -->|"1: place order"| n1
+  n1 -->|"1.1: charge card"| n2
+  n1 -->|"2: confirm"| n0
+  %% dslkit {"notation":"uml-communication","title":"Checkout","nodes":{"n0":{"id":"c","word":"object"},"n1":{"id":"s","word":"object"},"n2":{"id":"b","word":"object"}},"edges":["message","message","message"]}

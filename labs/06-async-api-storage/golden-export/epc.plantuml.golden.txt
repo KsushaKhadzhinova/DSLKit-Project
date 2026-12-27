@@ -1,0 +1,21 @@
+@startuml
+left to right direction
+title Order handling
+hexagon "Order received" as n0
+rectangle "Check order" as n1
+rectangle "XOR" as n2
+hexagon "Order is valid" as n3
+hexagon "Order is invalid" as n4
+rectangle "Ship goods" as n5
+rectangle "Reject order" as n6
+hexagon "Goods shipped" as n7
+hexagon "Order rejected" as n8
+n0 --> n1
+n1 --> n2
+n2 --> n3
+n2 --> n4
+n3 --> n5
+n4 --> n6
+n5 --> n7
+n6 --> n8
+@enduml

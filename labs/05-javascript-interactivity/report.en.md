@@ -426,17 +426,17 @@ export function validateRegistration({ name, email, password, confirm } = {}) {
 
 ```js
 import { pageLanguage, pluralForm } from '../utils/lang.js';
-const FILTERS = ['all', 'beta', 'planned'];
+const FILTERS = ['all', 'beta'];
 
 const LABELS = {
   ru: {
     group: 'Фильтр по статусу',
-    chips: { all: 'Все', beta: 'Доступны', planned: 'В планах' },
+    chips: { all: 'Все', beta: 'Доступны' },
     shown: (count, total) => `Показано ${count} из ${total} ${pluralForm(total, ['нотации', 'нотаций', 'нотаций'], 'ru')}`,
   },
   en: {
     group: 'Filter by status',
-    chips: { all: 'All', beta: 'Available', planned: 'Planned' },
+    chips: { all: 'All', beta: 'Available' },
     shown: (count, total) => `Showing ${count} of ${total} ${pluralForm(total, ['notation', 'notations'], 'en')}`,
   },
 };
@@ -674,7 +674,7 @@ const LABELS = {
     copy: 'Сохранить копию в «Мои проекты»',
     copyTemplate: 'Добавить в «Мои шаблоны»',
     storage: 'Не сохранено: хранилище браузера переполнено или отключено. Освободите место (удалите ненужные проекты) и повторите.',
-    limit: 'Лимит беты: 5 новых диаграмм в день. Попробуйте завтра или сохраните пример как шаблон.',
+    limit: 'Лимит беты: 20 новых диаграмм в день. Попробуйте завтра или сохраните пример как шаблон.',
     full: 'Не сохранено: в хранилище уже 200 проектов (корзина тоже считается). Удалите ненужные или очистите корзину.',
     like: 'Нравится',
     liked: 'В избранном',
@@ -731,7 +731,7 @@ const LABELS = {
     copy: 'Save a copy to "My projects"',
     copyTemplate: 'Add to "My templates"',
     storage: 'Not saved: the browser storage is full or off. Free some space (delete projects you do not need) and try again.',
-    limit: 'Beta limit: 5 new diagrams a day. Try tomorrow, or save the example as a template.',
+    limit: 'Beta limit: 20 new diagrams a day. Try tomorrow, or save the example as a template.',
     full: 'Not saved: the store already holds 200 projects (the trash counts too). Delete projects you do not need or empty the trash.',
     like: 'Like',
     liked: 'Liked',

@@ -1,0 +1,9 @@
+@startuml
+left to right direction
+title Order snapshot
+object "alice : Customer" as n0
+object "order42 : Order" as n1
+object "book : Item" as n2
+n0 -- n1 : places
+n1 -- n2 : contains
+@enduml

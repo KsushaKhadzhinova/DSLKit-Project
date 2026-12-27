@@ -242,7 +242,18 @@ const idef0Labels = (model) =>
       : [];
   });
 
-const idef0 = (model) => [...idef0Names(model), ...idef0Labels(model)];
+// FIPS 183, 3.3.3 rule 15: a box name or an arrow label is not made only of these words.
+const FORBIDDEN = new Set(['function', 'activity', 'process', 'input', 'output', 'control', 'mechanism']);
+const idef0Words = (model) =>
+  model.boxes.flatMap((box, index) => {
+    const names = [box.name, ...Object.values(box.ports).flat()];
+    return names
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => FORBIDDEN.has(name))
+      .map((name) => ruleProblem('idef0-forbidden-name', model.boxLines[index], { id: box.id, name }));
+  });
+
+const idef0 = (model) => [...idef0Names(model), ...idef0Labels(model), ...idef0Words(model)];
 
 const idef0Names = (model) => {
   const seen = new Map();

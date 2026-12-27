@@ -217,8 +217,10 @@ Google Rich Results Test не запускался: сайт не опублик
         <meta itemprop="operatingSystem" content="Web" />
         <meta itemprop="url" content="https://dslkit.app/" />
         <div class="hero__content">
-          <h1 class="hero__title" id="hero-title">Пишите код, получайте диаграмму</h1>
-          <p class="hero__lead" itemprop="description">Опишите схему текстом на DSL: DSLKit проверит её по правилам нотации и нарисует.</p>
+          <h1 class="hero__title" id="hero-title">Диаграммы как код с проверкой по стандарту нотации</h1>
+          <p class="hero__lead" itemprop="description">
+            Опишите схему текстом, DSLKit проверит её по правилам нотации и нарисует. IDEF0 и ГОСТ, русский интерфейс, экспорт в PlantUML, Mermaid и draw.io.
+          </p>
           <div class="hero__cta">
             <a class="button button--primary button--hero" href="app/editor.html">Создать диаграмму</a>
             <p class="hero__cta-note">Регистрация не нужна. На телефоне: «Код» и «Холст».</p>
@@ -246,78 +248,51 @@ Google Rich Results Test не запускался: сайт не опублик
 
       <section class="section" id="notations" aria-labelledby="notations-title">
         <h2 class="section__title" id="notations-title">Нотации</h2>
-        <p class="section__lead">В редакторе 35 нотации, здесь основные. SysML, ArchiMate и DMN в планах.</p>
         <ul class="cards" id="notations-list">
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">UML</h3>
-              <p class="card__meta"><span class="badge">доступно</span></p>
-              <p class="card__text">Классы, последовательности и другие диаграммы объектной модели.</p>
-              <a class="card__link" href="app/editor.html?template=uml-class">Открыть в редакторе: UML</a>
+              <p class="card__text">Классы, последовательности, компоненты.</p>
+              <a class="card__link" href="app/editor.html?template=uml-class">Открыть UML</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">BPMN</h3>
-              <p class="card__meta"><span class="badge">доступно</span></p>
-              <p class="card__text">Бизнес-процессы: события, задачи и шлюзы.</p>
-              <a class="card__link" href="app/editor.html?template=bpmn">Открыть в редакторе: BPMN</a>
+              <p class="card__text">Процессы: события, задачи, шлюзы.</p>
+              <a class="card__link" href="app/editor.html?template=bpmn">Открыть BPMN</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">ERD</h3>
-              <p class="card__meta"><span class="badge">в бете</span></p>
-              <p class="card__text">Сущности и связи для проектирования баз данных.</p>
-              <a class="card__link" href="app/editor.html?template=erd">Открыть в редакторе: ERD</a>
+              <p class="card__text">Сущности и связи для баз данных.</p>
+              <a class="card__link" href="app/editor.html?template=erd">Открыть ERD</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">DFD</h3>
-              <p class="card__meta"><span class="badge">в бете</span></p>
-              <p class="card__text">Диаграммы потоков данных: процессы, хранилища и связи между ними.</p>
-              <a class="card__link" href="app/editor.html?template=dfd">Открыть в редакторе: DFD</a>
+              <p class="card__text">Потоки данных, процессы и хранилища.</p>
+              <a class="card__link" href="app/editor.html?template=dfd">Открыть DFD</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">IDEF0</h3>
-              <p class="card__meta"><span class="badge">в бете</span></p>
-              <p class="card__text">Функциональное моделирование: блоки, входы, управление, выходы и механизмы.</p>
-              <a class="card__link" href="app/editor.html?template=idef0">Открыть в редакторе: IDEF0</a>
+              <p class="card__text">Функциональные блоки и связи между ними.</p>
+              <a class="card__link" href="app/editor.html?template=idef0">Открыть IDEF0</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">Сети Петри</h3>
-              <p class="card__meta"><span class="badge">доступно</span></p>
-              <p class="card__text">Параллельные процессы: позиции, переходы и фишки.</p>
-              <a class="card__link" href="app/editor.html?template=petri">Открыть в редакторе: сети Петри</a>
-            </article>
-          </li>
-          <li class="cards__item" data-status="planned">
-            <article class="card">
-              <h3 class="card__title">SysML</h3>
-              <p class="card__meta"><span class="badge badge--planned">в планах</span></p>
-              <p class="card__text">Требования, блоки и параметры технических систем.</p>
-            </article>
-          </li>
-          <li class="cards__item" data-status="planned">
-            <article class="card">
-              <h3 class="card__title">ArchiMate</h3>
-              <p class="card__meta"><span class="badge badge--planned">в планах</span></p>
-              <p class="card__text">Архитектура предприятия: бизнес, приложения и инфраструктура.</p>
-            </article>
-          </li>
-          <li class="cards__item" data-status="planned">
-            <article class="card">
-              <h3 class="card__title">DMN</h3>
-              <p class="card__meta"><span class="badge badge--planned">в планах</span></p>
-              <p class="card__text">Диаграммы требований к решениям и таблицы решений.</p>
+              <p class="card__text">Позиции, переходы, фишки.</p>
+              <a class="card__link" href="app/editor.html?template=petri">Открыть сеть Петри</a>
             </article>
           </li>
         </ul>
+        <p class="section__more"><a class="card__link" href="app/docs.html">Все 35 нотаций</a></p>
       </section>
 
       <section class="section" id="how" aria-labelledby="how-title">
@@ -325,11 +300,11 @@ Google Rich Results Test не запускался: сайт не опублик
         <ol class="steps">
           <li class="steps__item">
             <h3 class="steps__title">Пишете код</h3>
-            <p class="steps__text">Описываете диаграмму на DSL, подсказки и шаблоны помогают начать.</p>
+            <p class="steps__text">Описываете схему на DSL, шаблоны помогают начать.</p>
           </li>
           <li class="steps__item">
             <h3 class="steps__title">Видите схему</h3>
-            <p class="steps__text">Холст обновляется сразу, а ошибки подсвечиваются с пояснением.</p>
+            <p class="steps__text">Холст обновляется сразу, ошибки подсвечены.</p>
           </li>
           <li class="steps__item">
             <h3 class="steps__title">Экспортируете</h3>
@@ -345,22 +320,22 @@ Google Rich Results Test не запускался: сайт не опублик
           <li class="cards__item">
             <article class="card">
               <h3 class="card__title">Документация</h3>
-              <p class="card__text">Синтаксис, нотации и сообщения об ошибках.</p>
+              <p class="card__text">Синтаксис, нотации, ошибки.</p>
               <a class="card__link" href="app/docs.html">Открыть документацию</a>
             </article>
           </li>
           <li class="cards__item">
             <article class="card">
               <h3 class="card__title">Эксперт</h3>
-              <p class="card__text">Проверяет диаграмму по правилам нотации и подсказывает, что исправить.</p>
-              <a class="card__link" href="app/expert.html">Открыть помощника</a>
+              <p class="card__text">Проверяет диаграмму и подсказывает исправления.</p>
+              <a class="card__link" href="app/expert.html">Открыть эксперта</a>
             </article>
           </li>
           <li class="cards__item">
             <article class="card">
               <h3 class="card__title">Решения</h3>
-              <p class="card__text">Помогает выбрать нотацию и сравнить варианты по критериям.</p>
-              <a class="card__link" href="app/decision.html">Открыть выбор решений</a>
+              <p class="card__text">Помогает выбрать нотацию.</p>
+              <a class="card__link" href="app/decision.html">Открыть решения</a>
             </article>
           </li>
         </ul>
@@ -373,7 +348,7 @@ Google Rich Results Test не запускался: сайт не опублик
             <h3 class="plan__title">Free</h3>
             <p class="plan__price"><span class="plan__amount">0 USD</span> <span class="plan__period">бесплатно, с квотами</span></p>
             <ul class="plan__list">
-              <li>До 5 новых диаграмм в день (UTC), до 500 всего</li>
+              <li>До 20 новых диаграмм в день (UTC), до 500 всего</li>
               <li>Хранилище до 50 МБ</li>
               <li>ИИ: 20 запросов в сутки, 5 в минуту</li>
               <li>Все доступные нотации</li>

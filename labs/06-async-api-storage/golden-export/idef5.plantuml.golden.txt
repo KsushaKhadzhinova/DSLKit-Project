@@ -1,0 +1,13 @@
+@startuml
+left to right direction
+title Organisation
+usecase "Employee" as n0
+usecase "Manager" as n1
+usecase "Team" as n2
+rectangle "Alice" as n3
+rectangle "Hiring" as n4
+n1 --|> n0 : «isa»
+n0 o-- n2 : «partof»
+n3 ..> n1 : «instanceof»
+n1 --> n4 : performs
+@enduml

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --experimental-test-coverage --test-coverage-include=\"site/js/**\" --test-coverage-include=\"tools/**\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"labs/**/*.test.js\" \"tests/**/*.test.js\" \"tools/**/*.test.js\"",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=\"site/js/**\" --test-coverage-include=\"tools/**\" --test-coverage-include=\"cli/src/**\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"labs/**/*.test.js\" \"tests/**/*.test.js\" \"tools/**/*.test.js\" \"cli/**/*.test.js\"",
     "lab1:generate": "node labs/01-network/cli.js labs/01-network/data/draw-io-normal.har labs/01-network/data/draw-io-fast3g.har ru labs/01-network/generated/ru && node labs/01-network/cli.js labs/01-network/data/draw-io-normal.har labs/01-network/data/draw-io-fast3g.har en labs/01-network/generated/en",
     "lab1:report": "npm run lab1:generate && node tools/build.js labs/01-network",
     "dev": "nodemon --watch site --ext html,css,js,svg,json tools/serve.js site 5173",
@@ -30,7 +30,7 @@
     "e2e:accounts": "python testing-course/accounts/accounts-all.py",
     "tc:reports": "node testing-course/lab3/run.js && node testing-course/build-reports.js",
     "dev:code": "node tools/dev-code-cli.js",
-    "test:golden": "node --test labs/06-async-api-storage/notations-golden.test.js",
+    "test:golden": "node --test labs/06-async-api-storage/notations-golden.test.js labs/06-async-api-storage/exporters-golden.test.js",
     "build": "node tools/build-site-cli.js",
     "pages": "node tools/site-pages-cli.js",
     "pages:frame": "node tools/build-pages-cli.js",
