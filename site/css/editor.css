@@ -3411,6 +3411,7 @@ textarea.dialog__input {
 }
 .lessons [aria-current='step'] {
   border-color: var(--color-primary);
+}
 
 /* Print settings of the export menu: the sheet, the orientation and the frame, then the button */
 .editor-print {
