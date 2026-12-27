@@ -136,6 +136,7 @@ import { initAppSearch } from './components/app-search.js';
 import { initAuthForm, initAuthMenu } from './components/auth.js';
 import { initAuthGate } from './components/auth-gate.js';
 import { initPasswordReset } from './components/password-reset.js';
+import { initEmailConfirm } from './components/email-confirm.js';
 import { initBurger } from './components/burger.js';
 import { initCanvasDrag } from './components/canvas-drag.js';
 import { initDashboard } from './components/dashboard.js';
@@ -196,6 +197,7 @@ export const COMPONENTS = [
   initServerAdmin,
   initAuthForm,
   initPasswordReset,
+  initEmailConfirm,
   initNativeValidation,
   initDashboard,
   initQuota,
@@ -672,7 +674,7 @@ const LABELS = {
     copy: 'Сохранить копию в «Мои проекты»',
     copyTemplate: 'Добавить в «Мои шаблоны»',
     storage: 'Не сохранено: хранилище браузера переполнено или отключено. Освободите место (удалите ненужные проекты) и повторите.',
-    limit: 'Лимит беты: 5 новых диаграмм в день. Попробуйте завтра или сохраните пример как шаблон.',
+    limit: 'Лимит беты: 20 новых диаграмм в день. Попробуйте завтра или сохраните пример как шаблон.',
     full: 'Не сохранено: в хранилище уже 200 проектов (корзина тоже считается). Удалите ненужные или очистите корзину.',
     like: 'Нравится',
     liked: 'В избранном',
@@ -729,7 +731,7 @@ const LABELS = {
     copy: 'Save a copy to "My projects"',
     copyTemplate: 'Add to "My templates"',
     storage: 'Not saved: the browser storage is full or off. Free some space (delete projects you do not need) and try again.',
-    limit: 'Beta limit: 5 new diagrams a day. Try tomorrow, or save the example as a template.',
+    limit: 'Beta limit: 20 new diagrams a day. Try tomorrow, or save the example as a template.',
     full: 'Not saved: the store already holds 200 projects (the trash counts too). Delete projects you do not need or empty the trash.',
     like: 'Like',
     liked: 'Liked',

@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { KEYWORDS, TEMPLATES, NOTATIONS, parseDiagram, notationName } from '../notations/index.js';
 import { buildFromDescription } from '../automation/build.js';
 import { reviewDiagram, factsFromDescription, rankNotations } from '../expert/review.js';
@@ -126,7 +125,7 @@ export const assistant = (prompt, code, lang = 'ru') => {
   const ask = prompt.toLowerCase();
   const tail = prompt.includes(':') ? prompt.slice(prompt.indexOf(':') + 1).trim() : '';
   if (/построй по описани|build from (the )?description/.test(ask)) {
-    const built = buildFromDescription(tail, { lang });
+    const built = /** @type {any} */ (buildFromDescription(tail, { lang }));
     if (!built.ok) return { text: reply('buildFailed', lang) };
     const errors = built.problems.filter((item) => item.severity === 'error').length;
     return { text: reply('built', lang, { notation: notationName(parseDiagram(built.dsl), lang), errors }), code: built.dsl };

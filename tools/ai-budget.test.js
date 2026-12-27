@@ -76,7 +76,7 @@ test('a request that fits is answered, 80% of the month gives one warning, 100% 
   assert.match(refused.json().error.message, /Месячный бюджет ИИ исчерпан/);
   assert.equal(refused.json().resetAt, '2027-01-01T00:00:00.000Z');
   assert.equal(await spend.adjust('2026-12', 0), 240_000, 'a refused request costs nothing');
-  assert.equal((await call(handler, '/api/ai/chat', { message: 'hi' })).json().error.code, 'budget-exhausted');
+  assert.equal((await call(handler, '/api/ai/chat', { message: 'check my diagram' })).json().error.code, 'budget-exhausted');
   assert.equal((await call(handler, '/api/ai/clarify', { step: 'questions', code: 'diagram bpmn "x"\ntask a "A"\ntask b "B"\nflow a -> b' })).status, 429);
   const status = await new Promise((resolve) => {
     const req = Object.assign(Readable.from([]), {
