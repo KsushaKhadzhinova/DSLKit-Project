@@ -94,7 +94,8 @@ test('migration 014 turns the read/write access of existing members into roles',
   const old = fs.mkdtempSync(path.join(__dirname, '..', 'mig-tmp-'));
   const dir = path.join(__dirname, '..', 'migrations');
   for (const f of fs.readdirSync(dir).filter((n) => n < '014')) fs.copyFileSync(path.join(dir, f), path.join(old, f));
-  const db = await createDatabase(config(false));
+  const pg = await pgDatabase();
+  const db = await createDatabase(config(pg.url, false));
   await runMigrations(db.sequelize, old);
   const now = new Date().toISOString();
   const sql = (text, replacements) => db.sequelize.query(text, { replacements });
@@ -132,5 +133,6 @@ test('migration 014 turns the read/write access of existing members into roles',
     ],
   );
   await db.sequelize.close();
+  await pg.drop();
   fs.rmSync(old, { recursive: true, force: true });
 });

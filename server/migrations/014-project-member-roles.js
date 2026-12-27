@@ -3,18 +3,9 @@ const { DataTypes: T } = require('sequelize');
 
 const ROLE_RULE = `"role" IN ('editor', 'commenter', 'viewer')`;
 
-// Adds a database rule: a CHECK on PostgreSQL, a pair of triggers on SQLite (it cannot add a CHECK to an existing table).
+// Adds a database rule: a CHECK constraint.
 async function addRule(q, transaction, table, name, expr) {
-  if (q.sequelize.getDialect() === 'postgres') {
-    await q.sequelize.query(`ALTER TABLE ${table} ADD CONSTRAINT ${name} CHECK (${expr})`, { transaction });
-    return;
-  }
-  for (const event of ['INSERT', 'UPDATE']) {
-    await q.sequelize.query(
-      `CREATE TRIGGER ${name}_${event.toLowerCase()} BEFORE ${event} ON ${table} FOR EACH ROW WHEN NOT (${expr.replace(/"(\w+)"/g, 'NEW."$1"')}) BEGIN SELECT RAISE(ABORT, '${name}'); END`,
-      { transaction },
-    );
-  }
+  await q.sequelize.query(`ALTER TABLE ${table} ADD CONSTRAINT ${name} CHECK (${expr})`, { transaction });
 }
 
 // Roles of project members: editor, commenter, viewer (the owner is the project's ownerId). The old read/write access stays in
