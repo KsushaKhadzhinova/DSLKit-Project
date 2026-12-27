@@ -743,3 +743,17 @@
 .notation__node--fired > :first-child {
   stroke-dasharray: 5 3;
 }
+
+/* The calculation of one pass: the tables of the resources and the elements */
+.simulation-metrics__table {
+  width: 100%;
+  margin-block-start: 0.5rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.simulation-metrics__table th,
+.simulation-metrics__table td {
+  padding: 0.25rem 0.5rem;
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+}

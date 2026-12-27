@@ -1,6 +1,7 @@
 import { codeMetrics, metricRows } from '../utils/model-metrics.js';
 import { pick } from '../utils/lang.js';
 import { renderSimulation } from './simulation-view.js';
+import { renderMetrics } from './simulation-metrics-view.js';
 
 const TEXTS = {
   metrics: { ru: 'Метрики модели', en: 'Model metrics' },
@@ -34,6 +35,6 @@ export const render = ({ root, lang, body, code, highlight }) => {
   [metrics.errors > 0 && 'errors', metrics.cyclic && 'cyclic']
     .filter(Boolean)
     .forEach((key) => section.append(el('p', 'model-panel__note', pick(TEXTS[key], lang))));
-  body.replaceChildren(...[section, renderSimulation({ root, lang, code, highlight }).section].filter(Boolean));
+  body.replaceChildren(...[section, renderSimulation({ root, lang, code, highlight }).section, renderMetrics({ root, lang, code })].filter(Boolean));
   return metrics;
 };
