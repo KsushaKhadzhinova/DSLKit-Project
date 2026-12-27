@@ -248,6 +248,36 @@
               <button type="button" class="button button--ghost" data-export="copy-png">Копировать PNG</button>
               <button type="button" class="button button--ghost" data-export="copy-svg">Копировать SVG</button>
             </div>
+            <div class="editor-print" role="group" aria-label="Печать">
+              <p class="editor-menu__title" aria-hidden="true">Печать</p>
+              <label class="editor-menu__field"
+                ><span>Лист</span
+                ><select data-print="sheet">
+                  <option value="A4">A4</option>
+                  <option value="A3">A3</option>
+                  <option value="A5">A5</option>
+                  <option value="A2">A2</option>
+                  <option value="Letter">Letter</option>
+                </select></label
+              >
+              <label class="editor-menu__field"
+                ><span>Ориентация</span
+                ><select data-print="orientation">
+                  <option value="auto">Как у рисунка</option>
+                  <option value="landscape">Альбомная</option>
+                  <option value="portrait">Книжная</option>
+                </select></label
+              >
+              <label class="editor-menu__field"
+                ><span>Рамка</span
+                ><select data-print="frame">
+                  <option value="simple">Простая рамка</option>
+                  <option value="stamp">Рамка и основная надпись</option>
+                  <option value="none">Без рамки</option>
+                </select></label
+              >
+              <button type="button" class="button button--ghost" data-export="print">Печать…</button>
+            </div>
             <p class="editor-menu__note" id="export-text-note" data-export-note></p>
           </div>
         </details>

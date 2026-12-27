@@ -443,9 +443,11 @@ relationship Order N:M Product "contains"
 ### BPMN — бизнес-процессы
 
 - Заголовок: `diagram bpmn`
-- Элементы: `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
+- Элементы: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
 - Связи: `flow`
 - Экспорт: graphviz, mermaid, plantuml
+
+`pool id "Название"` задаёт пул (участника), `lane id "Название" pool=p` дорожку пула. Элемент называет свой дом атрибутом: `lane=l` (пул берётся из дорожки) или `pool=p` (пул без дорожек). Пул рисуется рамкой с названием слева, дорожки внутри. Поток не заканчивается на пуле и дорожке и не пересекает границу пула. В текстовые экспорты (Graphviz, Mermaid, PlantUML) попадают только элементы процесса.
 
 Пример:
 
