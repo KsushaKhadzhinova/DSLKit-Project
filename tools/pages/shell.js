@@ -82,52 +82,8 @@ export const TEXT = {
 
 const attr = (value) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
-// page: { name, ru: { title, description }, en: { title, description } }; main: the inner HTML of <main>.
-export function renderPage(page, lang, main) {
-  const t = TEXT[lang];
-  const own = page[lang];
-  const ru = lang === 'ru';
-  const up = ru ? '' : '../';
-  const path = ru ? page.name : `en/${page.name}`;
-  const url = `${ORIGIN}/${path}`;
-  const switchHref = ru ? `en/${page.name}` : `../${page.name}`;
-  const switchLang = ru ? ['en', 'English version'] : ['ru', 'Русская версия'];
-  const items = FOOTER.map(([href, key]) => `            <li class="footer__item"><a class="footer__link" href="${href}">${t.footer[key]}</a></li>`);
-  items.push(
-    `            <li class="footer__item"><a class="footer__link" href="${switchHref}" hreflang="${switchLang[0]}" lang="${switchLang[0]}">${t.switchFooter}</a></li>`,
-  );
-  return `<!doctype html>
-<html lang="${lang}">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>${own.title}</title>
-    <meta
-      name="description"
-      content="${attr(own.description)}"
-    />
-    <meta name="theme-color" content="#2563eb" />
-    <link rel="canonical" href="${url}" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="DSLKit" />
-    <meta property="og:title" content="${attr(own.title)}" />
-    <meta
-      property="og:description"
-      content="${attr(own.description)}"
-    />
-    <meta property="og:url" content="${url}" />
-    <meta property="og:locale" content="${t.locale}" />
-    <meta property="og:locale:alternate" content="${t.other}" />
-    <link rel="alternate" hreflang="ru" href="${ORIGIN}/${page.name}" />
-    <link rel="alternate" hreflang="en" href="${ORIGIN}/en/${page.name}" />
-    <link rel="alternate" hreflang="x-default" href="${ORIGIN}/en/${page.name}" />
-    <link rel="icon" href="${up}images/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="${up}images/icons/apple-touch-icon.png" />
-    ${t.head}<link rel="stylesheet" href="${up}css/style.css" />
-  </head>
-  <body class="page">
-    <a class="skip-link" href="#main">${t.skip}</a>
-    <header class="header">
+function renderHeader(t, up, switchHref, switchLang) {
+  return `    <header class="header">
       <div class="header__inner">
         <a class="header__logo" href="./">
           <img class="header__logo-image" src="${up}images/logo.svg" alt="" width="32" height="32" />
@@ -182,7 +138,55 @@ export function renderPage(page, lang, main) {
         </div>
       </div>
     </header>
-    <main class="main" id="main">
+`;
+}
+
+// page: { name, ru: { title, description }, en: { title, description } }; main: the inner HTML of <main>.
+export function renderPage(page, lang, main) {
+  const t = TEXT[lang];
+  const own = page[lang];
+  const ru = lang === 'ru';
+  const up = ru ? '' : '../';
+  const path = ru ? page.name : `en/${page.name}`;
+  const url = `${ORIGIN}/${path}`;
+  const switchHref = ru ? `en/${page.name}` : `../${page.name}`;
+  const switchLang = ru ? ['en', 'English version'] : ['ru', 'Русская версия'];
+  const items = FOOTER.map(([href, key]) => `            <li class="footer__item"><a class="footer__link" href="${href}">${t.footer[key]}</a></li>`);
+  items.push(
+    `            <li class="footer__item"><a class="footer__link" href="${switchHref}" hreflang="${switchLang[0]}" lang="${switchLang[0]}">${t.switchFooter}</a></li>`,
+  );
+  return `<!doctype html>
+<html lang="${lang}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>${own.title}</title>
+    <meta
+      name="description"
+      content="${attr(own.description)}"
+    />
+    <meta name="theme-color" content="#2563eb" />
+    <link rel="canonical" href="${url}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DSLKit" />
+    <meta property="og:title" content="${attr(own.title)}" />
+    <meta
+      property="og:description"
+      content="${attr(own.description)}"
+    />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:locale" content="${t.locale}" />
+    <meta property="og:locale:alternate" content="${t.other}" />
+    <link rel="alternate" hreflang="ru" href="${ORIGIN}/${page.name}" />
+    <link rel="alternate" hreflang="en" href="${ORIGIN}/en/${page.name}" />
+    <link rel="alternate" hreflang="x-default" href="${ORIGIN}/en/${page.name}" />
+    <link rel="icon" href="${up}images/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="${up}images/icons/apple-touch-icon.png" />
+    ${t.head}<link rel="stylesheet" href="${up}css/style.css" />
+  </head>
+  <body class="page">
+    <a class="skip-link" href="#main">${t.skip}</a>
+${renderHeader(t, up, switchHref, switchLang)}    <main class="main" id="main">
 ${main}    </main>
     <footer class="footer">
       <div class="footer__inner">
