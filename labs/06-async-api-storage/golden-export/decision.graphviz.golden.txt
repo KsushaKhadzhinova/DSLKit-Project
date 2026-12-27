@@ -1,0 +1,16 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Choose a database";
+  labelloc=t;
+  n0 [label="Many users at once?", shape=diamond];
+  n1 [label="Strict relations?", shape=diamond];
+  n2 [label="SQLite", shape=box, style="rounded,filled", fillcolor="#e8efff"];
+  n3 [label="PostgreSQL", shape=box, style="rounded,filled", fillcolor="#e8efff"];
+  n4 [label="MongoDB", shape=box, style="rounded,filled", fillcolor="#e8efff"];
+  n0 -> n1 [arrowhead=normal, label="yes"];
+  n0 -> n2 [arrowhead=normal, label="no"];
+  n1 -> n3 [arrowhead=normal, label="yes"];
+  n1 -> n4 [arrowhead=normal, label="no"];
+}

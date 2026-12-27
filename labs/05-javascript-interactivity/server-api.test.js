@@ -60,6 +60,7 @@ test('a host without the API (HTML answers) is no server, a JSON answer of anoth
   const other = createServerApi({ storage: memory(), fetchImpl: async () => new Response('{"hello":1}', { status: 200 }) });
   assert.equal(await other.available(), false);
   assert.equal((await other.register(account)).error, 'offline');
+  assert.equal((await other.login(account)).error, 'offline', 'an answer without a session is not a sign-in');
   assert.equal(other.signedIn(), false);
   const empty = createServerApi({ storage: memory(), fetchImpl: async () => new Response('', { status: 200 }) });
   assert.equal(await empty.available(), false);

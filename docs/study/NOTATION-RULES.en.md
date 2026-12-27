@@ -136,7 +136,8 @@ Sources: [P. Chen, The Entity-Relationship Model, 1976](https://www.comp.nus.edu
 
 **What the editor checks**
 
-- Start and end, reachability, dead ends, gateway shape, implicit task splits, equal conditions, condition on a parallel gateway. Pools, lanes and message flows are not supported.
+- Start and end, reachability, dead ends, gateway shape, implicit task splits, equal conditions, condition on a parallel gateway. Message flows, data objects, boundary events and sub-processes are not supported yet.
+- Pools and lanes: a lane belongs to a pool; a flow does not end at a container; a sequence flow does not cross the boundary of a pool (pools talk by message flows, which come later). An empty pool (a black box) and an element outside the pools are study warnings and are off in the "by standard" mode. The clauses are not confirmed against the OMG text (`verified: false`, origin `method`), so in the "by standard" mode their errors are warnings.
 - A start and an end event are always required: this is a DSLKit rule, stricter than the standard (BPMN 2.0.2, 5.1.27 makes them optional; the clause comes from a secondary source and is not confirmed against the OMG text). In the "by standard" mode (rule data, the switch in the settings comes later) their absence stays a warning, and the message is marked as a DSLKit rule.
 - Several start events are allowed by the standard and raise no remark. The editor has no sub-processes or event handlers, so no start or end is required inside them.
 
@@ -315,10 +316,17 @@ Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 **Rules**
 
 - Messages go between lifelines in time order; a reply answers an earlier call.
+- A call (`->`, solid arrow), an asynchronous message (`->>`), a reply (`-->`, dashed); a message to itself is drawn as a loop.
+- A synchronous call with a reply shows an activation bar on the receiver's lifeline; a bar can also be set by hand: `activate X`, `deactivate X`.
+- Combined fragments: `alt` (branches with `else`), `opt`, `loop`, `par` (branches with `and`), closed by an `end` line; `alt`, `opt` and `loop` carry a guard: `alt "payment accepted"`.
+- Creating a participant: `create X`, then a message to `X` (dashed with «create», the head sits at the level of the message). Destroying: `destroy X` (a cross on the lifeline).
 
 **What the editor checks**
 
-- Participants, replies without a call, silent participants. Combined fragments are not supported.
+- Participants, replies without a call, silent participants.
+- Fragments: an unclosed or stray `end`, `else`/`and` in the wrong fragment, an `alt` with one branch, an empty operand, a fragment without a guard.
+- Life cycle: messages before `create` and after `destroy`, `create` without a creation message, a second `create`, `deactivate` without `activate`, an unfinished activation.
+- These rules are marked "method" for now: the clauses are named but not yet checked against the text of UML 2.5.1.
 
 Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 

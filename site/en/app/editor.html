@@ -231,6 +231,7 @@
               <button type="button" class="button button--ghost" data-export="drawio" title="Blocks and lines become draw.io shapes you can edit">
                 Export draw.io
               </button>
+              <button type="button" class="button button--ghost" data-export="vsdx" title="Blocks and lines become Visio shapes">Export Visio (.vsdx)</button>
               <button type="button" class="button button--ghost" data-export="puml" aria-disabled="false" aria-describedby="export-text-note">
                 Export PlantUML (.puml)
               </button>
@@ -242,6 +243,36 @@
               <p class="editor-menu__title" aria-hidden="true">To the clipboard</p>
               <button type="button" class="button button--ghost" data-export="copy-png">Copy PNG</button>
               <button type="button" class="button button--ghost" data-export="copy-svg">Copy SVG</button>
+            </div>
+            <div class="editor-print" role="group" aria-label="Print">
+              <p class="editor-menu__title" aria-hidden="true">Print</p>
+              <label class="editor-menu__field"
+                ><span>Sheet</span
+                ><select data-print="sheet">
+                  <option value="A4">A4</option>
+                  <option value="A3">A3</option>
+                  <option value="A5">A5</option>
+                  <option value="A2">A2</option>
+                  <option value="Letter">Letter</option>
+                </select></label
+              >
+              <label class="editor-menu__field"
+                ><span>Orientation</span
+                ><select data-print="orientation">
+                  <option value="auto">As the drawing</option>
+                  <option value="landscape">Landscape</option>
+                  <option value="portrait">Portrait</option>
+                </select></label
+              >
+              <label class="editor-menu__field"
+                ><span>Frame</span
+                ><select data-print="frame">
+                  <option value="simple">Simple frame</option>
+                  <option value="stamp">Frame with title block</option>
+                  <option value="none">No frame</option>
+                </select></label
+              >
+              <button type="button" class="button button--ghost" data-export="print">Print…</button>
             </div>
             <p class="editor-menu__note" id="export-text-note" data-export-note></p>
           </div>
@@ -348,8 +379,8 @@
       <ul class="file-tree"></ul>
 
       <div class="editor-sidebar__beta">
-        <p id="quota-text">Beta: 3 of 5 today</p>
-        <progress value="3" max="5" aria-labelledby="quota-text">3 of 5</progress>
+        <p id="quota-text">Beta: 3 of 20 today</p>
+        <progress value="3" max="20" aria-labelledby="quota-text">3 of 20</progress>
       </div>
 
       <h2 class="editor-sidebar__heading">Templates</h2>

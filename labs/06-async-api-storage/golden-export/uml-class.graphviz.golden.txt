@@ -1,0 +1,16 @@
+digraph diagram {
+  rankdir=BT;
+  node [shape=none, fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Shop";
+  labelloc=t;
+  c0 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD>«abstract»<BR/><B>Person</B></TD></TR><HR/><TR><TD ALIGN="LEFT">-name: String<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+getName(): String<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  c1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD>«interface»<BR/><B>Payable</B></TD></TR><HR/><TR><TD ALIGN="LEFT"> </TD></TR><HR/><TR><TD ALIGN="LEFT">+pay(amount: Money): Receipt<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  c2 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD><B>Customer</B></TD></TR><HR/><TR><TD ALIGN="LEFT">-email: String<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT">+placeOrder(item: Item): Order<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  c3 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD><B>Order</B></TD></TR><HR/><TR><TD ALIGN="LEFT"> </TD></TR><HR/><TR><TD ALIGN="LEFT">+total(): Money<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+  c4 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD><B>Item</B></TD></TR><HR/><TR><TD ALIGN="LEFT">+price: Money<BR ALIGN="LEFT"/></TD></TR><HR/><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
+  c2 -> c0 [arrowhead=empty];
+  c3 -> c1 [style=dashed, arrowhead=empty];
+  c2 -> c3 [arrowhead=vee, label="places", taillabel="1", headlabel="0..*"];
+  c3 -> c4 [dir=both, arrowtail=diamond, arrowhead=none, label="contains", taillabel="1", headlabel="1..*"];
+}

@@ -1,0 +1,18 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Project team";
+  labelloc=t;
+  n0 [label="Head of project", shape=box, style=rounded];
+  n1 [label="Development", shape=box, style=bold];
+  n2 [label="Quality", shape=box, style=bold];
+  n3 [label="Tech lead", shape=box, style=rounded];
+  n4 [label="Developer", shape=box, style=rounded];
+  n5 [label="Tester", shape=box, style=rounded];
+  n0 -> n1 [arrowhead=none];
+  n0 -> n2 [arrowhead=none];
+  n1 -> n3 [arrowhead=none];
+  n3 -> n4 [arrowhead=none];
+  n2 -> n5 [arrowhead=none];
+}

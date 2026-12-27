@@ -284,6 +284,27 @@ const SIGNS = { sync: '->', async: '->>', return: '-->' };
 const NAME = `("[^"]+"|[${CH}.]+(?:-[${CH}.]+)*)`;
 const MESSAGE = new RegExp(`^${NAME}\\s*(<<-|<--|<-|-->>|->>|--\\)|-\\)|--x|-x|-->|->)\\s*[+-]?\\s*${NAME}\\s*(?::\\s*(.*))?$`, 'u');
 
+const FRAGMENT_LINE = /^(alt|opt|loop|par)(?:\s(.*))?$/i;
+const NEXT_LINE = /^(else|and)(?:\s(.*))?$/i;
+const LIFE_LINE = /^(create|destroy|activate|deactivate)\s(.+)$/i;
+
+// The statements of a sequence diagram that are not messages: fragments, their branches, creation, destruction and activation.
+// Returns the line of the DSL, '' for a line that is dropped on purpose, null for a line that is not of this kind.
+const sequenceStatement = (line, stack, touch) => {
+  const open = FRAGMENT_LINE.exec(line);
+  const next = NEXT_LINE.exec(line);
+  const life = LIFE_LINE.exec(line);
+  const guard = (value) => cleanText(unquoted((value ?? '').trim())).replace(/"/g, "'");
+  const quoted = (word, value) => (guard(value) ? `${word} "${guard(value)}"` : word);
+  if (line.toLowerCase() === 'end') return stack.pop() ? 'end' : '';
+  if (open) {
+    stack.push(open[1].toLowerCase());
+    return quoted(open[1].toLowerCase(), open[2]);
+  }
+  if (next) return stack.length ? quoted(stack.at(-1) === 'par' ? 'and' : 'else', next[2]) : null;
+  return life ? `${life[1].toLowerCase()} ${touch(life[2].trim())}` : null;
+};
+
 // Sequence diagrams: participants first, then the messages in the order of the lines.
 const importSequence = (lines, dialect) => {
   const participants = new Map();
@@ -300,32 +321,47 @@ const importSequence = (lines, dialect) => {
     const declared = [...participants].find(([, item]) => item.label === label);
     return { id: declared ? declared[0] : sanitizeId(name), label };
   };
-  lines.forEach((line) => {
-    if (/^(sequenceDiagram|title\b)/i.test(line) || line === 'end') return;
+  const stack = [];
+  // A participant that is named in a statement without a declaration is declared on the spot.
+  const note = ({ id, label }) => declare(id, id === label.replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, '_') ? '' : label, 'participant');
+  const touch = (name) => {
+    const named = resolve(name);
+    note(named);
+    return named.id;
+  };
+  lines.forEach((source) => {
+    // Mermaid declares a created participant in the line "create participant X": here it is a plain declaration.
+    const line = source.replace(/^create\s+(?=(?:participant|actor)\b)/i, '');
+    if (/^(sequenceDiagram|title\b)/i.test(line)) return;
     const word = new RegExp(`^${PARTICIPANT_WORD}\\s+(.+)$`, 'i').exec(line);
     if (word) {
       const kind = word[1].toLowerCase() === 'actor' ? 'actor' : 'participant';
       const rest = word[2].trim();
       const quoted = /^"([^"]+)"\s+as\s+(\S+)$/.exec(rest);
       const aliased = /^(\S+)\s+as\s+(.+)$/.exec(rest);
-      if (quoted) declare(sanitizeId(quoted[2]), cleanText(quoted[1]), kind);
-      else if (aliased) declare(sanitizeId(aliased[1]), cleanText(unquoted(aliased[2])), kind);
-      else declare(sanitizeId(rest), cleanText(unquoted(rest)), kind);
+      const id = sanitizeId(quoted ? quoted[2] : aliased ? aliased[1] : rest);
+      declare(id, cleanText(quoted ? quoted[1] : unquoted(aliased ? aliased[2] : rest)), kind);
+      if (line !== source) messages.push({ raw: `create ${id}` });
       return;
     }
     const found = MESSAGE.exec(line);
-    if (!found) return addUnique(skipped, line.split(/\s+/)[0]);
+    if (!found) {
+      const raw = sequenceStatement(line, stack, touch);
+      if (raw === null) addUnique(skipped, line.split(/\s+/)[0]);
+      else if (raw) messages.push({ raw });
+      return;
+    }
     const [, first, arrow, second, text] = found;
     const kind = ARROWS[dialect][arrow] ?? 'sync';
     const reversed = arrow.startsWith('<');
     const names = [first, second].map(resolve);
-    names.forEach(({ id, label }) => declare(id, id === label.replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, '_') ? '' : label, 'participant'));
+    names.forEach(note);
     const [from, to] = reversed ? [names[1], names[0]] : names;
     messages.push({ from: from.id, to: to.id, kind, text: cleanText(text) });
   });
   const out = [`diagram uml sequence "${titleOf(lines, 'Imported sequence')}"`];
   participants.forEach(({ label, kind }, id) => out.push(label && label !== id ? `${kind} ${id} "${label}"` : `${kind} ${id}`));
-  messages.forEach(({ from, to, kind, text }) => out.push(`${from} ${SIGNS[kind]} ${to}${text ? ` : ${text}` : ''}`));
+  messages.forEach(({ raw, from, to, kind, text }) => out.push(raw ?? `${from} ${SIGNS[kind]} ${to}${text ? ` : ${text}` : ''}`));
   return { kind: 'sequence', dsl: out.join('\n'), skipped, empty: participants.size === 0 };
 };
 

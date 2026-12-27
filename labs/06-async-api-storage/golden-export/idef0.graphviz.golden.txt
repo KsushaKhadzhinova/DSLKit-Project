@@ -1,0 +1,12 @@
+digraph diagram {
+  rankdir=LR;
+  node [shape=box, style=rounded, fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Order process";
+  labelloc=t;
+  "A1" [label="A1 Receive order\ninput: Order\ncontrol: Sales policy\noutput: Accepted order\nmechanism: Manager"];
+  "A2" [label="A2 Check stock\ninput: Accepted order\ncontrol: Stock rules\noutput: Reserved goods"];
+  "A3" [label="A3 Ship goods\ninput: Reserved goods\ncontrol: Delivery rules\noutput: Shipment\nmechanism: Courier"];
+  "A1" -> "A2" [label="from: output to: input"];
+  "A2" -> "A3" [label="from: output to: input"];
+}
