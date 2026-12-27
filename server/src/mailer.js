@@ -12,6 +12,9 @@ function createLogMailer({ logger, production }) {
       const detail = production ? '' : ` ${link}`;
       logger.info?.(`mail stub: email confirmation for ${to}, valid until ${expiresAt.toISOString()}${detail}`);
     },
+    async sendProjectInvitation({ to, link, projectTitle }) {
+      logger.info?.(`mail stub: invitation to "${projectTitle}" for ${to}${production ? '' : ` ${link}`}`);
+    },
     async sendRegistrationNotice({ to }) {
       logger.info?.(`mail stub: registration attempt notice for ${to}`);
     },

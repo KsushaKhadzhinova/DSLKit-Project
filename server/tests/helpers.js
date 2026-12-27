@@ -36,13 +36,14 @@ const HIGH_LIMITS = {
   registerRateMax: 100000,
   refreshRateMax: 100000,
   generalRateMax: 100000,
+  invitationRateMax: 100000,
   billingRateMax: 100000,
   projectsPerDay: 100000,
   passwordResetRequestRateMax: 100000,
   passwordResetConfirmRateMax: 100000,
 };
 
-async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger, readyTimeoutMs } = {}) {
+async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger, readyTimeoutMs, failInvitations = false } = {}) {
   const mails = [];
   const letters = [];
   const clock = {
@@ -68,6 +69,10 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
     sendPasswordReset: async (mail) => void mails.push(mail),
     sendEmailConfirmation: async (mail) => void letters.push({ ...mail, kind: 'confirm' }),
     sendRegistrationNotice: async (mail) => void letters.push({ ...mail, kind: 'notice' }),
+    sendProjectInvitation: async (mail) => {
+      if (failInvitations) throw new Error('down');
+      letters.push({ ...mail, kind: 'invite' });
+    },
   };
   const { app, quotaFor, confirmed } = createApp({
     config,

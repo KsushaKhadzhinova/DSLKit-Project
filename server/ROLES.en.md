@@ -38,3 +38,19 @@ A guest works only in the browser (local storage) and never calls the server: ev
 ## Roles on the client and on the server
 
 The server roles (`user`, `editor`, `admin`) decide what may be done with shared projects. The client roles (`user`, `developer`, `admin`) open local editor features only. An account that comes from the server gets the client role `admin` only from the server (`editor` looks like `user` on the client), and the developer code does not apply to such an account (error `server-account`).
+
+## Roles inside a project
+
+The account roles (the table above) give the general access; inside one project the role of a member counts too. Source of truth: `PROJECT_RIGHTS` in `src/permissions.js`; `tests/members.test.js` walks every pair of role and action.
+
+| Action in a project        | Owner | Editor | Commenter | Viewer |
+| -------------------------- | ----- | ------ | --------- | ------ |
+| read the diagram, versions | ✓     | ✓      | ✓         | ✓      |
+| comment (CW2)              | ✓     | ✓      | ✓         | —      |
+| change the diagram         | ✓     | ✓      | —         | —      |
+| change the visibility      | ✓     | —      | —         | —      |
+| invite, change roles       | ✓     | —      | —         | —      |
+| trash, delete the project  | ✓     | —      | —         | —      |
+| leave the project          | —     | ✓      | ✓         | ✓      |
+
+An account administrator has every right of the owner. Only a signed-in account with a confirmed email may invite; an invitation is accepted by the account with the same confirmed email.

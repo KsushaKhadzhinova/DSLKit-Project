@@ -77,7 +77,12 @@ const SCHEMAS = {
     visibility: { rule: oneOf('private', 'shared') },
     baseRev: { integer: true },
   },
-  member: { access: { rule: oneOf('read', 'write'), required: true } },
+  member: { role: { rule: oneOf('editor', 'commenter', 'viewer'), required: true } },
+  invitation: {
+    email: { rule: email, required: true },
+    role: { rule: oneOf('editor', 'commenter', 'viewer'), required: true },
+    language: { rule: oneOf('ru', 'en'), default: 'ru' },
+  },
   role: { role: { rule: oneOf('user', 'editor', 'admin'), required: true } },
 };
 
