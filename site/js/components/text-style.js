@@ -14,7 +14,7 @@ export const initTextStyle = ({ root = document, storage } = {}) => {
 
   const current = () => {
     if (page.dataset.textStyle) return parseTextStyle(page.dataset.textStyle);
-    const saved = storage?.get(scopedKey(storage, 'settings'), {});
+    const saved = storage.get(scopedKey(storage, 'settings'), {});
     return settingsTextStyle(saved !== null && typeof saved === 'object' ? saved : {});
   };
   // The controls show what is drawn: the style of the project, or the one of the settings.

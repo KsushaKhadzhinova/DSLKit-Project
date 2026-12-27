@@ -25,6 +25,7 @@ test('a style is read from its text field by field, anything unknown gives the d
   assert.deepEqual(parseTextStyle(undefined), { font: 'inter', size: 100, color: 'default' });
   assert.deepEqual(parseTextStyle('<script>|100|x'), { font: 'inter', size: 100, color: 'default' });
   assert.deepEqual(cleanTextStyle({ font: 5, size: '90', color: 7 }), { font: 'inter', size: 90, color: 'default' });
+  assert.equal(cleanTextStyle({ font: 'a b' }).font, 'inter');
   assert.equal(formatTextStyle({ font: 'serif', size: 90, color: 'red' }), 'serif|90|red');
   assert.deepEqual(settingsTextStyle({ 'diagram-font': 'serif', 'diagram-font-size': '115', 'diagram-text-color': 'green' }), {
     font: 'serif',
@@ -103,6 +104,9 @@ test('the controls show the style, a change is kept on the page, redraws and ask
   editorPage.dataset.textStyle = 'jetbrains-mono|80|default';
   style.show();
   assert.deepEqual([value('font').value, value('size').value, value('color').value], ['jetbrains-mono', '80', 'default']);
+  editorPage.dataset.textStyle = 'user:abc|100|default';
+  style.show();
+  assert.equal(value('font').value, 'inter');
   storage.set('settings', 'broken');
   delete editorPage.dataset.textStyle;
   style.show();

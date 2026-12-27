@@ -93,7 +93,7 @@ export const formatTextStyle = ({ font, size, color }) => `${font}|${size}|${col
 // The size and the colour are attributes of the text, so that the exports (draw.io among them) read them like the ones of the engine.
 // Called once for a fresh drawing: the size is counted from the size of the engine.
 export const applyDiagramFont = (svg, choice, { size = 100, color = 'default' } = {}) => {
-  const fill = TEXT_COLORS[color] ?? '';
+  const fill = TEXT_COLORS[color];
   svg.querySelectorAll('text').forEach((node) => {
     if (size !== 100) node.setAttribute('font-size', String(Math.round((Number.parseFloat(node.getAttribute('font-size') ?? '') || 12) * size) / 100));
     if (fill) node.setAttribute('fill', fill);
