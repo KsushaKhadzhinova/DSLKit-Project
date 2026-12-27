@@ -8,6 +8,7 @@ const { containsText, normalize } = require('./search');
 const limits = require('../limits.json');
 const { effectivePlan, limitsFor } = require('./plans');
 const { memberRoutes } = require('./routes-members');
+const { commentRoutes } = require('./routes-comments');
 
 // A board keeps its scene in the source and may be larger than the text of a diagram.
 const needSourceFits = (kind, source) => {
@@ -273,6 +274,8 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
   });
 
   memberRoutes({ router, db, authenticate, load, need, mailer, logger, siteUrl, limit, limits: configLimits, now });
+
+  commentRoutes({ router, db, load, need, mailer, logger, siteUrl, limit, limits: configLimits, now });
 
   return router;
 }

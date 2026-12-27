@@ -83,6 +83,13 @@ const SCHEMAS = {
     role: { rule: oneOf('editor', 'commenter', 'viewer'), required: true },
     language: { rule: oneOf('ru', 'en'), default: 'ru' },
   },
+  commentCreate: {
+    body: { rule: text(1, limits.commentMax), required: true },
+    elementId: { rule: plain(120) },
+    parentId: { rule: plain(36) },
+    language: { rule: oneOf('ru', 'en'), default: 'ru' },
+  },
+  commentUpdate: { body: { rule: text(1, limits.commentMax) }, resolved: { boolean: true } },
   role: { role: { rule: oneOf('user', 'editor', 'admin'), required: true } },
 };
 
@@ -99,6 +106,9 @@ function validateBody(body, schemaName, { requireAny = false } = {}) {
     if (raw === undefined) {
       if (def.required) details.push({ field, message: 'is required' });
       else if (def.default !== undefined) value[field] = def.default;
+    } else if (def.boolean) {
+      if (typeof raw === 'boolean') value[field] = raw;
+      else details.push({ field, message: 'must be true or false' });
     } else if (def.integer) {
       if (Number.isSafeInteger(raw) && raw >= 0) value[field] = raw;
       else details.push({ field, message: 'must be a non-negative integer' });
