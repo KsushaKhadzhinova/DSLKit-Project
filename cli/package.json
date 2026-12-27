@@ -1,0 +1,14 @@
+{
+  "name": "@dslkit/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DSLKit command line: check and render diagrams from files. Not published.",
+  "type": "module",
+  "bin": {
+    "dslkit": "bin/dslkit.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

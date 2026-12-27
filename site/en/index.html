@@ -94,8 +94,11 @@
         <meta itemprop="operatingSystem" content="Web" />
         <meta itemprop="url" content="https://dslkit.app/en/" />
         <div class="hero__content">
-          <h1 class="hero__title" id="hero-title">Write code, get a diagram</h1>
-          <p class="hero__lead" itemprop="description">Describe a scheme in DSL text: DSLKit checks it against the notation rules and draws it.</p>
+          <h1 class="hero__title" id="hero-title">Diagrams as code, checked against the notation standard</h1>
+          <p class="hero__lead" itemprop="description">
+            Describe a scheme as text, DSLKit checks it against the notation rules and draws it. IDEF0 and GOST, a Russian interface, export to PlantUML,
+            Mermaid and draw.io.
+          </p>
           <div class="hero__cta">
             <a class="button button--primary button--hero" href="app/editor.html">Create a diagram</a>
             <p class="hero__cta-note">No sign-up needed. On a phone: Code and Canvas.</p>
@@ -123,78 +126,51 @@
 
       <section class="section" id="notations" aria-labelledby="notations-title">
         <h2 class="section__title" id="notations-title">Notations</h2>
-        <p class="section__lead">The editor has 38 notations, the main ones are shown here. SysML, ArchiMate and DMN are planned.</p>
         <ul class="cards" id="notations-list">
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">UML</h3>
-              <p class="card__meta"><span class="badge">available</span></p>
-              <p class="card__text">Classes, sequences and other diagrams of the object model.</p>
-              <a class="card__link" href="app/editor.html?template=uml-class">Open in the editor: UML</a>
+              <p class="card__text">Classes, sequences, components.</p>
+              <a class="card__link" href="app/editor.html?template=uml-class">Open UML</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">BPMN</h3>
-              <p class="card__meta"><span class="badge">available</span></p>
-              <p class="card__text">Business processes: events, tasks and gateways.</p>
-              <a class="card__link" href="app/editor.html?template=bpmn">Open in the editor: BPMN</a>
+              <p class="card__text">Processes: events, tasks, gateways.</p>
+              <a class="card__link" href="app/editor.html?template=bpmn">Open BPMN</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">ERD</h3>
-              <p class="card__meta"><span class="badge">in beta</span></p>
-              <p class="card__text">Entities and relationships for database design.</p>
-              <a class="card__link" href="app/editor.html?template=erd">Open in the editor: ERD</a>
+              <p class="card__text">Entities and relationships for databases.</p>
+              <a class="card__link" href="app/editor.html?template=erd">Open ERD</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">DFD</h3>
-              <p class="card__meta"><span class="badge">in beta</span></p>
-              <p class="card__text">Data flow diagrams: processes, data stores and the links between them.</p>
-              <a class="card__link" href="app/editor.html?template=dfd">Open in the editor: DFD</a>
+              <p class="card__text">Data flows, processes and stores.</p>
+              <a class="card__link" href="app/editor.html?template=dfd">Open DFD</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">IDEF0</h3>
-              <p class="card__meta"><span class="badge">in beta</span></p>
-              <p class="card__text">Functional modelling: blocks, inputs, controls, outputs and mechanisms.</p>
-              <a class="card__link" href="app/editor.html?template=idef0">Open in the editor: IDEF0</a>
+              <p class="card__text">Functional blocks and the links between them.</p>
+              <a class="card__link" href="app/editor.html?template=idef0">Open IDEF0</a>
             </article>
           </li>
           <li class="cards__item" data-status="beta">
             <article class="card">
               <h3 class="card__title">Petri nets</h3>
-              <p class="card__meta"><span class="badge">available</span></p>
-              <p class="card__text">Concurrent processes: places, transitions and tokens.</p>
-              <a class="card__link" href="app/editor.html?template=petri">Open in the editor: Petri nets</a>
-            </article>
-          </li>
-          <li class="cards__item" data-status="planned">
-            <article class="card">
-              <h3 class="card__title">SysML</h3>
-              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
-              <p class="card__text">Requirements, blocks and parameters of engineering systems.</p>
-            </article>
-          </li>
-          <li class="cards__item" data-status="planned">
-            <article class="card">
-              <h3 class="card__title">ArchiMate</h3>
-              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
-              <p class="card__text">Enterprise architecture: business, applications and infrastructure.</p>
-            </article>
-          </li>
-          <li class="cards__item" data-status="planned">
-            <article class="card">
-              <h3 class="card__title">DMN</h3>
-              <p class="card__meta"><span class="badge badge--planned">planned</span></p>
-              <p class="card__text">Decision requirement diagrams and decision tables.</p>
+              <p class="card__text">Places, transitions, tokens.</p>
+              <a class="card__link" href="app/editor.html?template=petri">Open a Petri net</a>
             </article>
           </li>
         </ul>
+        <p class="section__more"><a class="card__link" href="app/docs.html">All 38 notations</a></p>
       </section>
 
       <section class="section" id="how" aria-labelledby="how-title">
@@ -202,11 +178,11 @@
         <ol class="steps">
           <li class="steps__item">
             <h3 class="steps__title">Write code</h3>
-            <p class="steps__text">Describe the diagram in DSL; hints and templates help you start.</p>
+            <p class="steps__text">Describe the diagram in DSL, templates help you start.</p>
           </li>
           <li class="steps__item">
             <h3 class="steps__title">See the scheme</h3>
-            <p class="steps__text">The canvas updates at once, and errors are highlighted with an explanation.</p>
+            <p class="steps__text">The canvas updates at once, errors are highlighted.</p>
           </li>
           <li class="steps__item">
             <h3 class="steps__title">Export</h3>
@@ -222,22 +198,22 @@
           <li class="cards__item">
             <article class="card">
               <h3 class="card__title">Documentation</h3>
-              <p class="card__text">Syntax, notations and error messages.</p>
+              <p class="card__text">Syntax, notations, errors.</p>
               <a class="card__link" href="app/docs.html">Open the documentation</a>
             </article>
           </li>
           <li class="cards__item">
             <article class="card">
               <h3 class="card__title">Expert</h3>
-              <p class="card__text">Checks a diagram against the notation rules and suggests what to fix.</p>
-              <a class="card__link" href="app/expert.html">Open the assistant</a>
+              <p class="card__text">Checks a diagram and suggests fixes.</p>
+              <a class="card__link" href="app/expert.html">Open the expert</a>
             </article>
           </li>
           <li class="cards__item">
             <article class="card">
               <h3 class="card__title">Decisions</h3>
-              <p class="card__text">Helps you choose a notation and compare the options by criteria.</p>
-              <a class="card__link" href="app/decision.html">Open the decision helper</a>
+              <p class="card__text">Helps you choose a notation.</p>
+              <a class="card__link" href="app/decision.html">Open the decisions</a>
             </article>
           </li>
         </ul>

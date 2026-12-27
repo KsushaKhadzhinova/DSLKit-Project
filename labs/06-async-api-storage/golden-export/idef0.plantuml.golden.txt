@@ -1,0 +1,9 @@
+@startuml
+left to right direction
+title Order process
+rectangle "A1 Receive order\ninput: Order\ncontrol: Sales policy\noutput: Accepted order\nmechanism: Manager" as n0
+rectangle "A2 Check stock\ninput: Accepted order\ncontrol: Stock rules\noutput: Reserved goods" as n1
+rectangle "A3 Ship goods\ninput: Reserved goods\ncontrol: Delivery rules\noutput: Shipment\nmechanism: Courier" as n2
+n0 --> n1 : from: output to: input
+n1 --> n2 : from: output to: input
+@enduml

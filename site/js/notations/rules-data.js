@@ -369,7 +369,7 @@ export const RULE_LIST = [
     id: 'idef0-no-name',
     notations: ['idef0'],
     level: 'warning',
-    source: { doc: 'FIPS PUB 183 (IDEF0)', clause: null, verified: false, origin: 'method' },
+    source: { doc: 'IDEF0: FIPS PUB 183', clause: '3.2.2.3, rule 1', verified: true, origin: 'standard' },
     message: { ru: 'У блока {id} нет названия функции', en: 'Box {id} has no function name' },
     fix: { ru: 'Назовите функцию глагольной фразой', en: 'Name the function with a verb phrase' },
   },

@@ -37,6 +37,9 @@ const TEXT = {
         '`activity id "Название"` задаёт работу. Время: `duration=4` или три оценки PERT `o=2 m=4 p=6` (оптимистичная, вероятная, пессимистичная). Ожидаемое время te = (o + 4m + p) / 6 печатается под названием. `event id "Название"` это точка плана без длительности. `precedes a -> b`: b начинается после a.',
         'Ошибки с номером строки: время не число, не хватает оценок, нарушен порядок o ≤ m ≤ p, цикл зависимостей. Предупреждения: нет времени, несколько начал или концов, работа без связей. Совет называет критический путь и его длину.',
       ],
+      bpmn: [
+        '`pool id "Название"` задаёт пул (участника), `lane id "Название" pool=p` дорожку пула. Элемент называет свой дом атрибутом: `lane=l` (пул берётся из дорожки) или `pool=p` (пул без дорожек). Пул рисуется рамкой с названием слева, дорожки внутри. Поток не заканчивается на пуле и дорожке и не пересекает границу пула. В текстовые экспорты (Graphviz, Mermaid, PlantUML) попадают только элементы процесса.',
+      ],
       gantt: [
         '`task id "Название"` задаёт задачу. Начало: `start=3` (номер дня) или `start=2026-03-02`. Длительность: `days=5`; вместо неё можно задать конец `end=`. Дата в `end` это последний день работы, число это точка на оси, где задача заканчивается. Без `start` задача начинается после самой поздней задачи, от которой зависит.',
         '`done=40` показывает готовность в процентах, `color=#rrggbb` задаёт цвет, `milestone id` это веха без длительности.',
@@ -93,6 +96,9 @@ const TEXT = {
       pert: [
         '`activity id "Name"` declares a piece of work. Its time is `duration=4` or the three estimates of PERT `o=2 m=4 p=6` (optimistic, most likely, pessimistic). The expected time te = (o + 4m + p) / 6 is printed under the name. `event id "Name"` is a point of the plan with no length. `precedes a -> b`: b starts after a.',
         'Errors with line numbers: a time that is not a number, missing estimates, the order o ≤ m ≤ p broken, a loop of dependencies. Warnings: no time, several starts or ends, an isolated work. A hint tells the critical path and its length.',
+      ],
+      bpmn: [
+        '`pool id "Name"` declares a pool (a participant), `lane id "Name" pool=p` a lane of a pool. An element names its home with an attribute: `lane=l` (the pool is taken from the lane) or `pool=p` (a pool without lanes). A pool is drawn as a frame with its name on the left, the lanes inside. A flow does not end at a pool or a lane and does not cross the boundary of a pool. The text exports (Graphviz, Mermaid, PlantUML) carry only the elements of the process.',
       ],
       gantt: [
         '`task id "Name"` declares a task. Its start is `start=3` (a day number) or `start=2026-03-02`. Its length is `days=5`, or give the end with `end=`. A date in `end` is the last day of work, a number is the point on the axis where the task stops. Without `start` a task follows the latest task it depends on.',

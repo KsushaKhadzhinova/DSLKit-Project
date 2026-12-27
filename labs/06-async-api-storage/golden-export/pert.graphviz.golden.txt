@@ -1,0 +1,19 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Release network";
+  labelloc=t;
+  n0 [label="Start", shape=ellipse, style=filled, fillcolor="#e8efff"];
+  n1 [label="Design\nte = 4", shape=box];
+  n2 [label="Build\nte = 9", shape=box];
+  n3 [label="Write docs\nte = 4", shape=box];
+  n4 [label="Test\nte = 3", shape=box];
+  n5 [label="Release", shape=ellipse, style=filled, fillcolor="#e8efff"];
+  n0 -> n1 [arrowhead=normal];
+  n1 -> n2 [arrowhead=normal];
+  n1 -> n3 [arrowhead=normal];
+  n2 -> n4 [arrowhead=normal];
+  n3 -> n4 [arrowhead=normal];
+  n4 -> n5 [arrowhead=normal];
+}

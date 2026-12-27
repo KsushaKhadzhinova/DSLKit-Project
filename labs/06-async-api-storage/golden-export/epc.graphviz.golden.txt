@@ -1,0 +1,24 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Order handling";
+  labelloc=t;
+  n0 [label="Order received", shape=hexagon, style=filled, fillcolor="#fde7ee"];
+  n1 [label="Check order", shape=box, style="rounded,filled", fillcolor="#e1f5e8"];
+  n2 [label="XOR", shape=diamond, width=0.5, height=0.5];
+  n3 [label="Order is valid", shape=hexagon, style=filled, fillcolor="#fde7ee"];
+  n4 [label="Order is invalid", shape=hexagon, style=filled, fillcolor="#fde7ee"];
+  n5 [label="Ship goods", shape=box, style="rounded,filled", fillcolor="#e1f5e8"];
+  n6 [label="Reject order", shape=box, style="rounded,filled", fillcolor="#e1f5e8"];
+  n7 [label="Goods shipped", shape=hexagon, style=filled, fillcolor="#fde7ee"];
+  n8 [label="Order rejected", shape=hexagon, style=filled, fillcolor="#fde7ee"];
+  n0 -> n1 [arrowhead=normal];
+  n1 -> n2 [arrowhead=normal];
+  n2 -> n3 [arrowhead=normal];
+  n2 -> n4 [arrowhead=normal];
+  n3 -> n5 [arrowhead=normal];
+  n4 -> n6 [arrowhead=normal];
+  n5 -> n7 [arrowhead=normal];
+  n6 -> n8 [arrowhead=normal];
+}

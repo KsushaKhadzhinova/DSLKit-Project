@@ -1,0 +1,13 @@
+flowchart LR
+  n0("Head of project")
+  n1["Development"]
+  n2["Quality"]
+  n3("Tech lead")
+  n4("Developer")
+  n5("Tester")
+  n0 --- n1
+  n0 --- n2
+  n1 --- n3
+  n3 --- n4
+  n2 --- n5
+  %% dslkit {"notation":"orgchart","title":"Project team","nodes":{"n0":{"id":"head","word":"person"},"n1":{"id":"dev","word":"unit"},"n2":{"id":"qa","word":"unit"},"n3":{"id":"lead","word":"person"},"n4":{"id":"dev1","word":"person"},"n5":{"id":"tester","word":"person"}},"edges":["leads","leads","leads","leads","leads"]}

@@ -1,0 +1,11 @@
+flowchart LR
+  n0(["Employee"])
+  n1(["Manager"])
+  n2(["Team"])
+  n3["Alice"]
+  n4("Hiring")
+  n1 -->|"«isa»"| n0
+  n0 -->|"«partof»"| n2
+  n3 -.->|"«instanceof»"| n1
+  n1 -->|"performs"| n4
+  %% dslkit {"notation":"idef5","title":"Organisation","nodes":{"n0":{"id":"Employee","word":"kind"},"n1":{"id":"Manager","word":"kind"},"n2":{"id":"Team","word":"kind"},"n3":{"id":"alice","word":"individual"},"n4":{"id":"hire","word":"process"}},"edges":["isa","partof","instanceof","relation"]}

@@ -37,6 +37,8 @@ const NAMES = {
   external: ['Внешняя система', 'External system'],
   container: ['Контейнер', 'Container'],
   database: ['База данных', 'Database'],
+  pool: ['Пул', 'Pool'],
+  lane: ['Дорожка', 'Lane'],
   cloud: ['Облако', 'Cloud'],
   router: ['Маршрутизатор', 'Router'],
   switch: ['Коммутатор', 'Switch'],
@@ -108,12 +110,12 @@ const NAMES = {
 };
 
 const BOX = {
-  ru: 'box {id} "{id} Функция" {\n input: Вход\n control: Правило\n output: Выход\n}',
-  en: 'box {id} "{id} function" {\n input: Input\n control: Rule\n output: Output\n}',
+  ru: 'box {id} "{id} Функция" {\n input: Заготовка\n control: Правило\n output: Результат\n}',
+  en: 'box {id} "{id} function" {\n input: Material\n control: Rule\n output: Result\n}',
 };
 const BOX_MECHANISM = {
-  ru: 'box {id} "{id} Функция" {\n input: Вход\n control: Правило\n output: Выход\n mechanism: Исполнитель\n}',
-  en: 'box {id} "{id} function" {\n input: Input\n control: Rule\n output: Output\n mechanism: Performer\n}',
+  ru: 'box {id} "{id} Функция" {\n input: Заготовка\n control: Правило\n output: Результат\n mechanism: Исполнитель\n}',
+  en: 'box {id} "{id} function" {\n input: Material\n control: Rule\n output: Result\n mechanism: Performer\n}',
 };
 
 // Elements of the notations whose statements are not plain `<keyword> <id> "Label"` lines.
@@ -317,7 +319,7 @@ export const gate = (before, after, lang = 'ru') => {
 
 // Words that open a statement joining two elements, besides the lines that carry an arrow or a dash.
 const LINK_WORDS =
-  /^(arrow|flow|edge|relationship|identifying|nonidentifying|nonspecific|category|depend|precedence|transition|link|include|extend|generalize|association|message|connect|isa|partof|instanceof|path)\b/;
+  /^(arrow|flow|edge|relationship|identifying|nonidentifying|nonspecific|category|depend|precedence|transition|link|include|extend|generalize|association|message|connect|isa|partof|instanceof|path|create|destroy|activate|deactivate)\b/;
 const LINK_MARKS = /->|--|\.\.|\*--|o--/;
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const unquoted = (line) => line.replace(/"(?:[^"\\]|\\.)*"/g, '""');
