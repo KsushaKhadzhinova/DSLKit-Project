@@ -228,7 +228,7 @@ test('zoom buttons change the scale of the drawing within the limits and Fit res
   assert.equal(remote.style.getPropertyValue('--canvas-zoom'), String(ZOOM_STEP));
   for (let index = 0; index < 30; index += 1) press('[data-action="zoom-in"]');
   assert.equal(api.zoom(), ZOOM_MAX);
-  assert.ok(ZOOM_MAX >= 4 && ZOOM_MAX <= 8);
+  assert.ok(ZOOM_MAX >= 16 && ZOOM_MAX <= 64);
   press('[data-action="zoom-fit"]');
   assert.equal(api.zoom(), 1);
   assert.equal('zoom' in remote.dataset, false);
@@ -719,4 +719,37 @@ test('zoom keys: + and Ctrl+= zoom in, - and Ctrl+- zoom out, Ctrl+0 fits; only 
   // Without a drawing there is nothing to zoom.
   remote.innerHTML = '';
   assert.equal(key({ key: '+' }).defaultPrevented, false);
+});
+
+test('the zoom goes up to 32 times, shows its percentage, and the 100 % button, Ctrl+1 return to the natural size', async () => {
+  const { window, document, api, press, remote } = await drawn();
+  const value = document.querySelector('[data-zoom-value]');
+  assert.equal(ZOOM_MAX, 32);
+  assert.equal(value.textContent, `${Math.round(api.zoom() * 100)}%`);
+  press('[data-action="zoom-in"]');
+  assert.equal(value.textContent, `${Math.round(api.zoom() * 100)}%`);
+  press('[data-action="zoom-reset"]');
+  assert.equal(api.zoom(), 1);
+  assert.equal(value.textContent, '100%');
+  press('[data-action="zoom-in"]');
+  key(window, remote, 'keydown', { key: '1', ctrlKey: true });
+  assert.equal(api.zoom(), 1, 'Ctrl+1 is 100 %');
+});
+
+test('the hand button and the H key switch the hand on, so a block is not dragged but the view', async () => {
+  const { window, document, press, remote } = await drawn();
+  const svg = remote.querySelector('svg');
+  svg.innerHTML = '<g class="notation__node" data-cx="1" data-cy="1"><rect></rect></g>';
+  const node = svg.querySelector('g');
+  const button = document.querySelector('[data-action="hand"]');
+  press('[data-action="hand"]');
+  assert.equal(button.getAttribute('aria-pressed'), 'true');
+  assert.equal(remote.dataset.pan, 'ready');
+  assert.equal(pointer(window, node, 'pointerdown', { button: 0 }).defaultPrevented, true);
+  pointer(window, remote, 'pointerup');
+  assert.equal(key(window, remote, 'keydown', { key: 'h' }).defaultPrevented, true);
+  assert.equal(button.getAttribute('aria-pressed'), 'false');
+  assert.equal('pan' in remote.dataset, false);
+  assert.equal(pointer(window, node, 'pointerdown', { button: 0 }).defaultPrevented, false);
+  assert.equal(key(window, remote, 'keydown', { key: 'h', ctrlKey: true }).defaultPrevented, false, 'Ctrl+H is not the hand');
 });

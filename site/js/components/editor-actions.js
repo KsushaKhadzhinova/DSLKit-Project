@@ -207,6 +207,8 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     },
     'zoom-in': canvasView.zoomIn,
     'zoom-out': canvasView.zoomOut,
+    'zoom-reset': canvasView.zoomActual,
+    hand: canvasView.toggleHand,
     'zoom-fit': () => {
       const scale = canvasView.fitWhole();
       if (page.querySelector('.canvas__remote')?.dataset.fitLimited) say('tooLarge');

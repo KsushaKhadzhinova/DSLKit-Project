@@ -1,7 +1,7 @@
 // The view of the drawing on the canvas: fitting it to the window, the zoom buttons, Ctrl + wheel, a pinch of two fingers and the hand (dragging the empty space, or any place while Space is held).
 // The scale is relative to the natural size of the drawing. A fitted drawing is marked with data-fit, a scale chosen by the user with data-zoom.
 export const ZOOM_MIN = 0.1;
-export const ZOOM_MAX = 8;
+export const ZOOM_MAX = 32;
 export const ZOOM_STEP = 1.25;
 // A small diagram is enlarged when it is fitted, but a single block must not fill the whole screen.
 export const FIT_MAX = 3;
@@ -22,7 +22,9 @@ const clamp = (value, min = ZOOM_MIN) => Math.min(ZOOM_MAX, Math.max(min, value)
 const ZOOM_IN_KEYS = new Set(['+', '=', 'NumpadAdd']);
 const ZOOM_OUT_KEYS = new Set(['-', '_', 'NumpadSubtract']);
 const ZOOM_FIT_KEYS = new Set(['0', 'Digit0', 'Numpad0']);
+const ZOOM_ACTUAL_KEYS = new Set(['1', 'Digit1', 'Numpad1']);
 const zoomKeyStep = ({ key, code, ctrlKey, metaKey }) => {
+  if ((ctrlKey || metaKey) && (ZOOM_ACTUAL_KEYS.has(key) || ZOOM_ACTUAL_KEYS.has(code))) return 'actual';
   if (ZOOM_IN_KEYS.has(key) || ZOOM_IN_KEYS.has(code)) return ZOOM_STEP;
   if (ZOOM_OUT_KEYS.has(key) || ZOOM_OUT_KEYS.has(code)) return 1 / ZOOM_STEP;
   return (ctrlKey || metaKey) && (ZOOM_FIT_KEYS.has(key) || ZOOM_FIT_KEYS.has(code)) ? 0 : null;
@@ -31,6 +33,8 @@ const zoomKeyStep = ({ key, code, ctrlKey, metaKey }) => {
 export const createCanvasView = ({ root, page }) => {
   const view = root.defaultView;
   const remote = page.querySelector('.canvas__remote');
+  const readout = page.querySelector('[data-zoom-value]');
+  const handButton = page.querySelector('[data-action="hand"]');
   let fitted = true;
   // The Fit button shows the whole drawing even on a small screen; the automatic fit keeps the text readable instead.
   let whole = false;
@@ -64,6 +68,11 @@ export const createCanvasView = ({ root, page }) => {
     return { scale: next, limited: fits < FIT_READABLE, spare: Math.max(0, free.height - height * next) };
   };
 
+  // The percentage on the button between the zoom buttons (a click on it goes back to 100 %).
+  const report = () => {
+    if (readout) readout.textContent = `${Math.round(scale * 100)}%`;
+  };
+
   const apply = () => {
     if (!remote) return;
     const size = naturalSize();
@@ -74,6 +83,7 @@ export const createCanvasView = ({ root, page }) => {
       const next = size && fitScale(size);
       if (!next) {
         scale = 1;
+        report();
         return;
       }
       scale = next.scale;
@@ -85,6 +95,7 @@ export const createCanvasView = ({ root, page }) => {
     } else remote.dataset.zoom = String(scale);
     remote.style.setProperty('--canvas-zoom', String(scale));
     if (size) remote.style.setProperty('--canvas-width', `${size.width}px`);
+    report();
   };
 
   // The next fit centres the drawing anew.
@@ -149,13 +160,24 @@ export const createCanvasView = ({ root, page }) => {
   // A finger scrolls the drawing by itself (touch-action: pan-x pan-y), so only the pinch of two fingers is handled here.
   let hand = null;
   let spaceHeld = false;
+  // The hand tool switched on by its button or the H key: the drag moves the drawing even over a block.
+  let handMode = false;
   let over = false;
   const touches = new Map();
   let pinch = null;
+  const showPan = () => {
+    if (spaceHeld || handMode) remote.dataset.pan = 'ready';
+    else delete remote.dataset.pan;
+    handButton?.setAttribute('aria-pressed', String(handMode));
+  };
   const setSpace = (held) => {
     spaceHeld = held;
-    if (held) remote.dataset.pan = 'ready';
-    else delete remote.dataset.pan;
+    showPan();
+  };
+  const toggleHand = () => {
+    handMode = !handMode;
+    showPan();
+    return handMode;
   };
   const typing = (target) => Boolean(target?.closest?.('input, textarea, select, [contenteditable]'));
   const midpoint = () => {
@@ -170,7 +192,7 @@ export const createCanvasView = ({ root, page }) => {
       return;
     }
     if (event.button !== 0 || !remote.querySelector('svg')) return;
-    if (event.target.closest?.('.notation__node, .notation__edge-hit') && !spaceHeld) return;
+    if (event.target.closest?.('.notation__node, .notation__edge-hit') && !spaceHeld && !handMode) return;
     hand = { x: event.clientX, y: event.clientY, left: remote.scrollLeft, top: remote.scrollTop, moved: false };
     remote.dataset.panning = '';
     remote.setPointerCapture?.(event.pointerId);
@@ -217,18 +239,30 @@ export const createCanvasView = ({ root, page }) => {
 
   // Keys: Ctrl+= or Ctrl++ and + zoom in, Ctrl+- and - zoom out, Ctrl+0 fits the drawing. They work while the pointer is over the canvas or the focus is in it,
   // never while typing, and they replace the zoom of the browser page there. The point kept in place is the centre of what is seen.
+  const centre = () => {
+    const box = remote.getBoundingClientRect();
+    return [box.left + box.width / 2, box.top + box.height / 2];
+  };
   const zoomKey = (event) => {
     if (event.defaultPrevented || event.altKey || typing(event.target) || !remote.querySelector('svg')) return;
     if (!over && !remote.contains(event.target)) return;
+    if ((event.key === 'h' || event.key === 'H' || event.code === 'KeyH') && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      toggleHand();
+      return;
+    }
     const step = zoomKeyStep(event);
     if (step === null) return;
     event.preventDefault();
+    if (step === 'actual') {
+      zoomAt(1, ...centre());
+      return;
+    }
     if (step === 0) {
       fit();
       return;
     }
-    const box = remote.getBoundingClientRect();
-    zoomAt(scale * step, box.left + box.width / 2, box.top + box.height / 2);
+    zoomAt(scale * step, ...centre());
   };
 
   if (remote) {
@@ -251,5 +285,13 @@ export const createCanvasView = ({ root, page }) => {
     apply();
   }
 
-  return { fit, fitWhole, zoomIn: () => setZoom(scale * ZOOM_STEP), zoomOut: () => setZoom(scale / ZOOM_STEP), zoom: () => scale };
+  return {
+    fit,
+    fitWhole,
+    toggleHand,
+    zoomActual: () => setZoom(1),
+    zoomIn: () => setZoom(scale * ZOOM_STEP),
+    zoomOut: () => setZoom(scale / ZOOM_STEP),
+    zoom: () => scale,
+  };
 };
