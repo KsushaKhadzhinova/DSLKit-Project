@@ -1,0 +1,19 @@
+@startuml
+left to right direction
+title Strategy map
+usecase "Grow revenue" as n0
+usecase "Retain customers" as n1
+usecase "Deliver faster" as n2
+usecase "Train the staff" as n3
+rectangle "Revenue growth, %" as n4
+rectangle "Repeat purchases, %" as n5
+rectangle "Delivery time, days" as n6
+rectangle "Training hours per person" as n7
+n3 --> n2
+n2 --> n1
+n1 --> n0
+n0 ..> n4
+n1 ..> n5
+n2 ..> n6
+n3 ..> n7
+@enduml

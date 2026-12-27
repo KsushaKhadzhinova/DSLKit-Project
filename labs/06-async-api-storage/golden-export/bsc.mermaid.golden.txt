@@ -1,0 +1,17 @@
+flowchart LR
+  n0(("Grow revenue"))
+  n1(("Retain customers"))
+  n2(("Deliver faster"))
+  n3(("Train the staff"))
+  n4["Revenue growth, %"]
+  n5["Repeat purchases, %"]
+  n6["Delivery time, days"]
+  n7["Training hours per person"]
+  n3 --> n2
+  n2 --> n1
+  n1 --> n0
+  n0 -.-> n4
+  n1 -.-> n5
+  n2 -.-> n6
+  n3 -.-> n7
+  %% dslkit {"notation":"bsc","title":"Strategy map","nodes":{"n0":{"id":"f1","word":"goal"},"n1":{"id":"c1","word":"goal"},"n2":{"id":"p1","word":"goal"},"n3":{"id":"l1","word":"goal"},"n4":{"id":"m1","word":"measure"},"n5":{"id":"m2","word":"measure"},"n6":{"id":"m3","word":"measure"},"n7":{"id":"m4","word":"measure"}},"edges":["influence","influence","influence","measuredby","measuredby","measuredby","measuredby"]}
