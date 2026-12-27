@@ -10,7 +10,13 @@ async function bootstrapAdmin({ db, config, email, password }) {
   const pass = rules.password(String(password || ''));
   if (pass.error) throw new Error(`ADMIN_PASSWORD: ${pass.error}`);
   if (await db.User.count({ where: { role: 'admin' } })) return { created: false, reason: 'admin_exists' };
-  await db.User.create({ email: mail.value, passwordHash: await bcrypt.hash(password, config.bcryptRounds), displayName: 'Administrator', role: 'admin' });
+  await db.User.create({
+    email: mail.value,
+    passwordHash: await bcrypt.hash(password, config.bcryptRounds),
+    displayName: 'Administrator',
+    role: 'admin',
+    emailVerifiedAt: new Date(),
+  });
   return { created: true };
 }
 

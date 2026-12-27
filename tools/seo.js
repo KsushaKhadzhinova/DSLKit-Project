@@ -2,7 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { basename, join, relative, sep } from 'node:path';
+import { NOTATION_KEYS } from '../site/js/notations/index.js';
 
+const NOTATIONS_COUNT = NOTATION_KEYS.length;
 export const ORIGIN = 'https://dslkit.app';
 export const CONFIG = JSON.parse(readFileSync(new URL('./seo.config.json', import.meta.url), 'utf8'));
 const VERIFICATION_NAMES = { google: 'google-site-verification', bing: 'msvalidate.01', yandex: 'yandex-verification' };
@@ -11,7 +13,18 @@ const REPOSITORY = 'https://github.com/KsushaKhadzhinova/DSLKit-Project';
 const IMAGE = `${ORIGIN}/images/og-image.png`;
 const OLD_ORIGIN = /https:\/\/dslkit\.io/g;
 
-const INDEXED = new Set(['index.html', 'pricing.html', 'compare.html', 'privacy.html', 'app/docs.html', 'app/editor.html', 'app/welcome.html']);
+const INDEXED = new Set([
+  'index.html',
+  'pricing.html',
+  'compare.html',
+  'privacy.html',
+  'terms.html',
+  'offer.html',
+  'refund.html',
+  'app/docs.html',
+  'app/editor.html',
+  'app/welcome.html',
+]);
 
 const COPY = {
   'index.html': {
@@ -22,8 +35,7 @@ const COPY = {
     },
     en: {
       title: 'DSLKit (DSL Kit App): diagram as code editor online – UML, BPMN, ERD',
-      description:
-        'DSLKit, also written DSL Kit App, is a free online diagram as code editor with 34 notations: UML, BPMN, ERD, IDEF0, DFD and Petri nets. Write text, see the diagram, no sign-up needed.',
+      description: `DSLKit, also written DSL Kit App, is a free online diagram as code editor with ${NOTATIONS_COUNT} notations: UML, BPMN, ERD, IDEF0, DFD and Petri nets. Write text, see the diagram, no sign-up needed.`,
     },
   },
   'app/welcome.html': {
@@ -86,7 +98,7 @@ export const FAQ = {
     ru: [
       {
         q: 'Чем DSLKit отличается от PlantUML и Mermaid?',
-        a: 'Все три описывают схему текстом. В DSLKit 34 нотации, среди них IDEF0, DFD, сети Петри и блок-схемы по ГОСТ 19.701-90, а ошибки по правилам нотации показываются с номером строки. На сайте PlantUML IDEF0, DFD и сети Петри не заявлены.',
+        a: `Все три описывают схему текстом. В DSLKit ${NOTATIONS_COUNT} нотации, среди них IDEF0, DFD, сети Петри и блок-схемы по ГОСТ 19.701-90, а ошибки по правилам нотации показываются с номером строки. На сайте PlantUML IDEF0, DFD и сети Петри не заявлены.`,
       },
       {
         q: 'Можно ли рисовать BPMN и UML онлайн без установки?',
@@ -111,7 +123,7 @@ const FEATURES_RU = [
 const FEATURES = {
   en: [
     'Diagram as code: write DSL text, get the diagram',
-    '34 notations including UML, BPMN, ERD, DFD, IDEF0 and Petri nets',
+    `${NOTATIONS_COUNT} notations including UML, BPMN, ERD, DFD, IDEF0 and Petri nets`,
     'Checks against the rules of the notation with line numbers',
     'Export to SVG, PNG, JPEG and draw.io',
     'Works offline as a web application',

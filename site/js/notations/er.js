@@ -2,7 +2,7 @@
 import { ID, safeName, LETTERS, STR, escapeXml, parseAttrs, problem, quoteDot, textWidth, unquote } from './common.js';
 import { INK, MUTED, renderLayout, text } from './svg.js';
 
-const ENTITY = new RegExp(`^entity\\s+(${ID})(?:\\s+${STR})?((?:\\s+[\\w-]+)*?)((?:\\s+pos=\\S+)?)\\s*(\\{)?\\s*$`);
+const ENTITY = new RegExp(`^entity\\s+(${ID})(?:\\s+${STR})?((?:\\s+[\\w-]+)*?)((?:\\s+pos=\\S+)?)(?:\\s*(\\{))?$`);
 const ATTRIBUTE = new RegExp(`^(${ID})\\s*:?\\s*([\\w${LETTERS}()\\[\\],.]+)((?:\\s+(?:pk|fk|ak\\d*|unique|notnull))*)(?:\\s*->\\s*(${ID}))?\\s*$`, 'i');
 
 // Relationship ends: SVG marker, Mermaid/PlantUML tokens for the left and right side of `--`.
@@ -310,7 +310,7 @@ const idef1xStatement = (line, n, model) => {
       line: n,
     });
   } else if ((match = CATEGORY.exec(line))) {
-    const subtypes = match[4].split(/\s*,\s*/);
+    const subtypes = match[4].split(',').map((part) => part.trim());
     const id = `category:${match[1]}:${n}`;
     model.categories.push({
       id,
