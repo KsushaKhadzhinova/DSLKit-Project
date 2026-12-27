@@ -235,7 +235,9 @@ test('IDEF0 by FIPS 183: box numbers, the first box A1 and reserved words as nam
   const box = (id, name = 'Ship', port = 'Parcel') => `box ${id} "${name}" {\n input: ${port}\n control: Rule\n output: Result\n}`;
   has(`diagram idef0\n${box('A7')}`, 'idef0-id');
   has(`diagram idef0\n${box('A4')}\n${box('A5')}\n${box('A6')}`, 'idef0-first-box');
-  lacks(`diagram idef0\n${box('A1')}\n${box('A2')}\n${box('A3')}`, 'idef0-first-box', 'idef0-id');
+  const ok = `diagram idef0\n${box('A1')}\n${box('A2')}\n${box('A3')}`;
+  lacks(ok, 'idef0-first-box');
+  lacks(ok, 'idef0-id');
   lacks(`diagram idef0\n${box('A-0')}`, 'idef0-first-box');
   has(`diagram idef0\n${box('A1', 'Function')}`, 'idef0-forbidden-name');
   has(`diagram idef0\n${box('A1', 'Ship', 'Input')}`, 'idef0-forbidden-name');
