@@ -60,16 +60,31 @@ function loadConfig(env, limitsOverride = {}) {
     storeId: env.LEMONSQUEEZY_STORE_ID || '',
     variantId: env.LEMONSQUEEZY_VARIANT_ID || '',
     webhookSecret: env.LEMONSQUEEZY_WEBHOOK_SECRET || '',
+    // bePaid (local acquiring for Belarus): the shop, its secret key, the plan of the subscription, the public key for notifications.
+    bepaid: {
+      shopId: env.BEPAID_SHOP_ID || '',
+      secretKey: env.BEPAID_SECRET_KEY || '',
+      planId: env.BEPAID_PLAN_ID || '',
+      publicKey: (env.BEPAID_PUBLIC_KEY || '').replace(/\\n/g, '\n'),
+    },
   };
   if (billing.enabled) {
-    if (billing.provider !== 'lemonsqueezy') fail('BILLING_PROVIDER', 'must be lemonsqueezy');
-    for (const [name, value] of [
-      ['LEMONSQUEEZY_API_KEY', billing.apiKey],
-      ['LEMONSQUEEZY_STORE_ID', billing.storeId],
-      ['LEMONSQUEEZY_VARIANT_ID', billing.variantId],
-    ])
+    if (!['lemonsqueezy', 'bepaid'].includes(billing.provider)) fail('BILLING_PROVIDER', 'must be lemonsqueezy or bepaid');
+    const bepaid = billing.provider === 'bepaid';
+    for (const [name, value] of bepaid
+      ? [
+          ['BEPAID_SHOP_ID', billing.bepaid.shopId],
+          ['BEPAID_SECRET_KEY', billing.bepaid.secretKey],
+          ['BEPAID_PLAN_ID', billing.bepaid.planId],
+          ['BEPAID_PUBLIC_KEY', billing.bepaid.publicKey],
+        ]
+      : [
+          ['LEMONSQUEEZY_API_KEY', billing.apiKey],
+          ['LEMONSQUEEZY_STORE_ID', billing.storeId],
+          ['LEMONSQUEEZY_VARIANT_ID', billing.variantId],
+        ])
       if (!value) fail(name, 'is required when BILLING_ENABLED=true');
-    if (billing.webhookSecret.length < 16) fail('LEMONSQUEEZY_WEBHOOK_SECRET', 'must be at least 16 characters when BILLING_ENABLED=true');
+    if (!bepaid && billing.webhookSecret.length < 16) fail('LEMONSQUEEZY_WEBHOOK_SECRET', 'must be at least 16 characters when BILLING_ENABLED=true');
   }
 
   return {

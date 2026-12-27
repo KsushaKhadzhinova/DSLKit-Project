@@ -246,7 +246,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
 
       <section class="section" id="notations" aria-labelledby="notations-title">
         <h2 class="section__title" id="notations-title">Нотации</h2>
-        <p class="section__lead">В редакторе 34 нотации, здесь основные. SysML, ArchiMate и DMN в планах.</p>
+        <p class="section__lead">В редакторе 35 нотации, здесь основные. SysML, ArchiMate и DMN в планах.</p>
         <ul class="cards" id="notations-list">
           <li class="cards__item" data-status="beta">
             <article class="card">
