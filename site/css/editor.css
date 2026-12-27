@@ -1795,6 +1795,18 @@
   list-style: none;
   box-shadow: var(--shadow-large);
 }
+@media (max-width: 40rem) {
+  .code-complete {
+    left: var(--space-2);
+    right: var(--space-2);
+    max-width: none;
+  }
+  .code-complete__item {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+}
 .code-complete__item {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-small);

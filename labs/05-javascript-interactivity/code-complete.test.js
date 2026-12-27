@@ -38,7 +38,9 @@ test('a word at the start of a line is completed from the keywords, a later word
     named.items.map((item) => item.value),
     ['Order_check'],
   );
-  assert.equal(named.items[0].kind, 'name');
+  assert.equal(named.items[0].kind, 'node', 'after an edge keyword the node ids of the registry parser are offered');
+  const plain = suggestionsFor('diagram bpmn\ntask Order_check\nzzz Ord', 36);
+  assert.equal(plain.items[0].kind, 'name');
   assert.equal(suggestionsFor('diagram', 7), null, 'a word that is complete has nothing to add');
   assert.equal(suggestionsFor('diagram bpmn\n  ', 15), null, 'no word before the caret');
   assert.equal(suggestionsFor('qqq', 3), null, 'nothing starts with it');
@@ -109,4 +111,37 @@ test('Enter alone stays a line break; it inserts a suggestion only after the arr
   t.key({ key: 'ArrowDown' });
   t.key({ key: 'Enter' });
   assert.equal(t.input.value, 'task');
+});
+
+test('the words come from the registry of the notation of the header: types, keywords of that notation, existing nodes', () => {
+  const values = (text) => suggestionsFor(text, text.length)?.items.map((item) => item.value);
+  assert.ok(values('diagram pe').includes('pert'), 'the notation after the word diagram');
+  assert.equal(suggestionsFor('diagram pe', 10).items[0].kind, 'type');
+  assert.deepEqual(values('diagram uml usecase\nac'), ['actor']);
+  assert.equal(values('diagram uml usecase\nta'), undefined, 'a task is not a word of a use case diagram');
+  assert.ok(values('diagram uml sequence\npart').includes('participant'), 'a notation without a node table keeps the common words');
+  assert.deepEqual(values('diagram uml u'), ['usecase']);
+  assert.equal(suggestionsFor('diagram uml nothing\nzz', 22), null);
+  const nodes = 'diagram uml usecase\nactor Client\nusecase Pay\nlink Client -> P';
+  const found = suggestionsFor(nodes, nodes.length);
+  assert.deepEqual(
+    found.items.map((item) => item.value),
+    ['Pay'],
+  );
+  assert.equal(found.items[0].kind, 'node');
+  assert.equal(values('diagram nothing\nfoo -> b'), undefined, 'an unknown notation has no nodes to refer to');
+  assert.deepEqual(values('diagram uml usecase\nactor Client\nlink C'), ['Client']);
+});
+
+test('the list is announced and linked to the field for a screen reader, in both languages', () => {
+  const t = setup('en');
+  t.type('ta', 2);
+  assert.equal(t.input.getAttribute('aria-expanded'), 'true');
+  assert.equal(t.input.getAttribute('aria-controls'), t.list.id);
+  assert.match(t.document.querySelector('.code-complete + [role="status"]').textContent, /1 suggestion\./);
+  t.key({ key: 'Escape' });
+  assert.equal(t.input.getAttribute('aria-expanded'), 'false');
+  const ru = setup('ru');
+  ru.type('ta', 2);
+  assert.match(ru.document.querySelector('[role="status"]').textContent, /1 подсказка\./);
 });
