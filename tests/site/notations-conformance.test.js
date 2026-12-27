@@ -231,7 +231,6 @@ test('class diagram: SVG and exports show modifiers, stereotypes and roles', () 
   assert.match(mermaid, /<<entity>>/);
 });
 
-
 test('IDEF0 by FIPS 183: box numbers, the first box A1 and reserved words as names', () => {
   const box = (id, name = 'Ship', port = 'Parcel') => `box ${id} "${name}" {\n input: ${port}\n control: Rule\n output: Result\n}`;
   has(`diagram idef0\n${box('A7')}`, 'idef0-id');
