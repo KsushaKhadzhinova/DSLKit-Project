@@ -1,9 +1,10 @@
 import { parseDiagram } from '../notations/index.js';
 import { formatProblem } from '../notations/messages.js';
+import { ERD_LESSON } from './erd.js';
 import { IDEF0_LESSON } from './idef0.js';
 
 // The lessons in the order of the list; the next ones (BPMN, UML, ERD, DFD) are added here.
-export const LESSONS = [IDEF0_LESSON];
+export const LESSONS = [IDEF0_LESSON, ERD_LESSON];
 export const STORAGE_KEY = 'lessons';
 const SHOWN = 3;
 
