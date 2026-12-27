@@ -17,7 +17,6 @@ export const NEEDS = {
   initNotationFilter: /id="notations-list"/,
   initWaitlistForm: /id="waitlist-form"/,
   initServerAdmin: /data-server-admin/,
-  initPricing: /data-currency/,
   initAuthForm: /id="auth-form"/,
   initPasswordReset: /id="reset-request"/,
   initNativeValidation: /<form/,

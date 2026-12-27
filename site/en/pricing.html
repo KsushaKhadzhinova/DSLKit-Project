@@ -4,19 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Plans and prices — DSLKit</title>
-    <meta
-      name="description"
-      content="DSLKit plans: Free, Pro, Team and Enterprise. Prices in USD, EUR and BYN, with the tax of the buyer’s country worked out before payment."
-    />
+    <meta name="description" content="DSLKit plans: Free with quotas and Pro (soon). Prices in USD, no online payment yet." />
     <meta name="theme-color" content="#2563eb" />
     <link rel="canonical" href="https://dslkit.app/en/pricing.html" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="DSLKit" />
     <meta property="og:title" content="Plans and prices — DSLKit" />
-    <meta
-      property="og:description"
-      content="DSLKit plans: Free, Pro, Team and Enterprise. Prices in USD, EUR and BYN, with the tax of the buyer’s country worked out before payment."
-    />
+    <meta property="og:description" content="DSLKit plans: Free with quotas and Pro (soon). Prices in USD, no online payment yet." />
     <meta property="og:url" content="https://dslkit.app/en/pricing.html" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="ru_RU" />
@@ -87,121 +81,29 @@
     <main class="main" id="main">
       <section class="section" aria-labelledby="pricing-title">
         <h1 class="section__title" id="pricing-title">Pricing</h1>
-        <p class="section__lead">
-          Prices are shown without tax. Tax depends on the country of the buyer and is added at the payment step. Online payment will arrive in a later version.
-        </p>
-        <div class="currency" role="group" aria-labelledby="currency-label" data-needs-script hidden>
-          <span class="form__label" id="currency-label">Price currency</span>
-          <button class="button currency__button" type="button" data-currency="usd" aria-pressed="true">USD</button>
-          <button class="button currency__button" type="button" data-currency="eur" aria-pressed="false">EUR</button>
-          <button class="button currency__button" type="button" data-currency="byn" aria-pressed="false">BYN</button>
-        </div>
-        <p class="visually-hidden" role="status" aria-live="polite" data-price-status></p>
-        <div class="plans plans--four">
+        <p class="section__lead">There is no online payment yet: Pro comes later, the price may change.</p>
+        <div class="plans">
           <article class="plan" aria-labelledby="plan-free">
             <h2 class="plan__title" id="plan-free">Free</h2>
-            <p class="plan__price"><span class="plan__amount" data-price="0">USD 0</span> <span class="plan__period">free, with quotas</span></p>
+            <p class="plan__price"><span class="plan__amount">0 USD</span> <span class="plan__period">free, with quotas</span></p>
             <ul class="plan__list">
-              <li>Up to 5 new diagrams per calendar day (UTC) during the beta, renewed at 00:00 UTC</li>
+              <li>Up to 5 new diagrams a day (UTC), 500 in total</li>
+              <li>Storage up to 50 MB</li>
+              <li>AI: 20 requests a day, 5 a minute</li>
               <li>All available notations</li>
               <li>Export to SVG and PNG</li>
             </ul>
             <a class="button button--primary plan__action" href="app/register.html">Start for free</a>
           </article>
           <article class="plan" aria-labelledby="plan-pro">
-            <h2 class="plan__title" id="plan-pro">Pro</h2>
-            <p class="plan__price"><span class="plan__amount" data-price="5">USD 5</span> <span class="plan__period">per user per month</span></p>
-            <p class="plan__price">
-              <span class="plan__amount" data-price="36">USD 36</span> <span class="plan__period">per user per year, billed yearly</span>
-            </p>
+            <h2 class="plan__title" id="plan-pro">Pro <span class="badge badge--planned">soon</span></h2>
+            <p class="plan__price"><span class="plan__amount">5 USD</span> <span class="plan__period">a month, guideline</span></p>
             <ul class="plan__list">
-              <li>No daily limit</li>
-              <li>Version history</li>
+              <li>Up to 100 new diagrams a day, 5000 in total</li>
+              <li>Storage up to 500 MB</li>
+              <li>AI: 200 requests a day, 15 a minute</li>
             </ul>
-            <a class="button plan__action" href="#checkout" data-choose="pro" data-needs-script hidden>See price with tax: Pro</a>
           </article>
-          <article class="plan" aria-labelledby="plan-team">
-            <h2 class="plan__title" id="plan-team">Team <span class="badge badge--planned">planned</span></h2>
-            <p class="plan__price"><span class="plan__amount" data-price="5">USD 5</span> <span class="plan__period">per seat per month</span></p>
-            <ul class="plan__list">
-              <li>For teams</li>
-              <li>Billed by the number of seats</li>
-            </ul>
-            <a class="button plan__action" href="#checkout" data-choose="team" data-needs-script hidden>See price with tax: Team</a>
-          </article>
-          <article class="plan" aria-labelledby="plan-enterprise">
-            <h2 class="plan__title" id="plan-enterprise">Enterprise <span class="badge badge--planned">planned</span></h2>
-            <p class="plan__price"><span class="plan__amount" data-price="12">USD 12</span> <span class="plan__period">per seat per month</span></p>
-            <ul class="plan__list">
-              <li>For companies</li>
-              <li>Company license</li>
-              <li>Billed by the number of seats</li>
-            </ul>
-            <a class="button plan__action" href="#checkout" data-choose="enterprise" data-needs-script hidden>See price with tax: Enterprise</a>
-          </article>
-          <article class="plan" aria-labelledby="plan-student">
-            <h2 class="plan__title" id="plan-student">Students</h2>
-            <p class="plan__price"><span class="plan__amount" data-price="2.5">USD 2.50</span> <span class="plan__period">per user per month</span></p>
-            <ul class="plan__list">
-              <li>50% cheaper than monthly Pro</li>
-            </ul>
-            <a class="button plan__action" href="#checkout" data-choose="student" data-needs-script hidden>See price with tax: Students</a>
-          </article>
-        </div>
-        <aside class="note" aria-label="Rate and tax">
-          <p class="note__text">
-            National Bank of the Republic of Belarus rate as of <time datetime="2026-11-21">21.11.2026</time>: 1 USD = 2.9943 BYN, 1 EUR = 1.0992 USD. Amounts
-            in EUR and BYN are converted from USD and rounded.
-          </p>
-        </aside>
-      </section>
-      <section class="section" id="checkout" aria-labelledby="checkout-title" data-needs-script hidden>
-        <h2 class="section__title" id="checkout-title">Checkout summary</h2>
-        <p class="section__lead">This is a prototype: no order is created and nothing is charged.</p>
-        <div class="form checkout">
-          <div class="form__field">
-            <label class="form__label" for="checkout-plan">Plan</label>
-            <select class="form__input" id="checkout-plan">
-              <option value="pro" data-usd="36">Pro, per user per year, billed yearly</option>
-              <option value="pro-month" data-usd="5">Pro, per user per month</option>
-              <option value="team" data-usd="5">Team (planned), per seat per month</option>
-              <option value="enterprise" data-usd="12">Enterprise (planned), per seat per month</option>
-              <option value="student" data-usd="2.5">Students, per user per month</option>
-            </select>
-          </div>
-          <div class="form__field">
-            <label class="form__label" for="checkout-country">Country of the buyer</label>
-            <select class="form__input" id="checkout-country">
-              <option value="">Choose a country</option>
-              <option value="BY">Belarus</option>
-              <option value="RU">Russia</option>
-              <option value="DE">Germany</option>
-              <option value="LT">Lithuania</option>
-              <option value="LV">Latvia</option>
-              <option value="PL">Poland</option>
-              <option value="other">Another country</option>
-            </select>
-          </div>
-          <dl class="checkout__summary" aria-live="polite" aria-atomic="true">
-            <div class="checkout__row">
-              <dt class="checkout__term">Price without tax</dt>
-              <dd class="checkout__value" data-sum="price">—</dd>
-            </div>
-            <div class="checkout__row">
-              <dt class="checkout__term">Tax</dt>
-              <dd class="checkout__value" data-sum="tax">—</dd>
-            </div>
-            <div class="checkout__row">
-              <dt class="checkout__term">Total with tax</dt>
-              <dd class="checkout__value" data-sum="total">—</dd>
-            </div>
-          </dl>
-          <button class="button form__submit" type="button" aria-disabled="true" aria-describedby="payment-note">Payment in a later version</button>
-          <p class="form__hint" id="payment-note">Paid plans cannot be bought yet.</p>
-          <p class="form__hint">
-            Standard VAT rates for private buyers, checked on <time datetime="2026-12-03">03.12.2026</time>. Rules for organisations may differ. For other
-            countries the payment provider calculates the tax.
-          </p>
         </div>
       </section>
     </main>
