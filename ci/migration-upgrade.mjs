@@ -1,7 +1,7 @@
 // Upgrade check of the server database: a database built by the previous code, with data in it, takes the new migrations.
 // Usage: node ci/migration-upgrade.mjs server/.upgrade-base   (a copy of server/src, server/migrations and server/limits.json
 // of the base commit, inside server/ so that it finds server/node_modules).
-// TEST_PG_URL selects PostgreSQL (the URL of an admin database, a throw-away one is created next to it); without it SQLite is used.
+// TEST_PG_URL (the URL of an admin database, a throw-away one is created next to it) is required.
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -32,10 +32,14 @@ if (changed.length) {
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'upgrade-'));
-let env = { DB_DIALECT: 'sqlite', DB_STORAGE: join(temp, 'db.sqlite') };
+if (!process.env.TEST_PG_URL) {
+  console.error('TEST_PG_URL is required: PostgreSQL is the only database');
+  process.exit(1);
+}
+let env;
 let admin;
 let database;
-if (process.env.TEST_PG_URL) {
+{
   const { Client } = require('pg');
   admin = new Client({ connectionString: process.env.TEST_PG_URL });
   await admin.connect();
@@ -43,6 +47,7 @@ if (process.env.TEST_PG_URL) {
   await admin.query(`CREATE DATABASE ${database}`);
   const url = new URL(process.env.TEST_PG_URL);
   url.pathname = `/${database}`;
+  // DB_DIALECT is read by the previous version of the code, the current one ignores it.
   env = { DB_DIALECT: 'postgres', DATABASE_URL: url.href };
 }
 

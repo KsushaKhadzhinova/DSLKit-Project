@@ -218,6 +218,32 @@ const umlClass = (model) => {
     if (relation.kind === 'inheritance' && (kindOf.get(relation.from) === 'interface') !== (kindOf.get(relation.to) === 'interface'))
       out.push(ruleProblem('class-generalize-interface', relation.line, { from: relation.from, to: relation.to }));
   });
+  model.classes.forEach((cls) => {
+    cls.members.forEach((member) => {
+      const at = { id: cls.id, name: member.name };
+      if (member.isAbstract && !member.method) out.push(ruleProblem('class-abstract-attr', member.line, at));
+      else if (member.isAbstract && member.isStatic) out.push(ruleProblem('class-static-abstract', member.line, at));
+      else if (member.isAbstract && cls.stereotype === 'class') out.push(ruleProblem('class-abstract-member', member.line, at));
+      if (cls.stereotype === 'interface' && member.vis !== '+') out.push(ruleProblem('class-iface-visibility', member.line, { ...at, vis: member.vis }));
+    });
+  });
+  // The role names an end, which becomes a property of the class at the other end.
+  const taken = new Map(model.classes.map((cls) => [cls.id, new Set(cls.members.filter((member) => !member.method).map((member) => member.name))]));
+  model.relations.forEach((relation) => {
+    const plain = ['association', 'aggregation', 'composition'].includes(relation.kind);
+    if (!plain && [relation.fromMult, relation.toMult, relation.fromRole, relation.toRole].some((value) => value !== ''))
+      out.push(ruleProblem('class-end-on-nonassoc', relation.line, { from: relation.from, to: relation.to, kind: relation.kind }));
+    // The role at the "to" end is a property of the "from" class, and the other way round.
+    [
+      [relation.from, relation.toRole],
+      [relation.to, relation.fromRole],
+    ].forEach(([owner, role]) => {
+      const name = role.replace(/^[+\-#~]\s*/, '');
+      if (name === '') return;
+      if (taken.get(owner).has(name)) out.push(ruleProblem('class-role-dup', relation.line, { id: owner, role: name }));
+      taken.get(owner).add(name);
+    });
+  });
   return out;
 };
 

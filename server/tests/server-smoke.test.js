@@ -5,7 +5,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { randomSecret, strongPassword, uniqueEmail } = require('./helpers');
+const { randomSecret, strongPassword, uniqueEmail, pgDatabase } = require('./helpers');
 
 const entry = path.join(__dirname, '..', 'src', 'server.js');
 
@@ -29,13 +29,13 @@ async function waitForPort(process, ms = 45_000) {
   throw new Error(`The server did not start: ${process.output()}`);
 }
 
-test('the real process starts on a file database, creates the first admin, serves logins and stops cleanly', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dslkit-smoke-'));
+test('the real process starts on PostgreSQL, creates the first admin, serves logins and stops cleanly', async () => {
+  const pg = await pgDatabase();
   const email = uniqueEmail('root');
   const password = strongPassword();
   const p = run({
     PORT: '0',
-    DB_STORAGE: path.join(dir, 'nested', 'db.sqlite'),
+    DATABASE_URL: pg.url,
     JWT_SECRET: randomSecret(),
     BCRYPT_ROUNDS: '4',
     ADMIN_EMAIL: email,
@@ -54,19 +54,20 @@ test('the real process starts on a file database, creates the first admin, serve
   } finally {
     p.child.kill('SIGTERM');
     await p.exited;
-    fs.rmSync(dir, { recursive: true, force: true });
+    await pg.drop();
   }
 });
 
 test('the process refuses to start without a JWT secret and says why', async () => {
-  const p = run({ PORT: '0', DB_STORAGE: ':memory:' });
+  const p = run({ PORT: '0', DATABASE_URL: 'postgres://h/db' });
   assert.equal(await p.exited, 1);
   assert.match(p.output(), /JWT_SECRET/);
 });
 test('the process serves the built website and account API on one origin', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dslkit-site-'));
   fs.writeFileSync(path.join(dir, 'index.html'), '<h1>DSLKit</h1>');
-  const p = run({ PORT: '0', DB_STORAGE: ':memory:', JWT_SECRET: randomSecret(), SITE_ROOT: dir });
+  const pg = await pgDatabase();
+  const p = run({ PORT: '0', DATABASE_URL: pg.url, JWT_SECRET: randomSecret(), SITE_ROOT: dir });
   try {
     const port = await waitForPort(p);
     const base = `http://127.0.0.1:${port}`;
@@ -79,5 +80,6 @@ test('the process serves the built website and account API on one origin', async
     p.child.kill('SIGTERM');
     await p.exited;
     fs.rmSync(dir, { recursive: true, force: true });
+    await pg.drop();
   }
 });
