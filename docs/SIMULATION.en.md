@@ -22,3 +22,28 @@ With no choice given, the first element in the order of the code goes first, so 
 ## For the next tasks
 
 The model is `site/js/simulation/engine.js` (pure functions, no page): `startSimulation`, `stepSimulation`, `runSimulation`, `enabledNodes`, `canSimulate`. The state is never changed in place, and `choices` (`{ node, <gatewayId>: <target id> }`) lets a caller pick the branch, which the calculation, Monte Carlo and comparison tasks (SM2–SM6) build on. `site/js/simulation/player.js` holds step, play, pause, speed with an injected timer; `site/js/components/simulation-view.js` draws the section.
+
+## Calculation: time, waiting, resources, cost (SM2)
+
+The section "Calculation" of the tab "Model" computes one pass of the process over the same run as the token player (first choice, limit of 500 steps). Code: `site/js/simulation/metrics.js` (pure functions `calculate`, `calculateTrace`, `ignoredAttrs`), view: `site/js/components/simulation-metrics-view.js`.
+
+### Attributes of the elements
+
+| Attribute | Meaning | Default |
+| --- | --- | --- |
+| `duration=N` | time of one execution | 0 |
+| `cost=N` | cost of one execution | 0 |
+| `resource=name` | the resource that does the work | none |
+| `capacity=N` | how many executions of the resource may overlap (the largest value among its elements counts) | 1 |
+
+Example: `task a "Check" duration=3 cost=10 resource=clerk`. In a Petri net the attributes go on transitions.
+
+### Units and assumptions
+
+- The numbers have no unit: the author picks the unit of time (minutes, hours) and of money, the calculation converts nothing. Integers and decimals are allowed (`2`, `1.5`); anything else counts as 0 and is listed in a note.
+- **Cycle time** is the moment the last element finishes, the process starting at 0.
+- **Waiting** is summed over executions: the start of an element minus the arrival of the earliest of its tokens. It includes waiting for other branches at a parallel join and waiting for a free unit of a resource.
+- **Resource load** is busy time / (capacity × cycle time), shown as a percentage.
+- **Cost of a pass** is the sum of `cost` over all executions (an element in a loop counts as often as it fired). Idle cost and a resource rate per time unit are not computed.
+- One pass: a single token at the start, no queue of cases. An exclusive gateway takes the first choice in the code, as in the player; probabilities and distributions come with Monte Carlo (SM3).
+- When the run stops at the limit or at a deadlock, the numbers count up to that point and the section says so.
