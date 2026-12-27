@@ -53,10 +53,35 @@ function noticeLetter({ link, language }) {
   return { subject: words.subject, text: words.text(link) };
 }
 
-// The three account letters on top of a plain transport.
-function accountMailer(mailer) {
-  const post = (letter) => (mail) => mailer.send({ to: mail.to, ...letter(mail) });
-  return { sendPasswordReset: post(resetLetter), sendEmailConfirmation: post(confirmLetter), sendRegistrationNotice: post(noticeLetter) };
+const INVITE = {
+  ru: {
+    subject: (title) => `DSLKit: приглашение в проект «${title}»`,
+    text: (who, title, role, link, until) =>
+      `${who} приглашает вас в проект «${title}» как ${role}. Чтобы принять приглашение, войдите в DSLKit с этой почтой (она должна быть подтверждена) и откройте:\n${link}\nПриглашение действует до ${until}.`,
+    roles: { editor: 'редактора', commenter: 'комментатора', viewer: 'читателя' },
+  },
+  en: {
+    subject: (title) => `DSLKit: invitation to the project "${title}"`,
+    text: (who, title, role, link, until) =>
+      `${who} invites you to the project "${title}" as ${role}. To accept, sign in to DSLKit with this email (it must be confirmed) and open:\n${link}\nThe invitation is valid until ${until}.`,
+    roles: { editor: 'an editor', commenter: 'a commenter', viewer: 'a viewer' },
+  },
+};
+
+function inviteLetter({ link, expiresAt, language, projectTitle, inviterName, role }) {
+  const words = INVITE[language] ?? INVITE.ru;
+  return { subject: words.subject(projectTitle), text: words.text(inviterName, projectTitle, words.roles[role], link, expiresAt.toISOString()) };
 }
 
-module.exports = { resetLetter, confirmLetter, noticeLetter, accountMailer };
+// The four account letters on top of a plain transport.
+function accountMailer(mailer) {
+  const post = (letter) => (mail) => mailer.send({ to: mail.to, ...letter(mail) });
+  return {
+    sendPasswordReset: post(resetLetter),
+    sendEmailConfirmation: post(confirmLetter),
+    sendRegistrationNotice: post(noticeLetter),
+    sendProjectInvitation: post(inviteLetter),
+  };
+}
+
+module.exports = { resetLetter, confirmLetter, noticeLetter, inviteLetter, accountMailer };
