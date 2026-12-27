@@ -1,0 +1,19 @@
+digraph diagram {
+  rankdir=LR;
+  node [shape=none, fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Orders";
+  labelloc=t;
+  e0 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD BGCOLOR="#e2e8f0"><B>Customer</B></TD></TR><TR><TD ALIGN="LEFT">PK customer_id : int</TD></TR><TR><TD ALIGN="LEFT">name : string</TD></TR></TABLE>>];
+  e1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD BGCOLOR="#e2e8f0"><B>Order</B></TD></TR><TR><TD ALIGN="LEFT">PK order_id : int</TD></TR><TR><TD ALIGN="LEFT">FK customer_id : int</TD></TR><TR><TD ALIGN="LEFT">placed : date</TD></TR></TABLE>>];
+  e2 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" STYLE="ROUNDED"><TR><TD BGCOLOR="#e2e8f0"><B>OrderLine</B></TD></TR><TR><TD ALIGN="LEFT">PK FK order_id : int</TD></TR><TR><TD ALIGN="LEFT">PK line_no : int</TD></TR><TR><TD ALIGN="LEFT">qty : int</TD></TR></TABLE>>];
+  e3 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD BGCOLOR="#e2e8f0"><B>Account</B></TD></TR><TR><TD ALIGN="LEFT">PK account_id : int</TD></TR><TR><TD ALIGN="LEFT">kind : string</TD></TR></TABLE>>];
+  e4 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD BGCOLOR="#e2e8f0"><B>Savings</B></TD></TR><TR><TD ALIGN="LEFT">PK FK account_id : int</TD></TR></TABLE>>];
+  e5 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD BGCOLOR="#e2e8f0"><B>Checking</B></TD></TR><TR><TD ALIGN="LEFT">PK FK account_id : int</TD></TR></TABLE>>];
+  e6 [label="kind", shape=circle, width=0.3];
+  e0 -> e1 [dir=both, arrowtail=teetee, arrowhead=crow, style=dashed, label="places"];
+  e1 -> e2 [dir=both, arrowtail=teetee, arrowhead=crowtee, label="contains"];
+  e3 -> e6 [arrowhead=none];
+  e6 -> e4 [arrowhead=none];
+  e6 -> e5 [arrowhead=none];
+}

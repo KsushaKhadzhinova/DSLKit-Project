@@ -1,0 +1,21 @@
+@startuml
+left to right direction
+title Order flow
+circle "s" as n0
+rectangle "Receive order" as n1
+diamond "In stock?" as n2
+rectangle "Pack" as n3
+rectangle "Back-order" as n4
+diamond "m" as n5
+rectangle "Ship" as n6
+circle "e" as n7
+n0 --> n1
+n1 --> n2
+n2 --> n3 : yes
+n2 --> n4 : no
+n3 --> n5
+n4 --> n5
+n5 --> n6
+n6 --> n7
+' dslkit-source: ZGlhZ3JhbSB1bWwgYWN0aXZpdHkgIk9yZGVyIGZsb3ciCnN0YXJ0IHMKYWN0aW9uIGExICJSZWNlaXZlIG9yZGVyIgpkZWNpc2lvbiBkICJJbiBzdG9jaz8iCmFjdGlvbiBhMiAiUGFjayIKYWN0aW9uIGEzICJCYWNrLW9yZGVyIgptZXJnZSBtCmFjdGlvbiBhNCAiU2hpcCIKZW5kIGUKZmxvdyBzIC0+IGExCmZsb3cgYTEgLT4gZApmbG93IGQgLT4gYTIgInllcyIKZmxvdyBkIC0+IGEzICJubyIKZmxvdyBhMiAtPiBtCmZsb3cgYTMgLT4gbQpmbG93IG0gLT4gYTQKZmxvdyBhNCAtPiBl
+@enduml

@@ -1,0 +1,8 @@
+flowchart LR
+  n0[["«profile» Shop"]]
+  n1["«metaclass» Class"]
+  n2["«stereotype» Entity"]
+  n3["«stereotype» Service"]
+  n2 --> n1
+  n3 --> n1
+  %% dslkit {"notation":"uml-profile","title":"Shop profile","nodes":{"n0":{"id":"shopProfile","word":"profile"},"n1":{"id":"Class","word":"metaclass"},"n2":{"id":"Entity","word":"stereotype"},"n3":{"id":"Service","word":"stereotype"}},"edges":["extend","extend"]}

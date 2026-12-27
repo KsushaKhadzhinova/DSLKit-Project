@@ -1123,6 +1123,17 @@ label > span {
 .section > .section__lead + .cards {
   margin-top: 0;
 }
+
+/* The link under a list of cards: the list is not the whole set, the link leads to the rest. */
+.section__more {
+  margin-top: var(--space-4);
+}
+
+.section__more .card__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-height-touch);
+}
 ```
 
 ## Приложение Д – Листинг файла footer.css

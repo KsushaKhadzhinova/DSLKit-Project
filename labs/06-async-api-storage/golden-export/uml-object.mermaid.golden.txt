@@ -1,0 +1,7 @@
+flowchart LR
+  n0["alice : Customer"]
+  n1["order42 : Order"]
+  n2["book : Item"]
+  n0 ---|"places"| n1
+  n1 ---|"contains"| n2
+  %% dslkit {"notation":"uml-object","title":"Order snapshot","nodes":{"n0":{"id":"c1","word":"object"},"n1":{"id":"o1","word":"object"},"n2":{"id":"i1","word":"object"}},"edges":["link","link"]}

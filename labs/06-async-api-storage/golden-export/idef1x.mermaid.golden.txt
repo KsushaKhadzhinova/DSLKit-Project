@@ -1,0 +1,27 @@
+erDiagram
+  Customer {
+    int customer_id PK
+    string name
+  }
+  Order {
+    int order_id PK
+    int customer_id FK
+    date placed
+  }
+  OrderLine {
+    int order_id PK, FK
+    int line_no PK
+    int qty
+  }
+  Account {
+    int account_id PK
+    string kind
+  }
+  Savings {
+    int account_id PK, FK
+  }
+  Checking {
+    int account_id PK, FK
+  }
+  Customer ||..o{ Order : "places"
+  Order ||--|{ OrderLine : "contains"

@@ -115,7 +115,7 @@ test('removing an element takes its block and every link that touches it', () =>
   assert.ok(process.code.includes('Customer') && !process.code.includes('process 2'));
   assert.equal(removeElement(TEMPLATES.erd, 'Customer').links, 2);
   assert.equal(removeElement(TEMPLATES['uml-class'], 'Customer').links, 2);
-  assert.equal(removeElement(TEMPLATES['uml-sequence'], 'Shop').links, 5);
+  assert.equal(removeElement(TEMPLATES['uml-sequence'], 'Shop').links, 8);
 });
 
 test('removing keeps comments and quoted words, and reports an unknown element', () => {

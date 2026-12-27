@@ -429,17 +429,17 @@ export function validateRegistration({ name, email, password, confirm } = {}) {
 
 ```js
 import { pageLanguage, pluralForm } from '../utils/lang.js';
-const FILTERS = ['all', 'beta', 'planned'];
+const FILTERS = ['all', 'beta'];
 
 const LABELS = {
   ru: {
     group: 'Фильтр по статусу',
-    chips: { all: 'Все', beta: 'Доступны', planned: 'В планах' },
+    chips: { all: 'Все', beta: 'Доступны' },
     shown: (count, total) => `Показано ${count} из ${total} ${pluralForm(total, ['нотации', 'нотаций', 'нотаций'], 'ru')}`,
   },
   en: {
     group: 'Filter by status',
-    chips: { all: 'All', beta: 'Available', planned: 'Planned' },
+    chips: { all: 'All', beta: 'Available' },
     shown: (count, total) => `Showing ${count} of ${total} ${pluralForm(total, ['notation', 'notations'], 'en')}`,
   },
 };
