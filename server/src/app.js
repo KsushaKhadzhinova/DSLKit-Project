@@ -31,7 +31,7 @@ function createApp({
   app.set('trust proxy', config.trustProxy);
 
   const tokens = createTokens({ config, db, now });
-  const limit = createRateLimiter(now);
+  const limit = createRateLimiter(now, db.sequelize);
   const auth = authenticate({ db, tokens });
   const { limits } = config;
   const loginLock = createLoginLock({ now, maxAttempts: limits.loginMaxAttempts, baseMinutes: limits.loginLockMinutes });
