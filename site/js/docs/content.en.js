@@ -282,7 +282,9 @@ The "Diagram rendering engine" choice is read at every run:
 
 ## The rest
 
-Code font size, line numbers, autocomplete, the canvas grid (dots, lines, none) and autosave are remembered in the settings and applied when the editor opens; autosave also works from the editor menu.`,
+Code font size, line numbers, autocomplete, the canvas grid (dots, lines, none) and autosave are remembered in the settings and applied when the editor opens; autosave also works from the editor menu.
+
+Diagram text: the font (Inter by default; JetBrains Mono and system fonts are also offered), the size (80–130%) and the colour (from a list with enough contrast on white). The defaults are set in the settings, for one diagram they are changed in the Export menu, Diagram text. The choice is saved with the project and goes into SVG, PNG, JPEG, HTML, PDF and draw.io.`,
     },
     {
       id: 'offline-pwa',
