@@ -1,0 +1,11 @@
+@startuml
+title Player
+state "Idle" as n1
+state "Running" as n2
+state "Paused" as n3
+[*] --> n1
+n1 --> n2 : start
+n2 --> n3 : pause
+n3 --> n2 : resume
+n2 --> [*] : stop
+@enduml

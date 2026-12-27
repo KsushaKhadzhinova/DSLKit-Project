@@ -1,0 +1,11 @@
+@startuml
+left to right direction
+title DSLKit context
+actor "Diagram author" as n0
+rectangle "DSLKit" as n1
+rectangle "Kroki rendering service" as n2
+rectangle "Mail service" as n3
+n0 --> n1 : writes diagrams
+n1 --> n2 : asks to draw
+n1 --> n3 : sends notices
+@enduml

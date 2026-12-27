@@ -37,3 +37,6 @@ reports/
 /docs/notes/*handover*.md
 /docs/audit/
 sbom.cdx.json
+
+# Methodical guides of the university (PDF) are not stored in the repository
+materials/**/*.pdf

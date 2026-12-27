@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+title Checkout overview
+circle "s" as n0
+rectangle "ref Login" as n1
+diamond "Valid?" as n2
+rectangle "ref Checkout" as n3
+rectangle "ref Show error" as n4
+diamond "m" as n5
+circle "e" as n6
+n0 --> n1
+n1 --> n2
+n2 --> n3 : yes
+n2 --> n4 : no
+n3 --> n5
+n4 --> n5
+n5 --> n6
+@enduml

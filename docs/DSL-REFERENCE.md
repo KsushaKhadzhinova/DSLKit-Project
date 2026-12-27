@@ -443,9 +443,11 @@ relationship Order N:M Product "contains"
 ### BPMN — бизнес-процессы
 
 - Заголовок: `diagram bpmn`
-- Элементы: `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
+- Элементы: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
 - Связи: `flow`
 - Экспорт: graphviz, mermaid, plantuml
+
+`pool id "Название"` задаёт пул (участника), `lane id "Название" pool=p` дорожку пула. Элемент называет свой дом атрибутом: `lane=l` (пул берётся из дорожки) или `pool=p` (пул без дорожек). Пул рисуется рамкой с названием слева, дорожки внутри. Поток не заканчивается на пуле и дорожке и не пересекает границу пула. В текстовые экспорты (Graphviz, Mermaid, PlantUML) попадают только элементы процесса.
 
 Пример:
 
@@ -1065,11 +1067,22 @@ diagram uml sequence "Оформление заказа"
 actor Покупатель
 participant Магазин "Интернет-магазин"
 participant Банк
+participant Курьер
 Покупатель -> Магазин : оформить заказ
+loop "для каждого товара"
+  Магазин -> Магазин : зарезервировать товар
+end
 Магазин -> Банк : списать с карты
 Банк --> Магазин : одобрено
-Магазин ->> Покупатель : письмо с подтверждением
-Магазин --> Покупатель : заказ принят
+alt "оплата прошла"
+  Магазин --> Покупатель : заказ принят
+  create Курьер
+  Магазин -> Курьер : новая доставка
+  Курьер --> Магазин : доставлено
+  destroy Курьер
+else "оплата отклонена"
+  Магазин ->> Покупатель : уведомление об отказе
+end
 ```
 
 Тот же пример на английском:
@@ -1079,11 +1092,22 @@ diagram uml sequence "Checkout"
 actor Customer
 participant Shop "Online shop"
 participant Bank
+participant Courier
 Customer -> Shop : place order
+loop "each item"
+  Shop -> Shop : reserve stock
+end
 Shop -> Bank : charge card
 Bank --> Shop : approved
-Shop ->> Customer : confirmation email
-Shop --> Customer : order accepted
+alt "payment accepted"
+  Shop --> Customer : order accepted
+  create Courier
+  Shop -> Courier : new delivery
+  Courier --> Shop : delivered
+  destroy Courier
+else "payment declined"
+  Shop ->> Customer : rejection notice
+end
 ```
 
 ### UML — диаграмма коммуникации
