@@ -105,7 +105,7 @@
           <p class="editor-toolbar__reason" id="run-reason">Fix the errors in the problems panel to run</p>
         </div>
 
-        <button type="button" class="button button--icon" data-action="save" aria-label="Save" data-tip="Save (Ctrl+S)">
+        <button type="button" class="button button--icon" data-action="save" aria-keyshortcuts="Control+S" aria-label="Save" data-tip="Save (Ctrl+S)">
           <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M4 4h10l2 2v10H4z" />
             <path d="M7 4v4h5V4M7 16v-5h6v5" />
@@ -127,13 +127,13 @@
               <p class="editor-menu__title" aria-hidden="true">Elements</p>
             </div>
             <div class="editor-menu__group" role="group" aria-label="Edit">
-              <button type="button" class="button button--ghost editor-menu__action" data-action="undo" aria-label="Undo" data-tip="Undo">
+              <button type="button" class="button button--ghost editor-menu__action" data-action="undo" aria-keyshortcuts="Control+Z" aria-label="Undo" data-tip="Undo">
                 <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
                   <path d="M8 5L4 9l4 4" />
                   <path d="M4 9h7a4 4 0 010 8H9" /></svg
                 ><span>Undo</span>
               </button>
-              <button type="button" class="button button--ghost editor-menu__action" data-action="redo" aria-label="Redo" data-tip="Redo">
+              <button type="button" class="button button--ghost editor-menu__action" data-action="redo" aria-keyshortcuts="Control+Shift+Z Control+Y" aria-label="Redo" data-tip="Redo">
                 <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
                   <path d="M12 5l4 4-4 4" />
                   <path d="M16 9H9a4 4 0 000 8h2" /></svg
@@ -188,6 +188,7 @@
               <button type="button" class="button button--ghost" data-tour-start>Show tour</button>
               <button type="button" class="button button--ghost" data-tour-start="full">Extended tutorial</button>
               <button type="button" class="button button--ghost" data-whats-new>What's new</button>
+              <button type="button" class="button button--ghost" data-keys-list aria-keyshortcuts="F1">Hotkeys</button>
               <button type="button" class="button button--ghost canvas__refresh">Refresh from the server</button>
               <button type="button" class="editor-toolbar__switch" role="switch" aria-checked="true">
                 <span class="editor-toolbar__switch-track" aria-hidden="true"></span>

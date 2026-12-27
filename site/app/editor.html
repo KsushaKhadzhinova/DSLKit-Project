@@ -106,7 +106,7 @@
           <p class="editor-toolbar__reason" id="run-reason">Исправьте ошибки в панели проблем, чтобы запустить</p>
         </div>
 
-        <button type="button" class="button button--icon" data-action="save" aria-label="Сохранить" data-tip="Сохранить (Ctrl+S)">
+        <button type="button" class="button button--icon" data-action="save" aria-keyshortcuts="Control+S" aria-label="Сохранить" data-tip="Сохранить (Ctrl+S)">
           <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M4 4h10l2 2v10H4z" />
             <path d="M7 4v4h5V4M7 16v-5h6v5" />
@@ -128,13 +128,13 @@
               <p class="editor-menu__title" aria-hidden="true">Элементы</p>
             </div>
             <div class="editor-menu__group" role="group" aria-label="Правка">
-              <button type="button" class="button button--ghost editor-menu__action" data-action="undo" aria-label="Отменить" data-tip="Отменить">
+              <button type="button" class="button button--ghost editor-menu__action" data-action="undo" aria-keyshortcuts="Control+Z" aria-label="Отменить" data-tip="Отменить">
                 <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
                   <path d="M8 5L4 9l4 4" />
                   <path d="M4 9h7a4 4 0 010 8H9" /></svg
                 ><span>Отменить</span>
               </button>
-              <button type="button" class="button button--ghost editor-menu__action" data-action="redo" aria-label="Повторить" data-tip="Повторить">
+              <button type="button" class="button button--ghost editor-menu__action" data-action="redo" aria-keyshortcuts="Control+Shift+Z Control+Y" aria-label="Повторить" data-tip="Повторить">
                 <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
                   <path d="M12 5l4 4-4 4" />
                   <path d="M16 9H9a4 4 0 000 8h2" /></svg
@@ -189,6 +189,7 @@
               <button type="button" class="button button--ghost" data-tour-start>Показать тур</button>
               <button type="button" class="button button--ghost" data-tour-start="full">Расширенное обучение</button>
               <button type="button" class="button button--ghost" data-whats-new>Что нового</button>
+              <button type="button" class="button button--ghost" data-keys-list aria-keyshortcuts="F1">Горячие клавиши</button>
               <button type="button" class="button button--ghost canvas__refresh">Обновить с сервера</button>
               <button type="button" class="editor-toolbar__switch" role="switch" aria-checked="true">
                 <span class="editor-toolbar__switch-track" aria-hidden="true"></span>
