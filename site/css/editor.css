@@ -1925,6 +1925,7 @@
 }
 .board-tools .palette__link {
   max-inline-size: 7.5rem;
+  min-inline-size: max(var(--target-size-small), 44px);
   min-block-size: var(--target-size-small);
 }
 .board-tools .palette__mode[aria-pressed='true'] {
