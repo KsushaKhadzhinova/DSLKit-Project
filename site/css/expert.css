@@ -719,3 +719,27 @@
 .decision__table--sensitivity td.decision__note {
   min-inline-size: 12rem;
 }
+
+/* The simulation of tokens: the controls, the trace and the marks on the canvas (no motion, so reduced motion needs no exception) */
+.simulation__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.simulation__trace {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  max-block-size: 12rem;
+  overflow-y: auto;
+}
+.simulation__item {
+  overflow-wrap: anywhere;
+}
+.notation__node--token > :first-child {
+  stroke: var(--color-link);
+  stroke-width: 3;
+}
+.notation__node--fired > :first-child {
+  stroke-dasharray: 5 3;
+}
