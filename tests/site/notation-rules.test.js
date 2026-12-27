@@ -26,7 +26,7 @@ const good = {
   id: 'x-rule',
   notations: ['bpmn'],
   level: 'warning',
-  source: { doc: 'Doc', clause: null, verified: false },
+  source: { doc: 'Doc', clause: null, verified: false, origin: 'method' },
   message: { ru: 'р', en: 'e' },
   fix: { ru: 'р', en: 'e' },
 };
@@ -42,9 +42,12 @@ test('every registered rule is well formed with RU and EN texts and a fix', () =
 
 test('ruleFaults names each fault of a malformed rule', () => {
   assert.deepEqual(ruleFaults(good), []);
-  assert.deepEqual(ruleFaults({}).sort(), ['fix.en', 'fix.ru', 'id', 'level', 'message.en', 'message.ru', 'notations', 'source']);
+  assert.deepEqual(ruleFaults({}).sort(), ['fix.en', 'fix.ru', 'id', 'level', 'message.en', 'message.ru', 'notations', 'origin', 'source']);
   assert.deepEqual(ruleFaults({ ...good, level: 'fatal', notations: [] }).sort(), ['level', 'notations']);
-  assert.deepEqual(ruleFaults({ ...good, source: { doc: 'D' } }), ['source']);
+  assert.deepEqual(ruleFaults({ ...good, source: { doc: 'D', origin: 'method' } }), ['source']);
+  assert.deepEqual(ruleFaults({ ...good, source: { ...good.source, origin: 'standard' } }), ['origin-standard']);
+  assert.deepEqual(ruleFaults({ ...good, source: { ...good.source, origin: 'opinion' } }), ['origin']);
+  assert.deepEqual(ruleFaults({ ...good, source: { doc: 'D', clause: '1', verified: true, origin: 'standard' } }), []);
 });
 
 test('ruleProblem takes the severity from the registry', () => {
@@ -95,7 +98,7 @@ test('describeRule gives the rule, source and fix in both languages and nothing 
   assert.ok(describeRule(id, 'en').fix.endsWith(rule.fix.en));
   assert.ok(describeRule(id, 'en').source.includes('not confirmed'));
   assert.ok(describeRule(id, 'ru').source.includes('не подтверждён'));
-  const sure = buildRegistry([{ ...good, id: 'sure-rule', source: { doc: 'Doc', clause: '3.1', verified: true } }]);
+  const sure = buildRegistry([{ ...good, id: 'sure-rule', source: { doc: 'Doc', clause: '3.1', verified: true, origin: 'standard' } }]);
   assert.equal(describeRule('sure-rule', 'en', sure).source, 'Source: Doc, 3.1');
   assert.equal(describeRule('syntax', 'ru'), null);
 });
@@ -142,10 +145,14 @@ test('rule check modes: the study mode keeps every level, the standard mode rela
   assert.equal(levelOf(noEnd, 'bpmn'), 'error');
   assert.equal(levelOf(noEnd, 'bpmn', 'study'), 'error');
   assert.equal(levelOf(noEnd, 'bpmn', 'standard'), 'warning');
-  assert.equal(levelOf(noEnd, 'gost', 'standard'), 'error');
+  assert.equal(levelOf(noEnd, 'gost', 'standard'), 'warning');
   assert.equal(isStudyRule(noEnd, 'bpmn'), true);
-  assert.equal(isStudyRule(noEnd, 'gost'), false);
-  assert.equal(levelOf(ruleOf('flow-dead-end'), 'bpmn', 'standard'), 'error');
+  assert.equal(isStudyRule(noEnd, 'gost'), true);
+  assert.equal(isStudyRule(ruleOf('gost-decision-input'), 'gost'), false);
+  assert.equal(levelOf(ruleOf('gost-decision-input'), 'gost', 'standard'), levelOf(ruleOf('gost-decision-input'), 'gost'));
+  assert.equal(levelOf(ruleOf('flow-dead-end'), 'gost', 'standard'), 'warning');
+  assert.equal(levelOf(ruleOf('strict-dup-label'), 'dag', 'standard'), 'hint');
+  assert.equal(levelOf(ruleOf('flow-dead-end'), 'bpmn', 'standard'), 'warning');
 });
 
 test('rule check modes: BPMN start and end are always errors in the study mode, a warning by the standard', () => {
@@ -157,7 +164,7 @@ test('rule check modes: BPMN start and end are always errors in the study mode, 
   assert.equal(level('standard', 'flow-no-end'), 'warning');
   const header = parseDiagram('task a\ntask b', 'standard');
   assert.ok(header.problems.length > 0);
-  assert.equal(parseDiagram('diagram gost\nprocess p', 'standard').problems.find((item) => item.code === 'flow-no-start').severity, 'error');
+  assert.equal(parseDiagram('diagram gost\nprocess p', 'standard').problems.find((item) => item.code === 'flow-no-start').severity, 'warning');
 });
 
 test('rule check modes: a level "off" drops the problem, a bad standard level is refused', () => {
@@ -172,7 +179,12 @@ test('rule check modes: a level "off" drops the problem, a bad standard level is
 test('describeRule says a study rule is a DSLKit rule, not the standard', () => {
   assert.equal(describeRule('flow-no-end', 'en', RULES, 'bpmn').note, 'a DSLKit rule, not a requirement of the standard');
   assert.equal(describeRule('flow-no-end', 'ru', RULES, 'bpmn').note, 'правило DSLKit, не требование стандарта');
-  assert.equal(describeRule('flow-no-end', 'en', RULES, 'gost').note, undefined);
+  assert.equal(describeRule('flow-no-end', 'en', RULES, 'gost').note, 'a DSLKit rule, not a requirement of the standard');
+  assert.equal(describeRule('gost-decision-input', 'en', RULES, 'gost').note, undefined);
+  assert.equal(describeRule('class-mult', 'ru').origin, 'методика, не сверено со стандартом');
+  assert.equal(describeRule('class-mult', 'en').origin, 'a method, not checked against a standard');
+  assert.equal(describeRule('strict-dup-label', 'en').origin, 'a DSLKit check, not a notation rule');
+  assert.equal(describeRule('gost-decision-input', 'ru').origin, 'стандарт');
   assert.equal(describeRule('flow-no-end', 'en').note, undefined);
 });
 
