@@ -244,6 +244,36 @@
               <button type="button" class="button button--ghost" data-export="copy-png">Copy PNG</button>
               <button type="button" class="button button--ghost" data-export="copy-svg">Copy SVG</button>
             </div>
+            <div class="editor-print" role="group" aria-label="Print">
+              <p class="editor-menu__title" aria-hidden="true">Print</p>
+              <label class="editor-menu__field"
+                ><span>Sheet</span
+                ><select data-print="sheet">
+                  <option value="A4">A4</option>
+                  <option value="A3">A3</option>
+                  <option value="A5">A5</option>
+                  <option value="A2">A2</option>
+                  <option value="Letter">Letter</option>
+                </select></label
+              >
+              <label class="editor-menu__field"
+                ><span>Orientation</span
+                ><select data-print="orientation">
+                  <option value="auto">As the drawing</option>
+                  <option value="landscape">Landscape</option>
+                  <option value="portrait">Portrait</option>
+                </select></label
+              >
+              <label class="editor-menu__field"
+                ><span>Frame</span
+                ><select data-print="frame">
+                  <option value="simple">Simple frame</option>
+                  <option value="stamp">Frame with title block</option>
+                  <option value="none">No frame</option>
+                </select></label
+              >
+              <button type="button" class="button button--ghost" data-export="print">Print…</button>
+            </div>
             <p class="editor-menu__note" id="export-text-note" data-export-note></p>
           </div>
         </details>

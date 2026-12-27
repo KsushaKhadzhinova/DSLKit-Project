@@ -1,7 +1,7 @@
 import { problem, textWidth, wrap } from './common.js';
 import { checkFlow, defineGraph, plain } from './graph.js';
 import { fixed, sizer } from './svg.js';
-import { hasContainers, poolProblems, renderPools, withoutContainers } from './bpmn-pools.js';
+import { hasContainers, poolProblems, renderPools, sequenceOnly, withoutContainers } from './bpmn-pools.js';
 
 const still = (look) => () => look;
 const ARROW = still({ end: 'arrow' });
@@ -117,7 +117,7 @@ const bpmnGraph = defineGraph({
     inclusive: 'inclusive',
     parallel: 'parallel',
   },
-  edges: { flow: 'flow' },
+  edges: { flow: 'flow', message: 'message' },
   kinds: {
     pool: { shape: 'rect', size: sizer(120, 60, 'box', 18), text: plain, dot: 'shape=box, style=bold', mermaid: ['[', ']'], plantuml: 'rectangle' },
     lane: { shape: 'rect', size: sizer(120, 50, 'box', 18), text: plain, dot: 'shape=box', mermaid: ['[', ']'], plantuml: 'rectangle' },
@@ -150,9 +150,12 @@ const bpmnGraph = defineGraph({
       plantuml: 'node',
     },
   },
-  edgeKinds: { flow: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' } },
+  edgeKinds: {
+    flow: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' },
+    message: { look: still({ end: 'open', dash: true }), dot: 'style=dashed, arrowhead=onormal', mermaid: '-.->', plantuml: '..>' },
+  },
   validate: (whole) => {
-    const model = withoutContainers(whole);
+    const model = sequenceOnly(withoutContainers(whole));
     const count = degrees(model);
     const split = model.nodes
       .filter((node) => node.kind === 'task' && count.get(node.id).out > 1)

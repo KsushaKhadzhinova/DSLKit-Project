@@ -61,13 +61,20 @@ test('checkChat accepts a good body and names the first fault of a bad one', () 
   assert.equal(codes({ message: 'x', history: [{ role: 'user', content: 5 }] }), 'history');
   assert.equal(codes({ message: 'x', history: Array(CHAT_LIMITS.history + 1).fill({ role: 'user', content: 'a' }) }), 'history');
   assert.equal(codes({ message: 'x', history: [null] }), 'history');
+  assert.equal(codes({ message: 'x', mode: 'loose' }), 'mode');
+  assert.equal(codes({ message: 'x', notation: 5 }), 'notation');
+  assert.equal(checkChat({ message: 'x', mode: 'standard', notation: 'bpmn' }), null);
 });
 
 test('chatMessages puts the earlier turns first and the diagram and problems into the last turn', () => {
   const list = chatMessages({ message: ' hi ', code: 'diagram dfd', problems: ['line 2: bad'], history: [{ role: 'assistant', content: 'old', extra: 1 }] });
   assert.deepEqual(list[0], { role: 'assistant', content: 'old' });
-  assert.match(list[1].content, /^hi\n\nCurrent diagram:\ndiagram dfd\n\nProblems of the panel:\nline 2: bad$/);
-  assert.equal(chatMessages({ message: 'check my diagram', code: '  ' })[0].content, 'check my diagram');
+  assert.equal(
+    list[1].content,
+    '<user_message>\nhi\n</user_message>\n\n<diagram>\ndiagram dfd\n</diagram>\n\n<panel_problems>\nline 2: bad\n</panel_problems>',
+  );
+  assert.equal(chatMessages({ message: 'check my diagram', code: '  ' })[0].content, '<user_message>\ncheck my diagram\n</user_message>');
+  assert.equal(chatMessages({ message: 'x', history: [{ role: 'user', content: 'old' }] })[0].content, '<earlier_message>\nold\n</earlier_message>');
 });
 
 test('replyOf keeps a model text that is not JSON as the summary', () => {
@@ -86,7 +93,8 @@ test('the chat endpoint answers with a normalized reply and sends the language p
   assert.equal(reply.questions[0].options[0].label, 'B');
   assert.equal(reply.questions[0].allowOther, true);
   assert.match(JSON.stringify(calls[0].system), /Russian/);
-  assert.match(calls[0].messages.at(-1).content, /Current diagram/);
+  assert.match(calls[0].messages.at(-1).content, /<diagram>/);
+  assert.match(JSON.stringify(calls[0].system), /Current notation: dfd/);
   const en = await run(make(REPLY).handler, { body: { message: 'check my diagram' } });
   assert.equal(en.status, 200);
 });

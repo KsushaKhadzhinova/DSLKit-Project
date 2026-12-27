@@ -98,7 +98,7 @@
 | `Slow regular expressions (ReDoS ratchet)`        | в файле `site`, `server/src` или `tools` стало больше регулярных выражений с неограниченным ростом времени, чем записано в `ci/regex-lint/baseline.json` | `npm ci --prefix ci/regex-lint && node ci/regex-lint/run.mjs`     |
 | `Workflow security (zizmor)`                      | находка zizmor в `.github` (подстановка в скрипт, лишние права, незакреплённые действия)                                                                 | `pip install zizmor==1.33.1 && zizmor --offline .github`          |
 | `Dependency audit (all tools, high and critical)` | уязвимость high или critical в любой зависимости корня, `server`, `react-app`, `ci/regex-lint`, включая инструменты разработки                           | `npm audit --package-lock-only --audit-level=high` в папке        |
-| `Server load smoke test`                          | ответ не 2xx или p95 выше 5 с при 10 параллельных клиентах на временном сервере (SQLite). Задержка списка после всплеска только печатается               | `npm ci --prefix server && node ci/load-smoke.mjs`                |
+| `Server load smoke test`                          | ответ не 2xx или p95 выше 5 с при 10 параллельных клиентах на временном сервере (PostgreSQL). Задержка списка после всплеска только печатается           | `npm ci --prefix server && node ci/load-smoke.mjs`                |
 
 Записанные в `baseline.json` находки являются долгом, а не одобрением. После исправления уменьшите число: `node ci/regex-lint/run.mjs --update`.
 

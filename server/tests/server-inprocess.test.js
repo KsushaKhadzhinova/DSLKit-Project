@@ -1,10 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { randomSecret } = require('./helpers');
+const { randomSecret, pgDatabase } = require('./helpers');
 
 const entry = require.resolve('../src/server.js');
 
@@ -45,11 +42,11 @@ async function runEntry(env) {
 }
 
 test('the entry point starts in this process, sends reset mail through the configured mailer and stops on SIGTERM', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dslkit-inproc-'));
+  const pg = await pgDatabase();
   try {
     const { exitCode, lines } = await runEntry({
       PORT: '0',
-      DB_STORAGE: path.join(dir, 'db.sqlite'),
+      DATABASE_URL: pg.url,
       JWT_SECRET: randomSecret(),
       BCRYPT_ROUNDS: '4',
       RESEND_API_KEY: 're_test_key',
@@ -58,7 +55,7 @@ test('the entry point starts in this process, sends reset mail through the confi
     assert.equal(exitCode, 0);
     assert.ok(lines.some((l) => /listening on 127\.0\.0\.1:\d+/.test(l)));
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    await pg.drop();
   }
 });
 
