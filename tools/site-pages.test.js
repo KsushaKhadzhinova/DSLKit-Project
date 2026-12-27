@@ -43,7 +43,7 @@ test('the prices, the quotas and the structure of the pricing page are the same 
       .replace(/<[^<>]*>/g, ' ')
       .match(/\d+/g);
   assert.deepEqual(numbers(ru), numbers(en));
-  assert.deepEqual(numbers(ru), ['0', '5', '500', '50', '20', '5', '5', '100', '5000', '500', '200', '15']);
+  assert.deepEqual(numbers(ru), ['0', '20', '500', '50', '20', '5', '5', '100', '5000', '500', '200', '15']);
   assert.match(ru, /hreflang="x-default" href="https:\/\/dslkit\.app\/en\/pricing\.html"/);
   assert.match(ru, /lang-early\.js/);
   assert.doesNotMatch(en, /lang-early\.js/);

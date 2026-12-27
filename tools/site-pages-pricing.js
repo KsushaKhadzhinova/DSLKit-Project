@@ -1,6 +1,6 @@
 // The pricing page. The prices (in USD) and the quotas are written once and shared by both languages; the texts are in the dictionary.
 export const PLANS = {
-  free: { price: 0, perDay: 5, total: 500, storage: 50, ai: 20, aiPerMinute: 5 },
+  free: { price: 0, perDay: 20, total: 500, storage: 50, ai: 20, aiPerMinute: 5 },
   pro: { price: 5, perDay: 100, total: 5000, storage: 500, ai: 200, aiPerMinute: 15 },
 };
 
