@@ -29,7 +29,7 @@ Build with `npm run build` at the repository root. Set `SITE_ROOT=../dist` and `
 
 ## Contact requests and mail
 
-The `request.html` form is open to guests without registration and sends `POST /api/waitlist`. Protection: a limit of 5 requests per 30 minutes per address and a hidden honeypot field `website` (a bot-filled field gets a 202 answer and nothing is stored). Resubmitting the same email does not create a second record. Only an administrator reads the list: `GET /api/waitlist`, shown in the website settings as "Contact requests".
+The `request.html` form is open to guests without registration and sends `POST /api/waitlist`. Protection: a limit of 20 requests per 30 minutes per address and a hidden honeypot field `website` (a bot-filled field gets a 202 answer and nothing is stored). Resubmitting the same email does not create a second record. Only an administrator reads the list: `GET /api/waitlist`, shown in the website settings as "Contact requests".
 
 The application is stored in the database before any mail is sent. Mail goes through a queue over the Resend HTTPS API (no SMTP ports needed). The queue sends the applicant confirmation and the owner notification separately. On a failure only the unsent message is retried with a growing delay (up to 8 attempts), and the application is never lost.
 
@@ -49,26 +49,28 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 
 ## API (prefix `/api`, errors: `{"error":{"code","message","details?"}}`)
 
-| Method and path                            | Access         | Purpose                                                              |
-| ------------------------------------------ | -------------- | -------------------------------------------------------------------- |
-| `GET /health`                              | anyone         | liveness                                                             |
-| `POST /auth/register`                      | anyone         | register (always role `user`)                                        |
-| `POST /auth/login`                         | anyone         | sign in, returns access (10 min) and refresh (7 days) tokens         |
-| `POST /auth/refresh`                       | anyone         | refresh with rotation                                                |
-| `POST /auth/logout`                        | anyone         | revoke a refresh token                                               |
-| `POST /auth/password-reset/request`        | anyone         | mail a link; the 202 answer is always the same, rate limited         |
-| `POST /auth/password-reset/confirm`        | anyone         | new password with a one-time link (30 minutes); all sessions end     |
-| `GET /me`                                  | signed in      | own profile                                                          |
-| `DELETE /me`                               | signed in      | delete the account and its data; body `{"password"}`                 |
-| `GET /projects`                            | signed in      | list: `page`, `pageSize`, `q`, `sort`, `order`, `mine`, `visibility` |
-| `POST /projects`                           | signed in      | create                                                               |
-| `GET/PATCH/DELETE /projects/:id`           | per the matrix | read, update, delete                                                 |
-| `GET /projects/:id/members`                | owner, admin   | members                                                              |
-| `PUT/DELETE /projects/:id/members/:userId` | owner, admin   | grant (`read`/`write`) or revoke access                              |
-| `GET /users`                               | admin          | users with emails, paging and search                                 |
-| `PATCH /users/:id`                         | admin          | change a role (not one's own)                                        |
-| `POST /users/:id/unlock`                   | admin          | clear a login lockout                                                |
-| `GET /logs`                                | admin          | request log                                                          |
+| Method and path                            | Access         | Purpose                                                                                                                                                                                      |
+| ------------------------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                              | anyone         | liveness                                                                                                                                                                                     |
+| `POST /auth/register`                      | anyone         | starts a registration without a password (email and name): the 202 answer is the same for a new and a taken address; a new one gets a confirmation link, a taken one a notice of the attempt |
+| `POST /auth/confirm-email`                 | anyone         | the link of the letter (24 hours, once) and the password chosen by the owner of the mailbox: activates the account and returns a session                                                     |
+| `POST /auth/confirm-email/resend`          | anyone         | sends the link again; the 202 answer is always the same, one letter per account in 2 minutes, rate limited                                                                                   |
+| `POST /auth/login`                         | anyone         | sign in, returns access (10 min) and refresh (7 days) tokens                                                                                                                                 |
+| `POST /auth/refresh`                       | anyone         | refresh with rotation                                                                                                                                                                        |
+| `POST /auth/logout`                        | anyone         | revoke a refresh token                                                                                                                                                                       |
+| `POST /auth/password-reset/request`        | anyone         | mail a link; the 202 answer is always the same, rate limited                                                                                                                                 |
+| `POST /auth/password-reset/confirm`        | anyone         | new password with a one-time link (30 minutes); all sessions end                                                                                                                             |
+| `GET /me`                                  | signed in      | own profile                                                                                                                                                                                  |
+| `DELETE /me`                               | signed in      | delete the account and its data; body `{"password"}`                                                                                                                                         |
+| `GET /projects`                            | signed in      | list: `page`, `pageSize`, `q`, `sort`, `order`, `mine`, `visibility`                                                                                                                         |
+| `POST /projects`                           | signed in      | create                                                                                                                                                                                       |
+| `GET/PATCH/DELETE /projects/:id`           | per the matrix | read, update, delete                                                                                                                                                                         |
+| `GET /projects/:id/members`                | owner, admin   | members                                                                                                                                                                                      |
+| `PUT/DELETE /projects/:id/members/:userId` | owner, admin   | grant (`read`/`write`) or revoke access                                                                                                                                                      |
+| `GET /users`                               | admin          | users with emails, paging and search                                                                                                                                                         |
+| `PATCH /users/:id`                         | admin          | change a role (not one's own)                                                                                                                                                                |
+| `POST /users/:id/unlock`                   | admin          | clear a login lockout                                                                                                                                                                        |
+| `GET /logs`                                | admin          | request log                                                                                                                                                                                  |
 
 ## Security
 
@@ -87,7 +89,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 
 ## Quotas (SA-19, SA-22, SA-46)
 
-- At most `projectsPerDay` (5) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
+- At most `projectsPerDay` (20) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
 - The text of projects and their versions is at most `storageBytesPerUser` (50,000,000 characters) per account: 413 `storage_quota`.
 - A `PATCH /projects/:id` that changes nothing does not raise `rev` and adds no version.
 - `GET /projects` accepts `updatedSince` (ISO date) for incremental sync; answers over 1 KB are gzip-compressed when the client asks.

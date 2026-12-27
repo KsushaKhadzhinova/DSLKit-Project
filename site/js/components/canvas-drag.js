@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { setNodePosition } from '../utils/node-position.js';
 import { readCode, showCode } from './code-lines.js';
 
@@ -20,7 +19,7 @@ export const pointInDrawing = (svg, clientX, clientY) => {
 // The new place is written into the code as pos=XxY and the diagram is drawn again, so the code and the picture never differ.
 export const initCanvasDrag = ({ root = document } = {}) => {
   const page = root.querySelector('.app-page--editor');
-  const remote = page?.querySelector('.canvas__remote');
+  const remote = /** @type {HTMLElement | null | undefined} */ (page?.querySelector('.canvas__remote'));
   const codeLines = page?.querySelector('.code__lines');
   if (!remote || !codeLines) return null;
   let drag = null;
@@ -37,7 +36,7 @@ export const initCanvasDrag = ({ root = document } = {}) => {
 
   // Every block can be reached with the keyboard after each drawing.
   const prepare = () => {
-    const nodes = [...remote.querySelectorAll(NODE_ANY)];
+    const nodes = /** @type {any[]} */ ([...remote.querySelectorAll(NODE_ANY)]);
     // All boxes are measured before anything is inserted: a measurement after an insertion makes the browser lay the drawing out again.
     const boxes = nodes.map((node) => node.getBBox?.());
     nodes.forEach((node, index) => {
@@ -65,7 +64,7 @@ export const initCanvasDrag = ({ root = document } = {}) => {
   }).observe(remote, { childList: true });
   prepare();
 
-  remote.addEventListener('pointerdown', (event) => {
+  remote.addEventListener('pointerdown', (/** @type {any} */ event) => {
     // A second finger means a pinch (canvas-view.js): the block under the first finger stays where it was.
     if (drag && event.pointerType === 'touch') {
       finish(false);
@@ -80,7 +79,7 @@ export const initCanvasDrag = ({ root = document } = {}) => {
     node.setPointerCapture?.(event.pointerId);
     event.preventDefault();
   });
-  remote.addEventListener('pointermove', (event) => {
+  remote.addEventListener('pointermove', (/** @type {any} */ event) => {
     if (!drag) return;
     const point = pointInDrawing(drag.svg, event.clientX, event.clientY);
     drag.dx = point.x - drag.start.x;
@@ -98,7 +97,7 @@ export const initCanvasDrag = ({ root = document } = {}) => {
   remote.addEventListener('pointerup', () => finish(true));
   remote.addEventListener('pointercancel', () => finish(false));
 
-  remote.addEventListener('keydown', (event) => {
+  remote.addEventListener('keydown', (/** @type {any} */ event) => {
     const node = event.target.closest?.(NODE);
     const direction = ARROWS[event.key];
     if (!node || !direction) return;

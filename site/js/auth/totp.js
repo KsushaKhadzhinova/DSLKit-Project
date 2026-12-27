@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 // One-time codes of an authenticator application: TOTP of RFC 6238 over HOTP of RFC 4226, HMAC-SHA-1, 30 seconds, 6 digits.
 // Only the Web Crypto API is used, there is no dependency. The functions take `crypto` so that a test can pass its own.
 import { same, toHex } from './bytes.js';
@@ -42,10 +41,11 @@ export const totp = (secret, ms, crypto = globalThis.crypto) => hotp(secret, ste
 
 // The step of the code when it is right within `skew` steps of the time, and later than `lastStep` (a code is used once); otherwise null.
 // Every step of the window is computed and compared, so the time of the check does not tell which step matched.
+/** @param {string} secret @param {unknown} code @param {{ ms?: number, skew?: number, lastStep?: number, crypto?: Crypto }} options */
 export const verifyTotp = async (secret, code, { ms, skew = 1, lastStep = -1, crypto = globalThis.crypto } = {}) => {
   const given = String(code).replace(/\s+/g, '');
   if (!/^\d{6}$/.test(given) || base32Decode(secret) === null) return null;
-  const now = stepOf(ms);
+  const now = stepOf(/** @type {number} */ (ms));
   let found = null;
   for (let step = now - skew; step <= now + skew; step += 1) {
     const expected = await hotp(secret, step, crypto);
