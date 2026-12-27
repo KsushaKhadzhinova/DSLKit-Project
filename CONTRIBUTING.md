@@ -5,7 +5,7 @@
 1. Ветка: короткая, от свежего `origin/main`, имя `feat/…`, `fix/…`, `docs/…`, `ci/…`. Подробнее: [`docs/BRANCHES.md`](docs/BRANCHES.md).
 2. Один раз на машине: `npm ci` и `npm run hooks:install` (хук перед push ловит секреты, лишние файлы и подписи инструментов в коммитах).
 3. Перед push: `npm run verify` (lint, формат, тесты с покрытием 100%, страж репозитория).
-   Если изменился вид диаграмм, золотые SVG в `labs/06-async-api-storage/golden/` обновляются командой `UPDATE_GOLDEN=1 npm run test:golden` (разницу в diff нужно просмотреть).
+   Если изменился вид диаграмм, золотые файлы в `labs/06-async-api-storage/golden/` и `golden-export/` (SVG, Graphviz, Mermaid, PlantUML, draw.io, HTML) обновляются командой `UPDATE_GOLDEN=1 npm run test:golden` (разницу в diff нужно просмотреть).
    Свойства парсеров (fast-check, фиксированный seed) лежат в `labs/06-async-api-storage/notations-fuzz.test.js`; глубже локально: `FUZZ_RUNS=2000 FUZZ_SEED=<число> node --test <файл>`.
 4. Коммиты от имени владельца, на английском, без подписей инструментов и ИИ.
 5. Pull request по шаблону. Когда CI на ветке зелёный, автослияние само вливает ветку в `main`.

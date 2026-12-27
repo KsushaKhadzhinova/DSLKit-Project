@@ -22,6 +22,9 @@ The "strict study" mode (the default) applies every rule at its own level. In th
 
 - A box is a function named with a verb phrase. Arrows by side: input left, control top, output right, mechanism bottom (ICOM).
 - The A-0 context diagram holds one box; a decomposition diagram holds 3 to 6 boxes.
+- Box numbers: A-0 for the context, A1…A6 for a decomposition, in order from A1 (FIPS PUB 183, 3.3.3, rules 1-5). A diagram without box A1 is an error.
+- A box name or an arrow label is not made only of the words function, activity, process, input, output, control, mechanism (FIPS PUB 183, 3.3.3, rule 15).
+- The rules with clauses 3.2.2.3 and 3.3.3 are checked against the text of FIPS PUB 183 and marked as standard.
 - Every function has at least one control and at least one output.
 - Boxes are numbered in sequence; child nodes extend the number of the parent.
 - A control feedback is drawn "up and over", an input or mechanism feedback "down and under" (FIPS 183, 3.3.3, rule 12); the editor draws it so.

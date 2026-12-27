@@ -1,0 +1,11 @@
+@startuml
+title Checkout
+actor "Customer" as pCustomer
+participant "Online shop" as pShop
+participant "Bank" as pBank
+pCustomer -> pShop : place order
+pShop -> pBank : charge card
+pBank --> pShop : approved
+pShop ->> pCustomer : confirmation email
+pShop --> pCustomer : order accepted
+@enduml

@@ -102,12 +102,12 @@ const NAMES = {
 };
 
 const BOX = {
-  ru: 'box {id} "{id} Функция" {\n input: Вход\n control: Правило\n output: Выход\n}',
-  en: 'box {id} "{id} function" {\n input: Input\n control: Rule\n output: Output\n}',
+  ru: 'box {id} "{id} Функция" {\n input: Заготовка\n control: Правило\n output: Результат\n}',
+  en: 'box {id} "{id} function" {\n input: Material\n control: Rule\n output: Result\n}',
 };
 const BOX_MECHANISM = {
-  ru: 'box {id} "{id} Функция" {\n input: Вход\n control: Правило\n output: Выход\n mechanism: Исполнитель\n}',
-  en: 'box {id} "{id} function" {\n input: Input\n control: Rule\n output: Output\n mechanism: Performer\n}',
+  ru: 'box {id} "{id} Функция" {\n input: Заготовка\n control: Правило\n output: Результат\n mechanism: Исполнитель\n}',
+  en: 'box {id} "{id} function" {\n input: Material\n control: Rule\n output: Result\n mechanism: Performer\n}',
 };
 
 // Elements of the notations whose statements are not plain `<keyword> <id> "Label"` lines.

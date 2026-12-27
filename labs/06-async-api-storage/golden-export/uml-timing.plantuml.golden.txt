@@ -1,0 +1,17 @@
+@startuml
+title Crossing
+robust "Traffic light" as light
+robust "Car" as car
+@0
+light is "Red"
+car is "Stopped"
+@30
+light is "Green"
+car is "Moving"
+@60
+light is "Yellow"
+@70
+light is "Red"
+@80
+car is "Stopped"
+@enduml

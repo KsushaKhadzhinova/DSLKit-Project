@@ -1,0 +1,17 @@
+erDiagram
+  Customer {
+    int id PK
+    string email UK
+  }
+  Order {
+    int id PK
+    int customer_id FK
+    decimal total
+  }
+  Product {
+    int id PK
+    string name
+  }
+  Customer ||--o{ Order : "places"
+  Order }o--o{ Product : "contains"
+%% dslkit-source: ZGlhZ3JhbSBlcmQgIlNob3AiCmVudGl0eSBDdXN0b21lciB7CiAgaWQ6IGludCBwawogIGVtYWlsOiBzdHJpbmcgdW5pcXVlCn0KZW50aXR5IE9yZGVyIHsKICBpZDogaW50IHBrCiAgY3VzdG9tZXJfaWQ6IGludCBmayAtPiBDdXN0b21lcgogIHRvdGFsOiBkZWNpbWFsCn0KZW50aXR5IFByb2R1Y3QgewogIGlkOiBpbnQgcGsKICBuYW1lOiBzdHJpbmcKfQpyZWxhdGlvbnNoaXAgQ3VzdG9tZXIgMTpOIE9yZGVyICJwbGFjZXMiCnJlbGF0aW9uc2hpcCBPcmRlciBOOk0gUHJvZHVjdCAiY29udGFpbnMi
