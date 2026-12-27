@@ -15,6 +15,16 @@ const TEXTS = {
     aiWorking: 'ИИ проверяет диаграмму…',
     aiDone: 'Варианты ИИ добавлены.',
     aiNone: 'ИИ не предложил подходящих вариантов.',
+    explain: 'Объяснить простыми словами',
+    explaining: 'ИИ объясняет нарушения…',
+    explained: 'Объяснения ИИ ниже.',
+    explainFailed: 'ИИ недоступен, объяснения по правилам показаны выше.',
+    explainTitle: 'Объяснение ИИ',
+    fixTitle: 'Предложенное исправление',
+    fixApply: 'Применить исправление',
+    fixApplied: 'Исправление применено и проверено заново: ошибок {e}, предупреждений {w}.',
+    fixNone: 'Безопасного исправления ИИ не предложил: поправьте вручную.',
+    source: 'Источник: {text}',
     aiFailed: 'ИИ недоступен, показаны варианты по правилам.',
     clean: 'Ошибок и предупреждений нет. Диаграмма в порядке.',
     found: 'Найдено: ошибок {e}, предупреждений {w}, советов {i}.',
@@ -46,6 +56,16 @@ const TEXTS = {
     aiWorking: 'The AI is checking the diagram…',
     aiDone: 'The AI variants are added.',
     aiNone: 'The AI offered no suitable variants.',
+    explain: 'Explain in plain words',
+    explaining: 'The AI is explaining the violations…',
+    explained: 'The AI explanations are below.',
+    explainFailed: 'The AI is not available, the explanations by rules are shown above.',
+    explainTitle: 'AI explanation',
+    fixTitle: 'Suggested fix',
+    fixApply: 'Apply the fix',
+    fixApplied: 'The fix is applied and checked again: {e} errors, {w} warnings.',
+    fixNone: 'The AI offered no safe fix: correct it by hand.',
+    source: 'Source: {text}',
     aiFailed: 'The AI is not available, the variants by rules are shown.',
     clean: 'No errors and no warnings. The diagram is fine.',
     found: 'Found: {e} errors, {w} warnings, {i} hints.',
@@ -115,12 +135,16 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
   const againButton = button(t('again'), 'button button--primary');
   const aiButton = button(t('ai'));
   aiButton.hidden = true;
-  actions.append(againButton, aiButton);
+  const explainButton = button(t('explain'));
+  explainButton.hidden = true;
+  actions.append(againButton, explainButton, aiButton);
   const issuesTitle = el('h3', 'review__subtitle', t('issues'));
   const issuesList = el('ul', 'review__list');
   const variantsTitle = el('h3', 'review__subtitle', t('variants'));
   const variantsBox = el('div', 'review__variants');
-  panel.append(head, status, actions, issuesTitle, issuesList, variantsTitle, variantsBox);
+  const explainBox = el('section', 'review__explain');
+  explainBox.hidden = true;
+  panel.append(head, status, actions, issuesTitle, issuesList, explainBox, variantsTitle, variantsBox);
   page.append(panel);
 
   const issueItem = (issue) => {
@@ -184,6 +208,7 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
 
   const show = (code, result) => {
     current = { code, result };
+    explainBox.hidden = true;
     const count = (severity) => result.issues.filter((issue) => issue.severity === severity).length;
     const problems = result.issues.filter((issue) => issue.severity !== 'info').length;
     status.textContent = problems === 0 && count('info') === 0 ? t('clean') : t('found', { e: count('error'), w: count('warning'), i: count('info') });
@@ -221,6 +246,77 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
     return status.textContent;
   };
 
+  // The explanation of the violations: the server finds them by the rules, the model only words them; the fix is checked again before the page shows it.
+  const showExplain = (code, data) => {
+    const list = el('ul', 'review__list');
+    data.explanations.forEach((item) => {
+      const row = el('li', `review__item review__item--${item.level === 'hint' ? 'info' : item.level}`);
+      row.append(el('strong', 'review__severity', item.rule), el('span', 'review__message', item.text));
+      const link = el('a', 'review__location', t('line', { n: item.line }));
+      link.href = `#line-${item.line}`;
+      row.append(link);
+      if (item.source) row.append(el('span', 'review__fix', t('source', { text: item.source })));
+      list.append(row);
+    });
+    const nodes = [el('h3', 'review__subtitle', t('explainTitle')), list];
+    if (data.fix) {
+      const fix = data.fix;
+      const changes = el('ul', 'review__changes');
+      changes.append(...fix.changes.map((change) => el('li', '', change)));
+      const apply = button(t('fixApply'), 'button button--primary review__apply');
+      apply.dataset.explainApply = 'ai';
+      apply.addEventListener('click', () => {
+        showCode(root, codeLines, fix.source);
+        page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
+        const after = reviewCode(readCode(codeLines), { lang });
+        show(readCode(codeLines), after);
+        const count = (severity) => after.issues.filter((issue) => issue.severity === severity).length;
+        notify(root, t('fixApplied', { e: count('error'), w: count('warning') }), 'success');
+      });
+      const diff = el('div', 'review__diff');
+      const rows = diffLines(code, fix.source);
+      diff.append(
+        column(
+          t('left'),
+          rows.filter((row) => row.type !== 'add'),
+        ),
+        column(
+          t('right'),
+          rows.filter((row) => row.type !== 'del'),
+        ),
+      );
+      nodes.push(el('h3', 'review__subtitle', t('fixTitle')), changes, diff, apply);
+    } else if (data.explanations.length > 0) {
+      nodes.push(el('p', 'review__empty', t('fixNone')));
+    }
+    explainBox.replaceChildren(...nodes);
+    explainBox.hidden = false;
+  };
+
+  const askExplain = async () => {
+    const code = readCode(codeLines);
+    status.textContent = t('explaining');
+    panel.setAttribute('aria-busy', 'true');
+    explainButton.disabled = true;
+    try {
+      const answer = await call('/api/ai/explain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, lang }),
+      });
+      const data = await answer.json().catch(() => ({}));
+      if (!answer.ok || !Array.isArray(data.explanations)) throw new Error('refused');
+      showExplain(code, data);
+      status.textContent = t('explained');
+    } catch {
+      status.textContent = t('explainFailed');
+    } finally {
+      panel.setAttribute('aria-busy', 'false');
+      explainButton.disabled = false;
+    }
+    return status.textContent;
+  };
+
   const refreshAi = async () => {
     try {
       const answer = await call('/api/ai/status');
@@ -229,6 +325,7 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
       aiAvailable = false;
     }
     aiButton.hidden = !aiAvailable;
+    explainButton.hidden = !aiAvailable;
     return aiAvailable;
   };
 
@@ -247,7 +344,8 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
   const overlay = bindOverlay({ root, panel, close });
   againButton.addEventListener('click', check);
   aiButton.addEventListener('click', askAi);
+  explainButton.addEventListener('click', askExplain);
   closeButton.addEventListener('click', close);
   root.querySelectorAll('[data-review-open]').forEach((node) => node.addEventListener('click', open));
-  return { open, close, check, askAi, refreshAi, current: () => current };
+  return { open, close, check, askAi, askExplain, refreshAi, current: () => current };
 };
