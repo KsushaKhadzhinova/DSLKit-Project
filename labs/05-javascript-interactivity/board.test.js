@@ -295,7 +295,7 @@ test('the limits of the store are told to the user', () => {
   for (let index = 0; index < DAILY_LIMIT; index += 1) store.save({ title: `${index}`, notation: 'erd', source: '' });
   const page = open({ storage, clock: { at: Date.now() } });
   page.tool('rect', 0);
-  assert.match(page.status(), /5 новых/);
+  assert.match(page.status(), /20 новых/);
 });
 
 test('a browser that refuses to write, a full store and a board in the trash are told', () => {
