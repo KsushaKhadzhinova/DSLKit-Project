@@ -54,6 +54,16 @@ export const fontName = (fileName) =>
     .trim()
     .slice(0, FONT_LIMITS.maxName) || 'font';
 
+// The header after the signature is read as numbers only, nothing in the file is run: a WOFF carries its own total length at byte 8,
+// a TrueType or OpenType file lists its tables (a count, then 16 bytes for each) right after the signature.
+const hasFontHeader = (format, bytes) => {
+  if (bytes.byteLength < 12) return false;
+  const view = new DataView(bytes);
+  if (format === 'woff' || format === 'woff2') return view.getUint32(8) === bytes.byteLength;
+  const tables = view.getUint16(4);
+  return tables > 0 && tables <= 256 && bytes.byteLength >= 12 + tables * 16;
+};
+
 // Why a file is refused, or the format when it can be kept. The content is checked, not only the extension.
 export const checkFontFile = ({ name, bytes }) => {
   const format = String(name).toLowerCase().replace(/^.*\./, '');
@@ -61,7 +71,8 @@ export const checkFontFile = ({ name, bytes }) => {
   if (bytes.byteLength === 0) return { ok: false, reason: 'empty' };
   if (bytes.byteLength > FONT_LIMITS.maxBytes) return { ok: false, reason: 'size' };
   const head = [...new Uint8Array(bytes.slice(0, 4))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  return SIGNATURES[format].includes(head) ? { ok: true, format } : { ok: false, reason: 'content' };
+  if (!SIGNATURES[format].includes(head)) return { ok: false, reason: 'content' };
+  return hasFontHeader(format, bytes) ? { ok: true, format } : { ok: false, reason: 'content' };
 };
 
 // Every text of the drawing gets the family as an inline style, which wins over the attributes and the style sheets of the engines.
