@@ -1413,7 +1413,7 @@ export const MORE_RULES = [
     id: 'pert-time',
     notations: ['pert'],
     level: 'error',
-    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false, origin: 'method' },
     message: {
       ru: 'Время «{name}» у «{id}» не число: «{value}». Пишите неотрицательное число, например {name}=3',
       en: 'The time "{name}" of "{id}" is not a number: "{value}". Write a non-negative number, for example {name}=3',
@@ -1424,7 +1424,7 @@ export const MORE_RULES = [
     id: 'pert-both',
     notations: ['pert'],
     level: 'warning',
-    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false, origin: 'method' },
     message: {
       ru: 'У «{id}» заданы и duration, и оценки o, m, p: учтена только duration',
       en: '"{id}" has both duration and the estimates o, m, p: only duration is used',
@@ -1435,7 +1435,7 @@ export const MORE_RULES = [
     id: 'pert-no-time',
     notations: ['pert'],
     level: 'warning',
-    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false, origin: 'method' },
     message: {
       ru: 'У работы «{id}» нет оценки времени: задайте duration или o, m, p',
       en: 'The activity "{id}" has no time: give duration or o, m, p',
@@ -1446,7 +1446,7 @@ export const MORE_RULES = [
     id: 'pert-estimate-missing',
     notations: ['pert'],
     level: 'error',
-    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false, origin: 'method' },
     message: {
       ru: 'У работы «{id}» не хватает оценки «{name}»: для PERT нужны три оценки o, m, p',
       en: 'The activity "{id}" lacks the estimate "{name}": PERT needs the three estimates o, m, p',
@@ -1457,7 +1457,7 @@ export const MORE_RULES = [
     id: 'pert-order',
     notations: ['pert'],
     level: 'error',
-    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false, origin: 'method' },
     message: {
       ru: 'У работы «{id}» нарушен порядок оценок: нужно o ≤ m ≤ p',
       en: 'The estimates of "{id}" are out of order: o ≤ m ≤ p is required',
@@ -1471,7 +1471,7 @@ export const MORE_RULES = [
     id: 'pert-many-starts',
     notations: ['pert'],
     level: 'warning',
-    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false, origin: 'method' },
     message: {
       ru: 'У сети {n} начальных работ: у сетевого графика одно начальное событие',
       en: 'The network has {n} start nodes: a PERT network has one start event',
@@ -1482,7 +1482,7 @@ export const MORE_RULES = [
     id: 'pert-many-ends',
     notations: ['pert'],
     level: 'warning',
-    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false, origin: 'method' },
     message: {
       ru: 'У сети {n} конечных работ: у сетевого графика одно завершающее событие',
       en: 'The network has {n} end nodes: a PERT network has one end event',
@@ -1493,7 +1493,7 @@ export const MORE_RULES = [
     id: 'pert-cycle',
     notations: ['pert'],
     level: 'error',
-    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false, origin: 'method' },
     message: {
       ru: 'Работы замкнулись в кольцо: {path}',
       en: 'The activities form a loop: {path}',
@@ -1504,7 +1504,7 @@ export const MORE_RULES = [
     id: 'pert-critical',
     notations: ['pert'],
     level: 'hint',
-    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false },
+    source: { doc: 'PERT: DoD and NASA Guide, PERT/Cost, 1962', clause: null, verified: false, origin: 'method' },
     message: {
       ru: 'Критический путь: {path}, ожидаемая длительность {length}',
       en: 'Critical path: {path}, expected length {length}',
