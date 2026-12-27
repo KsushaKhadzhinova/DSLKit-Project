@@ -49,26 +49,28 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 
 ## API (prefix `/api`, errors: `{"error":{"code","message","details?"}}`)
 
-| Method and path                            | Access         | Purpose                                                              |
-| ------------------------------------------ | -------------- | -------------------------------------------------------------------- |
-| `GET /health`                              | anyone         | liveness                                                             |
-| `POST /auth/register`                      | anyone         | register (always role `user`)                                        |
-| `POST /auth/login`                         | anyone         | sign in, returns access (10 min) and refresh (7 days) tokens         |
-| `POST /auth/refresh`                       | anyone         | refresh with rotation                                                |
-| `POST /auth/logout`                        | anyone         | revoke a refresh token                                               |
-| `POST /auth/password-reset/request`        | anyone         | mail a link; the 202 answer is always the same, rate limited         |
-| `POST /auth/password-reset/confirm`        | anyone         | new password with a one-time link (30 minutes); all sessions end     |
-| `GET /me`                                  | signed in      | own profile                                                          |
-| `DELETE /me`                               | signed in      | delete the account and its data; body `{"password"}`                 |
-| `GET /projects`                            | signed in      | list: `page`, `pageSize`, `q`, `sort`, `order`, `mine`, `visibility` |
-| `POST /projects`                           | signed in      | create                                                               |
-| `GET/PATCH/DELETE /projects/:id`           | per the matrix | read, update, delete                                                 |
-| `GET /projects/:id/members`                | owner, admin   | members                                                              |
-| `PUT/DELETE /projects/:id/members/:userId` | owner, admin   | grant (`read`/`write`) or revoke access                              |
-| `GET /users`                               | admin          | users with emails, paging and search                                 |
-| `PATCH /users/:id`                         | admin          | change a role (not one's own)                                        |
-| `POST /users/:id/unlock`                   | admin          | clear a login lockout                                                |
-| `GET /logs`                                | admin          | request log                                                          |
+| Method and path                            | Access         | Purpose                                                                                                                                                                                      |
+| ------------------------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                              | anyone         | liveness                                                                                                                                                                                     |
+| `POST /auth/register`                      | anyone         | starts a registration without a password (email and name): the 202 answer is the same for a new and a taken address; a new one gets a confirmation link, a taken one a notice of the attempt |
+| `POST /auth/confirm-email`                 | anyone         | the link of the letter (24 hours, once) and the password chosen by the owner of the mailbox: activates the account and returns a session                                                     |
+| `POST /auth/confirm-email/resend`          | anyone         | sends the link again; the 202 answer is always the same, one letter per account in 2 minutes, rate limited                                                                                   |
+| `POST /auth/login`                         | anyone         | sign in, returns access (10 min) and refresh (7 days) tokens                                                                                                                                 |
+| `POST /auth/refresh`                       | anyone         | refresh with rotation                                                                                                                                                                        |
+| `POST /auth/logout`                        | anyone         | revoke a refresh token                                                                                                                                                                       |
+| `POST /auth/password-reset/request`        | anyone         | mail a link; the 202 answer is always the same, rate limited                                                                                                                                 |
+| `POST /auth/password-reset/confirm`        | anyone         | new password with a one-time link (30 minutes); all sessions end                                                                                                                             |
+| `GET /me`                                  | signed in      | own profile                                                                                                                                                                                  |
+| `DELETE /me`                               | signed in      | delete the account and its data; body `{"password"}`                                                                                                                                         |
+| `GET /projects`                            | signed in      | list: `page`, `pageSize`, `q`, `sort`, `order`, `mine`, `visibility`                                                                                                                         |
+| `POST /projects`                           | signed in      | create                                                                                                                                                                                       |
+| `GET/PATCH/DELETE /projects/:id`           | per the matrix | read, update, delete                                                                                                                                                                         |
+| `GET /projects/:id/members`                | owner, admin   | members                                                                                                                                                                                      |
+| `PUT/DELETE /projects/:id/members/:userId` | owner, admin   | grant (`read`/`write`) or revoke access                                                                                                                                                      |
+| `GET /users`                               | admin          | users with emails, paging and search                                                                                                                                                         |
+| `PATCH /users/:id`                         | admin          | change a role (not one's own)                                                                                                                                                                |
+| `POST /users/:id/unlock`                   | admin          | clear a login lockout                                                                                                                                                                        |
+| `GET /logs`                                | admin          | request log                                                                                                                                                                                  |
 
 ## Security
 
