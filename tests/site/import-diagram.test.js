@@ -107,7 +107,8 @@ test('a Mermaid sequence diagram keeps participants, aliases and the arrow kinds
   assert.match(text, /^Bank --> S : approved$/m);
   assert.match(text, /^S ->> C : email$/m);
   assert.match(text, /^S --> C : accepted$/m);
-  assert.deepEqual(result.skipped, ['Note', 'loop']);
+  assert.deepEqual(result.skipped, ['Note']);
+  assert.match(text, /^loop "every day"\nend$/m);
 });
 
 test('a PlantUML sequence diagram understands titles, quoted names, reversed arrows and the frame', () => {
@@ -140,7 +141,8 @@ activate Shop
   assert.match(text, /^Customer -> Shop : thanks$/m);
   assert.match(text, /^Bank --> Shop : late$/m);
   assert.match(text, /^Shop -> Bank$/m);
-  assert.deepEqual(result.skipped, ['activate']);
+  assert.deepEqual(result.skipped, []);
+  assert.match(text, /^activate Shop$/m);
 });
 
 test('a title that is empty falls back to the default name', () => {
