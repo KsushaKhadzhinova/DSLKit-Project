@@ -6,7 +6,7 @@ import { readCode, showCode } from '../../site/js/components/code-lines.js';
 import { initDashboard } from '../../site/js/components/dashboard.js';
 import { codeFromHash } from '../../site/js/components/editor-actions.js';
 import { PROJECT_AUTOSAVE_MS, initEditorProjects } from '../../site/js/components/editor-projects.js';
-import { TEMPLATES, TEMPLATES_RU } from '../../site/js/notations/index.js';
+import { NOTATION_KEYS, TEMPLATES, TEMPLATES_RU } from '../../site/js/notations/index.js';
 import { createProjectStore, titleOf } from '../../site/js/storage/projects.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
@@ -249,7 +249,7 @@ test('an empty list of projects says so, the shared examples and the trash are t
   assert.equal(document.querySelector('#section-lead').textContent, 'Проекты — ваши сохранённые диаграммы: их можно менять, переименовывать и удалять.');
   press(document.querySelector('[data-section="shared"]'));
   assert.equal(api.section(), 'shared');
-  assert.equal(visible().length, 35);
+  assert.equal(visible().length, NOTATION_KEYS.length);
   assert.equal(document.querySelector('.dashboard__title').textContent, 'Общие примеры');
   assert.equal(document.querySelector('#projects-empty').hidden, true);
   assert.match(document.querySelector('#section-lead').textContent, /только для просмотра/);
@@ -328,7 +328,7 @@ test('a shared example can be copied to the saved projects and opens its own sta
   const [copy] = createProjectStore({ storage }).list();
   assert.equal(copy.title, 'Обработка заказа');
   assert.equal(copy.source, TEMPLATES_RU.idef0);
-  assert.equal(visible().length, 35);
+  assert.equal(visible().length, NOTATION_KEYS.length);
   press(document.querySelector('[data-section="mine"]'));
   assert.deepEqual(visible(), ['Обработка заказа']);
 });
