@@ -1,0 +1,16 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Organisation";
+  labelloc=t;
+  n0 [label="Employee", shape=ellipse];
+  n1 [label="Manager", shape=ellipse];
+  n2 [label="Team", shape=ellipse];
+  n3 [label="Alice", shape=box];
+  n4 [label="Hiring", shape=box, style=rounded];
+  n1 -> n0 [arrowhead=empty, label="«isa»"];
+  n0 -> n2 [arrowhead=odiamond, label="«partof»"];
+  n3 -> n1 [style=dashed, arrowhead=vee, label="«instanceof»"];
+  n1 -> n4 [arrowhead=normal, label="performs"];
+}

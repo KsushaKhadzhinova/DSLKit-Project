@@ -1,0 +1,19 @@
+@startuml
+left to right direction
+title Order fulfilment
+rectangle "Receive order" as n0
+rectangle "X" as n1
+rectangle "Check stock" as n2
+rectangle "Reject order" as n3
+rectangle "X" as n4
+rectangle "Close order" as n5
+rectangle "Stock policy" as n6
+n0 --> n1
+n1 --> n2
+n1 --> n3
+n2 --> n4
+n3 --> n4
+n4 --> n5
+n6 ..> n2
+' dslkit-source: ZGlhZ3JhbSBpZGVmMyAiT3JkZXIgZnVsZmlsbWVudCIKdW9iIHUxICJSZWNlaXZlIG9yZGVyIiBwb3M9MTEweDE4MAp4b3IgajEgcG9zPTI2MHgxODAKdW9iIHUyICJDaGVjayBzdG9jayIgcG9zPTQ0MHgxMzAKdW9iIHUzICJSZWplY3Qgb3JkZXIiIHBvcz00NDB4MjQwCnhvciBqMiBwb3M9NjIweDE4MAp1b2IgdTQgIkNsb3NlIG9yZGVyIiBwb3M9NzgweDE4MApyZWZlcmVudCByMSAiU3RvY2sgcG9saWN5IiBwb3M9NDQweDUwCnByZWNlZGVuY2UgdTEgLT4gajEKcHJlY2VkZW5jZSBqMSAtPiB1MgpwcmVjZWRlbmNlIGoxIC0+IHUzCnByZWNlZGVuY2UgdTIgLT4gajIKcHJlY2VkZW5jZSB1MyAtPiBqMgpwcmVjZWRlbmNlIGoyIC0+IHU0CnJlbGF0aW9uYWwgcjEgLT4gdTI=
+@enduml

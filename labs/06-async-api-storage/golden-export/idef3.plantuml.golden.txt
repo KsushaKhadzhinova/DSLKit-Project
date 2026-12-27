@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+title Order fulfilment
+rectangle "Receive order" as n0
+rectangle "X" as n1
+rectangle "Check stock" as n2
+rectangle "Reject order" as n3
+rectangle "X" as n4
+rectangle "Close order" as n5
+rectangle "Stock policy" as n6
+n0 --> n1
+n1 --> n2
+n1 --> n3
+n2 --> n4
+n3 --> n4
+n4 --> n5
+n6 ..> n2
+@enduml

@@ -1,0 +1,11 @@
+gantt
+  title Release plan
+  dateFormat YYYY-MM-DD
+  axisFormat %d
+  section Plan
+  Test :crit, t3, after t2, 6d
+  Write docs :t4, 2026-01-05, 7d
+  Release :milestone, crit, t5, after t3 t4, 0d
+  section Preparation
+  Design :crit, done, t1, 2026-01-01, 5d
+  Build :crit, t2, after t1, 10d

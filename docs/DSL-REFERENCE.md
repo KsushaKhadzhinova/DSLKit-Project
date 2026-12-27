@@ -28,31 +28,31 @@ string     = '"' , { char | "\\" , any } , '"' ;
 
 ## API
 
-| Method | Path                       | Body and answer                                                                                   |
-| ------ | -------------------------- | ------------------------------------------------------------------------------------------------- |
-| GET    | `/api/notations`           | { notations: [{ id, short, name, header, formats, nodes, edges }] }                               |
-| GET    | `/api/grammar`             | { grammar, header }                                                                               |
-| GET    | `/api/engines`             | { own, external: [{ id, endpoint }] }                                                             |
-| POST   | `/api/validate`            | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] }            |
-| POST   | `/api/parse`               | { source, lang } -> { notation, valid, problems, model }                                          |
-| POST   | `/api/generate`            | { source, format, lang } -> { notation, format, text }                                            |
-| POST   | `/api/render`              | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
-| POST   | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL)                           |
+| Method | Path | Body and answer |
+| --- | --- | --- |
+| GET | `/api/notations` | { notations: [{ id, short, name, header, formats, nodes, edges }] } |
+| GET | `/api/grammar` | { grammar, header } |
+| GET | `/api/engines` | { own, external: [{ id, endpoint }] } |
+| POST | `/api/validate` | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] } |
+| POST | `/api/parse` | { source, lang } -> { notation, valid, problems, model } |
+| POST | `/api/generate` | { source, format, lang } -> { notation, format, text } |
+| POST | `/api/render` | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
+| POST | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL) |
 
 ## Импорт файлов и картинок
 
 Мастер «Автоматическое построение» принимает файлы до 10 МБ. Формат определяется по содержимому, затем по расширению. Структурные форматы читает детерминированный импортёр без ключа ИИ (site/js/utils/diagram-file-import.js), картинки и PDF читает только ИИ сервера. Связи Mermaid всех видов (`--o`, `--x`, `<-->`, `==>`, `-.->`) становятся обычными связями: вид наконечника и двусторонность не переносятся. CSV читается по RFC 4180. Обрезанные до 80 знаков подписи, узлы с повторным id и незакрытая кавычка CSV перечисляются в замечаниях.
 
-| Формат                                                                               | Результат                                                      |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| draw.io (.drawio, .dio, сжатое и несжатое), SVG (экспорт draw.io, Graphviz, Mermaid) | блок-схема ГОСТ, BPMN или граф, положения pos=XxY сохраняются  |
-| JSON (nodes и edges, Cytoscape, Excalidraw, Lucid)                                   | граф или блок-схема ГОСТ                                       |
-| BPMN 2.0 XML (.bpmn)                                                                 | BPMN с положениями из BPMNShape                                |
-| XMI (.xmi, .uml)                                                                     | UML, диаграмма классов                                         |
-| GraphML, GEXF, DOT (.dot, .gv), CSV и TSV со связями                                 | граф                                                           |
-| Visio (.vdx, .vsdx)                                                                  | блок-схема ГОСТ или граф                                       |
-| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), текст    | существующий импорт блок-схем, последовательностей и состояний |
-| png, jpeg, webp, gif, pdf                                                            | только ИИ с ключом на сервере; BMP не принимается              |
+| Формат | Результат |
+| --- | --- |
+| draw.io (.drawio, .dio, сжатое и несжатое), SVG (экспорт draw.io, Graphviz, Mermaid) | блок-схема ГОСТ, BPMN или граф, положения pos=XxY сохраняются |
+| JSON (nodes и edges, Cytoscape, Excalidraw, Lucid) | граф или блок-схема ГОСТ |
+| BPMN 2.0 XML (.bpmn) | BPMN с положениями из BPMNShape |
+| XMI (.xmi, .uml) | UML, диаграмма классов |
+| GraphML, GEXF, DOT (.dot, .gv), CSV и TSV со связями | граф |
+| Visio (.vdx, .vsdx) | блок-схема ГОСТ или граф |
+| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), текст | существующий импорт блок-схем, последовательностей и состояний |
+| png, jpeg, webp, gif, pdf | только ИИ с ключом на сервере; BMP не принимается |
 
 ## Нотации
 
@@ -1069,11 +1069,22 @@ diagram uml sequence "Оформление заказа"
 actor Покупатель
 participant Магазин "Интернет-магазин"
 participant Банк
+participant Курьер
 Покупатель -> Магазин : оформить заказ
+loop "для каждого товара"
+  Магазин -> Магазин : зарезервировать товар
+end
 Магазин -> Банк : списать с карты
 Банк --> Магазин : одобрено
-Магазин ->> Покупатель : письмо с подтверждением
-Магазин --> Покупатель : заказ принят
+alt "оплата прошла"
+  Магазин --> Покупатель : заказ принят
+  create Курьер
+  Магазин -> Курьер : новая доставка
+  Курьер --> Магазин : доставлено
+  destroy Курьер
+else "оплата отклонена"
+  Магазин ->> Покупатель : уведомление об отказе
+end
 ```
 
 Тот же пример на английском:
@@ -1083,11 +1094,22 @@ diagram uml sequence "Checkout"
 actor Customer
 participant Shop "Online shop"
 participant Bank
+participant Courier
 Customer -> Shop : place order
+loop "each item"
+  Shop -> Shop : reserve stock
+end
 Shop -> Bank : charge card
 Bank --> Shop : approved
-Shop ->> Customer : confirmation email
-Shop --> Customer : order accepted
+alt "payment accepted"
+  Shop --> Customer : order accepted
+  create Courier
+  Shop -> Courier : new delivery
+  Courier --> Shop : delivered
+  destroy Courier
+else "payment declined"
+  Shop ->> Customer : rejection notice
+end
 ```
 
 ### UML — диаграмма коммуникации

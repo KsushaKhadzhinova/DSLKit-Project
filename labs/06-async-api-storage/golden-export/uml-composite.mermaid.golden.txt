@@ -1,0 +1,12 @@
+flowchart LR
+  n0[["Car"]]
+  n1["Engine"]
+  n2["Gearbox"]
+  n3["Wheel"]
+  n4["drive"]
+  n5["input"]
+  n6["output"]
+  n7["axle"]
+  n4 ---|"torque"| n5
+  n6 ---|"torque"| n7
+  %% dslkit {"notation":"uml-composite","title":"Car","nodes":{"n0":{"id":"car","word":"classifier"},"n1":{"id":"engine","word":"part"},"n2":{"id":"gearbox","word":"part"},"n3":{"id":"wheel","word":"part"},"n4":{"id":"p1","word":"port"},"n5":{"id":"p2","word":"port"},"n6":{"id":"p3","word":"port"},"n7":{"id":"p4","word":"port"}},"edges":["connect","connect"]}

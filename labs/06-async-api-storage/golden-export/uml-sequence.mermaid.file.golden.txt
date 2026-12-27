@@ -1,0 +1,10 @@
+sequenceDiagram
+  actor pCustomer as Customer
+  participant pShop as Online shop
+  participant pBank as Bank
+  pCustomer->>pShop: place order
+  pShop->>pBank: charge card
+  pBank-->>pShop: approved
+  pShop-)pCustomer: confirmation email
+  pShop-->>pCustomer: order accepted
+%% dslkit-source: ZGlhZ3JhbSB1bWwgc2VxdWVuY2UgIkNoZWNrb3V0IgphY3RvciBDdXN0b21lcgpwYXJ0aWNpcGFudCBTaG9wICJPbmxpbmUgc2hvcCIKcGFydGljaXBhbnQgQmFuawpDdXN0b21lciAtPiBTaG9wIDogcGxhY2Ugb3JkZXIKU2hvcCAtPiBCYW5rIDogY2hhcmdlIGNhcmQKQmFuayAtLT4gU2hvcCA6IGFwcHJvdmVkClNob3AgLT4+IEN1c3RvbWVyIDogY29uZmlybWF0aW9uIGVtYWlsClNob3AgLS0+IEN1c3RvbWVyIDogb3JkZXIgYWNjZXB0ZWQ=

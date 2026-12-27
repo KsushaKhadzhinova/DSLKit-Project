@@ -1,0 +1,11 @@
+flowchart LR
+  n0[["Web UI"]]
+  n1[["Order API"]]
+  n2[["Database driver"]]
+  n3(("IOrder"))
+  n4(("ISql"))
+  n1 --- n3
+  n0 -.-> n3
+  n1 -.-> n4
+  n2 --- n4
+  %% dslkit {"notation":"uml-component","title":"Shop services","nodes":{"n0":{"id":"web","word":"component"},"n1":{"id":"api","word":"component"},"n2":{"id":"db","word":"component"},"n3":{"id":"IOrder","word":"interface"},"n4":{"id":"ISql","word":"interface"}},"edges":["provide","require","require","provide"]}

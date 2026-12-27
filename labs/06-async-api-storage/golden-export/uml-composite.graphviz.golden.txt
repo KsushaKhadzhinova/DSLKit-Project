@@ -1,0 +1,17 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Car";
+  labelloc=t;
+  n0 [label="Car", shape=box, style=bold];
+  n1 [label="Engine", shape=box];
+  n2 [label="Gearbox", shape=box];
+  n3 [label="Wheel", shape=box];
+  n4 [label="drive", shape=square, width=0.2];
+  n5 [label="input", shape=square, width=0.2];
+  n6 [label="output", shape=square, width=0.2];
+  n7 [label="axle", shape=square, width=0.2];
+  n4 -> n5 [arrowhead=none, label="torque"];
+  n6 -> n7 [arrowhead=none, label="torque"];
+}
