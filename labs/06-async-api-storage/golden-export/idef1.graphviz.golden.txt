@@ -1,0 +1,10 @@
+digraph diagram {
+  rankdir=LR;
+  node [shape=none, fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Order information";
+  labelloc=t;
+  e0 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD BGCOLOR="#e2e8f0"><B>Customer</B></TD></TR><TR><TD ALIGN="LEFT">PK id : int</TD></TR><TR><TD ALIGN="LEFT">name : string</TD></TR></TABLE>>];
+  e1 [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"><TR><TD BGCOLOR="#e2e8f0"><B>Order</B></TD></TR><TR><TD ALIGN="LEFT">PK id : int</TD></TR><TR><TD ALIGN="LEFT">total : decimal</TD></TR></TABLE>>];
+  e0 -> e1 [dir=both, arrowtail=teetee, arrowhead=crow, label="places"];
+}

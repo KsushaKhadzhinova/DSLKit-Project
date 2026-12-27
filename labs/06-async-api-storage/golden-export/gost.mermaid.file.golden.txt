@@ -1,0 +1,18 @@
+flowchart LR
+  n0(["Start"])
+  n1[/"Input n"/]
+  n2{{"sum = 0"}}
+  n3[/"i = 1..n"\]
+  n4["sum = sum + i, i = i + 1"]
+  n5[\"i = 1..n"/]
+  n6[/"Output sum"/]
+  n7(["End"])
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 --> n7
+  %% dslkit {"notation":"gost","title":"Sum of numbers","nodes":{"n0":{"id":"s","word":"start"},"n1":{"id":"in","word":"io"},"n2":{"id":"p","word":"preparation"},"n3":{"id":"ls","word":"loopstart"},"n4":{"id":"a","word":"process"},"n5":{"id":"le","word":"loopend"},"n6":{"id":"out","word":"io"},"n7":{"id":"e","word":"end"}},"edges":["flow","flow","flow","flow","flow","flow","flow"]}
+%% dslkit-source: ZGlhZ3JhbSBnb3N0ICJTdW0gb2YgbnVtYmVycyIKc3RhcnQgcyAiU3RhcnQiCmlvIGluICJJbnB1dCBuIgpwcmVwYXJhdGlvbiBwICJzdW0gPSAwIgpsb29wc3RhcnQgbHMgImkgPSAxLi5uIgpwcm9jZXNzIGEgInN1bSA9IHN1bSArIGksIGkgPSBpICsgMSIKbG9vcGVuZCBsZSAiaSA9IDEuLm4iCmlvIG91dCAiT3V0cHV0IHN1bSIKZW5kIGUgIkVuZCIKZmxvdyBzIC0+IGluCmZsb3cgaW4gLT4gcApmbG93IHAgLT4gbHMKZmxvdyBscyAtPiBhCmZsb3cgYSAtPiBsZQpmbG93IGxlIC0+IG91dApmbG93IG91dCAtPiBl

@@ -1,0 +1,22 @@
+@startuml
+title Checkout
+actor "Customer" as pCustomer
+participant "Online shop" as pShop
+participant "Bank" as pBank
+participant "Courier" as pCourier
+pCustomer -> pShop : place order
+loop each item
+pShop -> pShop : reserve stock
+end
+pShop -> pBank : charge card
+pBank --> pShop : approved
+alt payment accepted
+pShop --> pCustomer : order accepted
+create pCourier
+pShop -> pCourier : new delivery
+pCourier --> pShop : delivered
+destroy pCourier
+else payment declined
+pShop ->> pCustomer : rejection notice
+end
+@enduml

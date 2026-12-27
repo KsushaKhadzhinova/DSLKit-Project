@@ -1,0 +1,19 @@
+@startuml
+left to right direction
+title Order handling
+circle "Order received" as n0
+rectangle "Check order" as n1
+diamond "In stock?" as n2
+rectangle "Ship goods" as n3
+rectangle "Notify customer" as n4
+diamond "Merge" as n5
+usecase "Done" as n6
+n0 --> n1
+n1 --> n2
+n2 --> n3 : yes
+n2 --> n4 : no
+n3 --> n5
+n4 --> n5
+n5 --> n6
+' dslkit-source: ZGlhZ3JhbSBicG1uICJPcmRlciBoYW5kbGluZyIKc3RhcnQgcyAiT3JkZXIgcmVjZWl2ZWQiCnRhc2sgdDEgIkNoZWNrIG9yZGVyIgpleGNsdXNpdmUgZzEgIkluIHN0b2NrPyIKdGFzayB0MiAiU2hpcCBnb29kcyIKdGFzayB0MyAiTm90aWZ5IGN1c3RvbWVyIgpleGNsdXNpdmUgZzIgIk1lcmdlIgplbmQgZSAiRG9uZSIKZmxvdyBzIC0+IHQxCmZsb3cgdDEgLT4gZzEKZmxvdyBnMSAtPiB0MiAieWVzIgpmbG93IGcxIC0+IHQzICJubyIKZmxvdyB0MiAtPiBnMgpmbG93IHQzIC0+IGcyCmZsb3cgZzIgLT4gZQ==
+@enduml

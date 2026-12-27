@@ -86,10 +86,10 @@ test('a project and a template without a title keep an empty title and are named
 });
 
 test('the quota text is a dictionary lookup in both languages', () => {
-  assert.equal(quotaLabel(2, 'ru'), 'Бета: сегодня создано 2 из 5');
-  assert.equal(quotaLabel(2, 'en'), 'Beta: 2 of 5 created today');
-  assert.equal(quotaLabel(6, 'en'), 'Beta: 6 created today, the limit of 5 a day is exceeded');
-  assert.equal(quotaLabel(6, 'ru'), 'Бета: сегодня создано 6, лимит 5 в день превышен');
+  assert.equal(quotaLabel(2, 'ru'), 'Бета: сегодня создано 2 из 20');
+  assert.equal(quotaLabel(2, 'en'), 'Beta: 2 of 20 created today');
+  assert.equal(quotaLabel(21, 'en'), 'Beta: 21 created today, the limit of 20 a day is exceeded');
+  assert.equal(quotaLabel(21, 'ru'), 'Бета: сегодня создано 21, лимит 20 в день превышен');
   assert.equal(quotaLabel(9, 'de', true), 'Бета: сегодня создано 9, без дневного лимита');
 });
 

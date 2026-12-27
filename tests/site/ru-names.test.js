@@ -18,7 +18,8 @@ test('every notation accepts Russian names of its elements: the same checks, a d
   for (const key of Object.keys(NOTATIONS)) {
     const source = TEMPLATES[key];
     const base = parseDiagram(source);
-    const ids = idsOf(base);
+    // The box numbers of IDEF0 are fixed by FIPS PUB 183 (A-0, A1 to A6), so they are not renamed.
+    const ids = key === 'idef0' ? [] : idsOf(base);
     let renamed = source;
     ids.forEach((id, index) => {
       renamed = renamed.replace(new RegExp(`(?<![\\w."])${escape(id)}(?![\\w"-])`, 'g'), `Узел${index + 1}`);

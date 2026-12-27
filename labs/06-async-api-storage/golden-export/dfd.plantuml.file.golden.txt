@@ -1,0 +1,16 @@
+@startuml
+left to right direction
+title Online order
+rectangle "Customer" as n0
+rectangle "Payment bank" as n1
+usecase "Validate order" as n2
+usecase "Take payment" as n3
+database "Orders" as n4
+n0 --> n2 : order
+n2 --> n4 : valid order
+n4 --> n3 : order to pay
+n3 --> n1 : payment request
+n1 --> n3 : payment result
+n3 --> n0 : receipt
+' dslkit-source: ZGlhZ3JhbSBkZmQgIk9ubGluZSBvcmRlciIKZW50aXR5IEN1c3RvbWVyCmVudGl0eSBCYW5rICJQYXltZW50IGJhbmsiCnByb2Nlc3MgMSAiVmFsaWRhdGUgb3JkZXIiCnByb2Nlc3MgMiAiVGFrZSBwYXltZW50IgpzdG9yZSBEMSAiT3JkZXJzIgpmbG93IEN1c3RvbWVyIC0+IDEgIm9yZGVyIgpmbG93IDEgLT4gRDEgInZhbGlkIG9yZGVyIgpmbG93IEQxIC0+IDIgIm9yZGVyIHRvIHBheSIKZmxvdyAyIC0+IEJhbmsgInBheW1lbnQgcmVxdWVzdCIKZmxvdyBCYW5rIC0+IDIgInBheW1lbnQgcmVzdWx0IgpmbG93IDIgLT4gQ3VzdG9tZXIgInJlY2VpcHQi
+@enduml

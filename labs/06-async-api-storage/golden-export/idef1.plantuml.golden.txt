@@ -1,0 +1,16 @@
+@startuml
+hide circle
+left to right direction
+title Order information
+entity "Customer" as e0 {
+  * id : int
+  --
+  name : string
+}
+entity "Order" as e1 {
+  * id : int
+  --
+  total : decimal
+}
+e0 ||--o{ e1 : places
+@enduml

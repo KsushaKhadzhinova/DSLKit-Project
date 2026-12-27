@@ -1,5 +1,6 @@
 import { buildUpstreamBody } from './ai-upstream-body.js';
 import { parseReply, systemPrompt } from './ai-reply.js';
+import { checkTopic, refusalReply, replyOnTopic } from './ai-topic.js';
 
 // The mode "chat" of the AI endpoints: one turn of a conversation. The page sends the message, the current diagram, the problems of the panel
 // and the earlier turns; the answer is a reply in the shape of ai-reply.js (summary, question cards, status, diagram changes, next steps).
@@ -62,6 +63,12 @@ export const replyOf = (text) =>
     nextSteps: [],
   };
 
+// A lone question outside a talk about a diagram, and any attempt to change the rules, is refused before the model is called.
+const questionOnTopic = (body) => {
+  const context = (body.code ?? '').trim() !== '' || (body.history ?? []).length > 0;
+  return checkTopic(body.message, { neutral: context }).ok;
+};
+
 // ctx: { req, res, config, ask, readBody, json, fail, rateLimited, exhausted } from the handler of ai-api.js.
 export const handleChat = async (c) => {
   const { req, res, config } = c;
@@ -78,11 +85,17 @@ export const handleChat = async (c) => {
   if (bad) return c.fail(res, bad.code === 'too-large' ? 413 : 400, bad.code, bad.message);
   const wait = c.rateLimited();
   if (wait > 0) return c.fail(res, 429, 'rate-limit', 'Too many requests, try again later', { retryAfter: wait }, { 'Retry-After': String(wait) });
+  // Before the model: a question about something else is refused for free. After it: a reply that is not about diagrams is replaced.
+  const lang = body.lang ?? 'en';
+  if (!questionOnTopic(body)) return c.json(res, 200, { reply: refusalReply(lang), model: config.model, refused: true });
   if (await c.exhausted()) return true;
   try {
-    const upstream = buildUpstreamBody(systemPrompt(body.lang ?? 'en'), chatMessages(body));
+    const upstream = buildUpstreamBody(systemPrompt(lang), chatMessages(body));
     const text = await c.ask(config, upstream.system, upstream.messages);
-    return c.json(res, 200, { reply: replyOf(text), model: config.model });
+    const reply = replyOf(text);
+    return replyOnTopic(reply)
+      ? c.json(res, 200, { reply, model: config.model })
+      : c.json(res, 200, { reply: refusalReply(lang), model: config.model, refused: true });
   } catch {
     return c.fail(res, 502, 'upstream', 'The AI service failed, try again later');
   }
