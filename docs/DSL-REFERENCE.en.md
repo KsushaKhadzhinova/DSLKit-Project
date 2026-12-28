@@ -1703,3 +1703,7 @@ depends build -> test
 depends test -> release
 depends docs -> release
 ```
+
+## DSL version
+
+The first comment line may carry the version: `// dsl-version: 2`. A file without the line is version 1. `migrateDsl` (`site/js/utils/dsl-version.js`) brings an older file to the current version step by step without dropping a line of the diagram, and writes the line. A file of a newer version is left unchanged and a warning is given.
