@@ -36,20 +36,15 @@ if (!process.env.TEST_PG_URL) {
   console.error('TEST_PG_URL is required: PostgreSQL is the only database');
   process.exit(1);
 }
-let env;
-let admin;
-let database;
-{
-  const { Client } = require('pg');
-  admin = new Client({ connectionString: process.env.TEST_PG_URL });
-  await admin.connect();
-  database = `upgrade_${randomBytes(6).toString('hex')}`;
-  await admin.query(`CREATE DATABASE ${database}`);
-  const url = new URL(process.env.TEST_PG_URL);
-  url.pathname = `/${database}`;
-  // DB_DIALECT is read by the previous version of the code, the current one ignores it.
-  env = { DB_DIALECT: 'postgres', DATABASE_URL: url.href };
-}
+const { Client } = require('pg');
+const admin = new Client({ connectionString: process.env.TEST_PG_URL });
+await admin.connect();
+const database = `upgrade_${randomBytes(6).toString('hex')}`;
+await admin.query(`CREATE DATABASE ${database}`);
+const url = new URL(process.env.TEST_PG_URL);
+url.pathname = `/${database}`;
+// DB_DIALECT is read by the previous version of the code, the current one ignores it.
+const env = { DB_DIALECT: 'postgres', DATABASE_URL: url.href };
 
 const opened = [];
 async function open(code) {
@@ -79,9 +74,7 @@ try {
 } finally {
   // Closed here also after a failure: an open file cannot be removed on Windows, and that error would hide the real one.
   await Promise.all(opened.map((sequelize) => sequelize.close().catch(() => {})));
-  if (admin) {
-    await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
-    await admin.end();
-  }
+  await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
+  await admin.end();
   rmSync(temp, { recursive: true, force: true });
 }
