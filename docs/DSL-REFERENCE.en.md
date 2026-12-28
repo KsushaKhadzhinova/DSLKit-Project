@@ -658,11 +658,8 @@ depend test -> package
 ### UML — class diagram
 
 - Header: `diagram uml class`
-- Elements: `class`, `abstract class`, `interface`; a stereotype goes after the name: `class Customer <<entity>>`
-- Members: `+` public, `-` private, `#` protected, `~` package; `/name` is a derived attribute; `{static}` (drawn underlined) and `{abstract}` (italic) stand before the name; an attribute is `name: Type [0..*] = default`
-- Links: `--|>` inheritance, `..|>` realization, `-->` and `--` association, `o--` aggregation, `*--` composition, `..>` dependency; an end is `"multiplicity"` or `"multiplicity : role"`
-- Checks: abstract operations only in an abstract class, abstract attributes and static abstract members are errors, interface members are public, a role does not repeat an attribute name, multiplicity and role only on association-like links
-- Export: graphviz, mermaid, plantuml, SVG
+- Elements: written in the code, see the example
+- Links: written in the code, see the example
 - Export: graphviz, mermaid, plantuml
 
 Example:
@@ -672,15 +669,18 @@ diagram uml class "Shop"
 abstract class Person pos=170x120 {
   - name: String
   + getName(): String
+  {abstract} + describe(): String
 }
 interface Payable pos=520x120 {
   + pay(amount: Money): Receipt
 }
-class Customer pos=170x290 {
+class Customer <<entity>> pos=170x290 {
   - email: String
+  - /discount: Money
   + placeOrder(item: Item): Order
 }
 class Order pos=520x290 {
+  {static} # count: Integer = 0
   + total(): Money
 }
 class Item pos=840x290 {
@@ -688,8 +688,9 @@ class Item pos=840x290 {
 }
 Customer --|> Person
 Order ..|> Payable
-Customer "1" --> "0..*" Order : places
-Order "1" *-- "1..*" Item : contains
+Customer "1 : buyer" --> "0..* : orders" Order : places
+Order "1" *-- "1..* : lines" Item : contains
+Order ..> Item : uses
 ```
 
 The same example in Russian:
@@ -699,15 +700,18 @@ diagram uml class "Магазин"
 abstract class Человек pos=170x120 {
   - имя: String
   + получитьИмя(): String
+  {abstract} + описать(): String
 }
 interface Оплачиваемый pos=520x120 {
   + оплатить(сумма: Деньги): Чек
 }
-class Покупатель pos=170x290 {
+class Покупатель <<сущность>> pos=170x290 {
   - почта: String
+  - /скидка: Деньги
   + оформитьЗаказ(товар: Товар): Заказ
 }
 class Заказ pos=520x290 {
+  {static} # счётчик: Integer = 0
   + итого(): Деньги
 }
 class Товар pos=840x290 {
@@ -715,8 +719,9 @@ class Товар pos=840x290 {
 }
 Покупатель --|> Человек
 Заказ ..|> Оплачиваемый
-Покупатель "1" --> "0..*" Заказ : оформляет
+Покупатель "1" --> "0..* : заказы" Заказ : оформляет
 Заказ "1" *-- "1..*" Товар : содержит
+Заказ ..> Товар
 ```
 
 ### UML — object diagram
@@ -1531,6 +1536,73 @@ precedes docs -> test
 precedes test -> done
 ```
 
+### RACI — responsibility matrix
+
+- Header: `diagram raci`
+- Elements: `role`, `task`
+- Links: `responsible`, `accountable`, `consulted`, `informed`
+- Export: graphviz, mermaid, plantuml
+
+The rows of the matrix are tasks (`task`), the columns are roles (`role`). A role is linked to a task by the kind of its part: `responsible` (R, does the work), `accountable` (A, answers for the result), `consulted` (C, advises), `informed` (I, is told). One role may hold several letters in a task: `accountable pm -> plan` and `responsible pm -> plan` give R/A in the cell.
+
+Errors with line numbers: a task with more than one A, a link that does not go from a role to a task. Warnings: a task with no A or no R (while the matrix is being written), a repeated link, a role without tasks.
+
+Example:
+
+```
+diagram raci "Release responsibilities"
+role pm "Project manager"
+role dev "Developer"
+role qa "Tester"
+role ops "Operations"
+task plan "Plan the release"
+task build "Build the version"
+task test "Test the version"
+task deploy "Deploy to production"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy
+```
+
+The same example in Russian:
+
+```
+diagram raci "Ответственность за релиз"
+role pm "Руководитель проекта"
+role dev "Разработчик"
+role qa "Тестировщик"
+role ops "Эксплуатация"
+task plan "Спланировать релиз"
+task build "Собрать версию"
+task test "Проверить версию"
+task deploy "Выложить в продакшн"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy
+```
+
 ### eEPC — event-driven process chain
 
 - Header: `diagram epc`
@@ -1634,3 +1706,7 @@ depends build -> test
 depends test -> release
 depends docs -> release
 ```
+
+## DSL version
+
+The first comment line may carry the version: `// dsl-version: 2`. A file without the line is version 1. `migrateDsl` (`site/js/utils/dsl-version.js`) brings an older file to the current version step by step without dropping a line of the diagram, and writes the line. A file of a newer version is left unchanged and a warning is given.
