@@ -480,6 +480,29 @@ precedes design -> docs
 precedes build -> test
 precedes docs -> test
 precedes test -> done`,
+  raci: `diagram raci "Release responsibilities"
+role pm "Project manager"
+role dev "Developer"
+role qa "Tester"
+role ops "Operations"
+task plan "Plan the release"
+task build "Build the version"
+task test "Test the version"
+task deploy "Deploy to production"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy`,
   gantt: `diagram gantt "Release plan"
 group prep "Preparation"
 task design "Design" days=5 done=100 group=prep
@@ -501,6 +524,6 @@ export const KEYWORDS = new Set(
     'artifact deploy communicate package element contains import access profile metaclass stereotype message lifeline at interaction uob and or xor referent ' +
     'alt opt loop par else create destroy activate deactivate ' +
     'precedence relational objectflow kind individual isa partof instanceof relation predefined io preparation manual document connector offpage storage display keyboard stored memory sequential card papertape transfer channel skip loopstart loopend concurrent ' +
-    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes inclusive choice chance pool lane bkm source info knowledge authority'
+    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes role responsible accountable consulted informed inclusive choice chance pool lane bkm source info knowledge authority'
   ).split(' '),
 );

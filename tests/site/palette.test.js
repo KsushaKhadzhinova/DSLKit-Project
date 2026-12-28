@@ -184,6 +184,7 @@ const COUNTS = {
   decision: 3,
   epc: 5,
   pert: 2,
+  raci: 2,
   gantt: 3,
 };
 
