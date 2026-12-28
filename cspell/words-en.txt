@@ -74,6 +74,7 @@ cvet
 cyclonedx
 cytoscape
 databas
+dbdata
 dbdiagram
 dbml
 dbname
