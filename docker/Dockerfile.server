@@ -1,0 +1,21 @@
+# DSLKit standalone server image (accounts, projects, static site). Build from the repository root:
+#   docker build -f docker/Dockerfile.server -t dslkit-server .
+ARG NODE_IMAGE=node:22-alpine
+FROM ${NODE_IMAGE} AS deps
+WORKDIR /app/server
+COPY server/package.json server/package-lock.json ./
+RUN npm ci --omit=dev
+
+FROM ${NODE_IMAGE}
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4100 SITE_ROOT=/app/site
+WORKDIR /app
+COPY package.json ./package.json
+COPY server ./server
+COPY --from=deps /app/server/node_modules ./server/node_modules
+COPY tools ./tools
+COPY site ./site
+USER node
+WORKDIR /app/server
+EXPOSE 4100
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+CMD ["sh", "-c", "node src/migrate-cli.js && node src/server.js"]

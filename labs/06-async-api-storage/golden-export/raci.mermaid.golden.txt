@@ -1,0 +1,24 @@
+flowchart LR
+  n0["Project manager"]
+  n1["Developer"]
+  n2["Tester"]
+  n3["Operations"]
+  n4["Plan the release"]
+  n5["Build the version"]
+  n6["Test the version"]
+  n7["Deploy to production"]
+  n0 -->|"A"| n4
+  n0 -->|"R"| n4
+  n1 -->|"C"| n4
+  n2 -->|"I"| n4
+  n0 -->|"A"| n5
+  n1 -->|"R"| n5
+  n3 -->|"I"| n5
+  n2 -->|"A"| n6
+  n2 -->|"R"| n6
+  n1 -->|"C"| n6
+  n3 -->|"A"| n7
+  n3 -->|"R"| n7
+  n1 -->|"C"| n7
+  n0 -->|"I"| n7
+  %% dslkit {"notation":"raci","title":"Release responsibilities","nodes":{"n0":{"id":"pm","word":"role"},"n1":{"id":"dev","word":"role"},"n2":{"id":"qa","word":"role"},"n3":{"id":"ops","word":"role"},"n4":{"id":"plan","word":"task"},"n5":{"id":"build","word":"task"},"n6":{"id":"test","word":"task"},"n7":{"id":"deploy","word":"task"}},"edges":["accountable","responsible","consulted","informed","accountable","responsible","informed","accountable","responsible","consulted","accountable","responsible","consulted","informed"]}

@@ -1,0 +1,41 @@
+# DSLKit server with PostgreSQL. Local use only; set the secrets in .env (see docs/docker/README.en.md).
+#   docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: dslkit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: dslkit
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U dslkit -d dslkit']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://dslkit:${POSTGRES_PASSWORD}@db:5432/dslkit
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ characters) in .env}
+      SITE_URL: ${SITE_URL:-http://localhost:4100}
+      CORS_ORIGINS: ${SITE_URL:-http://localhost:4100}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - '127.0.0.1:4100:4100'
+  cli:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.cli
+    profiles: ['tools']
+    volumes:
+      - ./:/work
+volumes:
+  dbdata:
