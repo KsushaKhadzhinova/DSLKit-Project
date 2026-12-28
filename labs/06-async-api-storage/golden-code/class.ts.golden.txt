@@ -1,0 +1,33 @@
+export abstract class Person {
+  private name: string;
+  getName(): string {
+    throw new Error('Not implemented');
+  }
+  abstract describe(): string;
+}
+
+export interface Payable {
+  pay(amount: Money): Receipt;
+}
+
+/** <<entity>> */
+export class Customer extends Person {
+  private email: string;
+  private readonly discount: Money;
+  private orders: Order[];
+  placeOrder(item: Item): Order {
+    throw new Error('Not implemented');
+  }
+}
+
+export class Order implements Payable {
+  protected static count: number = 0;
+  private lines: Item[];
+  total(): Money {
+    throw new Error('Not implemented');
+  }
+}
+
+export class Item {
+  price: Money;
+}
