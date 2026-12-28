@@ -4,9 +4,9 @@
 
 Two images are built from the repository root:
 
-| File | Image | Contents |
-| --- | --- | --- |
-| `docker/Dockerfile.cli` | CLI | the `dslkit` command (`check`, `render`, `notations`), no dependencies |
+| File                       | Image             | Contents                                                                                   |
+| -------------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| `docker/Dockerfile.cli`    | CLI               | the `dslkit` command (`check`, `render`, `notations`), no dependencies                     |
 | `docker/Dockerfile.server` | standalone server | accounts and project storage (`server/`) and the static site; runs the migrations at start |
 
 ## CLI
