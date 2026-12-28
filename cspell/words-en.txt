@@ -74,6 +74,7 @@ cvet
 cyclonedx
 cytoscape
 databas
+dbdata
 dbdiagram
 dbml
 dbname
@@ -473,8 +474,9 @@ validat
 bepaid
 papertape
 rarrow
-nonassoc
+raci
 UUIDV
 inproc
 unrevokable
+nonassoc
 archimate

@@ -454,6 +454,16 @@ Sources: [Nüttgens, Rump: EPC syntax and semantics](https://www.bwl.uni-hamburg
 
 - Numbers and order of the estimates, loops, several starts or ends, isolated work; the critical path is given as a hint.
 
+## RACI (`raci`)
+
+**Rules**
+
+- No formal standard (a project-management convention, not confirmed against an original): a task has exactly one accountable role (A) and at least one responsible role (R); C consults, I is informed; a role leads to a task.
+
+**What the editor checks**
+
+- Several A in a task, links in the wrong direction (errors); a task without A or R, repeated links, roles without tasks (warnings).
+
 ## ArchiMate 3.2 (`archimate`, experimental)
 
 **Rules**
