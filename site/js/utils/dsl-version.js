@@ -1,6 +1,8 @@
 // The version of the DSL is written in the file as a comment line before the header: `// dsl-version: 2`.
 // A file without the line is of the legacy version 1. Older files are brought to the current version step by step, nothing is lost;
 // a file of a newer version is left as it is and a warning is given.
+import { pick } from './lang.js';
+
 export const CURRENT_DSL_VERSION = 2;
 export const LEGACY_DSL_VERSION = 1;
 
@@ -66,4 +68,4 @@ const WORDS = {
 };
 
 export const dslVersionMessage = (code, lang, { from, to }) =>
-  WORDS[code][lang === 'ru' ? 'ru' : 'en'].replace('{from}', String(from)).replace('{to}', String(to === from ? CURRENT_DSL_VERSION : to));
+  pick(WORDS[code], lang, { from: String(from), to: String(to === from ? CURRENT_DSL_VERSION : to) });
