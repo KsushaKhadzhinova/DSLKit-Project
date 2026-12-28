@@ -1,6 +1,4 @@
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
 const { Sequelize, DataTypes } = require('sequelize');
 const { normalize } = require('./search');
 
@@ -90,9 +88,30 @@ function defineModels(sequelize) {
     {
       projectId: { type: DataTypes.UUID, primaryKey: true },
       userId: { type: DataTypes.UUID, primaryKey: true },
+      // `access` is the older read/write form, kept in step with the role (editor = write, the others = read).
       access: { type: DataTypes.STRING(5), allowNull: false },
+      role: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'viewer' },
     },
     { tableName: 'project_members' },
+  );
+
+  const ProjectInvitation = sequelize.define(
+    'ProjectInvitation',
+    {
+      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+      projectId: { type: DataTypes.UUID, allowNull: false },
+      invitedById: { type: DataTypes.UUID, allowNull: false },
+      email: { type: DataTypes.STRING(254), allowNull: false },
+      role: { type: DataTypes.STRING(10), allowNull: false },
+      expiresAt: { type: DataTypes.DATE, allowNull: false },
+    },
+    {
+      tableName: 'project_invitations',
+      indexes: [
+        { unique: true, fields: ['projectId', 'email'], name: 'project_invitations_project_email' },
+        { fields: ['email'], name: 'project_invitations_email' },
+      ],
+    },
   );
 
   // Only a hash of the refresh token is stored, so a database leak does not leak sessions.
@@ -171,6 +190,10 @@ function defineModels(sequelize) {
   Project.hasMany(ProjectVersion, { foreignKey: 'projectId', onDelete: 'CASCADE' });
   Project.hasMany(ProjectMember, { foreignKey: 'projectId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(Project, { foreignKey: 'projectId' });
+  Project.hasMany(ProjectInvitation, { foreignKey: 'projectId', onDelete: 'CASCADE' });
+  ProjectInvitation.belongsTo(Project, { as: 'project', foreignKey: 'projectId' });
+  User.hasMany(ProjectInvitation, { foreignKey: 'invitedById', onDelete: 'CASCADE' });
+  ProjectInvitation.belongsTo(User, { as: 'invitedBy', foreignKey: 'invitedById' });
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(User, { as: 'user', foreignKey: 'userId' });
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
@@ -195,6 +218,7 @@ function defineModels(sequelize) {
     Project,
     ProjectVersion,
     ProjectMember,
+    ProjectInvitation,
     RefreshToken,
     PasswordReset,
     EmailConfirmation,
@@ -207,28 +231,12 @@ function defineModels(sequelize) {
   };
 }
 
-function createTransactionRunner(sequelize, serialize) {
-  let tail = Promise.resolve();
-  return (work) => {
-    if (!serialize) return sequelize.transaction(work);
-    const run = tail.then(() => sequelize.transaction(work));
-    tail = run.catch(() => {});
-    return run;
-  };
-}
-
 async function createDatabase(config) {
-  let sequelize;
-  if (config.dialect === 'postgres') {
-    sequelize = new Sequelize(config.databaseUrl, { dialect: 'postgres', logging: false });
-  } else {
-    if (config.storage !== ':memory:') fs.mkdirSync(path.dirname(path.resolve(config.storage)), { recursive: true });
-    sequelize = new Sequelize({ dialect: 'sqlite', storage: config.storage, logging: false });
-  }
+  const sequelize = new Sequelize(config.databaseUrl, { dialect: 'postgres', logging: false });
   const models = defineModels(sequelize);
   await sequelize.authenticate();
   if (config.dbSync) await sequelize.sync();
-  return { sequelize, transaction: createTransactionRunner(sequelize, config.dialect !== 'postgres'), ...models };
+  return { sequelize, transaction: (work) => sequelize.transaction(work), ...models };
 }
 
-module.exports = { createDatabase, createTransactionRunner };
+module.exports = { createDatabase };

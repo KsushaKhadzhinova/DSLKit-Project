@@ -6,6 +6,7 @@
     "test": "node --test --experimental-test-coverage --test-coverage-include=\"site/js/**\" --test-coverage-include=\"tools/**\" --test-coverage-include=\"cli/src/**\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"labs/**/*.test.js\" \"tests/**/*.test.js\" \"tools/**/*.test.js\" \"cli/**/*.test.js\"",
     "lab1:generate": "node labs/01-network/cli.js labs/01-network/data/draw-io-normal.har labs/01-network/data/draw-io-fast3g.har ru labs/01-network/generated/ru && node labs/01-network/cli.js labs/01-network/data/draw-io-normal.har labs/01-network/data/draw-io-fast3g.har en labs/01-network/generated/en",
     "lab1:report": "npm run lab1:generate && node tools/build.js labs/01-network",
+    "licenses:check": "node ci/check-licenses.mjs . && node ci/check-licenses.mjs server --allow-copyleft",
     "dev": "nodemon --watch site --ext html,css,js,svg,json tools/serve.js site 5173",
     "start": "node tools/serve.js site 5173",
     "start:ai": "node --env-file=.env tools/serve.js site 5173",
@@ -33,6 +34,7 @@
     "test:golden": "node --test labs/06-async-api-storage/notations-golden.test.js labs/06-async-api-storage/exporters-golden.test.js",
     "build": "node tools/build-site-cli.js",
     "pages": "node tools/site-pages-cli.js",
+    "pages:frame": "node tools/build-pages-cli.js",
     "seo:ping": "npm run build && node tools/indexnow.mjs dist > payload.json",
     "start:prod": "node tools/serve.js dist 5173",
     "dsl:reference": "node tools/dsl-reference-cli.js docs",
@@ -56,17 +58,17 @@
   "devDependencies": {
     "@cspell/dict-ru_ru": "^2.3.6",
     "@eslint/js": "^10.0.1",
-    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/core": "^10.2.0",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "fast-check": "^5.0.1",
     "globals": "^17.15.0",
-    "html-validate": "^11.28.0",
-    "jsdom": "^31.2.0",
+    "html-validate": "^11.29.0",
+    "jsdom": "^31.3.0",
     "nodemon": "^3.1.14",
-    "prettier": "^3.10.2",
-    "typescript": "^7.0.2"
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=22"

@@ -5,12 +5,13 @@ import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from 
 import { drawioShapesFile } from '../utils/drawio-shapes.js';
 import { createFontStore } from '../storage/fonts.js';
 import { embedFont } from '../utils/fonts.js';
+import { printPage } from '../utils/print-sheet.js';
 import { vsdxFile } from '../utils/vsdx-file.js';
 import { pdfFromJpeg } from '../utils/pdf-file.js';
 import { zipFiles } from '../utils/zip-writer.js';
 import { readCode } from './code-lines.js';
 import { notify } from './toast.js';
-import { pageLanguage } from '../utils/lang.js';
+import { formatDateTime, pageLanguage } from '../utils/lang.js';
 
 const TEXT = {
   ru: {
@@ -19,6 +20,7 @@ const TEXT = {
     copied: (what) => `${what} скопирован в буфер обмена.`,
     copyFailed: 'Браузер не дал записать в буфер обмена. Сохраните файл кнопкой экспорта.',
     fontMissing: 'Шрифт не удалось вложить в файл: будет показан шрифт по умолчанию.',
+    printing: 'Открыт диалог печати.',
     failed: 'Не удалось подготовить файл. Попробуйте ещё раз.',
     colorDropped: 'Цвет блоков не попадёт в файл.',
     lastGood: 'Есть ошибки в коде: будет выгружена последняя успешная диаграмма.',
@@ -37,6 +39,7 @@ const TEXT = {
     copied: (what) => `${what} copied to the clipboard.`,
     copyFailed: 'The browser did not allow writing to the clipboard. Save the file with an export button.',
     fontMissing: 'The font could not be put into the file: the default font will be shown.',
+    printing: 'The print dialog is open.',
     failed: 'The file could not be prepared. Try again.',
     colorDropped: 'The colour of blocks is not in the file.',
     lastGood: 'The code has errors: the last successful diagram will be exported.',
@@ -67,7 +70,33 @@ const download = (root) => (blob, name) => {
   URL.revokeObjectURL(link.href);
 };
 
+// The page is printed from a hidden frame, so the diagram page itself stays as it is; the frame is removed when the dialog of the browser is closed.
+const printFrame = (root) => (html) => {
+  const frame = root.createElement('iframe');
+  frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+  frame.srcdoc = html;
+  frame.addEventListener('load', () => {
+    frame.contentWindow.addEventListener('afterprint', () => frame.remove());
+    frame.contentWindow.print();
+  });
+  root.body.append(frame);
+};
+
 const FORMATS = {
+  // Printing: the sheet, the orientation and the frame come from the controls of the menu; the page is made here and given to the printer.
+  print: {
+    print: true,
+    make: ({ svg, window, title, source, lang, options }) =>
+      printPage({
+        title,
+        svgText: serializeSvg(svg, window, source),
+        ...sizeOf(svg),
+        ...options,
+        lang,
+        notation: NOTATIONS[parseDiagram(source).notation]?.name[lang] ?? '',
+        date: formatDateTime(Date.now(), lang),
+      }),
+  },
   svg: { extension: 'svg', make: ({ svg, window, source }) => new window.Blob([serializeSvg(svg, window, source)], { type: 'image/svg+xml' }) },
   png: { extension: 'png', make: ({ svg, window }) => rasterize({ svg, window, type: 'image/png' }) },
   jpeg: { extension: 'jpg', make: ({ svg, window }) => rasterize({ svg, window, type: 'image/jpeg' }) },
@@ -165,6 +194,7 @@ export const initExport = ({
   save = download(root),
   fonts = fontSources(root),
   copy = (blob) => copyToClipboard(root, blob),
+  print = printFrame(root),
   setTimer = setTimeout,
   clearTimer = clearTimeout,
 } = {}) => {
@@ -178,6 +208,8 @@ export const initExport = ({
     notify(root, text);
   };
 
+  // The value of a control of the print settings, or the default when the page has none.
+  const pick = (name, fallback) => page.querySelector(`[data-print="${name}"]`)?.value || fallback;
   const sourceNow = () => readCode(page.querySelector('.code__lines'));
   // While the code has errors, the canvas keeps the last good drawing, and every format is made from the code of that drawing.
   let kept = null;
@@ -243,7 +275,13 @@ export const initExport = ({
       } catch {
         missing = true;
       }
-      const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang });
+      const options = { sheet: pick('sheet', 'A4'), orientation: pick('orientation', 'auto'), frame: pick('frame', 'simple') };
+      const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang, options });
+      if (FORMATS[format].print) {
+        print(blob);
+        say(`${TEXT[lang].printing}${tail()}`);
+        return true;
+      }
       if (FORMATS[format].copy) {
         try {
           await copy(blob);

@@ -443,10 +443,12 @@ relationship Заказ N:M Товар "содержит"
 
 - Header: `diagram bpmn`
 - Elements: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
-- Links: `flow`
+- Links: `flow`, `message`
 - Export: graphviz, mermaid, plantuml
 
 `pool id "Name"` declares a pool (a participant), `lane id "Name" pool=p` a lane of a pool. An element names its home with an attribute: `lane=l` (the pool is taken from the lane) or `pool=p` (a pool without lanes). A pool is drawn as a frame with its name on the left, the lanes inside. A flow does not end at a pool or a lane and does not cross the boundary of a pool. The text exports (Graphviz, Mermaid, PlantUML) carry only the elements of the process.
+
+`message a -> b "Name"` declares a message flow: a dashed line between pools. An end may be a whole pool (a black box) but not a lane or a gateway. A message flow does not run inside one pool, out of a start event or into an end event, and it takes no part in the sequence flow checks.
 
 Example:
 
@@ -666,15 +668,18 @@ diagram uml class "Shop"
 abstract class Person pos=170x120 {
   - name: String
   + getName(): String
+  {abstract} + describe(): String
 }
 interface Payable pos=520x120 {
   + pay(amount: Money): Receipt
 }
-class Customer pos=170x290 {
+class Customer <<entity>> pos=170x290 {
   - email: String
+  - /discount: Money
   + placeOrder(item: Item): Order
 }
 class Order pos=520x290 {
+  {static} # count: Integer = 0
   + total(): Money
 }
 class Item pos=840x290 {
@@ -682,8 +687,9 @@ class Item pos=840x290 {
 }
 Customer --|> Person
 Order ..|> Payable
-Customer "1" --> "0..*" Order : places
-Order "1" *-- "1..*" Item : contains
+Customer "1 : buyer" --> "0..* : orders" Order : places
+Order "1" *-- "1..* : lines" Item : contains
+Order ..> Item : uses
 ```
 
 The same example in Russian:
@@ -693,15 +699,18 @@ diagram uml class "Магазин"
 abstract class Человек pos=170x120 {
   - имя: String
   + получитьИмя(): String
+  {abstract} + описать(): String
 }
 interface Оплачиваемый pos=520x120 {
   + оплатить(сумма: Деньги): Чек
 }
-class Покупатель pos=170x290 {
+class Покупатель <<сущность>> pos=170x290 {
   - почта: String
+  - /скидка: Деньги
   + оформитьЗаказ(товар: Товар): Заказ
 }
 class Заказ pos=520x290 {
+  {static} # счётчик: Integer = 0
   + итого(): Деньги
 }
 class Товар pos=840x290 {
@@ -709,8 +718,9 @@ class Товар pos=840x290 {
 }
 Покупатель --|> Человек
 Заказ ..|> Оплачиваемый
-Покупатель "1" --> "0..*" Заказ : оформляет
+Покупатель "1" --> "0..* : заказы" Заказ : оформляет
 Заказ "1" *-- "1..*" Товар : содержит
+Заказ ..> Товар
 ```
 
 ### UML — object diagram
@@ -1754,3 +1764,7 @@ depends build -> test
 depends test -> release
 depends docs -> release
 ```
+
+## DSL version
+
+The first comment line may carry the version: `// dsl-version: 2`. A file without the line is version 1. `migrateDsl` (`site/js/utils/dsl-version.js`) brings an older file to the current version step by step without dropping a line of the diagram, and writes the line. A file of a newer version is left unchanged and a warning is given.

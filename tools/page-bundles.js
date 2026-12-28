@@ -24,6 +24,7 @@ export const NEEDS = {
   initQuota: /app-nav__quota-text/,
   initWelcome: /template-list/,
   initDocs: /docs__article/,
+  initLessons: /data-lessons/,
   initExpert: /expert__work/,
   initDecision: /data-decision-table/,
   initAppSearch: /app-topbar__search-input/,

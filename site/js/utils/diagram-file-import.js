@@ -761,6 +761,8 @@ const visioFile = (root) => {
   const scope = all(root, 'Pages')[0] ?? root;
   const shapes = all(scope, 'Shape');
   const connectors = new Map();
+  const boxes = [];
+  const free = [];
   all(scope, 'Connect').forEach((link) => {
     const list = connectors.get(link.attrs.FromSheet) ?? {};
     if (/^Begin/.test(link.attrs.FromCell ?? '')) list.from = link.attrs.ToSheet;
@@ -773,14 +775,29 @@ const visioFile = (root) => {
     const connector = connectors.get(id);
     if (connector) return addEdge(model, connector.from, connector.to, label);
     if (kid(shape, 'Shapes')) return undefined;
+    // A line that DSLKit wrote with bends is a free polyline named Connector: its ends are found among the blocks after all of them are read.
+    if (/^Connector\b/.test(shape.attrs.NameU ?? '')) return free.push({ shape, label });
     const x = cellOf(shape, 'PinX');
     const y = cellOf(shape, 'PinY');
+    boxes.push({ id, x, y, w: cellOf(shape, 'Width') ?? 0, h: cellOf(shape, 'Height') ?? 0 });
     return addNode(model, id, {
       label,
       kind: classify(`${shape.attrs.NameU ?? ''} ${shape.attrs.Name ?? ''}`),
       x: x === undefined ? undefined : x * 96,
       y: y === undefined ? undefined : -y * 96,
     });
+  });
+  // The first and the last point of the outline of a free line, in the units of the page, and the block that holds each of them.
+  const holder = (point) => boxes.find(({ x, y, w, h }) => Math.abs(point.x - x) <= w / 2 + 0.05 && Math.abs(point.y - y) <= h / 2 + 0.05)?.id;
+  free.forEach(({ shape, label }) => {
+    const rows = kids(kids(shape, 'Section').find((section) => section.attrs.N === 'Geometry') ?? { children: [] }, 'Row');
+    const at = (row) => {
+      const cell = (name) => number(kids(row, 'Cell').find((item) => item.attrs.N === name)?.attrs.V);
+      return { x: cellOf(shape, 'PinX') - cellOf(shape, 'LocPinX') + cell('X'), y: cellOf(shape, 'PinY') - cellOf(shape, 'LocPinY') + cell('Y') };
+    };
+    const from = rows.length > 1 ? holder(at(rows[0])) : undefined;
+    const to = rows.length > 1 ? holder(at(rows.at(-1))) : undefined;
+    if (from !== undefined && to !== undefined) addEdge(model, from, to, label);
   });
   return model;
 };

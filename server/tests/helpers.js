@@ -6,6 +6,7 @@ const { createDatabase } = require('../src/db');
 
 // With TEST_PG_URL (an admin connection string) every test server gets its own throw-away PostgreSQL database.
 async function pgDatabase() {
+  if (!process.env.TEST_PG_URL) throw new Error('TEST_PG_URL is required: the tests run on PostgreSQL (see server/README.md, "Tests")');
   const { Client } = require('pg');
   const name = `dslkit_t_${crypto.randomBytes(6).toString('hex')}`;
   const admin = new Client({ connectionString: process.env.TEST_PG_URL });
@@ -35,13 +36,14 @@ const HIGH_LIMITS = {
   registerRateMax: 100000,
   refreshRateMax: 100000,
   generalRateMax: 100000,
+  invitationRateMax: 100000,
   billingRateMax: 100000,
   projectsPerDay: 100000,
   passwordResetRequestRateMax: 100000,
   passwordResetConfirmRateMax: 100000,
 };
 
-async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger, readyTimeoutMs } = {}) {
+async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger, readyTimeoutMs, failInvitations = false } = {}) {
   const mails = [];
   const letters = [];
   const clock = {
@@ -50,13 +52,11 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
       this.now += ms;
     },
   };
-  const pg = process.env.TEST_PG_URL ? await pgDatabase() : null;
+  const pg = await pgDatabase();
   const config = loadConfig(
     {
       NODE_ENV: 'test',
-      DB_DIALECT: pg ? 'postgres' : 'sqlite',
-      DB_STORAGE: ':memory:',
-      DATABASE_URL: pg ? pg.url : '',
+      DATABASE_URL: pg.url,
       JWT_SECRET: randomSecret(),
       CORS_ORIGINS: 'http://localhost:5173,http://127.0.0.1:5173',
       BCRYPT_ROUNDS: '4',
@@ -69,6 +69,10 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
     sendPasswordReset: async (mail) => void mails.push(mail),
     sendEmailConfirmation: async (mail) => void letters.push({ ...mail, kind: 'confirm' }),
     sendRegistrationNotice: async (mail) => void letters.push({ ...mail, kind: 'notice' }),
+    sendProjectInvitation: async (mail) => {
+      if (failInvitations) throw new Error('down');
+      letters.push({ ...mail, kind: 'invite' });
+    },
   };
   const { app, quotaFor, confirmed } = createApp({
     config,

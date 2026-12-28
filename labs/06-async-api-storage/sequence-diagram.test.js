@@ -133,3 +133,24 @@ test('a created lifeline to the left, a creation without text and a diagram with
   assert.match(entry.render(model), /«create»<\/text>/);
   assert.ok(!entry.generators.plantuml(model).includes('title'));
 });
+
+test('import reads fragments, creation, destruction and activation from both languages', async () => {
+  const { importDiagram } = await import('../../site/js/utils/import-diagram.js');
+  const mermaid = importDiagram(
+    'sequenceDiagram\nparticipant A\nparticipant B\nA->>B: hi\nalt ok\nB-->>A: yes\nelse no\nB-)A: no\nend\npar one\nA->>B: x\nand two\nA->>B: y\nend\nloop\nA->>B: z\nend\nend\ncreate participant C as Cat\nA->>C: make\nactivate C\ndeactivate C\ndestroy C\nelse\nrubbish',
+  );
+  assert.deepEqual(mermaid.skipped, ['else', 'rubbish']);
+  const dsl = mermaid.dsl;
+  ['alt "ok"', 'else "no"', 'par "one"', 'and "two"', '\nloop\n', 'create C', 'activate C', 'deactivate C', 'destroy C'].forEach((part) =>
+    assert.ok(dsl.includes(part), part),
+  );
+  assert.deepEqual(
+    parseDiagram(dsl).problems.filter((item) => item.severity === 'error'),
+    [],
+  );
+  const plant = importDiagram(
+    '@startuml\nparticipant A\nparticipant B\nopt maybe\nA -> B : x\nend\nalt a\nA -> B : y\nelse\nA -> B : z\nend\nactivate Z\nactivate "New one"\n@enduml',
+  );
+  assert.ok(plant.dsl.includes('opt "maybe"') && plant.dsl.includes('\nelse\n') && plant.dsl.includes('activate Z'));
+  assert.ok(plant.dsl.includes('participant Z'));
+});

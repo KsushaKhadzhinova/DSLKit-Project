@@ -7,6 +7,7 @@ const { projectAccess } = require('./permissions');
 const { containsText, normalize } = require('./search');
 const limits = require('../limits.json');
 const { effectivePlan, limitsFor } = require('./plans');
+const { memberRoutes } = require('./routes-members');
 
 // A board keeps its scene in the source and may be larger than the text of a diagram.
 const needSourceFits = (kind, source) => {
@@ -40,7 +41,7 @@ const startOfUtcDay = (at) => {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 };
 
-function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits = limits }) {
+function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits = limits, mailer, logger = console, siteUrl = '', limit }) {
   const router = express.Router();
   const { sequelize, Project, ProjectMember, ProjectVersion, User } = db;
   async function snapshot(project, transaction) {
@@ -58,7 +59,7 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     if (old.length) await ProjectVersion.destroy({ where: { id: { [Op.in]: old.map((v) => v.id) } }, transaction });
   }
   // Bytes (UTF-8), not characters: a text of two-byte letters takes twice the room.
-  const size = (column) => (sequelize.getDialect() === 'postgres' ? `OCTET_LENGTH(${column})` : `LENGTH(CAST(${column} AS BLOB))`);
+  const size = (column) => `OCTET_LENGTH(${column})`;
   // Bytes of source text held for an owner: projects (also trashed) plus their kept versions.
   async function usedBytes(ownerId, transaction) {
     const [rows] = await sequelize.query(
@@ -76,7 +77,7 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     if ((await usedBytes(ownerId, transaction)) + extra > planLimits(owner).storageBytesPerUser)
       throw tooLarge('storage_quota', 'The storage quota of the account is used up, delete some diagrams first');
   }
-  // Row lock on the account whose limits are checked (PostgreSQL); SQLite runs one writer at a time anyway.
+  // Row lock on the account whose limits are checked.
   const lockOwner = (ownerId, transaction) =>
     User.findByPk(ownerId, { attributes: ['id', 'createdDay', 'createdCount'], transaction, lock: transaction.LOCK.UPDATE });
   const ownerInclude = { model: User, as: 'owner', attributes: ['id', 'displayName'] };
@@ -271,36 +272,7 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     res.status(204).end();
   });
 
-  router.get('/projects/:id/members', async (req, res) => {
-    const { project, access } = await load(req);
-    need(access, 'manage');
-    const rows = await ProjectMember.findAll({
-      where: { projectId: project.id },
-      include: { model: User, as: 'user', attributes: ['displayName'] },
-      order: [['userId', 'ASC']],
-      limit: configLimits.membersMax,
-    });
-    res.json({ items: rows.map((m) => ({ userId: m.userId, displayName: m.user.displayName, access: m.access })) });
-  });
-
-  router.put('/projects/:id/members/:userId', async (req, res) => {
-    const { project, access } = await load(req);
-    need(access, 'manage');
-    const input = validateBody(req.body, 'member');
-    if (!isUuid(req.params.userId) || !(await User.findByPk(req.params.userId))) throw notFound();
-    if (req.params.userId === project.ownerId)
-      throw badRequest('validation_failed', 'The owner is already a member', [{ field: 'userId', message: 'is the owner' }]);
-    await ProjectMember.upsert({ projectId: project.id, userId: req.params.userId, access: input.access });
-    res.json({ member: { userId: req.params.userId, access: input.access } });
-  });
-
-  router.delete('/projects/:id/members/:userId', async (req, res) => {
-    const { project, access } = await load(req);
-    need(access, 'manage');
-    const removed = isUuid(req.params.userId) ? await ProjectMember.destroy({ where: { projectId: project.id, userId: req.params.userId } }) : 0;
-    if (!removed) throw notFound();
-    res.status(204).end();
-  });
+  memberRoutes({ router, db, authenticate, load, need, mailer, logger, siteUrl, limit, limits: configLimits, now });
 
   return router;
 }

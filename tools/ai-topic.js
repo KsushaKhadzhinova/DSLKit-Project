@@ -74,6 +74,12 @@ const ON_TOPIC = [
   'шлюз',
 ];
 const OFF_TOPIC = [
+  'code of this project',
+  'код этого проекта',
+  'уравнен',
+  'equation',
+  'блокчейн',
+  'blockchain',
   'quicksort',
   'quick sort',
   'быстрой сортировк',

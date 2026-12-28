@@ -17,6 +17,7 @@ import { initCanvasDrag } from './components/canvas-drag.js';
 import { initDashboard } from './components/dashboard.js';
 import { initDecision } from './components/decision.js';
 import { initDocs } from './components/docs.js';
+import { initLessons } from './components/lessons.js';
 import { initExpert } from './components/expert.js';
 import { initFilePick } from './components/file-pick.js';
 import { initFonts } from './components/fonts.js';
@@ -51,6 +52,7 @@ import { initWelcome } from './components/welcome.js';
 import { initServerAdmin } from './components/server-admin.js';
 import { initWaitlistForm } from './components/waitlist-form.js';
 import { initReportIssue } from './components/report-issue.js';
+import { initInvitations, initShareDialog } from './components/share-dialog.js';
 import { initFunnelEvents } from './components/funnel-events.js';
 import { boot as start } from './boot.js';
 
@@ -69,6 +71,8 @@ export const COMPONENTS = [
   initNotationFilter,
   initWaitlistForm,
   initReportIssue,
+  initShareDialog,
+  initInvitations,
   initServerAdmin,
   initAuthForm,
   initPasswordReset,
@@ -78,6 +82,7 @@ export const COMPONENTS = [
   initQuota,
   initWelcome,
   initDocs,
+  initLessons,
   initExpert,
   initDecision,
   initAppSearch,
