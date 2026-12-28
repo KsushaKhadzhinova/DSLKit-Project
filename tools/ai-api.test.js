@@ -514,3 +514,46 @@ test('a Pro account gets the limits of its plan, Free and an unknown account kee
   const unknown = await send(async () => null);
   assert.deepEqual(unknown.taken, [20, 20]);
 });
+
+// A self-flow: an error in the strict mode, a warning in the standard one.
+const SELF = 'diagram dfd "Shop"\nentity buyer "B"\nprocess 1 "Order"\nflow buyer -> 1 "o"\nflow 1 -> 1 "s"';
+
+test('the rules of the named notation come from the registry in the first request', async () => {
+  const { handler, calls } = make([text(GOOD)]);
+  const answer = await run(handler, { body: { mode: 'idea', text: 'online shop', notation: 'dfd', checkMode: 'standard' } });
+  assert.equal(answer.status, 200);
+  assert.match(calls[0].body.system[0].text, /Current notation: dfd .*Check mode: standard/);
+});
+
+test('without a named notation the registry block appears after the first answer names one', async () => {
+  const { handler, calls } = make([text(BAD), text(GOOD)]);
+  const answer = await run(handler, { body: { mode: 'idea', text: 'online shop' } });
+  assert.equal(answer.json().attempts, 2);
+  assert.doesNotMatch(calls[0].body.system[0].text, /Current notation:/);
+  assert.match(calls[1].body.system[0].text, /Current notation: dfd .*Check mode: strict/);
+});
+
+test('a rule of the registry is an error in the strict mode: the answer goes back twice and is then refused', async () => {
+  const { handler, calls } = make([text(SELF)]);
+  const answer = await run(handler, { body: { mode: 'idea', text: 'shop', checkMode: 'strict' } });
+  assert.equal(answer.status, 422);
+  assert.equal(answer.json().attempts, 3);
+  assert.equal(calls.length, 3);
+  assert.ok(answer.json().problems.some((item) => item.code === 'strict-self-loop'));
+});
+
+test('the same answer is only a warning in the standard mode and passes at once', async () => {
+  const { handler, calls } = make([text(SELF)]);
+  const answer = await run(handler, { body: { mode: 'idea', text: 'shop', checkMode: 'standard' } });
+  assert.equal(answer.status, 200);
+  assert.equal(answer.json().attempts, 1);
+  assert.equal(calls.length, 1);
+});
+
+test('the check mode must be strict or standard', async () => {
+  const { handler, calls } = make([text(GOOD)]);
+  const answer = await run(handler, { body: { mode: 'idea', text: 'x', checkMode: 'loose' } });
+  assert.equal(answer.status, 400);
+  assert.equal(answer.json().error.code, 'check-mode');
+  assert.equal(calls.length, 0);
+});

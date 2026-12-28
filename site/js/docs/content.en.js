@@ -377,7 +377,7 @@ Choose the notation yourself or leave "Detect automatically": then the expert sy
 
 ## With AI and without
 
-With a key on the server, Claude (the Anthropic API) builds from descriptions, code and pictures. The DSLKit parser always checks the answer; if it has errors, they go back to the model, up to twice. The wizard shows the number of attempts and the warnings.
+With a key on the server, Claude (the Anthropic API) builds from descriptions, code and pictures. The DSLKit parser always checks the answer; if it has errors, they go back to the model, up to twice. The check uses the rules of the notation registry in the strict mode (the standard mode when the request says so), and the rules of the detected notation are added to the next request. The wizard shows the number of attempts and the warnings.
 
 Without a key the wizard says "AI is not connected: add the key to the .env of the server" and works in the simplified mode **by rules** (a reading of phrase patterns, not a neural network): BPMN, GOST flowchart, ERD, DFD and sequence diagram from a text in Russian or English, plus the import of Mermaid and PlantUML. Pictures are not supported without a key: describe the diagram in text or load code.
 
