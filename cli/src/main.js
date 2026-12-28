@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { drawioFile } from '../../site/js/utils/exporters.js';
 import { NOTATIONS, formatProblem, generate, parseDiagram, pickFormat, renderNotation } from '../../site/js/notations/index.js';
 import { parseArgs } from './args.js';
-import { isSupportedVersion, readDslVersion } from './dsl-version.js';
+import { isSupportedVersion, readDslVersion } from '../../site/js/utils/dsl-version.js';
 import { text } from './texts.js';
 
 const VERSION = '0.1.0';
