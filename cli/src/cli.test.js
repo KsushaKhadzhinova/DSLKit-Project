@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from './args.js';
-import { CURRENT_DSL_VERSION, isSupportedVersion, readDslVersion } from './dsl-version.js';
+import { CURRENT_DSL_VERSION, LEGACY_DSL_VERSION, isSupportedVersion, readDslVersion } from '../../site/js/utils/dsl-version.js';
 import { main, sizeOf } from './main.js';
 import { text } from './texts.js';
 import { templateFor } from '../../site/js/notations/index.js';
@@ -44,10 +44,10 @@ test('args: flags, values and positional parts', () => {
 });
 
 test('dsl version: read from the leading comments', () => {
-  assert.equal(readDslVersion('diagram idef0'), CURRENT_DSL_VERSION);
+  assert.equal(readDslVersion('diagram idef0'), LEGACY_DSL_VERSION);
   assert.equal(readDslVersion('\n// note\n// dsl-version: 1\ndiagram idef0'), 1);
   assert.equal(readDslVersion('// dsl-version: 7\r\n'), 7);
-  assert.equal(readDslVersion('diagram idef0\n// dsl-version: 7'), CURRENT_DSL_VERSION);
+  assert.equal(readDslVersion('diagram idef0\n// dsl-version: 7'), LEGACY_DSL_VERSION);
   assert.equal(isSupportedVersion(1), true);
   assert.equal(isSupportedVersion(0), false);
   assert.equal(isSupportedVersion(CURRENT_DSL_VERSION + 1), false);
