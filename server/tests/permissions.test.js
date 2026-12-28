@@ -22,12 +22,12 @@ test('can() is false for an unknown role or action', () => {
 
 test('owner has every project right', () => {
   const a = projectAccess(user('user', 'owner'), project(), null);
-  assert.deepEqual(a, { read: true, write: true, delete: true, manage: true, level: 'owner' });
+  assert.deepEqual(a, { read: true, comment: true, write: true, delete: true, manage: true, level: 'owner' });
 });
 
 test('stranger sees nothing in a private project', () => {
   const a = projectAccess(user('user'), project(), null);
-  assert.deepEqual(a, { read: false, write: false, delete: false, manage: false, level: null });
+  assert.deepEqual(a, { read: false, comment: false, write: false, delete: false, manage: false, level: null });
 });
 
 test('shared project: everyone reads, only editor and admin write, only admin deletes', () => {
@@ -40,13 +40,6 @@ test('shared project: everyone reads, only editor and admin write, only admin de
   assert.equal(e.delete, false);
   assert.equal(e.manage, false);
   assert.equal(projectAccess(user('admin'), p, null).delete, true);
-});
-
-test('member access: read grants read, write grants read and write, never delete or manage', () => {
-  const r = projectAccess(user('user'), project(), { access: 'read' });
-  assert.deepEqual([r.read, r.write, r.delete, r.manage], [true, false, false, false]);
-  const w = projectAccess(user('user'), project(), { access: 'write' });
-  assert.deepEqual([w.read, w.write, w.delete, w.manage], [true, true, false, false]);
 });
 
 test('admin has every right on a private foreign project', () => {

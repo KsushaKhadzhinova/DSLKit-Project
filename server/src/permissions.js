@@ -28,22 +28,37 @@ const ACTIONS = {
   'waitlist.read': ['admin'],
 };
 
+// Roles a project member can hold; the owner is the project's ownerId and is not a member row.
+// What each project role may do inside one project (the rows of the table in ROLES.md, second table).
+const MEMBER_ROLES = ['editor', 'commenter', 'viewer'];
+const PROJECT_RIGHTS = {
+  owner: { read: true, comment: true, write: true, delete: true, manage: true },
+  editor: { read: true, comment: true, write: true, delete: false, manage: false },
+  commenter: { read: true, comment: true, write: false, delete: false, manage: false },
+  viewer: { read: true, comment: false, write: false, delete: false, manage: false },
+};
+// The older read/write form of a role, still stored next to it.
+const legacyAccess = (role) => (role === 'editor' ? 'write' : 'read');
+
 const can = (role, action) => Object.hasOwn(ACTIONS, action) && ACTIONS[action].includes(role);
 
 // What `user` may do with `project`; `member` is their project_members row or null.
+// Level: owner, admin, editor, commenter or viewer (null when the project is not visible to them).
 function projectAccess(user, project, member) {
   const owner = project.ownerId === user.id;
   const admin = user.role === 'admin';
   const shared = project.visibility === 'shared';
-  const read = owner || admin || Boolean(member) || shared;
-  const write = owner || admin || member?.access === 'write' || (shared && can(user.role, 'project.write.shared'));
-  const manage = owner || admin;
+  const sharedEditor = shared && can(user.role, 'project.write.shared');
   let level = null;
   if (owner) level = 'owner';
   else if (admin) level = 'admin';
-  else if (write) level = 'write';
-  else if (read) level = 'read';
-  return { read, write, delete: manage, manage, level };
+  else if (member) level = member.role === 'editor' || sharedEditor ? 'editor' : member.role;
+  else if (sharedEditor) level = 'editor';
+  else if (shared) level = 'viewer';
+  if (level === null) return { read: false, comment: false, write: false, delete: false, manage: false, level };
+  // The administrator holds every right of the owner.
+  const rights = PROJECT_RIGHTS[level === 'admin' ? 'owner' : level];
+  return { ...rights, level };
 }
 
-module.exports = { ROLES, ACTIONS, can, projectAccess };
+module.exports = { ROLES, ACTIONS, MEMBER_ROLES, PROJECT_RIGHTS, legacyAccess, can, projectAccess };
