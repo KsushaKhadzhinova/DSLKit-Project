@@ -1,0 +1,12 @@
+# DSLKit CLI image. Build from the repository root:
+#   docker build -f docker/Dockerfile.cli -t dslkit-cli .
+ARG NODE_IMAGE=node:22-alpine
+FROM ${NODE_IMAGE}
+WORKDIR /app
+COPY package.json ./package.json
+COPY cli ./cli
+COPY site/js ./site/js
+USER node
+WORKDIR /work
+ENTRYPOINT ["node", "/app/cli/bin/dslkit.js"]
+CMD ["--help"]
