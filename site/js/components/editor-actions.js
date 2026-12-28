@@ -278,5 +278,5 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
   const shared = codeFromHash(root.defaultView.location.hash);
   if (shared !== null) write(shared);
 
-  return { states: () => [...states], position: () => at, zoom: canvasView.zoom, actions: ACTIONS };
+  return { zoom: canvasView.zoom, actions: ACTIONS };
 };
