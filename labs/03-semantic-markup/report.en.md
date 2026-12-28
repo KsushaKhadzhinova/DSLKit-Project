@@ -292,7 +292,7 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
             </article>
           </li>
         </ul>
-        <p class="section__more"><a class="card__link" href="app/docs.html">Все 36 нотаций</a></p>
+        <p class="section__more"><a class="card__link" href="app/docs.html">Все 37 нотаций</a></p>
       </section>
 
       <section class="section" id="how" aria-labelledby="how-title">
