@@ -57,7 +57,7 @@ test('undo and redo walk through the states of the code', async () => {
   assert.equal(note(), 'Возвращать нечего.');
 });
 
-test('Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo from the canvas, but not inside the code field', async () => {
+test('Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo from the canvas, and the code field (it shares the one history)', async () => {
   const { window, document, code, write, note } = setup();
   const first = code();
   await write('diagram idef0 "One"');
@@ -76,7 +76,10 @@ test('Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo from the canvas, but not ins
   assert.equal(code(), 'diagram idef0 "One"');
   assert.match(note(), /возвращено/);
   const field = document.querySelector('.code__input');
-  assert.equal(key(field, { key: 'z' }).defaultPrevented, false);
+  assert.equal(key(field, { key: 'z' }).defaultPrevented, true);
+  const search = document.createElement('input');
+  document.body.append(search);
+  assert.equal(key(search, { key: 'z' }).defaultPrevented, false);
   assert.equal(key(canvas, { key: 'z', altKey: true }).defaultPrevented, false);
   assert.equal(key(canvas, { key: 'q' }).defaultPrevented, false);
 });
