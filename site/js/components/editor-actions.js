@@ -231,7 +231,11 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
       ACTIONS.save();
     }
     // Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y work from the canvas, the toolbar and the code field: the field has no undo of its own, it shares the one history.
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.target.closest?.('input:not(.code__input), textarea:not(.code__input), [contenteditable="true"]')) {
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.target.closest?.('input:not(.code__input), textarea:not(.code__input), [contenteditable="true"]')
+    ) {
       const letter = event.key.toLowerCase();
       if (letter === 'z' || event.code === 'KeyZ') {
         event.preventDefault();
