@@ -19,6 +19,7 @@ import {
 } from './ai-budget.js';
 import { TOPIC_FRAME, checkTopic, refusalText } from './ai-topic.js';
 import { reviewWithAi } from './ai-review.js';
+import { CHECK_MODES, registryPrompt } from './ai-registry.js';
 import { buildReference } from './dsl-reference.js';
 import { listNotations } from './render-api.js';
 import { VISION_SIGNATURES, VISION_TASK, VISION_TYPES, retryMessage, visionBlock, visionIssues } from './ai-vision.js';
@@ -84,8 +85,9 @@ export const extractCode = (text) => {
   return (fenced ? fenced[1] : text).trim();
 };
 
-const problemsOf = (code, lang) => {
-  const model = parseDiagram(code);
+// The answer is checked by the parser with the rules of the registry in the mode of the page (strict by default).
+const problemsOf = (code, lang, checkMode = 'strict') => {
+  const model = parseDiagram(code, CHECK_MODES[checkMode]);
   const problems = model.problems.map((item) => ({ line: item.line, severity: item.severity, code: item.code, message: formatProblem(item, lang) }));
   return { notation: model.notation ?? null, problems, errors: problems.filter((item) => item.severity === 'error') };
 };
@@ -309,13 +311,17 @@ export const createAiHandler = ({
   };
 
   const generate = async (ask, settingsNow, input, lang) => {
-    const system = buildSystemPrompt(safeReference(), lang);
+    const base = buildSystemPrompt(safeReference(), lang);
+    // The rules of the notation come from the registry: from the named notation at once, from the detected one on the next attempt.
+    const systemFor = (key) => (key ? `${base}\n\n${registryPrompt({ key, mode: input.checkMode, lang })}` : base);
     const messages = [firstMessage(input)];
+    let key = input.notation;
     let result = null;
     for (let attempt = 1; attempt <= MAX_RETRIES + 1; attempt += 1) {
-      const text = await ask(settingsNow, system, messages);
+      const text = await ask(settingsNow, systemFor(key), messages);
       const code = extractCode(text);
-      result = { code, attempts: attempt, ...problemsOf(code, lang) };
+      result = { code, attempts: attempt, ...problemsOf(code, lang, input.checkMode) };
+      key = result.notation ?? key;
       visionIssues(result, input.mode).forEach((item) => {
         result.problems.push(item);
         result.errors.push(item);
@@ -348,10 +354,12 @@ export const createAiHandler = ({
     if (body.text !== undefined && typeof body.text !== 'string') return { status: 400, code: 'text', message: 'The "text" must be a string' };
     if (body.notation !== undefined && !(typeof body.notation === 'string' && (body.notation === 'auto' || NOTATION_KEYS.includes(body.notation))))
       return { status: 400, code: 'notation', message: 'Unknown notation' };
+    if (body.checkMode !== undefined && !Object.hasOwn(CHECK_MODES, body.checkMode))
+      return { status: 400, code: 'check-mode', message: `The checkMode must be one of: ${Object.keys(CHECK_MODES).join(', ')}` };
     const text = body.text ?? '';
     const cap = Math.min(MAX_TEXT, limits.maxInput);
     if (text.length > cap) return { status: 413, code: 'too-large', message: `The text is longer than ${cap} characters` };
-    const input = { mode: body.mode, text: text.trim(), notation: body.notation === 'auto' ? undefined : body.notation };
+    const input = { mode: body.mode, text: text.trim(), notation: body.notation === 'auto' ? undefined : body.notation, checkMode: body.checkMode ?? 'strict' };
     if (body.mode !== 'image') {
       if (input.text === '') return { status: 400, code: 'text', message: 'The "text" is required' };
       return { input };
