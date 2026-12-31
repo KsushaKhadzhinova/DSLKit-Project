@@ -136,6 +136,13 @@ export const initEditorProjects = ({
     showKind();
   };
   setDirty(false);
+  // The style of the text is a field of the project; the component of the style reads it from the page.
+  const applyStyle = (item) => {
+    if (item?.textStyle) page.dataset.textStyle = item.textStyle;
+    else delete page.dataset.textStyle;
+    page.dispatchEvent(new view.CustomEvent('dslkit:text-style-opened'));
+  };
+  applyStyle(project);
   if (project) {
     // The mode of the project is a field; the editor carries it as the comment line of the text.
     lastSaved = shownSource(project);
@@ -338,6 +345,7 @@ export const initEditorProjects = ({
         notation,
         source,
         mode: isFreeSource(source) ? 'free' : 'strict',
+        textStyle: page.dataset.textStyle,
         baseRev: project ? (project.rev ?? 0) : undefined,
       }),
       { source, title, notation },
@@ -511,6 +519,10 @@ export const initEditorProjects = ({
     }, PROJECT_AUTOSAVE_MS);
   };
   new view.MutationObserver(schedule).observe(codeLines, { childList: true, subtree: true, characterData: true });
+  // A new style of the text is saved with the project at once; a diagram that is not saved yet takes it with the first save.
+  page.addEventListener('dslkit:text-style', () => {
+    if (project && !template) save();
+  });
   page.addEventListener('dslkit:save', (event) => {
     if (!save()) event.preventDefault();
   });
@@ -542,6 +554,7 @@ export const initEditorProjects = ({
     const found = store.get(params.get('p'));
     if (!found || readCode(codeLines) !== baseline) return;
     project = found;
+    applyStyle(found);
     baseline = null;
     lastSaved = shownSource(found);
     showCode(root, codeLines, lastSaved);
