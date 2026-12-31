@@ -1,6 +1,7 @@
 import { contrast, luminance } from './contrast.js';
 import { isColor, normalizeColor } from './color.js';
 import { sizeOf } from './exporters.js';
+import { pick } from './lang.js';
 
 // Themes of a diagram (FT3): the colours of the drawing change, the shapes do not.
 // The notations draw with a few fixed colours; a theme replaces them, and the text always gets the colour that reads best on what lies under it.
@@ -30,7 +31,7 @@ const KNOWN = { '#ffffff': 'surface', '#1e293b': 'ink', '#0f172a': 'ink', '#4755
 const GRAY_FILL_THEMES = new Set(['print']);
 const NO_COLOR_THEMES = new Set(['gost']);
 
-export const themeName = (id, lang) => NAMES[id]?.[lang === 'en' ? 'en' : 'ru'] ?? NAMES[DEFAULT_THEME].ru;
+export const themeName = (id, lang) => pick(NAMES[id] ?? NAMES[DEFAULT_THEME], lang);
 export const paletteOf = (id) => PALETTES[id] ?? PALETTES[DEFAULT_THEME];
 export const isTheme = (id) => THEME_IDS.includes(id);
 

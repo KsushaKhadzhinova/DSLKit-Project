@@ -48,7 +48,7 @@ test('names and identifiers', () => {
   assert.deepEqual(THEME_IDS, ['light', 'dark', 'gost', 'print']);
   assert.equal(themeName('dark', 'en'), 'Dark');
   assert.equal(themeName('dark', 'ru'), 'Тёмная');
-  assert.equal(themeName('nope', 'en'), 'Светлая');
+  assert.equal(themeName('nope', 'en'), 'Light');
   assert.ok(isTheme('gost'));
   assert.ok(!isTheme('x'));
   assert.equal(paletteOf('x'), paletteOf(DEFAULT_THEME));
