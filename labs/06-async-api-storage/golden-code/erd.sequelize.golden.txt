@@ -1,0 +1,36 @@
+import { DataTypes } from 'sequelize';
+
+// Models by the diagram; pass an initialized Sequelize instance.
+export const initModels = (sequelize) => {
+  const Customer = sequelize.define(
+    'Customer',
+    {
+      id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+      email: { type: DataTypes.TEXT, unique: true },
+    },
+    { tableName: 'Customer', timestamps: false },
+  );
+  const Order = sequelize.define(
+    'Order',
+    {
+      id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+      customer_id: { type: DataTypes.INTEGER },
+      total: { type: DataTypes.DECIMAL },
+    },
+    { tableName: 'Order', timestamps: false },
+  );
+  const Product = sequelize.define(
+    'Product',
+    {
+      id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+      name: { type: DataTypes.TEXT },
+    },
+    { tableName: 'Product', timestamps: false },
+  );
+
+  Order.belongsTo(Customer, { foreignKey: 'customer_id', targetKey: 'id' });
+  Customer.hasMany(Order, { foreignKey: 'customer_id', sourceKey: 'id' });
+
+  return { Customer, Order, Product };
+};
+// relationship Order N:M with Product needs a junction table, not created because it is not drawn
