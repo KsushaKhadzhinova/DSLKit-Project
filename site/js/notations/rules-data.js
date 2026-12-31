@@ -103,6 +103,7 @@ export const RULE_LIST = [
       'epc',
       'pert',
       'archimate',
+      'wbs',
     ],
     level: 'error',
     source: { doc: 'DSLKit editor hygiene', clause: null, verified: false, origin: 'hygiene' },

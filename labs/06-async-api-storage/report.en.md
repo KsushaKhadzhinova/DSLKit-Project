@@ -503,7 +503,7 @@ import { describeDrawing } from '../utils/node-description.js';
 import { ui } from '../notations/messages.js';
 import { STRICTNESS, DEFAULT_STRICTNESS, applyStrictness } from '../notations/rules.js';
 import { sanitizeSvg, sourceKey } from '../utils/dataParser.js';
-import { applyDiagramFont } from '../utils/fonts.js';
+import { applyDiagramFont, parseTextStyle, settingsTextStyle } from '../utils/fonts.js';
 import { createTranslator } from '../utils/i18n.js';
 import { showProblems } from './problems-panel.js';
 import { showCode } from './code-lines.js';
@@ -622,7 +622,9 @@ export const initDiagramRunner = ({
     remote.dataset.engine = engine.id;
     const drawing = root.importNode(svg, true);
     const settings = storage.get(scopedKey(storage, 'settings'), {});
-    applyDiagramFont(drawing, settings?.['diagram-font']);
+    // The style of the project wins over the one of the settings; a project without a style keeps following the settings.
+    const style = page.dataset.textStyle ? parseTextStyle(page.dataset.textStyle) : settingsTextStyle(settings);
+    applyDiagramFont(drawing, style.font, style);
     if (drawingModel) describeDrawing(drawing, drawingModel, lang);
     remote.replaceChildren(drawing);
     remote.hidden = false;

@@ -23,6 +23,7 @@ const NO_SELF_LOOP = new Set([
   'epc',
   'pert',
   'archimate',
+  'wbs',
 ]);
 
 const POSITION = /^-?\d+(?:\.\d+)?x-?\d+(?:\.\d+)?$/;

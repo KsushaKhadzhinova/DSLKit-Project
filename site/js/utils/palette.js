@@ -58,6 +58,8 @@ const NAMES = {
   'system-software': ['Системное ПО', 'System software'],
   'technology-service': ['Технологическая услуга', 'Technology service'],
   role: ['Роль', 'Role'],
+  deliverable: ['Результат', 'Deliverable'],
+  work: ['Пакет работ', 'Work package'],
   responsible: ['Исполнитель (R)', 'Responsible (R)'],
   accountable: ['Ответственный (A)', 'Accountable (A)'],
   consulted: ['Консультант (C)', 'Consulted (C)'],
