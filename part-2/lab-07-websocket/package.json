@@ -30,7 +30,8 @@
     "socket.io-client": "^4.8.1"
   },
   "overrides": {
-    "minimatch@^10": "^11.0.8",
+    "@isaacs/nonrecursive-glob-match": "^1.1.11",
+    "minimatch": "^11.0.25",
     "ws": "^8.23.4"
   }
 }
