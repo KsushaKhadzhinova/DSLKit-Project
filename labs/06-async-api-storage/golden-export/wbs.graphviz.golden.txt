@@ -1,0 +1,26 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Website";
+  labelloc=t;
+  n0 [label="Website", shape=box, style="rounded,filled", fillcolor="#e8efff"];
+  n1 [label="Design", shape=box];
+  n2 [label="Development", shape=box];
+  n3 [label="Launch", shape=box];
+  n4 [label="Page layouts", shape=box, style=filled, fillcolor="#f1f5f9"];
+  n5 [label="Style guide", shape=box, style=filled, fillcolor="#f1f5f9"];
+  n6 [label="Front end", shape=box, style=filled, fillcolor="#f1f5f9"];
+  n7 [label="Back end", shape=box, style=filled, fillcolor="#f1f5f9"];
+  n8 [label="Testing", shape=box, style=filled, fillcolor="#f1f5f9"];
+  n9 [label="Deployment", shape=box, style=filled, fillcolor="#f1f5f9"];
+  n0 -> n1 [arrowhead=none];
+  n0 -> n2 [arrowhead=none];
+  n0 -> n3 [arrowhead=none];
+  n1 -> n4 [arrowhead=none];
+  n1 -> n5 [arrowhead=none];
+  n2 -> n6 [arrowhead=none];
+  n2 -> n7 [arrowhead=none];
+  n3 -> n8 [arrowhead=none];
+  n3 -> n9 [arrowhead=none];
+}

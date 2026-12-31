@@ -133,3 +133,30 @@ test('parse counts elements and links of every notation the same way as the Mode
   const timing = JSON.parse(text(await callTool('parse', { source: TEMPLATES['uml-timing'] })));
   assert.equal(timing.nodes, 2);
 });
+
+test('export gives the SVG, Mermaid or PlantUML text with a file name, and refuses what it cannot', async () => {
+  const svg = await callTool('export', { source: SEQ, format: 'svg', lang: 'ru' });
+  assert.match(text(svg), /^<svg/);
+  assert.equal(svg.structuredContent.fileName, 'diagram.svg');
+  const mermaid = await callTool('export', { source: SEQ, format: 'mermaid' });
+  assert.match(text(mermaid), /sequenceDiagram/);
+  assert.equal(mermaid.structuredContent.fileName, 'diagram.mmd');
+  assert.equal((await callTool('export', { source: SEQ, format: 'plantuml' })).structuredContent.fileName, 'diagram.puml');
+  const refused = await callTool('export', { source: TEMPLATES.gantt, format: 'mermaid' });
+  assert.equal(refused.isError, true);
+  assert.match(text(refused), /^Not exported: notation \(/);
+  assert.match(text(await callTool('export', { source: '', format: 'mermaid' })), /^Not exported: empty$/);
+  const bare = await callTool('export', { source: 'diagram nonsense', format: 'svg' });
+  assert.equal(bare.isError, true);
+  assert.match(text(bare), /no known notation/);
+  assert.equal((await callTool('export', { source: SEQ, format: 'png' })).isError, true);
+});
+
+test('editor_link opens the diagram in the editor, and refuses a code too long for a link', async () => {
+  const en = text(await callTool('editor_link', { source: SEQ }));
+  assert.match(en, /^https:\/\/dslkit\.app\/en\/app\/editor\.html#s=/);
+  assert.match(text(await callTool('editor_link', { source: SEQ, lang: 'ru' })), /^https:\/\/dslkit\.app\/app\/editor\.html#s=/);
+  const long = await callTool('editor_link', { source: `diagram uml sequence "T"\n${`participant ${'A'.repeat(30)}\n`.repeat(200)}` });
+  assert.equal(long.isError, true);
+  assert.match(text(long), /too long/);
+});

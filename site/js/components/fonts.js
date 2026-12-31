@@ -1,6 +1,6 @@
 import { createFontStore } from '../storage/fonts.js';
 import { scopedKey } from '../storage/scope.js';
-import { DEFAULT_FONT, FONT_LIMITS, checkFontFile, fontName, fontStack, userChoice, userFamily, userId } from '../utils/fonts.js';
+import { DEFAULT_FONT, DIAGRAM_FONT, FONT_LIMITS, checkFontFile, fontName, fontStack, userChoice, userFamily, userId } from '../utils/fonts.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 import { notify } from './toast.js';
 
@@ -26,6 +26,9 @@ const registerFace = async (view, record) => {
   await face.load();
   view.document.fonts.add(face);
 };
+
+// The font of the diagrams starts as Inter, the font of the interface as its own default.
+const defaultOf = (key) => (key === 'diagram-font' ? DIAGRAM_FONT : DEFAULT_FONT);
 
 const readSettings = (storage) => {
   const saved = storage.get(scopedKey(storage, 'settings'), {});
@@ -72,7 +75,7 @@ export const initFonts = ({
     const settings = readSettings(storage);
     const ui = settings['ui-font'] ?? DEFAULT_FONT;
     applyInterface(ui);
-    const results = await Promise.all([ui, settings['diagram-font']].map(use));
+    const results = await Promise.all([ui, settings['diagram-font'] ?? DIAGRAM_FONT].map(use));
     if (!results[0]) applyInterface(DEFAULT_FONT);
     if (results.includes(false)) say('fallback', 'error');
   };
@@ -91,8 +94,8 @@ export const initFonts = ({
         option.dataset.userFont = '';
         select.append(option);
       });
-      const wanted = settings[select.id] ?? DEFAULT_FONT;
-      select.value = [...select.options].some((option) => option.value === wanted) ? wanted : DEFAULT_FONT;
+      const wanted = settings[select.id] ?? defaultOf(select.id);
+      select.value = [...select.options].some((option) => option.value === wanted) ? wanted : defaultOf(select.id);
     });
     list?.replaceChildren(
       ...fonts.map((font) => {
@@ -138,7 +141,7 @@ export const initFonts = ({
       await store.remove(id);
       const settings = readSettings(storage);
       ['ui-font', 'diagram-font'].forEach((key) => {
-        if (settings[key] === userChoice(id)) settings[key] = DEFAULT_FONT;
+        if (settings[key] === userChoice(id)) settings[key] = defaultOf(key);
       });
       storage.set(scopedKey(storage, 'settings'), settings);
       applyInterface(settings['ui-font']);
@@ -172,6 +175,6 @@ export const initFonts = ({
   const ready = restore().then(() => (panel ? render().catch(() => say('storage', 'error')) : undefined));
   // On a page without the list of fonts and without a chosen font there is nothing to report as started.
   const settings = readSettings(storage);
-  const chosen = ['ui-font', 'diagram-font'].some((key) => (settings[key] ?? DEFAULT_FONT) !== DEFAULT_FONT);
+  const chosen = ['ui-font', 'diagram-font'].some((key) => (settings[key] ?? defaultOf(key)) !== defaultOf(key));
   return panel || chosen ? { ready, add, remove } : null;
 };
