@@ -214,7 +214,7 @@ test('ERD lesson: wrong answers are not done and the rule messages come in the c
 });
 
 const uml = lessonById('uml-class');
-const [members, stereotypes, relations, umlErrors] = uml.steps;
+const [members, stereotypes, umlRelations, umlErrors] = uml.steps;
 const UML = {
   members: lines('diagram uml-class "Shop"', 'class Order {', ' +date: Date', ' +total(): Money', ' -number: String', '}'),
   stereotypes: lines(
@@ -255,8 +255,8 @@ test('the UML class lesson: a step with clean rules but an undone task is not do
   assert.equal(checkStep(members, lines('diagram uml-class "S"', 'class Order {', ' +total(): Money', '}')).done, false);
   assert.equal(checkStep(members, lines('diagram uml-class "S"', 'class Order {', ' -number: String', '}')).done, false);
   assert.equal(checkStep(stereotypes, lines('diagram uml-class "S"', 'interface Payable {', ' +pay()', '}', 'class Invoice')).done, false);
-  assert.equal(checkStep(relations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" --> "*" B')).done, false);
-  assert.equal(checkStep(relations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" *-- "*" B', 'A "1" --> "*" B')).done, true);
+  assert.equal(checkStep(umlRelations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" --> "*" B')).done, false);
+  assert.equal(checkStep(umlRelations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" *-- "*" B', 'A "1" --> "*" B')).done, true);
   assert.equal(checkStep(members, lines('diagram uml-class "S"', 'class Other')).done, false);
   assert.equal(checkStep(stereotypes, lines('diagram uml-class "S"', 'class Other')).done, false);
   assert.equal(checkStep(umlErrors, lines('diagram uml-class "S"', 'class Other')).done, false);
