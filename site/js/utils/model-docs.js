@@ -114,6 +114,7 @@ const NS_W =
   'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const TEXT_TWIPS = 9355; // 21 cm minus 20 mm and 15 mm of margins
+const LOCALE = { ru: 'ru-RU', en: 'en-US' };
 const EMU = 9525; // one pixel at 96 dpi
 
 const run = (text, props = '') => `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`;
@@ -193,7 +194,7 @@ export const docxFile = (model, png, width, height) => {
   ].join('');
   // 20 mm on the left, 15 mm on the right (the text of the report is laid out like this), 5 mm of the frame from the edge of the sheet on the other sides.
   const section = `<w:sectPr><w:footerReference w:type="default" r:id="rIdFoot"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="567" w:right="567" w:bottom="567" w:left="1134" w:header="0" w:footer="0" w:gutter="0"/><w:pgBorders w:offsetFrom="text"><w:top w:val="single" w:sz="12" w:space="0" w:color="000000"/><w:left w:val="single" w:sz="12" w:space="0" w:color="000000"/><w:bottom w:val="single" w:sz="12" w:space="0" w:color="000000"/><w:right w:val="single" w:sz="12" w:space="0" w:color="000000"/></w:pgBorders></w:sectPr>`;
-  const styles = `<w:styles ${NS_W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${body}" w:hAnsi="${body}" w:cs="${body}" w:eastAsia="${body}"/><w:sz w:val="28"/><w:lang w:val="${model.lang === 'ru' ? 'ru-RU' : 'en-US'}"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`;
+  const styles = `<w:styles ${NS_W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${body}" w:hAnsi="${body}" w:cs="${body}" w:eastAsia="${body}"/><w:sz w:val="28"/><w:lang w:val="${LOCALE[model.lang]}"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`;
   const rels = (items) =>
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items.map(([id, type, target]) => `<Relationship Id="${id}" Type="${REL}/${type}" Target="${target}"/>`).join('')}</Relationships>`;
   const xml = (inner) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>${inner}`;
