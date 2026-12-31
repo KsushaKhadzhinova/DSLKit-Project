@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { initCodeSearch } from '../../site/js/components/code-search.js';
+import { initCodeSearch } from '../../site/js/components/code-search-view.js';
+import { initCodeSearch as lazy } from '../../site/js/components/code-search.js';
 import { initCodeInput } from '../../site/js/components/code-input.js';
 import { findMatches, innermostBlock, replaceMatches } from '../../site/js/utils/code-search.js';
 import { blockRanges, formatCode } from '../../site/js/utils/format-code.js';
@@ -196,4 +197,78 @@ test('folded code is unfolded when the lines are redrawn or the panel opens', as
 test('without the editor page nothing is set up', () => {
   const window = new JSDOM('<p>x</p>').window;
   assert.equal(initCodeSearch({ root: window.document }), null);
+});
+
+test('the loader fetches the view on the first search or fold key, carries it out, and then leaves the keys to the view', async () => {
+  const window = new JSDOM(pages.en, { url: 'http://localhost/', pretendToBeVisual: true }).window;
+  const { document } = window;
+  window.Element.prototype.scrollIntoView = () => {};
+  initCodeInput({ root: document, setTimer: () => 0, clearTimer: () => {} });
+  const input = document.querySelector('.code__input');
+  input.value = CODE;
+  let loads = 0;
+  const load = async () => {
+    loads += 1;
+    return { initCodeSearch };
+  };
+  assert.ok(lazy({ root: document, load }));
+  const press = (init) => {
+    const event = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    input.dispatchEvent(event);
+    return event;
+  };
+  for (const init of [
+    { key: 'x', ctrlKey: true },
+    { key: 'f' },
+    { key: 'f', ctrlKey: true, altKey: true },
+    { key: 'q', ctrlKey: true, shiftKey: true },
+    { key: 'a', ctrlKey: true },
+  ]) {
+    assert.equal(press(init).defaultPrevented, false);
+  }
+  assert.equal(loads, 0);
+  assert.equal(press({ key: 'f', ctrlKey: true }).defaultPrevented, true);
+  press({ key: 'f', ctrlKey: true });
+  await new Promise((resolve) => window.setTimeout(resolve, 20));
+  assert.equal(loads, 1);
+  assert.equal(document.querySelector('.code-search').hidden, false);
+  assert.equal(document.querySelectorAll('.code-search').length, 1);
+  press({ key: 'Escape' });
+});
+
+test('the loader runs every kind of first key', async () => {
+  for (const [init, check] of [
+    [{ key: 'h', ctrlKey: true }, (d) => d.activeElement.getAttribute('aria-label') === 'Replace with'],
+    [{ key: '{', ctrlKey: true, shiftKey: true }, (d, i) => i.readOnly],
+    [{ key: ']', ctrlKey: true, shiftKey: true }, (d, i) => !i.readOnly],
+    [{ key: '}', metaKey: true, shiftKey: true }, (d, i) => !i.readOnly],
+    [{ key: '[', ctrlKey: true, shiftKey: true }, (d, i) => i.readOnly],
+  ]) {
+    const window = new JSDOM(pages.en, { url: 'http://localhost/', pretendToBeVisual: true }).window;
+    const { document } = window;
+    window.Element.prototype.scrollIntoView = () => {};
+    initCodeInput({ root: document, setTimer: () => 0, clearTimer: () => {} });
+    const input = document.querySelector('.code__input');
+    input.value = CODE;
+    input.setSelectionRange(CODE.indexOf('x: y'), CODE.indexOf('x: y'));
+    lazy({ root: document, load: async () => ({ initCodeSearch }) });
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+    await new Promise((resolve) => window.setTimeout(resolve, 20));
+    assert.ok(check(document, input), JSON.stringify(init));
+  }
+});
+
+test('the loader does nothing without the editor page', async () => {
+  assert.equal(lazy({ root: new JSDOM('<p>x</p>').window.document }), null);
+});
+
+test('the loader fetches the real view chunk by default', async () => {
+  const window = new JSDOM(pages.ru, { url: 'http://localhost/', pretendToBeVisual: true }).window;
+  const { document } = window;
+  window.Element.prototype.scrollIntoView = () => {};
+  initCodeInput({ root: document, setTimer: () => 0, clearTimer: () => {} });
+  lazy({ root: document });
+  document.querySelector('.code__input').dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'f', ctrlKey: true }));
+  await new Promise((resolve) => window.setTimeout(resolve, 200));
+  assert.equal(document.querySelector('.code-search').hidden, false);
 });
