@@ -23,11 +23,13 @@ const cleanText = (raw) =>
   String(raw ?? '')
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/#quot;/g, "'")
-    .replace(/\\/g, '')
+    .replace(/\\(?=")/g, '')
     .replace(/"/g, "'")
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, MAX_LABEL);
+    .slice(0, MAX_LABEL)
+    // A backslash stays in the text; the DSL string wants it doubled.
+    .replace(/\\/g, '\\\\');
 const unquoted = (value) => value.trim().replace(/^"(.*)"$/, '$1');
 
 // The lines of the code without comments, empty lines and the PlantUML frame.
@@ -210,6 +212,7 @@ const chainOf = (statement) => {
   const groups = [[]];
   const labels = [];
   const open = new Set();
+  const links = [];
   const nest = nesting();
   let invisible = false;
   let unclosed = false;
@@ -228,6 +231,8 @@ const chainOf = (statement) => {
       groups.push([]);
       const piped = pipeLabel(statement, link.end);
       labels.push(piped?.label ?? link.label ?? '');
+      const both = '<ox'.includes(char);
+      links.push({ plain: !both && !'>ox'.includes(statement[link.end - 1]), both });
       invisible ||= link.invisible === true;
       unclosed ||= isUnclosed(piped, statement, link.end);
       start = piped?.end ?? link.end;
@@ -235,7 +240,7 @@ const chainOf = (statement) => {
     }
   }
   cut(statement.length);
-  return { groups, labels, invisible, broken: nest.broken(), unclosed };
+  return { groups, labels, links, invisible, broken: nest.broken(), unclosed };
 };
 
 // Mermaid flowchart: nodes with a shape and a label, links with an optional label.
@@ -246,7 +251,7 @@ const importFlowchart = (lines, text = '') => {
   const touch = (token) => {
     const [head] = token.trim().split(':::');
     const found = /^([\p{L}\p{M}\p{N}_.-]+)(.*)$/u.exec(head.trim());
-    if (!found) return null;
+    if (!found) return void addUnique(skipped, head.trim().split(/\s+/)[0]);
     const id = sanitizeId(found[1]);
     const label = cleanText(unquoted(found[2].replace(/^[[\](){}/\\>|]+/, '').replace(/[[\](){}/\\|]+$/, '')));
     if (!nodes.has(id) || (nodes.get(id) === '' && label !== '')) nodes.set(id, label);
@@ -263,16 +268,25 @@ const importFlowchart = (lines, text = '') => {
     const groups = chain.groups.map((group) => group.map(touch).filter(Boolean));
     chain.labels.forEach((raw, at) => {
       const label = cleanText(unquoted(raw));
-      groups[at].forEach((from) => groups[at + 1].forEach((to) => edges.push({ from, to, label })));
+      const { plain, both } = chain.links[at];
+      groups[at].forEach((from) =>
+        groups[at + 1].forEach((to) => {
+          edges.push({ from, to, label, plain });
+          if (both) edges.push({ from: to, to: from, label, plain: false });
+        }),
+      );
     });
     if (groups.length === 1 && groups[0].length === 0) addUnique(skipped, word);
   });
   const meta = metaOf(text);
   const exact = meta ? withMeta(meta, nodes, edges) : null;
   if (exact) return { kind: 'flowchart', dsl: exact, skipped, empty: nodes.size === 0 };
-  const out = ['diagram graph "Imported flowchart"', 'mode directed'];
+  // `A --- B` has no arrow: when every link is such, the graph is undirected; a mix cannot be kept, so the arrows are given and the lines are reported.
+  const undirected = edges.length > 0 && edges.every((edge) => edge.plain);
+  if (!undirected && edges.some((edge) => edge.plain)) addUnique(skipped, '---');
+  const out = ['diagram graph "Imported flowchart"', `mode ${undirected ? 'undirected' : 'directed'}`];
   nodes.forEach((label, id) => out.push(label && label !== id ? `vertex ${id} "${label}"` : `vertex ${id}`));
-  edges.forEach(({ from, to, label }) => out.push(`edge ${from} -> ${to}${label ? ` "${label}"` : ''}`));
+  edges.forEach(({ from, to, label }) => out.push(`edge ${from} ${undirected ? '--' : '->'} ${to}${label ? ` "${label}"` : ''}`));
   return { kind: 'flowchart', dsl: out.join('\n'), skipped, empty: nodes.size === 0 };
 };
 
@@ -460,6 +474,9 @@ export const importDiagram = (source, { lang = 'en' } = {}) => {
   else if (plantuml && lines.some((line) => /^(class|interface|enum|abstract)\s/i.test(line))) return { ok: false, reason: 'unsupported', name: 'class' };
   // An entity with a body in braces is an entity-relationship diagram, not a sequence participant: it is refused instead of being read as one.
   else if (plantuml && lines.some((line) => /^entity\b.*\{$/i.test(line))) return { ok: false, reason: 'unsupported', name: 'erd' };
+  // Blocks joined by arrows (the PlantUML export of a flowchart) are not a sequence of participants.
+  else if (plantuml && lines.some((line) => /^(rectangle|node|component|card|frame|folder|package|cloud|storage|artifact|agent|usecase|circle|diamond|hexagon)\b/i.test(line)))
+    return { ok: false, reason: 'unsupported', name: 'blocks' };
   else if (plantuml && lines.some((line) => new RegExp(`^${PARTICIPANT_WORD}\\s`, 'i').test(line) || MESSAGE.test(line)))
     result = importSequence(lines, 'plantuml');
   else return { ok: false, reason: 'unknown' };
