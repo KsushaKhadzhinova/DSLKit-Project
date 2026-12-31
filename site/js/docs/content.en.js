@@ -283,7 +283,9 @@ The "Diagram rendering engine" choice is read at every run:
 
 ## The rest
 
-Code font size, line numbers, autocomplete, the canvas grid (dots, lines, none) and autosave are remembered in the settings and applied when the editor opens; autosave also works from the editor menu.`,
+Code font size, line numbers, autocomplete, the canvas grid (dots, lines, none) and autosave are remembered in the settings and applied when the editor opens; autosave also works from the editor menu.
+
+Font (Inter by default), size and colour of the diagram text: defaults in the settings, per diagram in the Export menu. Kept with the project and used by every export.`,
     },
     {
       id: 'offline-pwa',
