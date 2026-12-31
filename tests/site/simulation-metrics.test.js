@@ -152,9 +152,9 @@ test('the view: totals, tables and notes in both languages', () => {
   assert.equal(renderMetrics({ root: doc(), lang: 'en', code: 'diagram class "x"' }), null);
 });
 
-test('the tab "Model" shows the calculation after the simulation', async () => {
+test('the tab "Model" shows the calculation after the simulation', () => {
   const document = doc();
   const body = document.createElement('div');
-  await render({ root: document, lang: 'en', body, code: ['diagram bpmn "x"', 'start s', 'task a duration=1', 'end e', 'flow s -> a', 'flow a -> e'].join(NL), highlight: () => {} });
+  render({ root: document, lang: 'en', body, code: ['diagram bpmn "x"', 'start s', 'task a duration=1', 'end e', 'flow s -> a', 'flow a -> e'].join(NL), highlight: () => {} });
   assert.ok(body.querySelector('.simulation-metrics'));
 });

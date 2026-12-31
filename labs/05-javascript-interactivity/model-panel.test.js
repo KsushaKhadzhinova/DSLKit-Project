@@ -127,7 +127,7 @@ test('the simulation in the tab "Model" marks the nodes with tokens on the canva
   });
   document.body.append(canvas);
   document.querySelector('[data-problems-tab="model"]').click();
-  for (let tries = 0; tries < 200 && !document.querySelector('.simulation__bar'); tries += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  await new Promise((resolve) => setTimeout(resolve, 50));
   const marked = (name) => [...document.querySelectorAll(`.notation__node--${name}`)].map((node) => node.dataset.id);
   assert.deepEqual(marked('token'), ['a']);
   document.querySelector('.simulation__bar button').click();

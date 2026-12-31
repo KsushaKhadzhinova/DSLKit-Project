@@ -53,7 +53,7 @@ export const createModelPanel = ({ root, lang, getCode, getVersions = () => [], 
       }
       body.removeAttribute('aria-busy');
     }
-    await draw();
+    draw();
     return true;
   };
 
