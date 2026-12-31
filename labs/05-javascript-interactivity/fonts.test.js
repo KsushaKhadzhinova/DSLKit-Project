@@ -150,10 +150,12 @@ test('an exported copy carries the font, the drawing on the canvas is not change
   applyDiagramFont(svg, 'serif');
   assert.equal(await embedFont(svg, sources), svg);
   applyDiagramFont(svg, 'inter');
+  assert.equal(await embedFont(svg, sources), svg);
+  applyDiagramFont(svg, 'jetbrains-mono');
   const copy = await embedFont(svg, sources);
   assert.match(
     copy.querySelector('style').textContent,
-    /@font-face\{font-family:'Inter';font-weight:400;src:url\(data:font\/woff2;base64,d09GMg[^)]*\);unicode-range:U\+0000-00FF/,
+    /@font-face\{font-family:'JetBrains Mono';font-weight:400;src:url\(data:font\/woff2;base64,d09GMg[^)]*\);unicode-range:U\+0000-00FF/,
   );
   assert.equal(svg.querySelector('style'), null);
 });

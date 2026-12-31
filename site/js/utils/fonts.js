@@ -100,7 +100,8 @@ export const applyDiagramFont = (svg, choice, { size = 100, color = 'default' } 
   });
   const stack = fontStack(choice);
   if (!stack) return false;
-  svg.setAttribute('data-font', choice);
+  // Inter is the default and is not put into the file (it would add hundreds of kilobytes to every export); any other choice is embedded.
+  if (choice !== DIAGRAM_FONT) svg.setAttribute('data-font', choice);
   [svg, ...svg.querySelectorAll('text, tspan, foreignObject *')].forEach((node) => /** @type {SVGElement} */ (node).style.setProperty('font-family', stack));
   return true;
 };
