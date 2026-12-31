@@ -10,9 +10,10 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 test('every row has keys and both languages, and no key combination is listed twice', () => {
   const seen = new Set();
   for (const row of EDITOR_KEYS) {
-    assert.ok(row.keys && row.ru && row.en);
-    assert.equal(seen.has(row.keys), false, row.keys);
-    seen.add(row.keys);
+    assert.equal(row.length, 4);
+    assert.ok(row[1] && row[2] && row[3]);
+    assert.equal(seen.has(row[1]), false, row[1]);
+    seen.add(row[1]);
   }
   assert.match(keysText('en'), /Hotkeys\nGeneral:\nCtrl\+S – Save/);
   assert.match(keysText('ru'), /Горячие клавиши\nОбщие:/);
