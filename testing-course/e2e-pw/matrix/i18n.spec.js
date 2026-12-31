@@ -26,6 +26,8 @@ for (const [lang, name] of Object.entries(NAMES)) {
         }),
       lang,
     );
+    // The draft of the earlier pass is offered back on the next opening of the starter; each pass begins without it.
+    await page.addInitScript(() => localStorage.removeItem('dslkit.drafts'));
     for (const width of [240, 280, 390, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/app/editor.html?template=dfd');
