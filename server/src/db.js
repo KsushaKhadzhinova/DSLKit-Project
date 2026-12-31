@@ -44,6 +44,7 @@ function defineModels(sequelize) {
       description: { type: DataTypes.STRING(500), allowNull: false, defaultValue: '' },
       notation: { type: DataTypes.STRING(40), allowNull: false },
       mode: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'strict' },
+      textStyle: { type: DataTypes.STRING(90), allowNull: false, defaultValue: '' },
       kind: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'diagram' },
       source: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
       visibility: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'private' },

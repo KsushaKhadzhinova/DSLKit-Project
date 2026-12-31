@@ -190,10 +190,12 @@ test('an exported copy carries the font, the drawing on the canvas is not change
   applyDiagramFont(svg, 'serif');
   assert.equal(await embedFont(svg, sources), svg);
   applyDiagramFont(svg, 'inter');
+  assert.equal(await embedFont(svg, sources), svg);
+  applyDiagramFont(svg, 'jetbrains-mono');
   const copy = await embedFont(svg, sources);
   assert.match(
     copy.querySelector('style').textContent,
-    /@font-face\{font-family:'Inter';font-weight:400;src:url\(data:font\/woff2;base64,d09GMg[^)]*\);unicode-range:U\+0000-00FF/,
+    /@font-face\{font-family:'JetBrains Mono';font-weight:400;src:url\(data:font\/woff2;base64,d09GMg[^)]*\);unicode-range:U\+0000-00FF/,
   );
   assert.equal(svg.querySelector('style'), null);
 });
@@ -264,7 +266,7 @@ test('a font is uploaded, offered in both lists, chosen and deleted with the def
   root.querySelector('[data-font-remove]').click();
   await tick();
   assert.equal(store.records.size, 0);
-  assert.deepEqual(storage.get('settings'), { 'ui-font': 'default', 'diagram-font': 'default' });
+  assert.deepEqual(storage.get('settings'), { 'ui-font': 'default', 'diagram-font': 'inter' });
   assert.equal(sans(root), '');
   assert.equal(root.getElementById('ui-font').value, 'default');
   root.querySelector('[data-fonts]').click();
@@ -395,7 +397,7 @@ test('a saved font that is no longer kept shows the default, and a new font gets
   const store = memoryStore();
   const fonts = initFonts({ root, storage, store, register: async () => {} });
   await fonts.ready;
-  assert.equal(root.getElementById('diagram-font').value, 'default');
+  assert.equal(root.getElementById('diagram-font').value, 'inter');
   await fonts.add(file('a.woff2'));
   assert.match([...store.records.keys()][0], /^[0-9a-f-]{36}$/);
 });
