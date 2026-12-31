@@ -82,10 +82,10 @@ export const ERD_LESSON = {
     },
     {
       id: 'normal',
-      title: { ru: 'Нормализация: связь N:M', en: 'Normalisation: the N:M link' },
+      title: { ru: 'Нормализация: связь N:M', en: 'Normalization: the N:M link' },
       text: {
         ru: 'В простом виде нормализации связь N:M заменяют третьей сущностью: два внешних ключа вместо списка в одной ячейке.',
-        en: 'In the simple form of normalisation an N:M link is replaced by a third entity: two foreign keys instead of a list in one cell.',
+        en: 'In the simple form of normalization an N:M link is replaced by a third entity: two foreign keys instead of a list in one cell.',
       },
       task: {
         ru: 'Уберите связь N:M: добавьте OrderItem с fk на Order и на Product и две связи 1:N.',

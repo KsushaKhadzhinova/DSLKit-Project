@@ -22,7 +22,7 @@ In the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] 
 1. Entities and attributes: an entity Order with attributes.
 2. Keys: a pk in every entity, an fk to Customer.
 3. Relationships and cardinality: 1:N between Customer and Order.
-4. Normalisation: an N:M link is replaced by an entity OrderItem with two fks.
+4. Normalization: an N:M link is replaced by an entity OrderItem with two fks.
 5. Errors: no pk, a repeated attribute, an fk to an unknown entity, a cardinality outside the list.
 
 ## A new lesson
