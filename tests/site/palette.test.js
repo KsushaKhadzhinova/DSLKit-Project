@@ -73,7 +73,7 @@ test('the gate refuses a new error, tolerates unfinished work and old errors', (
 });
 
 test('an element of every notation can be added without a new hard error', () => {
-  const hard = new Set(['flow-multi-start', 'mm-root']);
+  const hard = new Set(['flow-multi-start', 'mm-root', 'wbs-top']);
   Object.keys(NOTATIONS).forEach((key) => {
     paletteFor(key).forEach((item) => {
       const next = addElement(TEMPLATES[key], key, item, { x: 300, y: 200 }).code;
@@ -146,7 +146,7 @@ test('removing keeps the messages that only mention the name in their text, and 
   assert.equal(removeElement('entity A\nentity B\nrelationship A 1:N B', 'B').links, 1);
 });
 
-const HARD = new Set(['flow-multi-start', 'mm-root']);
+const HARD = new Set(['flow-multi-start', 'mm-root', 'wbs-top']);
 const COUNTS = {
   idef0: 2,
   idef1: 1,
@@ -184,10 +184,11 @@ const COUNTS = {
   epc: 5,
   pert: 2,
   raci: 2,
+  wbs: 3,
   gantt: 3,
 };
 
-test('the palette of every one of the 37 notations has the expected number of cards, each with a Russian and an English name', () => {
+test('the palette of every one of the 38 notations has the expected number of cards, each with a Russian and an English name', () => {
   assert.deepEqual(Object.keys(COUNTS).sort(), Object.keys(NOTATIONS).sort());
   Object.entries(COUNTS).forEach(([key, count]) => {
     const items = paletteFor(key);
