@@ -12,6 +12,9 @@ const SMALL_HEIGHT = 500;
 const WHEEL_SPEED = 0.002;
 const LINE_HEIGHT = 16;
 const HAND_SLOP = 3;
+// A finger held still this long (ms) on the canvas does what the right button does: a contextmenu event is sent to the place under it.
+export const LONG_PRESS = 500;
+const LONG_PRESS_SLOP = 10;
 
 // Fitting never shrinks a drawing below this scale: its smallest labels (11 px at the natural size) stay about 5 px. A larger drawing is shown at this scale, marked with
 // data-fit-limited, and the user is told to zoom in on a part of it. The zoom buttons and the wheel still go lower.
@@ -180,6 +183,21 @@ export const createCanvasView = ({ root, page }) => {
     return handMode;
   };
   const typing = (target) => Boolean(target?.closest?.('input, textarea, select, [contenteditable]'));
+  let press = null;
+  const endPress = () => {
+    if (press) view.clearTimeout(press.timer);
+    press = null;
+  };
+  const startPress = (event) => {
+    const { clientX, clientY, target } = event;
+    const timer = view.setTimeout(() => {
+      press = null;
+      // The lift of the finger that follows must not select or clear anything.
+      remote.addEventListener('click', (click) => click.stopPropagation(), { capture: true, once: true });
+      target.dispatchEvent(new view.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY, button: 2 }));
+    }, LONG_PRESS);
+    press = { timer, x: clientX, y: clientY };
+  };
   const midpoint = () => {
     const [first, second] = [...touches.values()];
     return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2, gap: Math.hypot(first.x - second.x, first.y - second.y) || 1 };
@@ -188,6 +206,8 @@ export const createCanvasView = ({ root, page }) => {
   const pointerDown = (event) => {
     if (event.pointerType === 'touch') {
       touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      endPress();
+      if (touches.size === 1) startPress(event);
       if (touches.size === 2) pinch = { scale, gap: midpoint().gap };
       return;
     }
@@ -201,6 +221,7 @@ export const createCanvasView = ({ root, page }) => {
   const pointerMove = (event) => {
     if (touches.has(event.pointerId)) {
       touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > LONG_PRESS_SLOP) endPress();
       if (pinch && touches.size === 2) {
         const point = midpoint();
         zoomAt(pinch.scale * (point.gap / pinch.gap), point.x, point.y);
@@ -215,7 +236,8 @@ export const createCanvasView = ({ root, page }) => {
     remote.scrollTop = hand.top - dy;
   };
   const pointerUp = (event) => {
-    if (touches.delete(event.pointerId) && touches.size < 2) pinch = null;
+    if (touches.delete(event.pointerId)) endPress();
+    if (touches.size < 2) pinch = null;
     if (!hand) return;
     // The click that ends a drag must not select or clear anything.
     if (hand.moved) remote.addEventListener('click', (click) => click.stopPropagation(), { capture: true, once: true });

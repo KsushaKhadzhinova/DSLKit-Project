@@ -16,8 +16,13 @@ const setup = ({ lang = 'ru', storage = memory(), sizes = {} } = {}) => {
   const problems = document.querySelector('.problems');
   Object.defineProperty(page, 'clientWidth', { value: sizes.width ?? 1000, configurable: true });
   Object.defineProperty(page, 'clientHeight', { value: sizes.height ?? 800, configurable: true });
-  sidebar.getBoundingClientRect = () => ({ left: 56, width: sizes.sidebar ?? 224 });
-  problems.getBoundingClientRect = () => ({ bottom: 760, height: sizes.problems ?? 144 });
+  // The screen follows what the page wrote, like a real layout; without it the stylesheet default is used.
+  const written = (name, fallback) => {
+    const value = Number.parseFloat(page.style.getPropertyValue(name));
+    return Number.isNaN(value) ? fallback : value;
+  };
+  sidebar.getBoundingClientRect = () => ({ left: 56, width: written('--sidebar-width', sizes.sidebar ?? 224) });
+  problems.getBoundingClientRect = () => ({ bottom: 760, height: written('--problems-height', sizes.problems ?? 144) });
   const api = initEditorLayout({ root: document, storage });
   const [bySidebar, byProblems] = api.separators;
   // jsdom has a native setPointerCapture that rejects the ids of synthetic events; these tests start without capture.
@@ -233,4 +238,33 @@ test('bindSplitter exposes its state', () => {
   assert.equal(splitter.dragging(), false);
   assert.equal(splitter.reset(), 15);
   assert.equal(splitter.value(), 15);
+});
+
+test('a key step starts from the size on the screen, not from a number that went stale', () => {
+  const { problems, byProblems, press, window } = setup();
+  assert.equal(byProblems.getAttribute('aria-valuenow'), '144');
+  // The stylesheet changed the panel behind the splitter (for instance it was folded and opened again).
+  problems.getBoundingClientRect = () => ({ bottom: 760, height: 112 });
+  byProblems.dispatchEvent(new window.FocusEvent('focus'));
+  assert.equal(byProblems.getAttribute('aria-valuenow'), '112', 'focus shows the real size');
+  problems.getBoundingClientRect = () => ({ bottom: 760, height: 120 });
+  press(byProblems, 'ArrowUp');
+  assert.equal(byProblems.getAttribute('aria-valuenow'), '136', 'one step is 16 px from the real size');
+});
+
+test('bindSplitter without measure steps from its own value', () => {
+  const element = new JSDOM('<div></div>').window.document.querySelector('div');
+  const splitter = bindSplitter({
+    element,
+    keys: { ArrowUp: 1 },
+    limits: () => [0, 100],
+    apply: () => {},
+    restore: () => 20,
+    pointer: () => 0,
+    save: () => {},
+  });
+  splitter.sync();
+  element.dispatchEvent(new element.ownerDocument.defaultView.FocusEvent('focus'));
+  element.dispatchEvent(new element.ownerDocument.defaultView.KeyboardEvent('keydown', { key: 'ArrowUp' }));
+  assert.equal(splitter.value(), 36);
 });

@@ -752,4 +752,34 @@ test('the hand button and the H key switch the hand on, so a block is not dragge
   assert.equal('pan' in remote.dataset, false);
   assert.equal(pointer(window, node, 'pointerdown', { button: 0 }).defaultPrevented, false);
   assert.equal(key(window, remote, 'keydown', { key: 'h', ctrlKey: true }).defaultPrevented, false, 'Ctrl+H is not the hand');
+
+test('a finger held still on the canvas sends a contextmenu event, as the right button does; a move or a second finger cancels it', async () => {
+  const { window, remote } = await drawn();
+  const svg = remote.querySelector('svg');
+  const touch = (type, pointerId, clientX, clientY) => pointer(window, svg, type, { pointerType: 'touch', pointerId, clientX, clientY });
+  const menus = [];
+  remote.addEventListener('contextmenu', (event) => menus.push([event.clientX, event.clientY]));
+  const wait = () => new Promise((done) => setTimeout(done, 560));
+  touch('pointerdown', 1, 120, 80);
+  touch('pointermove', 1, 123, 82);
+  await wait();
+  assert.deepEqual(menus, [[120, 80]]);
+  let clicks = 0;
+  remote.addEventListener('click', () => clicks++);
+  svg.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  assert.equal(clicks, 0, 'the click after the long press is not passed on');
+  touch('pointerup', 1, 120, 80);
+  touch('pointerdown', 1, 120, 80);
+  touch('pointermove', 1, 200, 80);
+  await wait();
+  touch('pointerup', 1, 200, 80);
+  touch('pointerdown', 1, 120, 80);
+  touch('pointerdown', 2, 220, 80);
+  await wait();
+  touch('pointerup', 2, 220, 80);
+  touch('pointerup', 1, 120, 80);
+  touch('pointerdown', 1, 10, 10);
+  touch('pointerup', 1, 10, 10);
+  await wait();
+  assert.equal(menus.length, 1, 'a move, a second finger and a short tap send nothing');
 });
