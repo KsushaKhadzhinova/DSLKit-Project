@@ -17,6 +17,15 @@ In the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] 
 3. ICOM arrows: an output of one box enters an input or a control of another.
 4. Errors: the first box is not A1, names like "Process" or "Function" (FIPS PUB 183, 3.3.3).
 
+## The UML class diagram lesson
+
+1. Class members: an operation with brackets, a private attribute (UML 2.5.1, 9.5.4, 9.6.4).
+2. Interface and abstract class: an interface has operations only, realization is `..|>`.
+3. Relations and multiplicities: an association with multiplicities, a composition (7.5.3, 11.5.3).
+4. Errors: an abstract operation in a plain class, an attribute on an interface, a realization of a class.
+
+A step is checked by the `uml-class` rule registry: members, stereotypes, visibility, relations and multiplicities.
+
 ## The BPMN lesson
 
 1. Start and end: a start event, an end event.
