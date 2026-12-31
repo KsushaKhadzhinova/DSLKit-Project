@@ -53,7 +53,7 @@ export const docModel = (source, lang, date = '') => {
   };
 };
 
-const cellText = (value) => String(value).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+const cellText = (value) => String(value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 const mdTable = (head, rows) =>
   [`| ${head.join(' | ')} |`, `|${head.map(() => ' --- ').join('|')}|`, ...rows.map((row) => `| ${row.map(cellText).join(' | ')} |`)].join('\n');
 
