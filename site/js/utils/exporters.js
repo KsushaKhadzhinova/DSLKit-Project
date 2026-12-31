@@ -119,7 +119,7 @@ export const drawioFile = ({ title, svgText, width, height, source }) => {
 };
 
 // One HTML file with everything inside: the drawing, the code and a little style. It opens without a network and without scripts.
-export const htmlFile = ({ title, svgText, source, lang = 'ru' }) => {
+export const htmlFile = ({ title, svgText, source, lang = 'ru', background = '#fff' }) => {
   const heading = escapeXml(title || 'DSLKit');
   const inline = svgText.replace(/^<\?xml[^>]*\?>\s*/, '');
   const codeTitle = pick(CODE_TITLE, lang);
@@ -133,7 +133,7 @@ export const htmlFile = ({ title, svgText, source, lang = 'ru' }) => {
 body{margin:0;padding:24px 16px;font:16px/1.5 system-ui,sans-serif;color:#1c1f2e;background:#f8f9fc}
 main{max-width:1000px;margin:0 auto}
 h1{font-size:1.4rem;margin:0 0 16px}
-figure{margin:0;padding:16px;background:#fff;border:1px solid #dde1e9;border-radius:12px;overflow:auto}
+figure{margin:0;padding:16px;background:${background};border:1px solid #dde1e9;border-radius:12px;overflow:auto}
 figure svg{max-width:100%;height:auto}
 h2{font-size:1.1rem;margin:24px 0 8px}
 pre{margin:0;padding:16px;background:#fff;border:1px solid #dde1e9;border-radius:12px;overflow:auto;font:14px/1.6 ui-monospace,Consolas,monospace}
