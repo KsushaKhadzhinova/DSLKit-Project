@@ -45,6 +45,9 @@ const oneOf =
 const notation = (v) => (v.length < 1 || v.length > limits.notationMax || !NOTATION_RE.test(v) ? { error: 'invalid notation id' } : { value: v });
 const plain = (max) => (v) => (v.length < 1 || v.length > max ? { error: `1 to ${max} characters` } : { value: v });
 
+// 'font|size|colour', for example 'inter|115|blue'; the client checks the values again against its own lists.
+const textStyle = (v) => (/^[\w:-]{1,70}\|\d{2,3}\|[a-z]{1,10}$/.test(v) ? { value: v } : { error: 'invalid text style' });
+
 const SCHEMAS = {
   register: {
     email: { rule: email, required: true },
@@ -62,6 +65,7 @@ const SCHEMAS = {
     title: { rule: text(1, limits.titleMax), required: true },
     notation: { rule: notation, required: true },
     mode: { rule: oneOf('strict', 'free'), default: 'strict' },
+    textStyle: { rule: textStyle },
     kind: { rule: oneOf('diagram', 'board'), default: 'diagram' },
     description: { rule: free(limits.descriptionMax), default: '' },
     source: { rule: free(limits.boardSourceMax), default: '' },
@@ -72,6 +76,7 @@ const SCHEMAS = {
     title: { rule: text(1, limits.titleMax) },
     notation: { rule: notation },
     mode: { rule: oneOf('strict', 'free') },
+    textStyle: { rule: textStyle },
     description: { rule: free(limits.descriptionMax) },
     source: { rule: free(limits.boardSourceMax) },
     visibility: { rule: oneOf('private', 'shared') },
