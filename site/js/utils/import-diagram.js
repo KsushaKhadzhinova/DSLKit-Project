@@ -207,6 +207,8 @@ const nesting = () => {
   return { top, broken: () => quoted || depth > 0 };
 };
 
+const isAmpersandJoin = (statement, at) => statement[at] === '&' && at > 0 && spaceAt(statement, at - 1) && spaceAt(statement, at + 1);
+
 // `A & B -->|yes| C` becomes groups [[A, B], [C]] and labels ['yes']. `broken` means a quote or a bracket that is not closed.
 const chainOf = (statement) => {
   const groups = [[]];
@@ -221,7 +223,7 @@ const chainOf = (statement) => {
   for (let at = 0; at < statement.length; at += 1) {
     const char = statement[at];
     if (!nest.top(char)) continue;
-    if (char === '&' && at > 0 && spaceAt(statement, at - 1) && spaceAt(statement, at + 1)) {
+    if (isAmpersandJoin(statement, at)) {
       cut(at);
       start = at + 1;
     } else {
@@ -449,6 +451,17 @@ const localized = (result, lang) => {
   return { ...result, dsl: result.dsl.replace(/"(Imported [a-z ]+)"/, (all, title) => `"${table[title] ?? title}"`) };
 };
 
+// PlantUML shapes that are not a sequence of participants are refused with the name of what they are.
+const plantumlRefusal = (lines) => {
+  if (lines.some((line) => /^(class|interface|enum|abstract)\s/i.test(line))) return 'class';
+  // An entity with a body in braces is an entity-relationship diagram, not a sequence participant.
+  if (lines.some((line) => /^entity\b.*\{$/i.test(line))) return 'erd';
+  // Blocks joined by arrows (the PlantUML export of a flowchart) are not a sequence of participants.
+  if (lines.some((line) => /^(rectangle|node|component|card|frame|folder|package|cloud|storage|artifact|agent|usecase|circle|diamond|hexagon)\b/i.test(line)))
+    return 'blocks';
+  return '';
+};
+
 export const importDiagram = (source, { lang = 'en' } = {}) => {
   const raw = String(source ?? '');
   const text = FENCED.exec(raw)?.[1] ?? raw;
@@ -471,12 +484,7 @@ export const importDiagram = (source, { lang = 'en' } = {}) => {
   else if (/^sequenceDiagram\b/.test(first)) result = importSequence(lines, 'mermaid');
   else if (/^stateDiagram/.test(first) || (plantuml && (lines.some((line) => line.includes('[*]')) || lines.some((line) => /^state\s/i.test(line)))))
     result = importState(lines);
-  else if (plantuml && lines.some((line) => /^(class|interface|enum|abstract)\s/i.test(line))) return { ok: false, reason: 'unsupported', name: 'class' };
-  // An entity with a body in braces is an entity-relationship diagram, not a sequence participant: it is refused instead of being read as one.
-  else if (plantuml && lines.some((line) => /^entity\b.*\{$/i.test(line))) return { ok: false, reason: 'unsupported', name: 'erd' };
-  // Blocks joined by arrows (the PlantUML export of a flowchart) are not a sequence of participants.
-  else if (plantuml && lines.some((line) => /^(rectangle|node|component|card|frame|folder|package|cloud|storage|artifact|agent|usecase|circle|diamond|hexagon)\b/i.test(line)))
-    return { ok: false, reason: 'unsupported', name: 'blocks' };
+  else if (plantuml && plantumlRefusal(lines)) return { ok: false, reason: 'unsupported', name: plantumlRefusal(lines) };
   else if (plantuml && lines.some((line) => new RegExp(`^${PARTICIPANT_WORD}\\s`, 'i').test(line) || MESSAGE.test(line)))
     result = importSequence(lines, 'plantuml');
   else return { ok: false, reason: 'unknown' };
