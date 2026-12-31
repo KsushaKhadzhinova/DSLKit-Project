@@ -80,8 +80,7 @@ test('a dynamic diagram numbers its steps and draws the number before the text',
   );
 });
 
-test('a deployment node runs something that can run, and a runs link needs no label', () => {
-  assert.ok(codes('diagram c4\ndeploy h').includes('warning:c4-deploy-empty'));
+test('a deployment node runs only what can run, and a runs link needs no label', () => {
   assert.ok(codes('diagram c4\ndeploy h\nperson p\nruns h -> p').includes('warning:c4-runs-target'));
   assert.ok(codes('diagram c4\ndeploy h\ndeploy g\nruns h -> g').includes('warning:c4-runs-target'));
   assert.ok(codes('diagram c4\ncontainer c\ncontainer d\nruns c -> d').includes('warning:c4-runs-target'));

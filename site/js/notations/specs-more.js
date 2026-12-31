@@ -133,8 +133,7 @@ export const nodetree = defineGraph({
 });
 
 // ---------- C4 model: context, containers, components, code, dynamic and deployment ----------
-// One notation covers the six kinds of C4 diagrams: the level is the set of elements that are drawn.
-// A `boundary` holds the elements that name it in `in=`; a `deploy` node runs containers (`runs`); a `step` is a numbered call of a dynamic diagram.
+// Six C4 diagrams in one notation. `boundary` frames elements with `in=`, `deploy` runs them (`runs`), `step` is a numbered call.
 const LOWER_LEVEL = ['container', 'component', 'code'];
 const WHOLE = ['person', 'system', 'external', 'container', 'component', 'database'];
 const stepNumber = (edge) => (/^[1-9]\d*$/.test(String(edge.attrs.n)) ? Number(edge.attrs.n) : null);
@@ -183,7 +182,6 @@ export const c4 = defineGraph({
     step: { look: ARROW, dot: 'arrowhead=normal, style=bold', mermaid: '==>', plantuml: '-->' },
     runs: { look: LINE, dot: 'arrowhead=none, style=dashed', mermaid: '-.-', plantuml: '..' },
   },
-  // A step is drawn with its number in front of the text: «2. asks to draw».
   edgeLabel: (edge) => (edge.kind === 'step' && stepNumber(edge) !== null ? `${edge.attrs.n}. ${edge.label}` : edge.label),
   validate: (model) => {
     const out = [];
@@ -194,7 +192,6 @@ export const c4 = defineGraph({
       if (edge.kind === 'runs' && (kinds.get(edge.from) !== 'deploy' || !WHOLE.includes(kinds.get(edge.to)) || kinds.get(edge.to) === 'person'))
         out.push(problem(edge.line, 'warning', 'c4-runs-target', { from: edge.from, to: edge.to }));
     });
-    // Dynamic diagram: the steps are numbered 1, 2, 3 ... in the order of the calls, every number once.
     const steps = model.edges.filter((edge) => edge.kind === 'step');
     const seen = new Set();
     steps.forEach((edge) => {
@@ -203,11 +200,7 @@ export const c4 = defineGraph({
       else if (seen.has(number)) out.push(problem(edge.line, 'warning', 'c4-step-duplicate', { n: number }));
       else seen.add(number);
     });
-    // A node of the deployment that runs nothing says nothing about the deployment.
-    model.nodes
-      .filter((node) => node.kind === 'deploy' && !model.edges.some((edge) => edge.kind === 'runs' && edge.from === node.id))
-      .forEach((node) => out.push(problem(node.line, 'warning', 'c4-deploy-empty', { id: node.id })));
-    // The levels are separate diagrams: a system is drawn either as one box or opened into its containers, components or code.
+    // A system is one box or opened into lower levels, not both.
     const lower = model.nodes.find((node) => LOWER_LEVEL.includes(node.kind));
     if (lower && model.nodes.some((node) => node.kind === 'system')) out.push(problem(lower.line, 'warning', 'c4-level-mix', { id: lower.id }));
     return [...out, ...isolated(model, ['boundary'])];
