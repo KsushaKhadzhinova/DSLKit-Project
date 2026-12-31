@@ -109,7 +109,7 @@ test('an existing user keeps the examples that an older version seeded, and the 
   const window = new JSDOM(dashboard, { url: 'http://localhost/' }).window;
   const api = initDashboard({ root: window.document, storage });
   assert.equal(cards(window.document).length, NOTATION_KEYS.length);
-  assert.equal(window.document.querySelectorAll('[data-project] .badge').length, 13);
+  assert.equal(window.document.querySelectorAll('[data-project] .badge').length, 14);
   assert.equal(api.store.createdOn(), 0);
   assert.equal(window.document.querySelector('#projects-empty').hidden, true);
 });
