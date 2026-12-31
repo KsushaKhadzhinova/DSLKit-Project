@@ -1,0 +1,42 @@
+// ---- Person.java ----
+public abstract class Person {
+  private String name;
+  public String getName() {
+    throw new UnsupportedOperationException("Not implemented");
+  }
+  public abstract String describe();
+}
+
+// ---- Payable.java ----
+public interface Payable {
+  Receipt pay(Money amount);
+}
+
+// ---- Customer.java ----
+import java.util.List;
+
+/** <<entity>> */
+public class Customer extends Person {
+  private String email;
+  private final Money discount;
+  private List<Order> orders;
+  public Order placeOrder(Item item) {
+    throw new UnsupportedOperationException("Not implemented");
+  }
+}
+
+// ---- Order.java ----
+import java.util.List;
+
+public class Order implements Payable {
+  protected static int count = 0;
+  private List<Item> lines;
+  public Money total() {
+    throw new UnsupportedOperationException("Not implemented");
+  }
+}
+
+// ---- Item.java ----
+public class Item {
+  public Money price;
+}
