@@ -317,9 +317,7 @@ summary,
   min-width: 0;
 }
 
-input,
-select,
-textarea {
+.form__input {
   max-width: 100%;
   min-width: 0;
 }
