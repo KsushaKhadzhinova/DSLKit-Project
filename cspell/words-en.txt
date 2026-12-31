@@ -74,6 +74,7 @@ cvet
 cyclonedx
 cytoscape
 databas
+dateonly
 dbdata
 dbdiagram
 dbml
@@ -475,6 +476,7 @@ bepaid
 papertape
 rarrow
 raci
+wbs
 UUIDV
 inproc
 unrevokable
