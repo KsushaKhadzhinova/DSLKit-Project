@@ -1,6 +1,18 @@
 'use strict';
 const { tooMany } = require('./errors');
 
+// An IPv6 client owns a whole /64, so the key is its first four groups; IPv4 and mapped IPv4 stay as they are.
+function clientKey(ip) {
+  const text = String(ip);
+  if (!text.includes(':')) return text;
+  if (text.toLowerCase().startsWith('::ffff:') && text.includes('.')) return text.slice(7);
+  const [head, tail = null] = text.split('::');
+  const first = head === '' ? [] : head.split(':');
+  const last = tail === null || tail === '' ? [] : tail.split(':');
+  const groups = tail === null ? first : [...first, ...Array(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+  return groups.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
+}
+
 // Fixed-window counter per client address, kept in memory (one process; use a shared store when scaling out).
 function createRateLimiter(now) {
   const hits = new Map();
@@ -21,7 +33,7 @@ function createRateLimiter(now) {
   }
   function limit({ name, max, windowMinutes }) {
     return (req, _res, next) => {
-      const { entry, retryAfter } = touch(`${name}:${req.ip}`, windowMinutes);
+      const { entry, retryAfter } = touch(`${name}:${clientKey(req.ip)}`, windowMinutes);
       entry.count += 1;
       if (entry.count > max) return next(tooMany('rate_limited', 'Too many requests', retryAfter()));
       return next();
@@ -29,13 +41,13 @@ function createRateLimiter(now) {
   }
   // Counts events (failed logins) per client address; the caller decides when to count and when to ask.
   limit.counter = ({ name, max, windowMinutes }) => ({
-    blocked: (ip) => touch(`${name}:${ip}`, windowMinutes).entry.count >= max,
-    retryAfter: (ip) => touch(`${name}:${ip}`, windowMinutes).retryAfter(),
+    blocked: (ip) => touch(`${name}:${clientKey(ip)}`, windowMinutes).entry.count >= max,
+    retryAfter: (ip) => touch(`${name}:${clientKey(ip)}`, windowMinutes).retryAfter(),
     add: (ip) => {
-      touch(`${name}:${ip}`, windowMinutes).entry.count += 1;
+      touch(`${name}:${clientKey(ip)}`, windowMinutes).entry.count += 1;
     },
   });
   return limit;
 }
 
-module.exports = { createRateLimiter };
+module.exports = { createRateLimiter, clientKey };
