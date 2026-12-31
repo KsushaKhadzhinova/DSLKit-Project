@@ -477,3 +477,17 @@ nonassoc
 UUIDV
 inproc
 unrevokable
+sequelize
+prisma
+hasmany
+belongsto
+allownull
+primarykey
+targetkey
+sourcekey
+tablename
+dateonly
+jsonb
+timestamptz
+bpchar
+varchar
