@@ -477,3 +477,4 @@ nonassoc
 UUIDV
 inproc
 unrevokable
+DATEONLY
