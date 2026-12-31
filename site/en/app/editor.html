@@ -217,6 +217,15 @@
           <div class="editor-menu__panel" role="group" aria-label="Export">
             <div class="editor-menu__group" role="group" aria-label="Image">
               <p class="editor-menu__title" aria-hidden="true">Image</p>
+              <label class="editor-menu__field"
+                ><span>Drawing theme</span
+                ><select data-export-theme>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                  <option value="gost">GOST (black on white)</option>
+                  <option value="print">Print, black and white</option>
+                </select></label
+              >
               <button type="button" class="button button--ghost" data-export="svg">Export SVG</button>
               <button type="button" class="button button--ghost" data-export="png">Export PNG</button>
               <button type="button" class="button button--ghost" data-export="jpeg">Export JPEG</button>
@@ -244,6 +253,40 @@
               <p class="editor-menu__title" aria-hidden="true">To the clipboard</p>
               <button type="button" class="button button--ghost" data-export="copy-png">Copy PNG</button>
               <button type="button" class="button button--ghost" data-export="copy-svg">Copy SVG</button>
+            </div>
+            <div class="editor-print" role="group" aria-label="Diagram text">
+              <p class="editor-menu__title" aria-hidden="true">Diagram text</p>
+              <label class="editor-menu__field"
+                ><span>Font</span
+                ><select data-text-style="font">
+                  <option value="inter" selected>Inter</option>
+                  <option value="jetbrains-mono">JetBrains Mono</option>
+                  <option value="serif">Serif (system)</option>
+                  <option value="system-sans">Sans-serif (system)</option>
+                  <option value="default">As in the engine</option>
+                </select></label
+              >
+              <label class="editor-menu__field"
+                ><span>Size</span
+                ><select data-text-style="size">
+                  <option value="80">80%</option>
+                  <option value="90">90%</option>
+                  <option value="100" selected>100%</option>
+                  <option value="115">115%</option>
+                  <option value="130">130%</option>
+                </select></label
+              >
+              <label class="editor-menu__field"
+                ><span>Colour</span
+                ><select data-text-style="color">
+                  <option value="default" selected>As in the engine</option>
+                  <option value="ink">Dark</option>
+                  <option value="blue">Blue</option>
+                  <option value="green">Green</option>
+                  <option value="red">Red</option>
+                  <option value="purple">Purple</option>
+                </select></label
+              >
             </div>
             <div class="editor-print" role="group" aria-label="Print">
               <p class="editor-menu__title" aria-hidden="true">Print</p>

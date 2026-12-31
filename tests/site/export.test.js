@@ -552,3 +552,58 @@ test('the print frame is removed after the print dialog, and a page without the 
   calls[0]();
   assert.equal(window.document.querySelector('iframe'), null);
 });
+
+test('the theme chosen in the menu colours the exported SVG, HTML and draw.io files', async () => {
+  const context = editor(editorHtml);
+  draw(context);
+  const select = context.document.querySelector('[data-export-theme]');
+  assert.deepEqual(
+    [...select.options].map((option) => option.value),
+    ['light', 'dark', 'gost', 'print'],
+  );
+  select.value = 'dark';
+  await context.api.exportAs('svg');
+  assert.match(await context.saved.at(-1).blob.text(), /data-theme-background="dark"[^>]*fill="#111827"|fill="#111827"/);
+  await context.api.exportAs('html');
+  assert.match(await context.saved.at(-1).blob.text(), /figure\{[^}]*background:#111827/);
+  await context.api.exportAs('drawio');
+  assert.equal(context.saved.at(-1).blob.type, 'application/vnd.jgraph.mxfile');
+  select.value = 'unknown';
+  await context.api.exportAs('svg');
+  assert.doesNotMatch(await context.saved.at(-1).blob.text(), /data-theme/);
+});
+
+test('the English editor offers the same four themes', () => {
+  const english = editor(editorHtmlEn);
+  assert.equal(english.document.querySelectorAll('[data-export-theme] option').length, 4);
+});
+
+test('the chosen theme is stored and restored, and a broken storage is ignored', () => {
+  const make = (storage) => {
+    const window = new JSDOM(editorHtml, { url: 'http://localhost/' }).window;
+    initExport({ root: window.document, storage });
+    return window.document.querySelector('[data-export-theme]');
+  };
+  const data = {};
+  const storage = { getItem: (key) => data[key] ?? null, setItem: (key, value) => (data[key] = value) };
+  const first = make(storage);
+  first.value = 'gost';
+  first.dispatchEvent(new first.ownerDocument.defaultView.Event('change'));
+  assert.equal(data['dslkit.export-theme'], 'gost');
+  assert.equal(make(storage).value, 'gost');
+  data['dslkit.export-theme'] = 'bogus';
+  assert.equal(make(storage).value, 'light');
+  const broken = {
+    getItem: () => {
+      throw new Error('off');
+    },
+    setItem: () => {
+      throw new Error('off');
+    },
+  };
+  const select = make(broken);
+  assert.equal(select.value, 'light');
+  select.value = 'dark';
+  select.dispatchEvent(new select.ownerDocument.defaultView.Event('change'));
+  assert.equal(select.value, 'dark');
+});
