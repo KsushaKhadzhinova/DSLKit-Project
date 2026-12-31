@@ -56,3 +56,12 @@ test('CSV plan: a table of links with a name column stays a graph, and a table o
   const noTasks = await plan('task,days\n,\n');
   assert.equal(noTasks.code, 'diagram gantt');
 });
+
+test('CSV plan: a short row, dots around an id, and the columns start and end alone', async () => {
+  const short = await plan('id,task,days,depends\n.a_,Short\nb,Long,2,Short\n');
+  assert.equal(short.code, 'diagram gantt\ntask a "Short"\ntask b "Long" days=2\ndepends a -> b');
+  const dated = await plan('task,start,end\nA,2026-01-01,2026-01-03\n');
+  assert.equal(dated.notation, 'gantt');
+  const lone = await plan('task,start\nA,1\n');
+  assert.equal(lone.notation, 'graph');
+});

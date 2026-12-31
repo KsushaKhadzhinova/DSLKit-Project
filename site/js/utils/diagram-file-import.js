@@ -1040,6 +1040,14 @@ const planColumns = (names) => {
   const linkHeader = names.some((name) => ['source', 'target', 'from', 'to', 'src', 'dst', 'parent', 'child'].includes(name));
   return found.name >= 0 && (extra || (found.start >= 0 && found.end >= 0)) && !linkHeader ? found : null;
 };
+// The text without the dots, dashes and underscores at both ends (a loop, not a regular expression, so it cannot backtrack).
+const trimmedDots = (text) => {
+  let from = 0;
+  let to = text.length;
+  while (from < to && '-_.'.includes(text[from])) from += 1;
+  while (to > from && '-_.'.includes(text[to - 1])) to -= 1;
+  return text.slice(from, to);
+};
 const planFile = (rows, columns, unclosed, lang) => {
   const warnings = [say(lang, 'gantt-table')];
   const cell = (row, key) => (columns[key] >= 0 ? (row[columns[key]] ?? '') : '');
@@ -1050,7 +1058,7 @@ const planFile = (rows, columns, unclosed, lang) => {
     .slice(0, MAX_NODES);
   const used = new Set();
   const idFor = (raw, at) => {
-    const base = raw.replace(/[^\w\u00C0-\u024F\u0400-\u04FF.-]+/g, '_').replace(/^[-_.]+|[-_.]+$/g, '') || `t${at + 1}`;
+    const base = trimmedDots(raw.replace(/[^\w\u00C0-\u024F\u0400-\u04FF.-]+/g, '_')) || `t${at + 1}`;
     let id = base;
     for (let n = 2; used.has(id); n += 1) id = `${base}_${n}`;
     used.add(id);
