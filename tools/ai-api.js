@@ -1,5 +1,6 @@
 import { NOTATION_KEYS, formatProblem, parseDiagram } from '../site/js/notations/index.js';
 import { handleChat } from './ai-chat.js';
+import { handleExplain } from './ai-explain.js';
 import { handleClarify } from './ai-questions.js';
 import { PROVIDERS, checkBaseUrl, createAsk } from './ai-provider.js';
 import {
@@ -41,7 +42,7 @@ const DEFAULT_IMAGE_MB = 5;
 const RATE_LIMIT = 6;
 const RATE_WINDOW_MS = 60_000;
 const LANGS = ['ru', 'en'];
-const MAX_REFERENCE = 40_000;
+const MAX_REFERENCE = 60_000;
 
 // The first bytes of a real picture of each kind: the declared type must match the content.
 const SIGNATURES = {
@@ -422,6 +423,7 @@ export const createAiHandler = ({
       };
       if (pathname === '/api/ai/clarify') return viaQuota(handleClarify, { system: (lang) => buildSystemPrompt(safeReference(), lang) });
       if (pathname === '/api/ai/chat') return viaQuota(handleChat, {});
+      if (pathname === '/api/ai/explain') return viaQuota(handleExplain, {});
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
       if (config.key === '') return fail(res, 503, 'no-key', 'The AI is not connected: the server has no AI provider key');
