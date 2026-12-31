@@ -30,8 +30,14 @@ export const editorLink = (source, { origin = DEFAULT_ORIGIN, lang = 'en' } = {}
 };
 
 const MESSAGES = {
-  ru: { none: 'DSLKit: выделите код диаграммы (первая строка diagram ...) и нажмите закладку снова.', long: 'DSLKit: код слишком длинный для ссылки, вставьте его в редактор вручную.' },
-  en: { none: 'DSLKit: select the diagram code (first line: diagram ...) and click the bookmark again.', long: 'DSLKit: the code is too long for a link, paste it into the editor by hand.' },
+  ru: {
+    none: 'DSLKit: выделите код диаграммы (первая строка diagram ...) и нажмите закладку снова.',
+    long: 'DSLKit: код слишком длинный для ссылки, вставьте его в редактор вручную.',
+  },
+  en: {
+    none: 'DSLKit: select the diagram code (first line: diagram ...) and click the bookmark again.',
+    long: 'DSLKit: the code is too long for a link, paste it into the editor by hand.',
+  },
 };
 
 // The body of the bookmarklet. The site address and the texts are put in as JSON strings, so nothing of them is run as code.

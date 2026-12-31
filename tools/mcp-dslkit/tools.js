@@ -88,7 +88,8 @@ export const TOOL_LIST = [
   },
   {
     name: 'editor_link',
-    description: 'Returns a link that opens the diagram in the DSLKit editor (the code is after the #, it never goes to a server). Fails when the code is too long for a link.',
+    description:
+      'Returns a link that opens the diagram in the DSLKit editor (the code is after the #, it never goes to a server). Fails when the code is too long for a link.',
     inputSchema: { type: 'object', properties: { source: SOURCE, lang: LANG }, required: ['source'], additionalProperties: false },
   },
 ];
@@ -158,12 +159,20 @@ export const HANDLERS = {
       if (!result.ok) return fail(`Not exported: ${result.reason}${result.notation ? ` (${result.notation})` : ''}`);
       return {
         content: [{ type: 'text', text: result.text }],
-        structuredContent: { notation: result.notation, format: args.format, fileName: `diagram.${TEXT_FORMATS[args.format].extension}`, colorIgnored: result.colorIgnored },
+        structuredContent: {
+          notation: result.notation,
+          format: args.format,
+          fileName: `diagram.${TEXT_FORMATS[args.format].extension}`,
+          colorIgnored: result.colorIgnored,
+        },
       };
     }
     const result = await compute('render', { source: args.source, lang });
     if (result.svg === null) return fail(`The diagram has no known notation: ${result.problems.map((item) => item.message).join('; ')}`);
-    return { content: [{ type: 'text', text: result.svg }], structuredContent: { notation: result.notation, format: 'svg', fileName: 'diagram.svg', valid: result.valid } };
+    return {
+      content: [{ type: 'text', text: result.svg }],
+      structuredContent: { notation: result.notation, format: 'svg', fileName: 'diagram.svg', valid: result.valid },
+    };
   }),
   editor_link: guarded(async (args) => {
     const link = editorLink(args.source, { lang: langOf(args) });
