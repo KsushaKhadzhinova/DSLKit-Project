@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Node {
+  id String @db.Uuid @id
+  parent_id String? @db.Uuid
+  title String @db.VarChar(80)
+  price Decimal? @db.Decimal(10, 2)
+  born DateTime? @db.Date
+  at DateTime? @db.Timestamptz
+  tags String[]
+  weird String?
+  small Int? @db.SmallInt
+  code String? @db.Char(3)
+  node Node? @relation("Node_parent_id", fields: [parent_id], references: [id])
+  nodes Node[] @relation("Node_parent_id")
+  links Link[] @relation("Link_node_id")
+  twins Twin[] @relation("Twin_node_id")
+  twins_other_id Twin[] @relation("Twin_other_id")
+  @@unique([small, code])
+}
+
+model Link {
+  a Int
+  b Int
+  node_id String @db.Uuid
+  note String? @unique
+  node Node @relation("Link_node_id", fields: [node_id], references: [id])
+  @@id([a, b])
+}
+
+model Loose {
+  id Int @id
+  value Float?
+  ref_id Int?
+}
+
+model Twin {
+  id Int @id
+  node_id String? @db.Uuid
+  other_id String? @db.Uuid
+  node String? @db.Uuid
+  node_node_id Node? @relation("Twin_node_id", fields: [node_id], references: [id])
+  node_other_id Node? @relation("Twin_other_id", fields: [other_id], references: [id])
+}
+// foreign key Loose.ref_id references Link without a single primary key, no association created
+// type geometry2 of column Node.weird has no counterpart, String is used
+// relationship Node 1:N Loose has no declared foreign key, no association created
