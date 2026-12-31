@@ -62,103 +62,74 @@ const openApi = (root, storage) => {
   return { user, api };
 };
 
-/** Comments of the canvas: a panel with threads and markers at the elements they are tied to.
- * @param {{ root?: Document, storage?: any, connect?: typeof openApi }} [options] */
-export const initCommentsPanel = ({ root = document, storage, connect = openApi } = {}) => {
-  const opener = root.querySelector('[data-action="comments"]');
-  if (!opener) return null;
-  const page = root.querySelector('.app-page--editor') ?? root.body;
-  const remote = root.querySelector('.canvas__remote');
-  const lang = pageLanguage(root);
-  const t = (key, vars) => pick(TEXTS[key], lang, vars);
-  let panel = null;
-  let body = null;
-  let state = null;
-  let picked = null;
-  let showResolved = false;
-  let focusId = null;
+const button = (root, label, onClick) => {
+  const node = el(root, 'button', { type: 'button', class: 'button button--ghost', text: label });
+  node.addEventListener('click', onClick);
+  return node;
+};
 
-  const close = () => {
-    panel.hidden = true;
-    opener.setAttribute('aria-expanded', 'false');
-    opener.focus();
+const when = (iso, lang) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+};
+
+// One marker on a block: the number of the threads tied to it; it opens the panel at the first of them.
+const markerFor = (root, node, list, t, show) => {
+  const open = list.filter((c) => !c.resolved).length;
+  const box = node.getBBox?.() ?? { x: 0, y: 0, width: 0 };
+  const marker = root.createElementNS(SVG, 'g');
+  marker.setAttribute('class', open === 0 ? 'comment-marker comment-marker--resolved' : 'comment-marker');
+  marker.setAttribute('transform', `translate(${box.x + box.width}, ${box.y})`);
+  marker.setAttribute('tabindex', '0');
+  marker.setAttribute('role', 'button');
+  marker.setAttribute('aria-label', t('markerLabel', { id: node.dataset.id, count: String(list.length) }));
+  const circle = root.createElementNS(SVG, 'circle');
+  circle.setAttribute('r', '9');
+  const label = root.createElementNS(SVG, 'text');
+  label.setAttribute('text-anchor', 'middle');
+  label.setAttribute('dy', '4');
+  label.textContent = String(list.length);
+  marker.append(circle, label);
+  const go = (event) => {
+    event.stopPropagation();
+    show(list[0].id);
   };
-
-  const build = () => {
-    const closeButton = el(root, 'button', { type: 'button', class: 'button button--ghost comments__close', 'aria-label': t('close'), text: '×' });
-    body = el(root, 'div', { class: 'comments__body' });
-    panel = el(
-      root,
-      'aside',
-      { class: 'comments', id: 'comments-panel', 'aria-labelledby': 'comments-title', hidden: '' },
-      el(root, 'div', { class: 'comments__head' }, el(root, 'h2', { id: 'comments-title', text: t('title') }), closeButton),
-      body,
-    );
-    closeButton.addEventListener('click', close);
-    panel.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') close();
-    });
-    root.body.append(panel);
-  };
-
-  const button = (label, onClick, extra = {}) => {
-    const node = el(root, 'button', { type: 'button', class: 'button button--ghost', text: label, ...extra });
-    node.addEventListener('click', onClick);
-    return node;
-  };
-
-  const markers = () => {
-    if (!remote) return;
-    remote.querySelectorAll('.comment-marker').forEach((node) => node.remove());
-    if (!state) return;
-    const byElement = new Map();
-    for (const { root: first } of toThreads(state.items)) {
-      if (first.elementId === null) continue;
-      const list = byElement.get(first.elementId) ?? [];
-      list.push(first);
-      byElement.set(first.elementId, list);
+  marker.addEventListener('pointerdown', (event) => event.stopPropagation());
+  marker.addEventListener('click', go);
+  marker.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      go(event);
     }
-    for (const node of /** @type {any[]} */ ([...remote.querySelectorAll(NODE)])) {
-      const list = byElement.get(node.dataset.id);
-      if (!list) continue;
-      const open = list.filter((c) => !c.resolved).length;
-      const box = node.getBBox?.() ?? { x: 0, y: 0, width: 0 };
-      const marker = root.createElementNS(SVG, 'g');
-      marker.setAttribute('class', open === 0 ? 'comment-marker comment-marker--resolved' : 'comment-marker');
-      marker.setAttribute('transform', `translate(${box.x + box.width}, ${box.y})`);
-      marker.setAttribute('tabindex', '0');
-      marker.setAttribute('role', 'button');
-      marker.setAttribute('aria-label', t('markerLabel', { id: node.dataset.id, count: String(list.length) }));
-      const circle = root.createElementNS(SVG, 'circle');
-      circle.setAttribute('r', '9');
-      const label = root.createElementNS(SVG, 'text');
-      label.setAttribute('text-anchor', 'middle');
-      label.setAttribute('dy', '4');
-      label.textContent = String(list.length);
-      marker.append(circle, label);
-      const show = (event) => {
-        event.stopPropagation();
-        focusId = list[0].id;
-        if (panel.hidden) opener.click();
-        else render();
-      };
-      marker.addEventListener('pointerdown', (event) => event.stopPropagation());
-      marker.addEventListener('click', show);
-      marker.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          show(event);
-        }
-      });
-      node.append(marker);
-    }
-  };
+  });
+  return marker;
+};
 
-  const when = (iso) => {
-    const date = new Date(iso);
-    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU', { dateStyle: 'short', timeStyle: 'short' });
-  };
+const drawMarkers = (root, remote, items, t, show) => {
+  remote.querySelectorAll('.comment-marker').forEach((node) => node.remove());
+  const byElement = new Map();
+  for (const { root: first } of toThreads(items)) {
+    if (first.elementId === null) continue;
+    byElement.set(first.elementId, [...(byElement.get(first.elementId) ?? []), first]);
+  }
+  for (const node of /** @type {any[]} */ ([...remote.querySelectorAll(NODE)])) {
+    const list = byElement.get(node.dataset.id);
+    if (list) node.append(markerFor(root, node, list, t, show));
+  }
+};
 
+// The list of threads and the forms; `ctx` holds what the panel knows: state, picked element, filter and the thread to focus.
+const createView = (ctx) => {
+  const { root, lang, t } = ctx;
+  const say = (text) => {
+    const status = ctx.body.querySelector('.comments__status');
+    if (status) status.textContent = text;
+  };
+  const act = async (promise) => {
+    const result = await promise;
+    if (result.ok) await ctx.load();
+    else say(messageFor(result, t));
+  };
   const form = ({ label, parentId, submitLabel }) => {
     const area = el(root, 'textarea', { 'aria-label': label, maxlength: String(MAX), rows: '2', required: '' });
     const send = el(root, 'button', { type: 'submit', class: 'button button--primary', text: submitLabel });
@@ -167,89 +138,116 @@ export const initCommentsPanel = ({ root = document, storage, connect = openApi 
       event.preventDefault();
       const text = area.value.trim();
       if (text === '') return say(t('needText'));
-      const result = await state.api.addComment(state.id, { body: text, elementId: parentId ? undefined : (picked ?? undefined), parentId, language: lang });
+      const { api, id } = ctx.state;
+      const result = await api.addComment(id, { body: text, elementId: parentId ? undefined : (ctx.picked ?? undefined), parentId, language: lang });
       if (!result.ok) return say(messageFor(result, t));
-      focusId = parentId ?? result.comment.id;
-      await load();
+      ctx.focusId = parentId ?? result.comment.id;
+      await ctx.load();
       return say(t('added'));
     });
     return node;
   };
-
-  const say = (text) => {
-    const status = body.querySelector('.comments__status');
-    if (status) status.textContent = text;
-  };
-
-  const act = async (promise) => {
-    const result = await promise;
-    if (result.ok) await load();
-    else say(messageFor(result, t));
-  };
-
   const entry = (c, own) => {
-    const actions = [];
-    if (own) actions.push(button(t('remove'), () => act(state.api.deleteComment(state.id, c.id))));
+    const actions = own ? [button(root, t('remove'), () => act(ctx.state.api.deleteComment(ctx.state.id, c.id)))] : [];
     return el(
       root,
       'li',
       { class: 'comments__item' },
-      el(root, 'p', { class: 'comments__meta', text: `${c.author.displayName} · ${when(c.createdAt)}` }),
+      el(root, 'p', { class: 'comments__meta', text: `${c.author.displayName} · ${when(c.createdAt, lang)}` }),
       el(root, 'p', { class: 'comments__text', text: c.body }),
       ...actions,
     );
   };
-
+  const thread = ({ root: first, replies }) => {
+    const { state } = ctx;
+    const title = first.elementId === null ? t('whole') : t('element', { id: first.elementId });
+    const item = entry(first, first.author.id === state.me);
+    item.classList.toggle('comments__item--resolved', first.resolved);
+    item.id = `comment-${first.id}`;
+    item.prepend(el(root, 'h3', { class: 'comments__where', text: first.resolved ? `${title} · ${t('resolved')}` : title }));
+    if (replies.length) item.append(el(root, 'ul', { class: 'comments__replies' }, ...replies.map((r) => entry(r, r.author.id === state.me))));
+    if (state.canComment) {
+      item.append(button(root, first.resolved ? t('reopen') : t('resolve'), () => act(state.api.updateComment(state.id, first.id, { resolved: !first.resolved }))));
+      item.append(form({ label: t('replyLabel'), parentId: first.id, submitLabel: t('reply') }));
+    }
+    return item;
+  };
   const render = () => {
-    const threads = toThreads(state.items).filter((th) => showResolved || !th.root.resolved || th.root.id === focusId);
+    const threads = toThreads(ctx.state.items).filter((th) => ctx.showResolved || !th.root.resolved || th.root.id === ctx.focusId);
     const toggle = el(root, 'input', { type: 'checkbox', id: 'comments-resolved' });
-    toggle.checked = showResolved;
+    toggle.checked = ctx.showResolved;
     toggle.addEventListener('change', () => {
-      showResolved = toggle.checked;
+      ctx.showResolved = toggle.checked;
       render();
     });
-    const list = el(root, 'ul', { class: 'comments__list' });
-    for (const { root: first, replies } of threads) {
-      const title = first.elementId === null ? t('whole') : t('element', { id: first.elementId });
-      const item = entry(first, first.author.id === state.me);
-      item.classList.toggle('comments__item--resolved', first.resolved);
-      item.id = `comment-${first.id}`;
-      item.prepend(el(root, 'h3', { class: 'comments__where', text: first.resolved ? `${title} · ${t('resolved')}` : title }));
-      if (replies.length) item.append(el(root, 'ul', { class: 'comments__replies' }, ...replies.map((r) => entry(r, r.author.id === state.me))));
-      if (state.canComment) {
-        item.append(button(first.resolved ? t('reopen') : t('resolve'), () => act(state.api.updateComment(state.id, first.id, { resolved: !first.resolved }))));
-        item.append(form({ label: t('replyLabel'), parentId: first.id, submitLabel: t('reply') }));
-      }
-      list.append(item);
-    }
-    const target = picked === null ? t('forWhole') : t('forPicked', { id: picked });
-    body.replaceChildren(
+    const target = ctx.picked === null ? t('forWhole') : t('forPicked', { id: ctx.picked });
+    const writing = [el(root, 'p', { class: 'comments__note', text: target }), form({ label: t('placeholder'), parentId: undefined, submitLabel: t('send') })];
+    ctx.body.replaceChildren(
       el(root, 'div', { class: 'comments__filter' }, toggle, el(root, 'label', { for: 'comments-resolved', text: t('showResolved') })),
-      threads.length ? list : el(root, 'p', { class: 'comments__note', text: t('empty') }),
-      ...(state.canComment
-        ? [el(root, 'p', { class: 'comments__note', text: target }), form({ label: t('placeholder'), parentId: undefined, submitLabel: t('send') })]
-        : [el(root, 'p', { class: 'comments__note', text: t('readOnly') })]),
+      threads.length ? el(root, 'ul', { class: 'comments__list' }, ...threads.map(thread)) : el(root, 'p', { class: 'comments__note', text: t('empty') }),
+      ...(ctx.state.canComment ? writing : [el(root, 'p', { class: 'comments__note', text: t('readOnly') })]),
       el(root, 'p', { class: 'comments__status', role: 'status', 'aria-live': 'polite' }),
     );
-    markers();
-    if (focusId) {
-      const found = body.querySelector(`#comment-${focusId}`);
-      found?.setAttribute('tabindex', '-1');
-      /** @type {HTMLElement | null} */ (found)?.focus?.();
-      focusId = null;
-    }
+    ctx.markers();
+    const found = /** @type {HTMLElement | null} */ (ctx.focusId ? ctx.body.querySelector(`#comment-${ctx.focusId}`) : null);
+    found?.setAttribute('tabindex', '-1');
+    found?.focus();
+    ctx.focusId = null;
   };
+  return render;
+};
 
-  const note = (text) => body.replaceChildren(el(root, 'p', { class: 'comments__note', text }));
-
-  const load = async () => {
-    const result = await state.api.comments(state.id);
+/** Comments of the canvas: a panel with threads and markers at the elements they are tied to.
+ * @param {{ root?: Document, storage?: any, connect?: typeof openApi }} [options] */
+export const initCommentsPanel = ({ root = document, storage, connect = openApi } = {}) => {
+  const opener = /** @type {HTMLElement | null} */ (root.querySelector('[data-action="comments"]'));
+  if (!opener) return null;
+  const page = root.querySelector('.app-page--editor') ?? root.body;
+  const remote = root.querySelector('.canvas__remote');
+  const lang = pageLanguage(root);
+  const t = (key, vars) => pick(TEXTS[key], lang, vars);
+  /** @type {any} */
+  const ctx = { root, lang, t, panel: null, body: null, state: null, picked: null, showResolved: false, focusId: null };
+  ctx.markers = () => remote && ctx.state && drawMarkers(root, remote, ctx.state.items, t, show);
+  ctx.load = async () => {
+    const result = await ctx.state.api.comments(ctx.state.id);
     if (!result.ok) return note(messageFor(result, t));
-    state = { ...state, items: result.items, canComment: result.canComment };
+    ctx.state = { ...ctx.state, items: result.items, canComment: result.canComment };
     return render();
   };
+  const render = createView(ctx);
+  const note = (text) => ctx.body.replaceChildren(el(root, 'p', { class: 'comments__note', text }));
 
-  // The server project of the page; null when the page is for a guest or the project is not synced.
+  const close = () => {
+    ctx.panel.hidden = true;
+    opener.setAttribute('aria-expanded', 'false');
+    opener.focus();
+  };
+  // A marker was used: the panel opens (or stays) at the thread of that marker.
+  const show = (id) => {
+    ctx.focusId = id;
+    if (ctx.panel.hidden) opener.click();
+    else render();
+  };
+
+  const build = () => {
+    const closeButton = el(root, 'button', { type: 'button', class: 'button button--ghost comments__close', 'aria-label': t('close'), text: '×' });
+    ctx.body = el(root, 'div', { class: 'comments__body' });
+    ctx.panel = el(
+      root,
+      'aside',
+      { class: 'comments', id: 'comments-panel', 'aria-labelledby': 'comments-title', hidden: '' },
+      el(root, 'div', { class: 'comments__head' }, el(root, 'h2', { id: 'comments-title', text: t('title') }), closeButton),
+      ctx.body,
+    );
+    closeButton.addEventListener('click', close);
+    ctx.panel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') close();
+    });
+    root.body.append(ctx.panel);
+  };
+
+  // The server project of the page; a problem key when the page is for a guest or the project is not synced.
   const resolve = () => {
     const { user, api } = connect(root, storage);
     if (!user) return { problem: 'needAccount' };
@@ -259,22 +257,22 @@ export const initCommentsPanel = ({ root = document, storage, connect = openApi 
   };
 
   opener.addEventListener('click', async () => {
-    if (!panel) build();
-    if (!panel.hidden && focusId === null) return close();
-    panel.hidden = false;
+    if (!ctx.panel) build();
+    if (!ctx.panel.hidden && ctx.focusId === null) return close();
+    ctx.panel.hidden = false;
     opener.setAttribute('aria-expanded', 'true');
     const found = resolve();
     if (found.problem) return note(t(found.problem));
-    state = { ...found, items: [], canComment: false };
+    ctx.state = { ...found, items: [], canComment: false };
     note(t('loading'));
-    return load();
+    return ctx.load();
   });
 
   page.addEventListener('dslkit:pick', (event) => {
-    picked = /** @type {CustomEvent} */ (event).detail?.id ?? null;
-    if (state && !panel.hidden) render();
+    ctx.picked = /** @type {CustomEvent} */ (event).detail?.id ?? null;
+    if (ctx.state && !ctx.panel.hidden) render();
   });
   // A new drawing replaces the old one: the markers are put on it again.
-  if (remote) new root.defaultView.MutationObserver(() => state && markers()).observe(remote, { childList: true });
+  if (remote) new root.defaultView.MutationObserver(() => ctx.markers()).observe(remote, { childList: true });
   return { opener };
 };

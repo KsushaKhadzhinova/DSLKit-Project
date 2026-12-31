@@ -52,7 +52,7 @@ function commentRoutes({ router, db, load, need, mailer, logger, siteUrl, limit,
       include: { model: User, as: 'user', attributes: ['id', 'email'] },
       limit: limits.membersMax,
     });
-    const owner = project.owner ?? (await User.findByPk(project.ownerId, { attributes: ['id', 'email'] }));
+    const owner = await User.findByPk(project.ownerId, { attributes: ['id', 'email'] });
     const all = [owner, ...members.map((m) => m.user)].filter((u) => u.id !== authorId);
     return all.slice(0, limits.commentNoticeMax).map((u) => u.email);
   };

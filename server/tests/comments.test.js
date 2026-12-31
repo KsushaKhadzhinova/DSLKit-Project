@@ -167,10 +167,10 @@ test('a failed letter is logged and the comment stays', async () => {
     await s.api('POST', `/api/projects/${project.id}/invitations`, { token: owner.token, body: { email: other.email, role: 'commenter' } });
     const inv = await s.api('GET', '/api/invitations', { token: other.token });
     await s.api('POST', `/api/invitations/${inv.body.items[0].id}/accept`, { token: other.token });
-    s.config.limits.commentNoticeMax = 20;
     // Break the letter: the helper mailer is replaced through the database lookup failing is not needed, a missing recipient list is enough.
     const original = s.db.ProjectMember.findAll;
-    s.db.ProjectMember.findAll = async () => Promise.reject(new Error('db down'));
+    // The project lookup reads members with findOne; only the list of recipients (with the account included) fails.
+    s.db.ProjectMember.findAll = async (options) => (options?.include ? Promise.reject(new Error('db down')) : original.call(s.db.ProjectMember, options));
     const res = await s.api('POST', `/api/projects/${project.id}/comments`, { token: owner.token, body: { body: 'hello' } });
     s.db.ProjectMember.findAll = original;
     assert.equal(res.status, 201);
