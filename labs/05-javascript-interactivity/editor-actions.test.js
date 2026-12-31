@@ -752,6 +752,7 @@ test('the hand button and the H key switch the hand on, so a block is not dragge
   assert.equal('pan' in remote.dataset, false);
   assert.equal(pointer(window, node, 'pointerdown', { button: 0 }).defaultPrevented, false);
   assert.equal(key(window, remote, 'keydown', { key: 'h', ctrlKey: true }).defaultPrevented, false, 'Ctrl+H is not the hand');
+});
 
 test('a finger held still on the canvas sends a contextmenu event, as the right button does; a move or a second finger cancels it', async () => {
   const { window, remote } = await drawn();
