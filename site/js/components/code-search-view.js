@@ -1,7 +1,7 @@
 // @ts-nocheck -- DOM component, covered by its test
 import { blockRanges } from '../utils/format-code.js';
 import { findMatches, innermostBlock, replaceMatches } from '../utils/code-search.js';
-import { pageLanguage, pick } from '../utils/lang.js';
+import { pageLanguage } from '../utils/lang.js';
 
 const TEXTS = {
   label: { ru: 'Поиск и замена в коде', en: 'Find and replace in the code' },
@@ -19,21 +19,8 @@ const TEXTS = {
   folded: { ru: 'Блок свёрнут: правка закрыта, разверните код', en: 'A block is folded: editing is off, unfold the code' },
 };
 
-// Find and replace (Ctrl+F, Ctrl+H) and folding of blocks (Ctrl+Shift+[ folds the block of the cursor, Ctrl+Shift+] unfolds all).
-// Folding only hides lines of the drawing of the code and locks the field; the text itself is never changed by it.
-export const initCodeSearch = ({ root = document } = {}) => {
-  const page = root.querySelector('.app-page--editor');
-  const input = page?.querySelector('.code__input');
-  const code = page?.querySelector('.code');
-  const codeLines = page?.querySelector('.code__lines');
-  if (!input || !code || !codeLines) return null;
-  const view = root.defaultView;
-  const lang = pageLanguage(root);
-  const text = (key, ...args) => {
-    const value = TEXTS[key][lang];
-    return typeof value === 'function' ? value(...args) : value;
-  };
-
+// The panel with its fields, checkboxes and buttons.
+const buildPanel = (root, text) => {
   const make = (tag, className, content) => {
     const element = root.createElement(tag);
     if (className) element.className = className;
@@ -77,8 +64,45 @@ export const initCodeSearch = ({ root = document } = {}) => {
   const count = make('span', 'code-search__count');
   count.setAttribute('role', 'status');
   panel.append(findField, replaceField, matchCase.label, wholeWord.label, next, replaceOne, replaceAll, fold, unfold, count, close);
-  code.prepend(panel);
+  return { panel, findField, replaceField, matchCase, wholeWord, next, replaceOne, replaceAll, fold, unfold, close, count };
+};
 
+// Folding: hides the lines of a block in the drawing of the code and locks the field; the lines come back when they are drawn again.
+const createFolding = ({ view, input, codeLines, message, announce }) => {
+  let hiddenCount = 0;
+  const isFolded = () => hiddenCount > 0;
+  const unfoldAll = () => {
+    [...codeLines.children].forEach((line) => {
+      line.hidden = false;
+      line.classList.remove('code__line--folded');
+    });
+    hiddenCount = 0;
+    input.readOnly = false;
+    input.removeAttribute('title');
+  };
+  const foldBlock = () => {
+    const line = input.value.slice(0, input.selectionStart).split('\n').length - 1;
+    const range = innermostBlock(blockRanges(input.value), line);
+    if (!range || !codeLines.children[range.to]) return;
+    codeLines.children[range.from].classList.add('code__line--folded');
+    for (let index = range.from + 1; index <= range.to; index += 1) {
+      if (!codeLines.children[index].hidden) hiddenCount += 1;
+      codeLines.children[index].hidden = true;
+    }
+    input.readOnly = true;
+    input.title = message;
+    announce(message);
+  };
+  // Lines drawn again (typing is locked while folded, so this is undo, a template, an import): the folds are gone.
+  new view.MutationObserver(() => {
+    if (isFolded()) unfoldAll();
+  }).observe(codeLines, { childList: true });
+  return { isFolded, unfoldAll, foldBlock };
+};
+
+// Finding and replacing in the text of the field.
+const createSearch = ({ view, input, codeLines, fields, text }) => {
+  const { findField, replaceField, matchCase, wholeWord, count } = fields;
   const options = () => ({ matchCase: matchCase.box.checked, wholeWord: wholeWord.box.checked });
   const places = () => findMatches(input.value, findField.value, options());
   const changed = () => input.dispatchEvent(new view.Event('input', { bubbles: true }));
@@ -113,6 +137,34 @@ export const initCodeSearch = ({ root = document } = {}) => {
     }
     return refresh();
   };
+  return { refresh, goNext, replaceCurrent, replaceEverywhere };
+};
+
+// Find and replace (Ctrl+F, Ctrl+H) and folding of blocks (Ctrl+Shift+[ folds the block of the cursor, Ctrl+Shift+] unfolds all).
+// Folding only hides lines of the drawing of the code and locks the field; the text itself is never changed by it.
+export const initCodeSearch = ({ root = document } = {}) => {
+  const page = root.querySelector('.app-page--editor');
+  const input = page?.querySelector('.code__input');
+  const code = page?.querySelector('.code');
+  const codeLines = page?.querySelector('.code__lines');
+  if (!input || !code || !codeLines) return null;
+  const view = root.defaultView;
+  const lang = pageLanguage(root);
+  const text = (key, ...args) => {
+    const value = TEXTS[key][lang];
+    return typeof value === 'function' ? value(...args) : value;
+  };
+
+  const { panel, findField, replaceField, matchCase, wholeWord, next, replaceOne, replaceAll, fold, unfold, close, count } = buildPanel(root, text);
+  code.prepend(panel);
+
+  const { refresh, goNext, replaceCurrent, replaceEverywhere } = createSearch({
+    view,
+    input,
+    codeLines,
+    fields: { findField, replaceField, matchCase, wholeWord, count },
+    text,
+  });
 
   const open = (focusReplace) => {
     if (isFolded()) unfoldAll();
@@ -128,35 +180,13 @@ export const initCodeSearch = ({ root = document } = {}) => {
     input.focus();
   };
 
-  // Folding.
-  let hiddenCount = 0;
-  const isFolded = () => hiddenCount > 0;
-  const unfoldAll = () => {
-    [...codeLines.children].forEach((line) => {
-      line.hidden = false;
-      line.classList.remove('code__line--folded');
-    });
-    hiddenCount = 0;
-    input.readOnly = false;
-    input.removeAttribute('title');
-  };
-  const foldBlock = () => {
-    const line = input.value.slice(0, input.selectionStart).split('\n').length - 1;
-    const range = innermostBlock(blockRanges(input.value), line);
-    if (!range || !codeLines.children[range.to]) return;
-    codeLines.children[range.from].classList.add('code__line--folded');
-    for (let index = range.from + 1; index <= range.to; index += 1) {
-      if (!codeLines.children[index].hidden) hiddenCount += 1;
-      codeLines.children[index].hidden = true;
-    }
-    input.readOnly = true;
-    input.title = text('folded');
-    count.textContent = text('folded');
-  };
-  // Lines drawn again (typing is locked while folded, so this is undo, a template, an import): the folds are gone.
-  new view.MutationObserver(() => {
-    if (isFolded()) unfoldAll();
-  }).observe(codeLines, { childList: true });
+  const { isFolded, unfoldAll, foldBlock } = createFolding({
+    view,
+    input,
+    codeLines,
+    message: text('folded'),
+    announce: (message) => (count.textContent = message),
+  });
 
   findField.addEventListener('input', refresh);
   matchCase.box.addEventListener('change', refresh);
