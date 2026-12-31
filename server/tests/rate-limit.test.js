@@ -72,10 +72,9 @@ test('a counter is read without counting, and an expired window reads as empty',
   await done();
 });
 
-test('a failing database is passed on as an error, not as a free pass', async () => {
-  const boom = new Error('down');
-  const limit = createRateLimiter(Date.now, { query: async () => Promise.reject(boom) });
-  assert.equal(await call(limit({ name: 'x', max: 1, windowMinutes: 1 })), boom);
+test('a failing counter store lets the request through instead of failing it', async () => {
+  const limit = createRateLimiter(Date.now, { query: async () => Promise.reject(new Error('down')) });
+  assert.equal(await call(limit({ name: 'x', max: 1, windowMinutes: 1 })), undefined);
 });
 
 test('the purge drops expired windows only', async () => {

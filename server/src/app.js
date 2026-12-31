@@ -42,7 +42,9 @@ function createApp({
   app.use(gzipJson);
   const log = requestLog({ db, now, logger });
   app.use(log);
-  app.use(limit({ name: 'general', max: limits.generalRateMax, windowMinutes: limits.generalRateWindowMinutes }));
+  const general = limit({ name: 'general', max: limits.generalRateMax, windowMinutes: limits.generalRateWindowMinutes });
+  // The readiness probe answers for the database itself, so it must not wait for the counter in that database.
+  app.use((req, res, next) => (req.path === '/api/ready' ? next() : general(req, res, next)));
   app.use(requireJson);
   // The webhook signature is made over the exact bytes, so its raw body is kept next to the parsed one.
   app.use(

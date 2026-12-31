@@ -33,8 +33,9 @@ function createRateLimiter(now, sequelize) {
         const { count, retryAfter } = await hit(`${name}:${req.ip}`, windowMinutes);
         if (count > max) return next(tooMany('rate_limited', 'Too many requests', retryAfter));
         return next();
-      } catch (error) {
-        return next(error);
+      } catch {
+        // A broken counter store must not take the site down: the request goes on, and the routes that need the database fail by themselves.
+        return next();
       }
     };
   }
