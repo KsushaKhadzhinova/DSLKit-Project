@@ -5,7 +5,6 @@ import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from 
 import { drawioShapesFile } from '../utils/drawio-shapes.js';
 import { createFontStore } from '../storage/fonts.js';
 import { embedFont } from '../utils/fonts.js';
-import { DEFAULT_THEME, isTheme, paletteOf, themeSvg } from '../utils/diagram-themes.js';
 import { printPage } from '../utils/print-sheet.js';
 import { vsdxFile } from '../utils/vsdx-file.js';
 import { pdfFromJpeg } from '../utils/pdf-file.js';
@@ -65,6 +64,9 @@ const browserStorage = (root) => {
     return null;
   }
 };
+// The code of the themes is loaded only when a theme other than the light one is chosen.
+const DEFAULT_THEME = 'light';
+const THEME_IDS = ['light', 'dark', 'gost', 'print'];
 const THEME_KEY = 'dslkit.export-theme';
 const LANGUAGE_NAME = { plantuml: 'PlantUML', mermaid: 'Mermaid' };
 
@@ -222,7 +224,7 @@ export const initExport = ({
       return null;
     }
   })();
-  if (themeSelect && isTheme(remembered)) themeSelect.value = remembered;
+  if (themeSelect && THEME_IDS.includes(remembered)) themeSelect.value = remembered;
   themeSelect?.addEventListener('change', () => {
     try {
       storage?.setItem(THEME_KEY, themeSelect.value);
@@ -304,9 +306,14 @@ export const initExport = ({
         missing = true;
       }
       const theme = pick('theme', DEFAULT_THEME);
-      drawing = themeSvg(drawing, isTheme(theme) ? theme : DEFAULT_THEME);
+      let background = '#ffffff';
+      if (THEME_IDS.includes(theme) && theme !== DEFAULT_THEME) {
+        const themes = await import('../utils/diagram-themes.js');
+        drawing = themes.themeSvg(drawing, theme);
+        background = themes.paletteOf(theme).page;
+      }
       const options = { sheet: pick('sheet', 'A4'), orientation: pick('orientation', 'auto'), frame: pick('frame', 'simple') };
-      const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang, options, background: paletteOf(theme).page });
+      const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang, options, background });
       if (FORMATS[format].print) {
         print(blob);
         say(`${TEXT[lang].printing}${tail()}`);
