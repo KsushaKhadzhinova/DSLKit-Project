@@ -18,7 +18,7 @@ export const buildReviewSystem = (reference, lang) =>
     'Fix the listed problems first, then anything else that is wrong by the rules of the notation. Keep the meaning, the labels and the language of the original; do not invent new content.',
     'Syntax reminder: a link label is a quoted string after the link (`flow a -> b "yes"`, `edge a -> b "text"`), never `[label=...]`; no Markdown inside the code; only keywords and identifiers of the reference.',
     `Write the titles and the changes in ${lang === 'en' ? 'English' : 'Russian'}.`,
-    `Language reference:\n${String(reference).slice(0, 40_000)}`,
+    `Language reference:\n${String(reference).slice(0, 60_000)}`,
   ].join('\n\n');
 
 export const buildReviewTask = (code, issues, lang) => {
