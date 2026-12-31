@@ -76,3 +76,19 @@ test('leaksPrompt checks questions, assumptions and nextSteps', () => {
 test('fontName removes bidi controls', () => {
   assert.equal(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/.test(fontName('evil\u202Efdp.ttf')), false);
 });
+
+test('the rate map forgets addresses that stopped calling', async () => {
+  let time = 1_000_000;
+  let next = 0;
+  const handler = createAiHandler({
+    env: { ANTHROPIC_API_KEY: 'test-key-not-real', AI_ALLOWED_HOSTS: HOST, AI_DAILY_LIMIT: '100000', AI_USER_DAILY_LIMIT: '100000' },
+    fetchImpl: async () => ({ ok: true, json: async () => ({ content: [{ type: 'text', text: '{"explanations":[]}' }] }) }),
+    readReference: () => 'REF',
+    authorize: async () => `user-${next++}`,
+    now: () => time,
+  });
+  for (let i = 0; i < 1001; i += 1) await remote(handler, '/api/ai/explain', { code: CODE, lang: 'en' });
+  time += 3_600_000;
+  const out = await remote(handler, '/api/ai/explain', { code: CODE, lang: 'en' });
+  assert.equal(out.status, 200);
+});
