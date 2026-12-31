@@ -49,6 +49,7 @@ RU: владелец поручила решить открытые вопрос
 4. Оплата: платные функции остаются выключенными, `BILLING_ENABLED` не трогается; бюджет ИИ 5 USD в месяц (в документах было 5 и 10, взято меньшее); жёсткий потолок в коде: `AI_MONTHLY_BUDGET_USD`, см. docs/billing.md.
 5. PNG в MCP: не добавляется (нативная зависимость); остаётся SVG. Публикация MCP в npm: не делается без явной просьбы владельца (публикация от её имени).
 6. Режим `POST /api/ai/chat`: один ход диалога, ответ в форме `ai-reply.js` (итог, карточки вопросов, статус «сделано / не сделано / не проверено», изменения диаграммы, следующие шаги). Модель, не вернувшая JSON, не ломает чат: её текст становится итогом. Поток (SSE), история на сервере и подключение к панели редактора идут следующими отдельными PR.
+7. Режим `POST /api/ai/explain` (AI2): нарушения правил реестра находит парсер, ИИ объясняет их простыми словами и предлагает одно исправление. Сервер отбрасывает исправление, которое не проходит проверку лучше оригинала; пункт стандарта называется только для правил с `verified:true`. В панели «Проверить и исправить» кнопка «Объяснить простыми словами» и «Применить исправление» (через историю, затем повторная проверка). Тесты на заглушке провайдера: `tools/ai-explain.test.js`.
 
 EN: the owner asked to decide the open questions without her; the defaults below are open to revision.
 
@@ -58,6 +59,7 @@ EN: the owner asked to decide the open questions without her; the defaults below
 4. Billing: paid features stay off, `BILLING_ENABLED` is not touched; AI budget 5 USD a month (the documents said 5 and 10, the smaller is taken); hard ceiling in code: `AI_MONTHLY_BUDGET_USD`, see docs/billing.en.md.
 5. PNG in MCP: not added (native dependency); SVG stays. Publishing MCP to npm: not done without the owner's explicit request (it would be published in her name).
 6. Mode `POST /api/ai/chat`: one turn of a dialogue, the reply has the shape of `ai-reply.js` (summary, question cards, status done / not done / not checked, diagram changes, next steps). A model that does not return JSON does not break the chat: its text becomes the summary. Streaming (SSE), server-side history and wiring into the editor panel are the next separate PRs.
+7. Mode `POST /api/ai/explain` (AI2): the parser finds the violations of the registry rules, the AI explains them in plain words and offers one fix. The server drops a fix that does not pass the check better than the original; a clause of a standard is named only for rules with `verified:true`. The panel "Check and fix" has the button "Explain in plain words" and "Apply the fix" (through the history, then a new check). Tests on a provider stub: `tools/ai-explain.test.js`.
 
 ## Чат ИИ: только по теме диаграмм / AI chat: diagrams only, 26.12.2026
 
