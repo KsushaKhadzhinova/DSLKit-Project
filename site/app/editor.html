@@ -218,6 +218,15 @@
           <div class="editor-menu__panel" role="group" aria-label="Экспорт">
             <div class="editor-menu__group" role="group" aria-label="Рисунок">
               <p class="editor-menu__title" aria-hidden="true">Рисунок</p>
+              <label class="editor-menu__field"
+                ><span>Тема рисунка</span
+                ><select data-export-theme>
+                  <option value="light">Светлая</option>
+                  <option value="dark">Тёмная</option>
+                  <option value="gost">ГОСТ (чёрное на белом)</option>
+                  <option value="print">Печать ч/б</option>
+                </select></label
+              >
               <button type="button" class="button button--ghost" data-export="svg">Экспорт SVG</button>
               <button type="button" class="button button--ghost" data-export="png">Экспорт PNG</button>
               <button type="button" class="button button--ghost" data-export="jpeg">Экспорт JPEG</button>
