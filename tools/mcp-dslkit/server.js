@@ -24,7 +24,7 @@ export const handleMessage = async (message) => {
       capabilities: { tools: {} },
       serverInfo: SERVER_INFO,
       instructions:
-        'Tools for DSLKit diagrams as code: list_notations, get_template, parse, validate, render, explain_rule, convert. Start with get_template, then validate.',
+        'Tools for DSLKit diagrams as code: list_notations, get_template, parse, validate, render, explain_rule, convert, export, editor_link. Start with get_template, then validate.',
     });
   }
   if (method === 'ping') return reply(id, {});
