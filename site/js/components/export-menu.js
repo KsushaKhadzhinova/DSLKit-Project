@@ -73,17 +73,19 @@ const LANGUAGE_NAME = { plantuml: 'PlantUML', mermaid: 'Mermaid' };
 // The browser downloads a file when a link to a temporary address of the data is clicked.
 // The temporary address lives a little longer than the click: some browsers start reading the data after it, and a revoked address gives a failed download.
 export const REVOKE_DELAY_MS = 10_000;
-export const download = (root, delay = REVOKE_DELAY_MS) => (blob, name) => {
-  const { URL } = root.defaultView;
-  const link = root.createElement('a');
-  const address = URL.createObjectURL(blob);
-  link.href = address;
-  link.download = name;
-  root.body.append(link);
-  link.click();
-  link.remove();
-  root.defaultView.setTimeout(() => URL.revokeObjectURL(address), delay);
-};
+export const download =
+  (root, delay = REVOKE_DELAY_MS) =>
+  (blob, name) => {
+    const { URL } = root.defaultView;
+    const link = root.createElement('a');
+    const address = URL.createObjectURL(blob);
+    link.href = address;
+    link.download = name;
+    root.body.append(link);
+    link.click();
+    link.remove();
+    root.defaultView.setTimeout(() => URL.revokeObjectURL(address), delay);
+  };
 
 // The page is printed from a hidden frame, so the diagram page itself stays as it is; the frame is removed when the dialog of the browser is closed.
 const printFrame = (root) => (html) => {

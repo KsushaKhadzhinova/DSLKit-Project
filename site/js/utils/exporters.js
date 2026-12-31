@@ -33,7 +33,12 @@ export const fileName = (title, extension) => {
 
 const positive = (value) => {
   // A share of the parent ("100%") is not a size of the drawing.
-  if (String(value ?? '').trim().endsWith('%')) return null;
+  if (
+    String(value ?? '')
+      .trim()
+      .endsWith('%')
+  )
+    return null;
   const number = Number.parseFloat(value);
   return Number.isFinite(number) && number > 0 ? number : null;
 };
