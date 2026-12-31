@@ -10,7 +10,10 @@ function clientKey(ip) {
   const first = head === '' ? [] : head.split(':');
   const last = tail === null || tail === '' ? [] : tail.split(':');
   const groups = tail === null ? first : [...first, ...Array(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
-  return groups.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
+  return groups
+    .slice(0, 4)
+    .map((g) => g.toLowerCase().replace(/^0+(?=.)/, ''))
+    .join(':');
 }
 
 // Fixed-window counter per client address, kept in memory (one process; use a shared store when scaling out).
