@@ -1,7 +1,5 @@
 import { codeMetrics, metricRows } from '../utils/model-metrics.js';
 import { pick } from '../utils/lang.js';
-import { renderSimulation } from './simulation-view.js';
-import { renderMetrics } from './simulation-metrics-view.js';
 
 const TEXTS = {
   metrics: { ru: 'Метрики модели', en: 'Model metrics' },
@@ -11,7 +9,10 @@ const TEXTS = {
 };
 
 // The content of the tab "Model" (a separate chunk, loaded on the first open): the metrics of the model that the code describes now.
-export const render = ({ root, lang, body, code, highlight }) => {
+// The token game and the calculation are separate chunks (the engine, the player and the figures), fetched with import() when the tab is drawn,
+// so the first paint of the metrics never waits for them and the entry bundle never carries them. The newest drawing wins.
+let drawing = 0;
+export const render = async ({ root, lang, body, code, highlight }) => {
   const el = (tag, className, text) => {
     const node = root.createElement(tag);
     if (className) node.className = className;
@@ -35,6 +36,10 @@ export const render = ({ root, lang, body, code, highlight }) => {
   [metrics.errors > 0 && 'errors', metrics.cyclic && 'cyclic']
     .filter(Boolean)
     .forEach((key) => section.append(el('p', 'model-panel__note', pick(TEXTS[key], lang))));
-  body.replaceChildren(...[section, renderSimulation({ root, lang, code, highlight }).section, renderMetrics({ root, lang, code })].filter(Boolean));
+  body.replaceChildren(section);
+  drawing += 1;
+  const mine = drawing;
+  const [{ renderSimulation }, { renderMetrics }] = await Promise.all([import('./simulation-view.js'), import('./simulation-metrics-view.js')]);
+  if (mine === drawing) body.append(...[renderSimulation({ root, lang, code, highlight }).section, renderMetrics({ root, lang, code })].filter(Boolean));
   return metrics;
 };

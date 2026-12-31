@@ -263,10 +263,18 @@ test('the model tab draws the simulation under the metrics, and the shell passes
   const root = dom();
   const body = root.createElement('div');
   const code = lines('diagram bpmn "x"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow a -> e');
-  render({ root, lang: 'en', body, code });
+  await render({ root, lang: 'en', body, code });
   assert.equal(body.querySelectorAll('section').length, 3);
   const marks = [];
   const panel = createModelPanel({ root, lang: 'en', getCode: () => code, highlight: (holders) => marks.push(holders) });
   assert.equal(await panel.refresh(), true);
   assert.deepEqual(marks.at(-1), ['a']);
+});
+
+test('two drawings at once leave one set of sections: the newest wins', async () => {
+  const root = dom();
+  const body = root.createElement('div');
+  const code = lines('diagram bpmn "x"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow a -> e');
+  await Promise.all([render({ root, lang: 'en', body, code }), render({ root, lang: 'en', body, code })]);
+  assert.equal(body.querySelectorAll('.simulation').length, 1);
 });
