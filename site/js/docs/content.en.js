@@ -14,7 +14,7 @@ export const DOCS = {
 
 ## What is supported
 
-38 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), node trees, mind maps, organisation charts, C4, network diagrams, decision trees, PERT, RACI matrices and eEPC.
+39 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), node trees, mind maps, organisation charts, C4, network diagrams, decision trees, PERT, RACI matrices, WBS and eEPC.
 
 ## What the code looks like
 
@@ -247,7 +247,8 @@ On a Mac, Cmd works instead of Ctrl.`,
 The "⋯" menu of the editor saves the diagram that is on the canvas now (press Run first):
 
 - **SVG** is a vector drawing; **PNG** and **JPEG** are raster pictures; **Visio** is a \`.vsdx\` file for Microsoft Visio and free viewers with shapes, text and connectors (straight lines are glued to their blocks; a drawing made by Kroki cannot be exported to Visio); **draw.io** is a \`.drawio\` file for diagrams.net with real shapes and connectors you can edit in draw.io (a drawing made by Kroki is placed as one picture); **HTML** is a self-contained page with the drawing and the code; **PDF** is one page with the drawing; **ZIP** is the whole diagram in one archive (the code, SVG, PNG, HTML and, where exact, PlantUML and Mermaid). \n- **Print** (in the export menu): choose the sheet (A5, A4, A3, A2, Letter), the orientation and the frame (none, simple, or with a title block holding the title, the notation, the date and the sheet); the print dialog of the browser opens with that paper already set. A diagram written to **Visio** can be imported back from a \`.vsdx\` file: the blocks and all the lines return.\n\nThe buttons **Copy PNG** and **Copy SVG** put the drawing on the clipboard (the image to paste into a document, the SVG as text).
-- The file name comes from the title of the diagram. If the canvas is empty the editor asks you to run first.
+- **Drawing theme** (in the export menu): light, dark, GOST (black on white, no block colours) and print black and white (grey fills). The theme applies to SVG, PNG, JPEG, PDF, draw.io, HTML, ZIP and printing; text always gets a colour with a contrast of at least 4.5 to 1 (WCAG). The drawing on the canvas does not change. The choice is remembered in the browser.
+- The file name comes from the title of the diagram. If the canvas is empty the editor asks you to run first. If the canvas is empty the editor asks you to run first.
 
 ## Import
 
@@ -282,7 +283,9 @@ The "Diagram rendering engine" choice is read at every run:
 
 ## The rest
 
-Code font size, line numbers, autocomplete, the canvas grid (dots, lines, none) and autosave are remembered in the settings and applied when the editor opens; autosave also works from the editor menu.`,
+Code font size, line numbers, autocomplete, the canvas grid (dots, lines, none) and autosave are remembered in the settings and applied when the editor opens; autosave also works from the editor menu.
+
+Font (Inter by default), size and colour of the diagram text: defaults in the settings, per diagram in the Export menu. Kept with the project and used by every export.`,
     },
     {
       id: 'offline-pwa',

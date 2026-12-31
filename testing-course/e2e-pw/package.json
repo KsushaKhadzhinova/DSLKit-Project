@@ -15,6 +15,9 @@
     "stylelint-config-standard": "^41.1.0"
   },
   "overrides": {
-    "glob": "^14.0.9"
+    "@isaacs/nonrecursive-glob-match": "^1.1.11",
+    "glob": "^15.0.14",
+    "minimatch": "^11.0.25",
+    "ws": "^8.23.4"
   }
 }
