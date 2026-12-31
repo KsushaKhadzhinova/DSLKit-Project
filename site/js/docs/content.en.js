@@ -14,7 +14,7 @@ export const DOCS = {
 
 ## What is supported
 
-36 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), node trees, mind maps, organisation charts, C4, network diagrams, decision trees, PERT and eEPC.
+37 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), node trees, mind maps, organisation charts, C4, network diagrams, decision trees, PERT, RACI matrices and eEPC.
 
 ## What the code looks like
 
@@ -377,7 +377,7 @@ Choose the notation yourself or leave "Detect automatically": then the expert sy
 
 ## With AI and without
 
-With a key on the server, Claude (the Anthropic API) builds from descriptions, code and pictures. The DSLKit parser always checks the answer; if it has errors, they go back to the model, up to twice. The wizard shows the number of attempts and the warnings.
+With a key on the server, Claude (the Anthropic API) builds from descriptions, code and pictures. The DSLKit parser always checks the answer; if it has errors, they go back to the model, up to twice. The check uses the rules of the notation registry in the strict mode (the standard mode when the request says so), and the rules of the detected notation are added to the next request. The wizard shows the number of attempts and the warnings.
 
 Without a key the wizard says "AI is not connected: add the key to the .env of the server" and works in the simplified mode **by rules** (a reading of phrase patterns, not a neural network): BPMN, GOST flowchart, ERD, DFD and sequence diagram from a text in Russian or English, plus the import of Mermaid and PlantUML. Pictures are not supported without a key: describe the diagram in text or load code.
 
