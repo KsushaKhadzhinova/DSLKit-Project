@@ -15,4 +15,4 @@ async function up(q, transaction) {
   await q.addIndex('rate_limits', ['resetAt'], { name: 'rate_limits_reset_at', transaction });
 }
 
-module.exports = { name: '016-rate-limits', up };
+module.exports = { name: '017-rate-limits', up };
