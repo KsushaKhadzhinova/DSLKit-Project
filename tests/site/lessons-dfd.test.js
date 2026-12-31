@@ -24,10 +24,10 @@ const FIXED = lines(
   'flow D2 -> 1 "archive lookup"',
 );
 
-test('the DFD lesson is in the list after IDEF0', () => {
+test('the DFD lesson is in the list', () => {
   assert.deepEqual(
     LESSONS.map((item) => item.id),
-    ['idef0', 'dfd'],
+    ['idef0', 'uml-class', 'dfd'],
   );
   assert.equal(lesson.steps.length, 4);
 });

@@ -27,7 +27,8 @@ export const DFD_LESSON = {
         en: 'entity Bank and two named flows: flow 0 -> Bank "payment request", flow Bank -> 0 "payment result"',
       },
       start: src('diagram dfd "Online shop"', 'entity Customer', 'process 0 "Online shop"', 'flow Customer -> 0 "order"', 'flow 0 -> Customer "receipt"'),
-      test: (model) => count(model, 'process') === 1 && count(model, 'entity') >= 2 && hasFlow(model, 'entity', 'process') && hasFlow(model, 'process', 'entity'),
+      test: (model) =>
+        count(model, 'process') === 1 && count(model, 'entity') >= 2 && hasFlow(model, 'entity', 'process') && hasFlow(model, 'process', 'entity'),
     },
     {
       id: 'decompose',
@@ -52,7 +53,10 @@ export const DFD_LESSON = {
         en: 'A data store D1, D2 keeps data between processes. A process writes to it and reads from it; a store that is only written or only read raises a remark.',
       },
       task: { ru: 'Добавьте хранилище D1: процесс 1 пишет в него, процесс 2 читает.', en: 'Add store D1: process 1 writes to it, process 2 reads from it.' },
-      hint: { ru: 'store D1 "Orders", flow 1 -> D1 "valid order", flow D1 -> 2 "order to pay"', en: 'store D1 "Orders", flow 1 -> D1 "valid order", flow D1 -> 2 "order to pay"' },
+      hint: {
+        ru: 'store D1 "Orders", flow 1 -> D1 "valid order", flow D1 -> 2 "order to pay"',
+        en: 'store D1 "Orders", flow 1 -> D1 "valid order", flow D1 -> 2 "order to pay"',
+      },
       start: src(
         'diagram dfd "Online shop"',
         'entity Customer',
