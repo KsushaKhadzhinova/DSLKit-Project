@@ -60,6 +60,11 @@ test('blockRanges and innermostBlock', () => {
   assert.deepEqual(innermostBlock(ranges, 4), { from: 3, to: 5 });
   assert.equal(innermostBlock(ranges, 0), null);
   assert.deepEqual(blockRanges('} a "{" {\n}\n{ }'), [{ from: 0, to: 1 }]);
+  // Two blocks that open on one line: the outer one comes first.
+  assert.deepEqual(blockRanges('a { b {\n}\n}'), [
+    { from: 0, to: 2 },
+    { from: 0, to: 1 },
+  ]);
 });
 
 test('the formatter is idempotent and keeps the meaning', () => {
