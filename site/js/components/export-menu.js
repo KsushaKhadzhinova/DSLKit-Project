@@ -306,7 +306,7 @@ export const initExport = ({
         missing = true;
       }
       const theme = pick('theme', DEFAULT_THEME);
-      let background = '#ffffff';
+      let background = '#fff';
       if (THEME_IDS.includes(theme) && theme !== DEFAULT_THEME) {
         const themes = await import('../utils/diagram-themes.js');
         drawing = themes.themeSvg(drawing, theme);

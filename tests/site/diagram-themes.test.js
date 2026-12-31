@@ -133,7 +133,7 @@ test('every template in every theme: text reads at 4.5 to 1, lines at 3 to 1', (
 
 test('html export takes the background of the theme', () => {
   assert.match(htmlFile({ title: 't', svgText: '<svg/>', source: 's', background: '#111827' }), /figure\{[^}]*background:#111827/);
-  assert.match(htmlFile({ title: 't', svgText: '<svg/>', source: 's' }), /figure\{[^}]*background:#ffffff/);
+  assert.match(htmlFile({ title: 't', svgText: '<svg/>', source: 's' }), /figure\{[^}]*background:#fff[;}]/);
 });
 
 test('backdrop finds the shape under the text, else a polygon, else the page', () => {
