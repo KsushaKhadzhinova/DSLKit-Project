@@ -50,7 +50,7 @@ export const fontStack = (choice) => {
 export const fontName = (fileName) =>
   String(fileName)
     .replace(/\.[^.]*$/, '')
-    .replace(/\p{Cc}/gu, '')
+    .replace(/[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu, '')
     .trim()
     .slice(0, FONT_LIMITS.maxName) || 'font';
 

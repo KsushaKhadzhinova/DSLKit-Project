@@ -137,7 +137,7 @@ export const isLocal = (req) =>
   req.headers['x-forwarded-for'] === undefined &&
   req.headers.forwarded === undefined &&
   originAllowed(req, allowedHosts(req.socket.localPort));
-const SPENDING = new Set(['/api/ai/generate', '/api/ai/clarify', '/api/ai/chat']);
+const SPENDING = new Set(['/api/ai/generate', '/api/ai/clarify', '/api/ai/chat', '/api/ai/explain']);
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
@@ -196,6 +196,8 @@ export const createAiHandler = ({
       return Math.ceil((RATE_WINDOW_MS - (time - recent[0])) / 1000);
     }
     hits.set(ip, [...recent, time]);
+    // Addresses that stopped calling are forgotten, so the map does not grow with every visitor.
+    if (hits.size > 1000) for (const [key, list] of hits) if (list.every((at) => time - at >= RATE_WINDOW_MS)) hits.delete(key);
     return 0;
   };
   // What the user needs to know about the daily limit: how many requests a day and when the count starts again (00:00 UTC).
