@@ -1,0 +1,58 @@
+export interface Base {
+  run(): void;
+}
+
+export interface Named extends Base {
+  label(): string;
+}
+
+/** <<model>> */
+export abstract class Shape {
+  tags: string[];
+  note: string | undefined;
+  born: Date;
+  stamp: Date;
+  price: number;
+  raw: unknown;
+  pkg: string;
+  constructor(owner: string) {
+    // TODO: implement
+  }
+  abstract area(): number;
+  static make(kind: string, list: Map<String, Integer>): Shape {
+    throw new Error('Not implemented');
+  }
+  pair(left: number, Right: unknown): void {
+    // TODO: implement
+  }
+  loose(x: unknown): number {
+    throw new Error('Not implemented');
+  }
+  nothing(): void {
+    // TODO: implement
+  }
+  zed(): boolean {
+    throw new Error('Not implemented');
+  }
+}
+
+export class Round extends Shape implements Named {
+  owner: string;
+}
+
+export class Mixed {
+  protected piece: Round;
+  private child: Child;
+}
+
+export class Square {
+  private round: Round[];
+  private mixed: Mixed;
+}
+
+export class Child extends Shape implements Named {
+}
+
+// class Round inherits several classes, the first one (Shape) is taken, the rest are skipped
+
+// attribute id of interface Base is skipped: an interface holds operations only
