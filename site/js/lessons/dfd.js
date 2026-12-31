@@ -1,63 +1,72 @@
-// The lesson on DFD (Yourdon / Gane-Sarson): external entities, processes, data stores, data flows.
-// `test` tells whether the diagram does the task; the rules of the notation (study mode) must also report no error and no warning.
-const nl = String.fromCharCode(10);
-const src = (...rows) => rows.join(nl);
+// The lesson on DFD (Yourdon / Gane-Sarson). `test` tells whether the diagram does the task; the rules of the notation (study mode) must also pass.
+const src = (...rows) => rows.join(String.fromCharCode(10));
 const count = (model, kind) => model.nodes.filter((node) => node.kind === kind).length;
 const kindOf = (model, id) => model.nodes.find((node) => node.id === id)?.kind;
 const hasFlow = (model, from, to) => model.edges.some((edge) => kindOf(model, edge.from) === from && kindOf(model, edge.to) === to);
+const step = (id, ru, en, start, test) => ({
+  id,
+  title: { ru: ru[0], en: en[0] },
+  text: { ru: ru[1], en: en[1] },
+  task: { ru: ru[2], en: en[2] },
+  hint: { ru: ru[3], en: en[3] },
+  start,
+  test,
+});
 
 export const DFD_LESSON = {
   id: 'dfd',
   notation: 'dfd',
   title: { ru: 'DFD: потоки данных', en: 'DFD: data flows' },
   steps: [
-    {
-      id: 'context',
-      title: { ru: 'Контекстная диаграмма', en: 'Context diagram' },
-      text: {
-        ru: 'Контекстная диаграмма показывает систему одним процессом 0 и внешние сущности вокруг него: тех, кто даёт данные системе и берёт их из неё.',
-        en: 'A context diagram shows the system as one process 0 with the external entities around it: those who give data to the system and take data from it.',
-      },
-      task: {
-        ru: 'Добавьте вторую внешнюю сущность и потоки: в систему и из неё.',
-        en: 'Add a second external entity and flows: into the system and out of it.',
-      },
-      hint: {
-        ru: 'entity Bank и два потока с названиями: flow 0 -> Bank "payment request", flow Bank -> 0 "payment result"',
-        en: 'entity Bank and two named flows: flow 0 -> Bank "payment request", flow Bank -> 0 "payment result"',
-      },
-      start: src('diagram dfd "Online shop"', 'entity Customer', 'process 0 "Online shop"', 'flow Customer -> 0 "order"', 'flow 0 -> Customer "receipt"'),
-      test: (model) =>
-        count(model, 'process') === 1 && count(model, 'entity') >= 2 && hasFlow(model, 'entity', 'process') && hasFlow(model, 'process', 'entity'),
-    },
-    {
-      id: 'decompose',
-      title: { ru: 'Декомпозиция', en: 'Decomposition' },
-      text: {
-        ru: 'Процесс 0 раскрывают в процессы 1, 2, 3. Поток идёт хотя бы одним концом в процесс: сущности друг с другом не связаны. Каждому потоку нужно название данных.',
-        en: 'Process 0 is opened into processes 1, 2, 3. A flow has a process at one end at least: entities are not linked to each other. Every flow needs the name of its data.',
-      },
-      task: {
-        ru: 'Допишите процесс 2 «Take payment»: вход от процесса 1 и выход к Customer.',
-        en: 'Add process 2 "Take payment": an input from process 1 and an output to Customer.',
-      },
-      hint: { ru: 'flow 1 -> 2 "order to pay" и flow 2 -> Customer "receipt"', en: 'flow 1 -> 2 "order to pay" and flow 2 -> Customer "receipt"' },
-      start: src('diagram dfd "Online shop"', 'entity Customer', 'process 1 "Validate order"', 'flow Customer -> 1 "order"'),
-      test: (model) => count(model, 'process') >= 2 && hasFlow(model, 'process', 'process') && hasFlow(model, 'process', 'entity'),
-    },
-    {
-      id: 'stores',
-      title: { ru: 'Хранилища данных', en: 'Data stores' },
-      text: {
-        ru: 'Хранилище D1, D2 держит данные между процессами. Процесс пишет в него и читает из него; хранилище с одной записью без чтения или наоборот вызывает замечание.',
-        en: 'A data store D1, D2 keeps data between processes. A process writes to it and reads from it; a store that is only written or only read raises a remark.',
-      },
-      task: { ru: 'Добавьте хранилище D1: процесс 1 пишет в него, процесс 2 читает.', en: 'Add store D1: process 1 writes to it, process 2 reads from it.' },
-      hint: {
-        ru: 'store D1 "Orders", flow 1 -> D1 "valid order", flow D1 -> 2 "order to pay"',
-        en: 'store D1 "Orders", flow 1 -> D1 "valid order", flow D1 -> 2 "order to pay"',
-      },
-      start: src(
+    step(
+      'context',
+      [
+        'Контекстная диаграмма',
+        'Система одним процессом 0 и внешние сущности вокруг него.',
+        'Добавьте вторую сущность и потоки в систему и из неё.',
+        'entity Bank, flow 0 -> Bank "payment request", flow Bank -> 0 "payment result"',
+      ],
+      [
+        'Context diagram',
+        'The system as one process 0 with external entities around it.',
+        'Add a second entity and flows into the system and out of it.',
+        'entity Bank, flow 0 -> Bank "payment request", flow Bank -> 0 "payment result"',
+      ],
+      src('diagram dfd "Online shop"', 'entity Customer', 'process 0 "Online shop"', 'flow Customer -> 0 "order"', 'flow 0 -> Customer "receipt"'),
+      (model) => count(model, 'process') === 1 && count(model, 'entity') >= 2 && hasFlow(model, 'entity', 'process') && hasFlow(model, 'process', 'entity'),
+    ),
+    step(
+      'decompose',
+      [
+        'Декомпозиция',
+        'Процесс 0 раскрывают в процессы 1, 2, 3. У каждого потока есть название.',
+        'Допишите процесс 2: вход от процесса 1, выход к Customer.',
+        'flow 1 -> 2 "order to pay", flow 2 -> Customer "receipt"',
+      ],
+      [
+        'Decomposition',
+        'Process 0 opens into processes 1, 2, 3. Every flow has a label.',
+        'Add process 2: an input from process 1, an output to Customer.',
+        'flow 1 -> 2 "order to pay", flow 2 -> Customer "receipt"',
+      ],
+      src('diagram dfd "Online shop"', 'entity Customer', 'process 1 "Validate order"', 'flow Customer -> 1 "order"'),
+      (model) => count(model, 'process') >= 2 && hasFlow(model, 'process', 'process') && hasFlow(model, 'process', 'entity'),
+    ),
+    step(
+      'stores',
+      [
+        'Хранилища данных',
+        'Хранилище D1, D2 держит данные: процесс пишет и читает.',
+        'Добавьте D1: процесс 1 пишет, процесс 2 читает.',
+        'store D1 "Orders", flow 1 -> D1 "order", flow D1 -> 2 "order"',
+      ],
+      [
+        'Data stores',
+        'A store D1, D2 keeps data: a process writes and reads.',
+        'Add D1: process 1 writes, process 2 reads.',
+        'store D1 "Orders", flow 1 -> D1 "order", flow D1 -> 2 "order"',
+      ],
+      src(
         'diagram dfd "Online shop"',
         'entity Customer',
         'process 1 "Validate order"',
@@ -65,21 +74,23 @@ export const DFD_LESSON = {
         'flow Customer -> 1 "order"',
         'flow 2 -> Customer "receipt"',
       ),
-      test: (model) => count(model, 'store') >= 1 && hasFlow(model, 'process', 'store') && hasFlow(model, 'store', 'process'),
-    },
-    {
-      id: 'errors',
-      title: { ru: 'Найдите ошибки', en: 'Find the errors' },
-      text: {
-        ru: 'Типичные ошибки: поток между хранилищами, поток без названия, «чудо» (процесс без входа) и «чёрная дыра» (процесс без выхода).',
-        en: 'Common mistakes: a flow between stores, a flow with no label, a "miracle" (a process without input) and a "black hole" (a process without output).',
-      },
-      task: { ru: 'Исправьте диаграмму, чтобы правил не нарушалось.', en: 'Fix the diagram so no rule is broken.' },
-      hint: {
-        ru: 'Проведите поток между хранилищами через процесс, подпишите потоки, дайте процессам вход и выход.',
-        en: 'Route the store-to-store flow through a process, label the flows, give each process an input and an output.',
-      },
-      start: src(
+      (model) => count(model, 'store') >= 1 && hasFlow(model, 'process', 'store') && hasFlow(model, 'store', 'process'),
+    ),
+    step(
+      'errors',
+      [
+        'Найдите ошибки',
+        'Ошибки: поток между хранилищами, поток без названия, «чудо» и «чёрная дыра».',
+        'Исправьте диаграмму без нарушений правил.',
+        'Проведите поток через процесс, подпишите потоки.',
+      ],
+      [
+        'Find the errors',
+        'Mistakes: a flow between stores, an unlabelled flow, a "miracle" and a "black hole".',
+        'Fix the diagram so no rule is broken.',
+        'Route the flow through a process, label the flows.',
+      ],
+      src(
         'diagram dfd "Online shop"',
         'entity Customer',
         'process 1 "Validate order"',
@@ -91,7 +102,7 @@ export const DFD_LESSON = {
         'flow D1 -> D2 "old orders"',
         'flow 2 -> D2 "archived order"',
       ),
-      test: (model) => model.edges.length > 0,
-    },
+      (model) => model.edges.length > 0,
+    ),
   ],
 };
