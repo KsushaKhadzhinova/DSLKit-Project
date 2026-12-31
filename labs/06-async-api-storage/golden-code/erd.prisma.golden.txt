@@ -1,0 +1,27 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id Int @id
+  email String? @unique
+  orders Order[] @relation("Order_customer_id")
+}
+
+model Order {
+  id Int @id
+  customer_id Int?
+  total Decimal? @db.Decimal
+  customer Customer? @relation("Order_customer_id", fields: [customer_id], references: [id])
+}
+
+model Product {
+  id Int @id
+  name String?
+}
+// relationship Order N:M with Product needs a junction table, not created because it is not drawn
