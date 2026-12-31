@@ -1,0 +1,64 @@
+import { DataTypes } from 'sequelize';
+
+// Models by the diagram; pass an initialized Sequelize instance.
+export const initModels = (sequelize) => {
+  const Node = sequelize.define(
+    'Node',
+    {
+      id: { type: DataTypes.UUID, primaryKey: true, allowNull: false },
+      parent_id: { type: DataTypes.UUID },
+      title: { type: DataTypes.STRING(80), allowNull: false },
+      price: { type: DataTypes.DECIMAL(10, 2) },
+      born: { type: DataTypes.DATEONLY },
+      at: { type: DataTypes.DATE },
+      tags: { type: DataTypes.ARRAY(DataTypes.TEXT) },
+      weird: { type: DataTypes.TEXT },
+      small: { type: DataTypes.SMALLINT },
+      code: { type: DataTypes.CHAR(3) },
+    },
+    { tableName: 'Node', timestamps: false, indexes: [{ unique: true, fields: ['small', 'code'] }] },
+  );
+  const Link = sequelize.define(
+    'Link',
+    {
+      a: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+      b: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+      node_id: { type: DataTypes.UUID, allowNull: false },
+      note: { type: DataTypes.TEXT, unique: true },
+    },
+    { tableName: 'Link', timestamps: false },
+  );
+  const Loose = sequelize.define(
+    'Loose',
+    {
+      id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+      value: { type: DataTypes.DOUBLE },
+      ref_id: { type: DataTypes.INTEGER },
+    },
+    { tableName: 'Loose', timestamps: false },
+  );
+  const Twin = sequelize.define(
+    'Twin',
+    {
+      id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+      node_id: { type: DataTypes.UUID },
+      other_id: { type: DataTypes.UUID },
+      node: { type: DataTypes.UUID },
+    },
+    { tableName: 'Twin', timestamps: false },
+  );
+
+  Node.belongsTo(Node, { foreignKey: 'parent_id', targetKey: 'id' });
+  Node.hasMany(Node, { foreignKey: 'parent_id', sourceKey: 'id' });
+  Link.belongsTo(Node, { foreignKey: 'node_id', targetKey: 'id' });
+  Node.hasMany(Link, { foreignKey: 'node_id', sourceKey: 'id' });
+  Twin.belongsTo(Node, { foreignKey: 'node_id', targetKey: 'id' });
+  Node.hasMany(Twin, { foreignKey: 'node_id', sourceKey: 'id' });
+  Twin.belongsTo(Node, { foreignKey: 'other_id', targetKey: 'id' });
+  Node.hasMany(Twin, { foreignKey: 'other_id', sourceKey: 'id' });
+
+  return { Node, Link, Loose, Twin };
+};
+// type geometry2 of column Node.weird has no counterpart, TEXT is used
+// foreign key Loose.ref_id references Link without a single primary key, no association created
+// relationship Node 1:N Loose has no declared foreign key, no association created

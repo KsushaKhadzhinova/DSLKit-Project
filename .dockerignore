@@ -1,0 +1,14 @@
+.git
+.claude
+**/node_modules
+**/coverage
+dist
+labs
+materials
+testing-course
+course-project
+part-2
+react-app
+docs
+.env
+*.log
