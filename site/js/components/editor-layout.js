@@ -34,9 +34,12 @@ export const createLayoutStore = (storage) => {
 
 // Makes a separator that moves one size: by a pointer (mouse, pen, finger), by the arrow keys, Home or a double click resets.
 // limits() gives [min, max] in pixels, apply(px) writes the size, restore() removes it and reads what the stylesheet gives, pointer(event) is the size the pointer asks for.
-export const bindSplitter = ({ element, keys, limits, apply, restore, pointer, save }) => {
+// measure() is the size on the screen right now: the stylesheet may change it behind our back (a folded panel, a reset that is laid out later),
+// so a key step starts from it and never from a number that went stale.
+export const bindSplitter = ({ element, keys, limits, apply, restore, pointer, save, measure }) => {
   let value = 0;
   let dragging = false;
+  const current = () => (measure ? measure() : value);
   const show = () => {
     const [min, max] = limits();
     element.setAttribute('aria-valuemin', String(Math.round(min)));
@@ -78,8 +81,13 @@ export const bindSplitter = ({ element, keys, limits, apply, restore, pointer, s
   element.addEventListener('pointerup', stop);
   element.addEventListener('pointercancel', stop);
   element.addEventListener('dblclick', reset);
+  element.addEventListener('focus', () => {
+    value = current();
+    show();
+  });
   element.addEventListener('keydown', (event) => {
     const [min, max] = limits();
+    value = current();
     const step = event.shiftKey ? KEY_STEP_BIG : KEY_STEP;
     if (Object.hasOwn(keys, event.key)) {
       set(value + keys[event.key] * step);
@@ -143,6 +151,7 @@ export const initEditorLayout = ({ root = document, storage } = {}) => {
       page.style.removeProperty('--sidebar-width');
       return sidebar.getBoundingClientRect().width;
     },
+    measure: () => sidebar.getBoundingClientRect().width,
     pointer: (event) => event.clientX - sidebar.getBoundingClientRect().left,
     save: (px) => store.set('sidebar', px),
   });
@@ -155,6 +164,7 @@ export const initEditorLayout = ({ root = document, storage } = {}) => {
       page.style.removeProperty('--problems-height');
       return problems.getBoundingClientRect().height;
     },
+    measure: () => problems.getBoundingClientRect().height,
     pointer: (event) => problems.getBoundingClientRect().bottom - event.clientY,
     save: (px) => store.set('problems', px),
   });
