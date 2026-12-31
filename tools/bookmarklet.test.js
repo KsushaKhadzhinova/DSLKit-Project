@@ -75,7 +75,7 @@ test('it explains itself when there is no code or the code is too long', () => {
 
 test('the address is a javascript link that holds no network call or script loading', () => {
   const url = bookmarkletUrl({ origin: 'http://localhost:8080' });
-  assert.ok(url.startsWith('javascript:'));
+  assert.equal(url.slice(0, 11), 'javascript:');
   const code = decodeURIComponent(url.slice('javascript:'.length));
   assert.equal(code, bookmarkletCode({ origin: 'http://localhost:8080' }));
   assert.doesNotMatch(code, /eval|fetch|XMLHttpRequest|createElement|innerHTML|import\(/);
