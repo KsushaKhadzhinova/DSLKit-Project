@@ -136,11 +136,10 @@ test('the words come from the registry of the notation of the header: types, key
 test('the list is announced and linked to the field for a screen reader, in both languages', () => {
   const t = setup('en');
   t.type('ta', 2);
-  assert.equal(t.input.getAttribute('aria-expanded'), 'true');
+  assert.equal(t.input.hasAttribute('aria-expanded'), false, 'a text area does not support it');
   assert.equal(t.input.getAttribute('aria-controls'), t.list.id);
   assert.match(t.document.querySelector('.code-complete + [role="status"]').textContent, /1 suggestion\./);
   t.key({ key: 'Escape' });
-  assert.equal(t.input.getAttribute('aria-expanded'), 'false');
   const ru = setup('ru');
   ru.type('ta', 2);
   assert.match(ru.document.querySelector('[role="status"]').textContent, /1 подсказка\./);

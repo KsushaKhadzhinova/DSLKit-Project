@@ -96,7 +96,6 @@ export const initCodeComplete = ({ root = document } = {}) => {
   code.append(list, status);
   input.setAttribute('aria-autocomplete', 'list');
   input.setAttribute('aria-controls', list.id);
-  input.setAttribute('aria-expanded', 'false');
   let found = null;
   let chosen = 0;
   let touched = false;
@@ -106,8 +105,7 @@ export const initCodeComplete = ({ root = document } = {}) => {
     list.hidden = true;
     list.replaceChildren();
     input.removeAttribute('aria-activedescendant');
-    input.setAttribute('aria-expanded', 'false');
-    status.textContent = '';
+      status.textContent = '';
   };
   const paint = () => {
     [...list.children].forEach((item, index) => {
@@ -140,7 +138,6 @@ export const initCodeComplete = ({ root = document } = {}) => {
     const line = codeLines.children[input.value.slice(0, input.selectionStart).split('\n').length - 1];
     list.style.top = `${line.offsetTop + line.offsetHeight}px`;
     list.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
     status.textContent = pick(TEXTS.count, lang, { n: result.items.length });
     paint();
   };
