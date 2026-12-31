@@ -503,6 +503,26 @@ accountable ops -> deploy
 responsible ops -> deploy
 consulted dev -> deploy
 informed pm -> deploy`,
+  wbs: `diagram wbs "Website"
+project 1 "Website"
+deliverable 1.1 "Design" effort=30
+deliverable 1.2 "Development" effort=60
+deliverable 1.3 "Launch" effort=10
+work 1.1.1 "Page layouts" effort=18
+work 1.1.2 "Style guide" effort=12
+work 1.2.1 "Front end" effort=35
+work 1.2.2 "Back end" effort=25
+work 1.3.1 "Testing" effort=6
+work 1.3.2 "Deployment" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2`,
   gantt: `diagram gantt "Release plan"
 group prep "Preparation"
 task design "Design" days=5 done=100 group=prep
@@ -524,6 +544,6 @@ export const KEYWORDS = new Set(
     'artifact deploy communicate package element contains import access profile metaclass stereotype message lifeline at interaction uob and or xor referent ' +
     'alt opt loop par else create destroy activate deactivate ' +
     'precedence relational objectflow kind individual isa partof instanceof relation predefined io preparation manual document connector offpage storage display keyboard stored memory sequential card papertape transfer channel skip loopstart loopend concurrent ' +
-    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes role responsible accountable consulted informed inclusive choice chance pool lane bkm source info knowledge authority'
+    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes role responsible accountable consulted informed deliverable work contains inclusive choice chance pool lane bkm source info knowledge authority'
   ).split(' '),
 );
