@@ -1,0 +1,72 @@
+// ---- Base.java ----
+public interface Base {
+  void run();
+}
+
+// ---- Named.java ----
+public interface Named extends Base {
+  String label();
+}
+
+// ---- Shape.java ----
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/** <<model>> */
+public abstract class Shape {
+  public List<String> tags;
+  public String note;
+  public LocalDate born;
+  public LocalDateTime stamp;
+  public BigDecimal price;
+  public Object raw;
+  char pkg;
+  public Shape(String owner) {
+    // TODO: implement
+  }
+  public abstract double area();
+  public static Shape make(String kind, Map<String, Integer> list) {
+    throw new UnsupportedOperationException("Not implemented");
+  }
+  public void pair(int left, Object Right) {
+    // TODO: implement
+  }
+  public long loose(Object x) {
+    throw new UnsupportedOperationException("Not implemented");
+  }
+  public void nothing() {
+    // TODO: implement
+  }
+  public boolean zed() {
+    throw new UnsupportedOperationException("Not implemented");
+  }
+}
+
+// ---- Round.java ----
+public class Round extends Shape implements Named {
+  public String owner;
+}
+
+// ---- Mixed.java ----
+public class Mixed {
+  protected Round piece;
+  private Child child;
+}
+
+// ---- Square.java ----
+import java.util.List;
+
+public class Square {
+  private List<Round> round;
+  private Mixed mixed;
+}
+
+// ---- Child.java ----
+public class Child extends Shape implements Named {
+}
+
+// ---- NOTES.txt ----
+class Round inherits several classes, the first one (Shape) is taken, the rest are skipped
+attribute id of interface Base is skipped: an interface holds operations only
