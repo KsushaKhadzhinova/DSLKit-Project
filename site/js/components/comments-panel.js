@@ -167,7 +167,9 @@ const createView = (ctx) => {
     item.prepend(el(root, 'h3', { class: 'comments__where', text: first.resolved ? `${title} · ${t('resolved')}` : title }));
     if (replies.length) item.append(el(root, 'ul', { class: 'comments__replies' }, ...replies.map((r) => entry(r, r.author.id === state.me))));
     if (state.canComment) {
-      item.append(button(root, first.resolved ? t('reopen') : t('resolve'), () => act(state.api.updateComment(state.id, first.id, { resolved: !first.resolved }))));
+      item.append(
+        button(root, first.resolved ? t('reopen') : t('resolve'), () => act(state.api.updateComment(state.id, first.id, { resolved: !first.resolved }))),
+      );
       item.append(form({ label: t('replyLabel'), parentId: first.id, submitLabel: t('reply') }));
     }
     return item;
