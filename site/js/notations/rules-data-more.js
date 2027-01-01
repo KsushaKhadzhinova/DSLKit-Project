@@ -2026,7 +2026,10 @@ export const MORE_RULES = [
       ru: 'У граничного события «{id}» неизвестный тип «{value}»',
       en: 'The boundary event "{id}" has an unknown type "{value}"',
     },
-    fix: { ru: 'Допустимо: timer, error, message, signal, escalation, cancel, compensation, conditional', en: 'Allowed: timer, error, message, signal, escalation, cancel, compensation, conditional' },
+    fix: {
+      ru: 'Допустимо: timer, error, message, signal, escalation, cancel, compensation, conditional',
+      en: 'Allowed: timer, error, message, signal, escalation, cancel, compensation, conditional',
+    },
   },
   {
     id: 'bpmn-data-unlinked',
@@ -2060,6 +2063,8 @@ export const MORE_RULES = [
       en: 'The sequence flow "{from}" → "{to}" touches a data object: data is joined by an association',
     },
     fix: { ru: 'Замените flow на association', en: 'Replace flow with association' },
+  },
+  {
     id: 'activity-fork-inputs',
     notations: ['uml-activity'],
     level: 'warning',
