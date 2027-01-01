@@ -377,6 +377,20 @@ test('rename says so when there is nothing to rename, or a press in the connect 
   assert.equal(t.document.querySelector('.board-edit'), null);
 });
 
+test('F2 on a focused block renames it, in the connect mode it does nothing', () => {
+  const t = setup();
+  showCode(t.document, t.$('.code__lines'), 'diagram dfd\nentity Customer');
+  const f2 = (target) => target.dispatchEvent(new t.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'F2' }));
+  assert.equal(f2(t.remote.querySelector('[data-id="Customer"]')), false);
+  assert.equal(t.api.picked(), 'Customer');
+  assert.ok(t.document.querySelector('.board-edit'));
+  t.document.querySelector('.board-edit').dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Escape' }));
+  assert.equal(f2(t.remote.querySelector('svg')), true);
+  t.fire(t.$('.palette__mode'), 'click');
+  assert.equal(f2(t.remote.querySelector('[data-id="Customer"]')), true);
+  assert.equal(t.document.querySelector('.board-edit'), null);
+});
+
 test('a block cannot be linked to itself in the connect mode', () => {
   const t = setup();
   t.fire(t.$('.palette__mode'), 'click');
