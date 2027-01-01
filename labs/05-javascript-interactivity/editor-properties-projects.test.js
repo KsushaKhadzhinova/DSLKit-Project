@@ -50,7 +50,7 @@ test('with nothing elsewhere the list is hidden', () => {
 
 test('another notation shows the same-named element only, and a page without a saved list stays quiet', () => {
   const dfd = 'diagram dfd "A"\nentity user "User"';
-  const t = open(dfd, [item('here', 'A', 'dfd', dfd), item('d2', 'B', 'dfd', dfd)], '');
+  const t = open(dfd, [item('here', 'A', 'dfd', dfd), item('d2', 'B', 'dfd', dfd)]);
   t.pick('user');
   assert.equal(t.document.querySelectorAll('.props__other a').length, 1);
 });
