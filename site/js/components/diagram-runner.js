@@ -248,17 +248,21 @@ export const initDiagramRunner = ({
     page.querySelector('.problems__tabs').append(freeButton, softButton, modeNote);
   }
 
+  // A text over the limit is not parsed: the status says why and the buttons are released.
+  const rejectTooLarge = (text) => {
+    if (text.length <= MAX_SOURCE_CHARS) return false;
+    controller?.abort();
+    setBusy(false);
+    status.textContent = ui('tooLarge', { kb: Math.round(text.length / 1000), max: MAX_SOURCE_CHARS / 1000 }, lang);
+    status.dataset.state = 'note';
+    setState('failed');
+    return true;
+  };
+
   const runUnsafe = async ({ refresh = false } = {}) => {
     showAction();
     const text = source();
-    if (text.length > MAX_SOURCE_CHARS) {
-      controller?.abort();
-      setBusy(false);
-      status.textContent = ui('tooLarge', { kb: Math.round(text.length / 1000), max: MAX_SOURCE_CHARS / 1000 }, lang);
-      status.dataset.state = 'note';
-      setState('failed');
-      return false;
-    }
+    if (rejectTooLarge(text)) return false;
     const model = parseDiagram(text);
     const short = model.notation ? notationShort(model) : '?';
     drawingName = model.title ? `${model.title} (${short})` : short;
