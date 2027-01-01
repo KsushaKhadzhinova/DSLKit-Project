@@ -83,7 +83,7 @@ test('progress lives under dslkit.lessons and survives a broken value', () => {
   lesson.steps.forEach((step) => markDone(storage, lesson, step.id));
   assert.equal(isLessonDone(readProgress(storage), lesson), true);
   assert.equal(lessonById('none'), undefined);
-  assert.equal(LESSONS.length, 3);
+  assert.equal(LESSONS.length, 4);
 });
 
 const pages = { ru: readFileSync('site/app/lessons.html', 'utf8'), en: readFileSync('site/en/app/lessons.html', 'utf8') };
@@ -199,7 +199,7 @@ test('the BPMN lesson: wrong diagrams report rules of the registry; a task left 
 test('the lesson list shows both lessons', () => {
   assert.deepEqual(
     LESSONS.map((item) => item.id),
-    ['idef0', 'uml-class', 'bpmn'],
+    ['idef0', 'uml-class', 'bpmn', 'dfd'],
   );
 });
 

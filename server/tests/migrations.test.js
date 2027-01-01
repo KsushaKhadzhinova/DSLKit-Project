@@ -37,6 +37,7 @@ const TABLES = [
   'waitlist_requests',
   'password_resets',
   'billing_events',
+  'lesson_progress',
   'rate_limits',
 ];
 
