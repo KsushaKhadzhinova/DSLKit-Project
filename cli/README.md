@@ -17,4 +17,4 @@ node cli/bin/dslkit.js notations [--lang ru|en]
 
 Exit codes: `0` ok, `1` the diagram has errors (use it in CI), `2` wrong usage or an unreadable file.
 
-Docker image, VS Code plugin and npm publishing are separate tasks and are not part of this package yet.
+The VS Code plugin lives in [vscode-extension](../vscode-extension/README.md). Docker image and npm publishing are separate tasks and are not part of this package yet.

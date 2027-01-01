@@ -237,6 +237,12 @@
               <button type="button" class="button button--ghost" data-export="html">Экспорт HTML</button>
               <button type="button" class="button button--ghost" data-export="zip">Всё в ZIP-архив</button>
             </div>
+            <div class="editor-menu__group" role="group" aria-label="Документация">
+              <p class="editor-menu__title" aria-hidden="true">Документация</p>
+              <button type="button" class="button button--ghost" data-export="doc-md">Markdown</button>
+              <button type="button" class="button button--ghost" data-export="doc-docx">Word (.docx)</button>
+              <button type="button" class="button button--ghost" data-export="doc-pdf">PDF (ГОСТ)</button>
+            </div>
             <div class="editor-menu__group" role="group" aria-label="Другие программы">
               <p class="editor-menu__title" aria-hidden="true">Другие программы</p>
               <button type="button" class="button button--ghost" data-export="drawio" title="Блоки и линии становятся фигурами draw.io, их можно править">
@@ -778,7 +784,7 @@
     <footer class="editor-status">
       <span class="editor-status__type">IDEF0</span>
       <span class="editor-status__engine" title="Выбранный движок отрисовки">Собственный движок (в браузере)</span>
-      <span class="editor-status__canvas" data-canvas-state></span>
+      <span class="editor-status__canvas" data-canvas-state role="status" aria-live="polite" aria-atomic="true"></span>
       <span class="editor-status__problems">
         <span aria-hidden="true">⊗</span> 2<span class="visually-hidden"> ошибки</span> <span aria-hidden="true">⚠</span> 1<span class="visually-hidden">
           предупреждение</span

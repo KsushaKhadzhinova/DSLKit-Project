@@ -1,7 +1,7 @@
 'use strict';
 const { tooMany } = require('./errors');
 
-// An IPv6 client owns a whole /64, so the key is its first four groups; IPv4 and mapped IPv4 stay as they are.
+// An IPv6 client owns a whole /64, so the key is its first four groups; IPv4, mapped IPv4 and ids without a colon stay as they are.
 function clientKey(ip) {
   const text = String(ip);
   if (!text.includes(':')) return text;
@@ -16,39 +16,49 @@ function clientKey(ip) {
     .join(':');
 }
 
-// Fixed-window counter per client address, kept in memory (one process; use a shared store when scaling out).
-function createRateLimiter(now) {
-  const hits = new Map();
-  let nextSweep = 0;
-  function touch(key, windowMinutes) {
+// Fixed-window counter per client address in PostgreSQL, so every server instance counts into the same row.
+// One atomic upsert per hit: a live window adds one, an expired window starts again at one.
+const HIT = `
+INSERT INTO rate_limits ("key", "count", "resetAt") VALUES (:key, 1, :resetAt)
+ON CONFLICT ("key") DO UPDATE SET
+  "count" = CASE WHEN rate_limits."resetAt" <= :now THEN 1 ELSE rate_limits."count" + 1 END,
+  "resetAt" = CASE WHEN rate_limits."resetAt" <= :now THEN EXCLUDED."resetAt" ELSE rate_limits."resetAt" END
+RETURNING "count", "resetAt"`;
+const PEEK = 'SELECT "count", "resetAt" FROM rate_limits WHERE "key" = :key AND "resetAt" > :now';
+
+function createRateLimiter(now, sequelize) {
+  const run = (sql, replacements) => sequelize.query(sql, { replacements, type: 'SELECT' });
+  const retryIn = (resetAt, t) => Math.max(1, Math.ceil((new Date(resetAt).getTime() - t) / 1000));
+
+  async function hit(key, windowMinutes) {
     const t = now();
-    if (t >= nextSweep) {
-      for (const [k, v] of hits) if (v.resetAt <= t) hits.delete(k);
-      nextSweep = t + 60_000;
-    }
-    if (hits.get(key)?.resetAt <= t) hits.delete(key);
-    let entry = hits.get(key);
-    if (!entry) {
-      entry = { count: 0, resetAt: t + windowMinutes * 60_000 };
-      hits.set(key, entry);
-    }
-    return { entry, retryAfter: () => Math.ceil((entry.resetAt - t) / 1000) };
+    const [row] = await run(HIT, { key, now: new Date(t), resetAt: new Date(t + windowMinutes * 60_000) });
+    return { count: Number(row.count), retryAfter: retryIn(row.resetAt, t) };
   }
+  // Reads the live window without counting; an expired or missing one reads as empty.
+  async function peek(key) {
+    const t = now();
+    const [row] = await run(PEEK, { key, now: new Date(t) });
+    return row ? { count: Number(row.count), retryAfter: retryIn(row.resetAt, t) } : { count: 0, retryAfter: 0 };
+  }
+
   function limit({ name, max, windowMinutes }) {
-    return (req, _res, next) => {
-      const { entry, retryAfter } = touch(`${name}:${clientKey(req.ip)}`, windowMinutes);
-      entry.count += 1;
-      if (entry.count > max) return next(tooMany('rate_limited', 'Too many requests', retryAfter()));
-      return next();
+    return async (req, _res, next) => {
+      try {
+        const { count, retryAfter } = await hit(`${name}:${clientKey(req.ip)}`, windowMinutes);
+        if (count > max) return next(tooMany('rate_limited', 'Too many requests', retryAfter));
+        return next();
+      } catch {
+        // A broken counter store must not take the site down: the request goes on, and the routes that need the database fail by themselves.
+        return next();
+      }
     };
   }
   // Counts events (failed logins) per client address; the caller decides when to count and when to ask.
   limit.counter = ({ name, max, windowMinutes }) => ({
-    blocked: (ip) => touch(`${name}:${clientKey(ip)}`, windowMinutes).entry.count >= max,
-    retryAfter: (ip) => touch(`${name}:${clientKey(ip)}`, windowMinutes).retryAfter(),
-    add: (ip) => {
-      touch(`${name}:${clientKey(ip)}`, windowMinutes).entry.count += 1;
-    },
+    blocked: async (id) => (await peek(`${name}:${clientKey(id)}`)).count >= max,
+    retryAfter: async (id) => (await peek(`${name}:${clientKey(id)}`)).retryAfter,
+    add: async (id) => void (await hit(`${name}:${clientKey(id)}`, windowMinutes)),
   });
   return limit;
 }
