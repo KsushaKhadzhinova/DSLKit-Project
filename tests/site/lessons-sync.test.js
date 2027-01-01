@@ -70,6 +70,8 @@ test('a failing server leaves the local progress alone', async () => {
   const { view } = open(storage, api);
   await view.synced;
   assert.deepEqual(readProgress(storage), { [lesson.id]: [ids[0]] });
+  assert.equal((await api.saveLessonProgress({})).ok, false);
+  assert.equal((await api.lessonProgress()).ok, false);
 });
 
 test('a step done while signed in is pushed to the account', async () => {

@@ -85,3 +85,16 @@ test('a production cookie is Secure and carries the domain; CORS allows credenti
     await s.close();
   }
 });
+
+test('a broken percent-escape in the refresh cookie gives 401 on refresh and 204 on logout (B-02)', async () => {
+  const s = await startServer();
+  try {
+    const headers = { ...MARK, cookie: 'dslkit_rt=%E0%A4%A' };
+    const refresh = await s.api('POST', '/api/auth/refresh', { headers, body: {} });
+    assert.equal(refresh.status, 401);
+    const out = await s.api('POST', '/api/auth/logout', { headers, body: {} });
+    assert.equal(out.status, 204);
+  } finally {
+    await s.close();
+  }
+});

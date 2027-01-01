@@ -15,4 +15,4 @@ async function up(q, transaction) {
   );
 }
 
-module.exports = { name: '016-lesson-progress', up };
+module.exports = { name: '018-lesson-progress', up };

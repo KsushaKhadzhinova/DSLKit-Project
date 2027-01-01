@@ -3,6 +3,7 @@ import { describeRule, ruleOf } from '../../site/js/notations/rules.js';
 import { applyStrictness, STRICTNESS } from '../../site/js/notations/rules.js';
 import { exportText, SUPPORTED_NOTATIONS, TEXT_FORMATS } from '../../site/js/export/text-formats.js';
 import { modelParts } from '../../site/js/utils/model-metrics.js';
+import { editorLink } from '../bookmarklet.js';
 import { MAX_LINES, MAX_SOURCE, compute, listNotations } from '../render-api.js';
 
 // The tools of the DSLKit MCP server. Every handler works on the text it is given: no file, no network, no DOM.
@@ -15,6 +16,8 @@ const SOURCE = {
   description: `DSLKit source text. The first line is the header, for example: diagram uml sequence "Title". At most ${MAX_SOURCE} characters and ${MAX_LINES} lines.`,
 };
 const NOTATION = { type: 'string', enum: NOTATION_KEYS, description: 'Notation key, as list_notations returns it.' };
+
+const EXPORT_FORMATS = ['svg', ...Object.keys(TEXT_FORMATS)];
 
 export const TOOL_LIST = [
   {
@@ -71,6 +74,23 @@ export const TOOL_LIST = [
       required: ['source', 'format'],
       additionalProperties: false,
     },
+  },
+  {
+    name: 'export',
+    description:
+      'Exports a diagram as a file text: svg (the drawing), mermaid or plantuml (only where the mapping loses nothing). Returns the text and a suggested file name.',
+    inputSchema: {
+      type: 'object',
+      properties: { source: SOURCE, format: { type: 'string', enum: EXPORT_FORMATS }, lang: LANG },
+      required: ['source', 'format'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'editor_link',
+    description:
+      'Returns a link that opens the diagram in the DSLKit editor (the code is after the #, it never goes to a server). Fails when the code is too long for a link.',
+    inputSchema: { type: 'object', properties: { source: SOURCE, lang: LANG }, required: ['source'], additionalProperties: false },
   },
 ];
 
@@ -131,6 +151,32 @@ export const HANDLERS = {
     const result = exportText(args.source, args.format);
     if (!result.ok) return fail(`Not converted: ${result.reason}${result.notation ? ` (${result.notation})` : ''}`);
     return { content: [{ type: 'text', text: result.text }], structuredContent: { notation: result.notation, colorIgnored: result.colorIgnored } };
+  }),
+  export: guarded(async (args) => {
+    const lang = langOf(args);
+    if (args.format !== 'svg') {
+      const result = exportText(args.source, args.format);
+      if (!result.ok) return fail(`Not exported: ${result.reason}${result.notation ? ` (${result.notation})` : ''}`);
+      return {
+        content: [{ type: 'text', text: result.text }],
+        structuredContent: {
+          notation: result.notation,
+          format: args.format,
+          fileName: `diagram.${TEXT_FORMATS[args.format].extension}`,
+          colorIgnored: result.colorIgnored,
+        },
+      };
+    }
+    const result = await compute('render', { source: args.source, lang });
+    if (result.svg === null) return fail(`The diagram has no known notation: ${result.problems.map((item) => item.message).join('; ')}`);
+    return {
+      content: [{ type: 'text', text: result.svg }],
+      structuredContent: { notation: result.notation, format: 'svg', fileName: 'diagram.svg', valid: result.valid },
+    };
+  }),
+  editor_link: guarded(async (args) => {
+    const link = editorLink(args.source, { lang: langOf(args) });
+    return link === null ? fail('The code is too long for a link; paste it into the editor by hand') : ok(link);
   }),
 };
 

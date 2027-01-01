@@ -42,18 +42,20 @@ test('an arrow inside quotes, brackets or a link label is text, not a link', () 
 
 test('every form of a Mermaid link becomes one link with its label', () => {
   const bare = ['-->', '---', '--o', '--x', '<-->', 'o--o', 'x--x', '==>', '===', '==o', '<==>', '-.->', '-.-', '-.-x', '<-.->', '--->', '====>', '-..->'];
-  check(bare.map((arrow) => [`A ${arrow} B`, ['A', 'B'], ['A -> B']]));
+  const plain = new Set(['---', '===', '-.-']);
+  const both = new Set(['<-->', 'o--o', 'x--x', '<==>', '<-.->']);
+  check(bare.map((arrow) => [`A ${arrow} B`, ['A', 'B'], plain.has(arrow) ? ['A -- B'] : both.has(arrow) ? ['A -> B', 'B -> A'] : ['A -> B']]));
   check([
     ['D--o E', ['D', 'E'], ['D -> E']],
     ['E--x F', ['E', 'F'], ['E -> F']],
-    ['F<-->G', ['F', 'G'], ['F -> G']],
+    ['F<-->G', ['F', 'G'], ['F -> G', 'G -> F']],
     ['A--oB', ['A', 'B'], ['A -> B']],
     ['A==hard==>D', ['A', 'D'], ['A -> D "hard"']],
     ['A == hard ==> D', ['A', 'D'], ['A -> D "hard"']],
     ['A-.no.->C', ['A', 'C'], ['A -> C "no"']],
     ['A -. maybe .-> C', ['A', 'C'], ['A -> C "maybe"']],
     ['A --text--> B', ['A', 'B'], ['A -> B "text"']],
-    ['A -- well-known --- B', ['A', 'B'], ['A -> B "well-known"']],
+    ['A -- well-known --- B', ['A', 'B'], ['A -- B "well-known"']],
     ['A --orders--> B', ['A', 'B'], ['A -> B "orders"']],
     ['A --o|yes| B', ['A', 'B'], ['A -> B "yes"']],
     ['A --o B --> C', ['A', 'B', 'C'], ['A -> B', 'B -> C']],
