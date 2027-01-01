@@ -65,6 +65,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initCodeComplete',
     'initCodeSearch',
     'initEditorActions',
+    'initEditorKeys',
     'initEditorTools',
     'initAutomation',
     'initClarify',
