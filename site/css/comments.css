@@ -89,8 +89,8 @@
 }
 
 .comment-marker text {
-  fill: #fff;
-  font-size: 11px;
+  fill: var(--color-on-primary);
+  font-size: 12px;
   font-weight: 700;
   pointer-events: none;
 }

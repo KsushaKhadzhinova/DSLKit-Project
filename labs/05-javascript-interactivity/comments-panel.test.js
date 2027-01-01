@@ -10,7 +10,8 @@ import { createFakeServer } from './fake-server.js';
 const EDITOR =
   '<main class="app-page--editor"><button data-action="comments" aria-expanded="false">C</button><div class="canvas__remote"><svg><g class="notation__node" data-id="A"></g><g class="notation__node" data-id="B"></g></svg></div></main>';
 const tick = () => new Promise((resolve) => setTimeout(resolve, 15));
-const page = (body, lang = 'en', url = 'http://localhost/app/editor.html?p=L1') => new JSDOM(`<!doctype html><html lang="${lang}"><body>${body}</body></html>`, { url }).window;
+const page = (body, lang = 'en', url = 'http://localhost/app/editor.html?p=L1') =>
+  new JSDOM(`<!doctype html><html lang="${lang}"><body>${body}</body></html>`, { url }).window;
 
 const setup = async (table, { lang = 'en', body = EDITOR, url } = {}) => {
   const server = createFakeServer();
@@ -114,7 +115,7 @@ test('threads, replies, markers and the resolved filter', async () => {
   await open(f2);
   const t = text(f2);
   assert.match(t, /Element A/);
-  assert.match(t, /Whole diagram/);
+  assert.match(t, /On the whole diagram/);
   assert.doesNotMatch(t, /text 3/);
   assert.equal(f2.d.querySelectorAll('.comment-marker').length, 2);
   assert.ok(f2.d.querySelector('.comment-marker--resolved'));
