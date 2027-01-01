@@ -193,3 +193,23 @@ test('the "unsaved" mark goes away after a template is saved', async () => {
   opened.save();
   assert.ok(opened.dots().every(Boolean));
 });
+
+test('two tabs: a rename in one makes a save of the old copy in the other a conflict, and the version tells what differs', () => {
+  const backend = createMemoryBackend();
+  const first = createProjectStore({ storage: createStorage(backend) });
+  const second = createProjectStore({ storage: createStorage(backend) });
+  const saved = first.save({ title: 'Old', notation: 'graph', source: 'diagram graph "Old"\nvertex a "A"' });
+  const oldCopy = { id: saved.id, title: 'Old', notation: 'graph', source: saved.source, baseRev: saved.rev };
+  second.rename(saved.id, 'Renamed');
+  const refused = first.save(oldCopy);
+  assert.equal(refused.conflict.title, 'Renamed');
+  assert.equal(refused.conflict.notation, saved.notation);
+  assert.equal(first.get(saved.id).title, 'Renamed');
+  // A notation change alone is a conflict too.
+  const other = second.get(saved.id);
+  second.save({ id: saved.id, title: 'Renamed', notation: 'idef0', source: other.source, baseRev: other.rev });
+  const again = first.save({ ...oldCopy, title: 'Renamed', baseRev: other.rev });
+  assert.equal(again.conflict.notation, 'idef0');
+  // The user chose to keep the old copy: it is written.
+  assert.equal(first.save({ ...oldCopy, force: true }).title, 'Old');
+});

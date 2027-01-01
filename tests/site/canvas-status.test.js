@@ -122,7 +122,10 @@ test('export with errors: every format uses the last good diagram and the menu s
   lines()[3].textContent = 'process 1 "Changed title"';
   lines()[2].textContent = BAD;
   await runner.run();
-  assert.match($('[data-export-note]').textContent, /Есть ошибки в коде: будет выгружена последняя успешная диаграмма/);
+  assert.match($('[data-export-note]').textContent, /Есть ошибки в коде: будет выгружена последняя успешная схема/);
+  // The label is on the buttons before the click, for the picture formats and the text formats alike.
+  for (const format of ['svg', 'png', 'puml']) assert.match($(`[data-export="${format}"]`).title, /последняя успешная схема/);
+  assert.equal($('[data-export="svg"]').dataset.lastGood, 'true');
   // SVG: the same file as before the mistake, not the broken one.
   assert.equal(await menu.exportAs('svg'), true);
   assert.equal(await read(saved.at(-1).blob), goodSvg);
@@ -144,6 +147,8 @@ test('export with errors: every format uses the last good diagram and the menu s
   lines()[2].textContent = 'entity Bank "Payment bank"';
   await runner.run();
   assert.equal($('[data-export-note]').textContent.includes('Есть ошибки'), false);
+  assert.equal($('[data-export="svg"]').title, '');
+  assert.equal($('[data-export="svg"]').dataset.lastGood, undefined);
 });
 
 test('export with errors but without any good diagram still refuses text and names the reason', async () => {

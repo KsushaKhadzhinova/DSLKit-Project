@@ -2000,7 +2000,10 @@ export const MORE_RULES = [
     notations: ['dfd'],
     level: 'warning',
     source: { doc: 'DFD: Gane and Sarson, DeMarco', clause: null, verified: false, origin: 'method' },
-    message: { ru: 'Процессы «{id}» и «{other}» названы одинаково: названия процессов различают', en: 'Processes "{id}" and "{other}" have the same name: process names must differ' },
+    message: {
+      ru: 'Процессы «{id}» и «{other}» названы одинаково: названия процессов различают',
+      en: 'Processes "{id}" and "{other}" have the same name: process names must differ',
+    },
     fix: { ru: 'Переименуйте один из процессов', en: 'Rename one of the processes' },
   },
   {
@@ -2008,7 +2011,10 @@ export const MORE_RULES = [
     notations: ['idef3'],
     level: 'warning',
     source: { doc: 'IDEF3 (IEEE 1320.1.1)', clause: null, verified: false, origin: 'method' },
-    message: { ru: 'Работы «{id}» и «{other}» названы одинаково: названия единиц работы различают', en: 'Units of behavior "{id}" and "{other}" have the same name: unit names must differ' },
+    message: {
+      ru: 'Работы «{id}» и «{other}» названы одинаково: названия единиц работы различают',
+      en: 'Units of behavior "{id}" and "{other}" have the same name: unit names must differ',
+    },
     fix: { ru: 'Переименуйте одну из работ', en: 'Rename one of the units' },
   },
   {
@@ -2016,7 +2022,10 @@ export const MORE_RULES = [
     notations: ['petri'],
     level: 'hint',
     source: { doc: 'Petri nets: ISO/IEC 15909-1', clause: null, verified: false, origin: 'method' },
-    message: { ru: 'У перехода «{id}» нет входных позиций: он срабатывает всегда и порождает фишки', en: 'Transition "{id}" has no input place: it is always enabled and only produces tokens' },
+    message: {
+      ru: 'У перехода «{id}» нет входных позиций: он срабатывает всегда и порождает фишки',
+      en: 'Transition "{id}" has no input place: it is always enabled and only produces tokens',
+    },
     fix: { ru: 'Добавьте дугу из позиции в переход, если это не источник', en: 'Add an arc from a place to the transition unless it is meant as a source' },
   },
   {
@@ -2026,5 +2035,82 @@ export const MORE_RULES = [
     source: { doc: 'Petri nets: ISO/IEC 15909-1', clause: null, verified: false, origin: 'method' },
     message: { ru: 'У перехода «{id}» нет выходных позиций: он только поглощает фишки', en: 'Transition "{id}" has no output place: it only consumes tokens' },
     fix: { ru: 'Добавьте дугу из перехода в позицию, если это не сток', en: 'Add an arc from the transition to a place unless it is meant as a sink' },
+  },
+  {
+    id: 'activity-fork-inputs',
+    notations: ['uml-activity'],
+    level: 'warning',
+    source: { doc: 'OMG UML 2.5.1', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'У развилки {id} несколько входящих потоков: у развилки один вход, несколько входов объединяет соединение',
+      en: 'Fork {id} has several incoming flows: a fork has one input, several inputs are joined by a join',
+    },
+    fix: { ru: 'Сведите входы в соединение перед развилкой', en: 'Join the inputs before the fork' },
+  },
+  {
+    id: 'activity-join-outputs',
+    notations: ['uml-activity'],
+    level: 'warning',
+    source: { doc: 'OMG UML 2.5.1', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'У соединения {id} несколько исходящих потоков: у соединения один выход, ветвление задаёт развилка',
+      en: 'Join {id} has several outgoing flows: a join has one output, splitting is done by a fork',
+    },
+    fix: { ru: 'Добавьте развилку после соединения', en: 'Add a fork after the join' },
+  },
+  {
+    id: 'activity-fork-guard',
+    notations: ['uml-activity'],
+    level: 'warning',
+    source: { doc: 'OMG UML 2.5.1', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Поток из развилки {id} с условием: развилка запускает все ветви, условия задают у решения',
+      en: 'A flow from fork {id} has a guard: a fork starts every branch, guards belong to a decision',
+    },
+    fix: { ru: 'Уберите условие или замените развилку решением', en: 'Remove the guard or use a decision instead of the fork' },
+  },
+  {
+    id: 'activity-start-branch',
+    notations: ['uml-activity'],
+    level: 'warning',
+    source: { doc: 'OMG UML 2.5.1', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Из начального узла {id} выходит несколько потоков: для параллельности поставьте после него развилку',
+      en: 'Start node {id} has several outgoing flows: put a fork after it for parallel branches',
+    },
+    fix: { ru: 'Добавьте развилку после начального узла', en: 'Add a fork after the start node' },
+  },
+  {
+    id: 'activity-no-else',
+    notations: ['uml-activity'],
+    level: 'hint',
+    source: { doc: 'OMG UML 2.5.1', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'У решения {id} все ветви с условиями и нет ветви [else]: при ложных условиях поток остановится',
+      en: 'Decision {id} has a guard on every branch and no [else] branch: the flow stops when no guard holds',
+    },
+    fix: { ru: 'Добавьте ветвь без условия или [else]', en: 'Add a branch without a guard or [else]' },
+  },
+  {
+    id: 'state-choice-else',
+    notations: ['uml-state'],
+    level: 'hint',
+    source: { doc: 'OMG UML 2.5.1', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'У выбора {id} все переходы с условиями и нет перехода [else]: при ложных условиях автомат застрянет',
+      en: 'Choice {id} has a guard on every transition and no [else] transition: the machine gets stuck when no guard holds',
+    },
+    fix: { ru: 'Добавьте переход без условия или [else]', en: 'Add a transition without a guard or [else]' },
+  },
+  {
+    id: 'state-duplicate-name',
+    notations: ['uml-state'],
+    level: 'warning',
+    source: { doc: 'OMG UML 2.5.1', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Состояние {id} повторяет имя состояния {other}: имена состояний автомата различны',
+      en: 'State {id} repeats the name of state {other}: state names of a machine are distinct',
+    },
+    fix: { ru: 'Переименуйте состояние', en: 'Rename the state' },
   },
 ];
