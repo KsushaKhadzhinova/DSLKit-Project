@@ -1374,12 +1374,14 @@ decomposes A1 -> A12
 decomposes A1 -> A13
 ```
 
-### C4 — контекст и контейнеры
+### C4 — контекст, контейнеры, компоненты, код, динамика, развёртывание
 
 - Заголовок: `diagram c4`
-- Элементы: `person`, `system`, `external`, `container`, `component`, `database`
-- Связи: `uses`
+- Элементы: `person`, `system`, `external`, `container`, `component`, `database`, `code`, `boundary`, `deploy`
+- Связи: `uses`, `step`, `runs`
 - Экспорт: graphviz, mermaid, plantuml
+
+Уровни C4 это отдельные диаграммы одной нотации (экспериментально, сверка с первоисточником не закончена). Контекст: `person`, `system`, `external`. Контейнеры, компоненты, код: `container`, `component`, `database`, `code`; `boundary id "Система"` рисуется рамкой вокруг элементов с `in=id`. Динамическая: связь `step a -> b "текст" n=1`, номера по порядку вызовов, каждый один раз. Развёртывание: `deploy id "Узел"` и связь `runs узел -> контейнер`. Уровни не смешивайте: система рядом с контейнерами, компонентами или кодом даёт предупреждение.
 
 Пример:
 
@@ -1603,6 +1605,67 @@ consulted dev -> deploy
 informed pm -> deploy
 ```
 
+### WBS — иерархическая структура работ
+
+- Заголовок: `diagram wbs`
+- Элементы: `project`, `deliverable`, `work`
+- Связи: `contains`
+- Экспорт: graphviz, mermaid, plantuml
+
+`project id "Название"` задаёт корень, `deliverable` результат, `work` пакет работ (лист дерева). `contains a -> b`: блок a состоит из b. Коды вида 1, 1.1, 1.1.1 продолжают друг друга. Необязательное `effort=12` задаёт трудоёмкость блока.
+
+Ошибки с номером строки: не один корень, несколько родителей, блок вне дерева, цикл, effort не число. Предупреждения: части у пакета работ, деление на одну часть, результат без пакетов работ, правило 100 % (части не дают целого), код не продолжает код родителя.
+
+Пример:
+
+```
+diagram wbs "Сайт"
+project 1 "Сайт"
+deliverable 1.1 "Дизайн" effort=30
+deliverable 1.2 "Разработка" effort=60
+deliverable 1.3 "Запуск" effort=10
+work 1.1.1 "Макеты страниц" effort=18
+work 1.1.2 "Руководство по стилю" effort=12
+work 1.2.1 "Клиентская часть" effort=35
+work 1.2.2 "Серверная часть" effort=25
+work 1.3.1 "Тестирование" effort=6
+work 1.3.2 "Развёртывание" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2
+```
+
+Тот же пример на английском:
+
+```
+diagram wbs "Website"
+project 1 "Website"
+deliverable 1.1 "Design" effort=30
+deliverable 1.2 "Development" effort=60
+deliverable 1.3 "Launch" effort=10
+work 1.1.1 "Page layouts" effort=18
+work 1.1.2 "Style guide" effort=12
+work 1.2.1 "Front end" effort=35
+work 1.2.2 "Back end" effort=25
+work 1.3.1 "Testing" effort=6
+work 1.3.2 "Deployment" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2
+```
+
 ### eEPC — цепочка процессов по событиям
 
 - Заголовок: `diagram epc`
@@ -1704,7 +1767,3 @@ depends build -> test
 depends test -> release
 depends docs -> release
 ```
-
-## Версия DSL
-
-Первая строка комментария может нести версию: `// dsl-version: 2`. Файл без строки считается версией 1. Функция `migrateDsl` (`site/js/utils/dsl-version.js`) приводит старый файл к текущей версии по шагам, не теряя строк диаграммы, и записывает строку. Файл более новой версии не меняется, выдаётся предупреждение.

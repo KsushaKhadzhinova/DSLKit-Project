@@ -8,7 +8,13 @@ const MARK = 'dslkit';
 function readRefreshCookie(req) {
   for (const part of (req.headers.cookie || '').split(';')) {
     const at = part.indexOf('=');
-    if (at > 0 && part.slice(0, at).trim() === NAME) return decodeURIComponent(part.slice(at + 1).trim());
+    if (at > 0 && part.slice(0, at).trim() === NAME) {
+      try {
+        return decodeURIComponent(part.slice(at + 1).trim());
+      } catch {
+        return null; // a broken percent-escape is the same as no cookie
+      }
+    }
   }
   return null;
 }

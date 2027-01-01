@@ -64,6 +64,13 @@ export const union = (boxes) => {
   return { x, y, w: Math.max(...boxes.map((box) => box.x + box.w)) - x, h: Math.max(...boxes.map((box) => box.y + box.h)) - y };
 };
 
+// The font of the label: the family that the style of the drawing chose and the size of the text.
+const fontStyle = (label) => {
+  const family = label?.style.fontFamily.split(',')[0].replace(/['"]/g, '').trim();
+  const size = Number.parseFloat(label?.getAttribute('font-size') ?? '');
+  return [family ? `fontFamily=${family}` : null, size > 0 ? `fontSize=${Math.round(size)}` : null];
+};
+
 const shapeStyle = (group, first) => {
   const kind =
     first.localName === 'ellipse' || first.localName === 'circle'
@@ -82,6 +89,7 @@ const shapeStyle = (group, first) => {
     fill ? `fillColor=${fill}` : 'fillColor=#ffffff',
     stroke ? `strokeColor=${stroke}` : null,
     text ? `fontColor=${text}` : null,
+    ...fontStyle(group.querySelector('text')),
   ]
     .filter(Boolean)
     .join(';');

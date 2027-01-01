@@ -50,9 +50,19 @@ export const fontStack = (choice) => {
 export const fontName = (fileName) =>
   String(fileName)
     .replace(/\.[^.]*$/, '')
-    .replace(/\p{Cc}/gu, '')
+    .replace(/[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu, '')
     .trim()
     .slice(0, FONT_LIMITS.maxName) || 'font';
+
+// The header after the signature is read as numbers only, nothing in the file is run: a WOFF carries its own total length at byte 8,
+// a TrueType or OpenType file lists its tables (a count, then 16 bytes for each) right after the signature.
+const hasFontHeader = (format, bytes) => {
+  if (bytes.byteLength < 12) return false;
+  const view = new DataView(bytes);
+  if (format === 'woff' || format === 'woff2') return view.getUint32(8) === bytes.byteLength;
+  const tables = view.getUint16(4);
+  return tables > 0 && tables <= 256 && bytes.byteLength >= 12 + tables * 16;
+};
 
 // Why a file is refused, or the format when it can be kept. The content is checked, not only the extension.
 export const checkFontFile = ({ name, bytes }) => {
@@ -61,14 +71,48 @@ export const checkFontFile = ({ name, bytes }) => {
   if (bytes.byteLength === 0) return { ok: false, reason: 'empty' };
   if (bytes.byteLength > FONT_LIMITS.maxBytes) return { ok: false, reason: 'size' };
   const head = [...new Uint8Array(bytes.slice(0, 4))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  return SIGNATURES[format].includes(head) ? { ok: true, format } : { ok: false, reason: 'content' };
+  if (!SIGNATURES[format].includes(head)) return { ok: false, reason: 'content' };
+  return hasFontHeader(format, bytes) ? { ok: true, format } : { ok: false, reason: 'content' };
 };
 
+// The text style of a diagram: the font, the size in percent and the colour. The colours are dark enough on the white page of every export (WCAG AA, 4.5:1).
+export const DIAGRAM_FONT = 'inter';
+export const TEXT_SIZES = [80, 90, 100, 115, 130];
+export const TEXT_COLORS = { default: '', ink: '#0f172a', blue: '#1d4ed8', green: '#166534', red: '#9f1239', purple: '#6b21a8' };
+export const DEFAULT_TEXT_STYLE = { font: DIAGRAM_FONT, size: 100, color: 'default' };
+const STYLE_PATTERN = /^([\w:-]{1,70})\|(\d{2,3})\|([a-z]{1,10})$/;
+
+// 'inter|115|blue' -> { font, size, color }; anything that is not a style of this list gives the default, field by field.
+export const cleanTextStyle = ({ font, size, color }) => ({
+  font:
+    typeof font === 'string' && STYLE_PATTERN.test(`${font}|100|x`) && (userId(font) || builtInFont(font) || font === DEFAULT_FONT)
+      ? font
+      : DEFAULT_TEXT_STYLE.font,
+  size: TEXT_SIZES.includes(Number(size)) ? Number(size) : DEFAULT_TEXT_STYLE.size,
+  color: typeof color === 'string' && Object.hasOwn(TEXT_COLORS, color) ? color : DEFAULT_TEXT_STYLE.color,
+});
+export const parseTextStyle = (value) => {
+  const [, font, size, color] = STYLE_PATTERN.exec(typeof value === 'string' ? value : '') ?? [];
+  return cleanTextStyle({ font, size, color });
+};
+// The style that a new diagram starts with: the three choices of the settings page.
+export const settingsTextStyle = (settings) =>
+  cleanTextStyle({ font: settings?.['diagram-font'], size: settings?.['diagram-font-size'], color: settings?.['diagram-text-color'] });
+export const formatTextStyle = ({ font, size, color }) => `${font}|${size}|${color}`;
+
 // Every text of the drawing gets the family as an inline style, which wins over the attributes and the style sheets of the engines.
-export const applyDiagramFont = (svg, choice) => {
+// The size and the colour are attributes of the text, so that the exports (draw.io among them) read them like the ones of the engine.
+// Called once for a fresh drawing: the size is counted from the size of the engine.
+export const applyDiagramFont = (svg, choice, { size = 100, color = 'default' } = {}) => {
+  const fill = TEXT_COLORS[color];
+  svg.querySelectorAll('text').forEach((node) => {
+    if (size !== 100) node.setAttribute('font-size', String(Math.round((Number.parseFloat(node.getAttribute('font-size') ?? '') || 12) * size) / 100));
+    if (fill) node.setAttribute('fill', fill);
+  });
   const stack = fontStack(choice);
   if (!stack) return false;
-  svg.setAttribute('data-font', choice);
+  // Inter is the default and is not put into the file (it would add hundreds of kilobytes to every export); any other choice is embedded.
+  if (choice !== DIAGRAM_FONT) svg.setAttribute('data-font', choice);
   [svg, ...svg.querySelectorAll('text, tspan, foreignObject *')].forEach((node) => /** @type {SVGElement} */ (node).style.setProperty('font-family', stack));
   return true;
 };

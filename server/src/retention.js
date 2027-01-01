@@ -7,6 +7,7 @@ async function purgeOldRecords({ db, config, now }) {
   const logs = await db.RequestLog.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.logRetentionDays * 86400_000) } } });
   const tokens = await db.RefreshToken.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   const resets = await db.PasswordReset.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
+  await db.RateLimit.destroy({ where: { resetAt: { [Op.lte]: new Date(t) } } });
   await db.EmailConfirmation.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   await db.ProjectInvitation.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   // An account that never confirmed its address frees the address again.
