@@ -40,3 +40,21 @@ export const clearPositions = (source) =>
         .trimEnd(),
     )
     .join('\n');
+
+// The blocks of the code that can be folded: from the line with the opening brace to the line with its closing brace (0-based line numbers).
+export const blockRanges = (source) => {
+  const stack = [];
+  const ranges = [];
+  String(source)
+    .split('\n')
+    .forEach((line, index) => {
+      for (const char of bare(line)) {
+        if (char === '{') stack.push(index);
+        else if (char === '}' && stack.length > 0) {
+          const from = stack.pop();
+          if (index > from) ranges.push({ from, to: index });
+        }
+      }
+    });
+  return ranges.sort((a, b) => a.from - b.from || b.to - a.to);
+};
