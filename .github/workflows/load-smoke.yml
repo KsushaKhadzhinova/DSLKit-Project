@@ -1,0 +1,35 @@
+name: Load smoke (optional)
+# A short load (registration, sign-in, creating and reading diagrams, 50 parallel clients, 30 s) on the server started inside this job. Never on dslkit.app or api.dslkit.app.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  load:
+    name: Load smoke (local server, PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: server
+      - name: Run the load
+        working-directory: server
+        run: node scripts/load-smoke.js
+        env:
+          DATABASE_URL: postgres://postgres@localhost:5432/postgres
