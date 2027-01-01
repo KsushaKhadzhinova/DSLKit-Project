@@ -28,6 +28,7 @@ describe('comments on the canvas', () => {
     }
   });
   after(() => s.close());
+  const resetNotices = () => s.db.sequelize.query('DELETE FROM rate_limits WHERE "key" LIKE \'comment-notice:%\'');
 
   test('owner, editor and commenter write; viewer is refused; a stranger sees nothing', async () => {
     for (const who of ['owner', 'editor', 'commenter']) {
@@ -57,6 +58,7 @@ describe('comments on the canvas', () => {
   });
 
   test('a letter goes to the owner and the members, not to the author', async () => {
+    await resetNotices();
     s.letters.length = 0;
     const res = await post('commenter', { body: 'x'.repeat(250), language: 'en' });
     assert.equal(res.status, 201);
@@ -66,6 +68,28 @@ describe('comments on the canvas', () => {
     assert.equal(sent[0].authorName, 'commenter');
     assert.ok(sent[0].excerpt.endsWith('…') && sent[0].excerpt.length === 201);
     assert.equal(sent[0].language, 'en');
+  });
+
+  test('one letter per person and project within the window; unconfirmed addresses get none', async () => {
+    await resetNotices();
+    s.letters.length = 0;
+    await post('commenter', { body: 'first' });
+    await post('commenter', { body: 'second' });
+    await post('editor', { body: 'third' });
+    await wait();
+    const to = s.letters.filter((l) => l.kind === 'comment').map((l) => l.to);
+    assert.equal(new Set(to).size, to.length, 'no address twice');
+    // the editor wrote the third comment, and was already told by the first two only once
+    assert.equal(to.filter((a) => a === people.owner.email).length, 1);
+    await resetNotices();
+    s.letters.length = 0;
+    await s.db.User.update({ emailVerifiedAt: null }, { where: { email: people.viewer.email }, hooks: false });
+    await post('commenter', { body: 'fourth' });
+    await wait();
+    const after = s.letters.filter((l) => l.kind === 'comment').map((l) => l.to);
+    assert.ok(!after.includes(people.viewer.email));
+    assert.ok(after.includes(people.owner.email));
+    await s.db.User.update({ emailVerifiedAt: new Date() }, { where: { email: people.viewer.email }, hooks: false });
   });
 
   test('replies form a thread, and resolving belongs to the first comment', async () => {
@@ -127,7 +151,15 @@ describe('comments on the canvas', () => {
     assert.equal((await del('editor', root.id)).status, 204);
     assert.equal(await s.db.ProjectComment.count({ where: { parentId: root.id } }), 0);
     assert.equal((await del('editor', root.id)).status, 404);
+    const mineToo = (await post('commenter', { body: 'own' })).body.comment;
+    assert.equal((await del('commenter', mineToo.id)).status, 204, 'the author deletes their own comment');
+    const stranger = await s.api('DELETE', url(`/${mineToo.id}`), { token: people.stranger.token });
+    assert.ok([403, 404].includes(stranger.status), 'a stranger is refused');
     const other = (await post('commenter', { body: 'mine' })).body.comment;
+    const role = (r) => s.api('PUT', `/api/projects/${project.id}/members/${people.commenter.id}`, { token: people.owner.token, body: { role: r } });
+    assert.equal((await role('viewer')).status, 200);
+    assert.equal((await del('commenter', other.id)).status, 403, 'an author who lost the right to comment cannot delete');
+    assert.equal((await role('commenter')).status, 200);
     assert.equal((await del('owner', other.id)).status, 204);
   });
 

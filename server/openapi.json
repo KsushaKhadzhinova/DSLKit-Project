@@ -2712,7 +2712,7 @@
         }
       },
       "post": {
-        "summary": "Write a comment on an element or on the whole diagram, or a reply in a thread (owner, editor, commenter; the others of the project get a letter)",
+        "summary": "Write a comment on an element or on the whole diagram, or a reply in a thread (owner, editor, commenter; the others of the project get a letter, only on a confirmed address, once per person and project in 30 minutes, to at most 10 people)",
         "security": [
           {
             "bearerAuth": []
@@ -2955,7 +2955,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a comment with its replies (its author, the owner or an admin)",
+        "summary": "Delete a comment with its replies (its author while they may still comment, the owner or an admin; others get 403)",
         "security": [
           {
             "bearerAuth": []
