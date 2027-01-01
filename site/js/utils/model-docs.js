@@ -71,6 +71,16 @@ export const markdownDoc = (model, figure = '') => {
 const MM = 96 / 25.4;
 // The sheet for the PDF as one SVG: the frame, the drawing, the caption and the title block of GOST 2.104 (185 x 15 mm, bottom right).
 // drawing is the markup of the SVG of the diagram (without the XML line), width and height are its size.
+// Cuts a value into at most two lines of `size` characters (a long word is broken, the tail gets an ellipsis).
+const wrapText = (value, size) => {
+  const text = String(value);
+  if (text.length <= size) return [text];
+  const cut = text.lastIndexOf(' ', size) > 0 ? text.lastIndexOf(' ', size) : size;
+  const first = text.slice(0, cut).trim();
+  const rest = text.slice(cut).trim();
+  return [first, rest.length > size ? `${rest.slice(0, size - 1)}…` : rest];
+};
+
 export const sheetSvg = (model, drawing, width, height) => {
   const { words } = model;
   const landscape = width >= height;
@@ -88,9 +98,12 @@ export const sheetSvg = (model, drawing, width, height) => {
   const [dw, dh] = [width * scale, height * scale];
   const dx = area.x + (area.w - dw) / 2;
   const dy = area.y;
-  const inner = drawing
-    .replace(/^<\?xml[^>]*\?>\s*/, '')
-    .replace(/^<svg\b/, `<svg x="${dx}" y="${dy}" width="${dw}" height="${dh}" preserveAspectRatio="xMidYMid meet"`);
+  const placed = (_, attrs) => {
+    const bare = attrs.replace(/\s(?:x|y|width|height|preserveAspectRatio)="[^"]*"/g, '');
+    const box = /\sviewBox="/.test(bare) ? '' : ` viewBox="0 0 ${width} ${height}"`;
+    return `<svg x="${dx}" y="${dy}" width="${dw}" height="${dh}" preserveAspectRatio="xMidYMid meet"${box}${bare}>`;
+  };
+  const inner = drawing.replace(/^<\?xml[^>]*\?>\s*/, '').replace(/^<svg\b([^>]*)>/, placed);
   const cells = [
     [words.stamp.title, model.title, 0.46],
     [words.stamp.notation, model.notation, 0.28],
@@ -103,7 +116,9 @@ export const sheetSvg = (model, drawing, width, height) => {
       const cw = stampW * share;
       const x = at;
       at += cw;
-      return `<rect x="${x}" y="${stampY}" width="${cw}" height="${stampH}" fill="none" stroke="#000" stroke-width="1"/><text x="${x + 4}" y="${stampY + 12}" font-size="9" fill="#444">${escapeXml(key)}</text><text x="${x + 4}" y="${stampY + 28}" font-size="12" fill="#000">${escapeXml(value)}</text>`;
+      const lines = wrapText(value, Math.floor((cw - 8) / 6.5));
+      const rows = lines.map((line, i) => `<tspan x="${x + 4}" dy="${i ? 13 : 0}">${escapeXml(line)}</tspan>`).join('');
+      return `<rect x="${x}" y="${stampY}" width="${cw}" height="${stampH}" fill="none" stroke="#000" stroke-width="1"/><text x="${x + 4}" y="${stampY + 12}" font-size="9" fill="#444">${escapeXml(key)}</text><text x="${x + 4}" y="${stampY + 26}" font-size="12" fill="#000">${rows}</text>`;
     })
     .join('');
   const caption = escapeXml(words.figure(1, model.title));

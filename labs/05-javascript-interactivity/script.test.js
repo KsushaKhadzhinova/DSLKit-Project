@@ -49,6 +49,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initFilePick',
     'initSecurity',
     'initAccountTransfer',
+    'initTour',
   ]);
   assert.deepEqual(boot(load('app/editor.html')), [
     'initTheme',
@@ -65,6 +66,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initCodeComplete',
     'initCodeSearch',
     'initEditorActions',
+    'initEditorKeys',
     'initEditorTools',
     'initAutomation',
     'initClarify',
