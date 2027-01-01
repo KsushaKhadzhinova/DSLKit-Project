@@ -32,6 +32,13 @@ export const fileName = (title, extension) => {
 };
 
 const positive = (value) => {
+  // A share of the parent ("100%") is not a size of the drawing.
+  if (
+    String(value ?? '')
+      .trim()
+      .endsWith('%')
+  )
+    return null;
   const number = Number.parseFloat(value);
   return Number.isFinite(number) && number > 0 ? number : null;
 };
@@ -88,8 +95,9 @@ export const rasterize = async ({ svg, window, type = 'image/png', scale = 2, ba
   await loaded;
   const canvas = window.document.createElement('canvas');
   const used = fittingScale(width, height, scale);
-  canvas.width = Math.floor(width * used);
-  canvas.height = Math.floor(height * used);
+  // A very small drawing must still give a canvas of at least one pixel, or the browser returns no image.
+  canvas.width = Math.max(1, Math.floor(width * used));
+  canvas.height = Math.max(1, Math.floor(height * used));
   const context = canvas.getContext('2d');
   context.fillStyle = background;
   context.fillRect(0, 0, canvas.width, canvas.height);

@@ -333,3 +333,16 @@ test('the stylesheet keeps the strip of the open panel free on the canvas, so th
   // A narrow window puts the panel under the drawing; the corner is for 1024 px and wider.
   assert.match(css, /@media \(min-width: 1024px\) \{\s*\.canvas > \.props \{\s*position: absolute;/);
 });
+
+test('the content of a class is edited as lines and written back into the code', () => {
+  const t = setup({ template: 'uml-class' });
+  const id = /^class (\w+)/m.exec(t.code())[1];
+  t.pick(id);
+  assert.equal(t.$('#props-body').closest('.props__field').hidden, false);
+  t.type(t.$('#props-body'), '+ extra: int');
+  assert.match(t.code(), /\+ extra: int/);
+  assert.equal(t.api.changeBody(), false);
+  t.api.show(null);
+  assert.equal(t.api.changeBody(), false);
+  t.pick('Customer');
+});

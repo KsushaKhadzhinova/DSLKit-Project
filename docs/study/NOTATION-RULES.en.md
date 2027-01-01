@@ -395,6 +395,7 @@ Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 **What the editor checks**
 
 - Relationship labels, a database as initiator, isolated elements. Technology is not checked.
+- C4 levels (experimental, rules `verified: false`): a system mixed with containers, components or code; step numbers of a dynamic diagram (present, not repeated); a `runs` link goes from a deployment node to what runs on it.
 
 Sources: [C4 model, notation](https://c4model.com/diagrams/notation)
 
