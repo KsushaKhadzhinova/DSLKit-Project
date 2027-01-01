@@ -23,6 +23,8 @@ export const createCodeHistory = (initial, limit = 100) => {
       return states[at];
     },
     current: () => states[at],
+    states: () => [...states],
+    position: () => at,
     canUndo: () => at > 0,
     canRedo: () => at < states.length - 1,
   };
