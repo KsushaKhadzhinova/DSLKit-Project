@@ -646,6 +646,7 @@
 .model-panel__heading,
 .model-panel__subheading,
 .model-panel__summary,
+.model-panel__hint,
 .model-panel__note {
   margin: 0;
   overflow-wrap: anywhere;
@@ -658,6 +659,7 @@
 .model-panel__summary {
   font-weight: 600;
 }
+.model-panel__hint,
 .model-panel__note {
   color: var(--color-muted);
 }
@@ -703,14 +705,14 @@
   gap: var(--space-2);
   padding: var(--space-2);
   border: 1px solid var(--color-border);
-  border-inline-start-width: 4px;
+  border-inline-start-width: 0.25rem;
   border-radius: var(--radius-small, 0.375rem);
 }
 .model-panel__issue--error {
-  border-inline-start-color: var(--color-danger, #b91c1c);
+  border-inline-start-color: var(--color-error);
 }
 .model-panel__issue--warning {
-  border-inline-start-color: var(--color-warning, #b45309);
+  border-inline-start-color: var(--color-warning);
 }
 .model-panel__level {
   font-weight: 700;

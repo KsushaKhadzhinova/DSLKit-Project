@@ -19,7 +19,10 @@ export const SIM_RULES = [
     notations: ['petri'],
     level: 'error',
     source: SOURCE,
-    message: { ru: 'Нет ни одной фишки: нет начальной разметки, ни один переход не сработает', en: 'There is no token: no initial marking, no transition can fire' },
+    message: {
+      ru: 'Нет ни одной фишки: нет начальной разметки, ни один переход не сработает',
+      en: 'There is no token: no initial marking, no transition can fire',
+    },
     fix: { ru: 'Задайте месту число фишек: tokens=1', en: 'Give a place tokens: tokens=1' },
   },
   {

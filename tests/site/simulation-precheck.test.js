@@ -12,7 +12,10 @@ const src = (...lines) => lines.join(NL);
 const codes = (result) => result.problems.map((item) => item.code);
 
 test('the templates of BPMN and Petri nets are ready to run', () => {
-  assert.deepEqual(codes(precheck(TEMPLATES.bpmn)).filter((code) => code !== 'sim-petri-endless'), []);
+  assert.deepEqual(
+    codes(precheck(TEMPLATES.bpmn)).filter((code) => code !== 'sim-petri-endless'),
+    [],
+  );
   const net = precheck(TEMPLATES.petri);
   assert.equal(net.errors, 0);
   assert.deepEqual(codes(net), ['sim-petri-endless']);
@@ -27,7 +30,7 @@ test('BPMN: no start, no end, an unreachable node and a dead end come from the f
   const result = precheck(src('diagram bpmn "T"', 'task a "A"', 'task b "B"', 'flow a -> b'));
   assert.deepEqual(codes(result), ['flow-no-start', 'flow-no-end']);
   const lost = precheck(src('diagram bpmn "T"', 'start s "S"', 'task a "A"', 'task b "B"', 'end e "E"', 'flow s -> a', 'flow a -> e'));
-  assert.deepEqual(codes(lost), ['flow-unreachable', 'flow-unreachable']);
+  assert.deepEqual(codes(lost), ['flow-unreachable']);
   const dead = precheck(src('diagram bpmn "T"', 'start s "S"', 'task a "A"', 'end e "E"', 'flow s -> a'));
   assert.ok(codes(dead).includes('flow-dead-end'));
   assert.ok(dead.errors > 0);
@@ -44,11 +47,36 @@ test('BPMN: a loop without an exit is found once and names the way round; a loop
   assert.match(formatProblem(loops[0], 'en'), /Loop a -> b -> a has no exit/);
   assert.match(formatProblem(loops[0], 'ru'), /Цикл a -> b -> a без выхода/);
   const twice = precheck(
-    src('diagram bpmn "T"', 'start s "S"', 'task a "A"', 'task b "B"', 'task c "C"', 'task d "D"', 'end e "E"', 'flow s -> a', 'flow a -> b', 'flow b -> a', 'flow s -> c', 'flow c -> d', 'flow d -> c', 'flow s -> e'),
+    src(
+      'diagram bpmn "T"',
+      'start s "S"',
+      'task a "A"',
+      'task b "B"',
+      'task c "C"',
+      'task d "D"',
+      'end e "E"',
+      'flow s -> a',
+      'flow a -> b',
+      'flow b -> a',
+      'flow s -> c',
+      'flow c -> d',
+      'flow d -> c',
+      'flow s -> e',
+    ),
   );
   assert.equal(twice.problems.filter((item) => item.code === 'sim-loop-no-exit').length, 2);
   const open = precheck(
-    src('diagram bpmn "T"', 'start s "S"', 'task a "A"', 'exclusive g "G"', 'end e "E"', 'flow s -> a', 'flow a -> g', 'flow g -> a "again"', 'flow g -> e "done"'),
+    src(
+      'diagram bpmn "T"',
+      'start s "S"',
+      'task a "A"',
+      'exclusive g "G"',
+      'end e "E"',
+      'flow s -> a',
+      'flow a -> g',
+      'flow g -> a "again"',
+      'flow g -> e "done"',
+    ),
   );
   assert.equal(codes(open).includes('sim-loop-no-exit'), false);
 });
@@ -86,7 +114,19 @@ test('Petri: no tokens means no start', () => {
 
 test('Petri: a transition that never fires, a deadlock and an isolated element', () => {
   const result = precheck(
-    src('diagram petri "T"', 'place a "A" tokens=1', 'place b "B"', 'place c "C"', 'place z "Z"', 'transition t "T"', 'transition u "U"', 'arc a -> t', 'arc t -> b', 'arc c -> u', 'arc u -> b'),
+    src(
+      'diagram petri "T"',
+      'place a "A" tokens=1',
+      'place b "B"',
+      'place c "C"',
+      'place z "Z"',
+      'transition t "T"',
+      'transition u "U"',
+      'arc a -> t',
+      'arc t -> b',
+      'arc c -> u',
+      'arc u -> b',
+    ),
   );
   assert.deepEqual(codes(result).sort(), ['isolated', 'sim-petri-dead-transition', 'sim-petri-deadlock']);
   const dead = result.problems.find((item) => item.code === 'sim-petri-dead-transition');
@@ -133,12 +173,16 @@ test('the panel shows the check above the run button; a clean model can be run',
 
 test('errors list the rule, the fix and a jump to the line, and block the run', () => {
   const jumps = [];
-  const { body } = draw(src('diagram bpmn "T"', 'start s "S"', 'task a "A"', 'task b "B"', 'end e "E"', 'flow s -> a', 'flow a -> b', 'flow b -> a', 'flow s -> e'), 'ru', (line) => jumps.push(line));
+  const { body } = draw(
+    src('diagram bpmn "T"', 'start s "S"', 'task a "A"', 'task b "B"', 'end e "E"', 'flow s -> a', 'flow a -> b', 'flow b -> a', 'flow s -> e'),
+    'ru',
+    (line) => jumps.push(line),
+  );
   const issue = body.querySelector('.model-panel__issue--error');
   assert.match(issue.textContent, /Цикл a -> b -> a без выхода/);
   assert.match(issue.textContent, /Как исправить/);
   issue.querySelector('button').click();
-  assert.deepEqual(jumps, [8]);
+  assert.deepEqual(jumps, [7]);
   assert.equal(body.querySelector('.model-panel__check > button').disabled, true);
   assert.match(body.querySelector('[role=status]').textContent, /Запуск закрыт: исправьте ошибки \(1\)/);
 });

@@ -27,7 +27,7 @@ const checkSection = ({ el, root, lang, code, showLine }) => {
   heading.id = 'model-check-heading';
   section.append(heading);
   if (!result.supported) {
-    section.append(el('p', 'model-panel__note', pick(TEXTS.unsupported, lang)));
+    section.append(el('p', 'model-panel__hint', pick(TEXTS.unsupported, lang)));
     return section;
   }
   if (result.problems.length === 0) section.append(el('p', 'model-panel__summary', pick(TEXTS.clean, lang)));
@@ -35,7 +35,10 @@ const checkSection = ({ el, root, lang, code, showLine }) => {
   result.problems.forEach((item) => {
     const row = el('li', `model-panel__issue model-panel__issue--${item.severity}`);
     const fix = describeRule(item.code, lang)?.fix;
-    row.append(el('span', 'model-panel__level', ui(item.severity, {}, lang)), el('span', 'model-panel__text', [formatProblem(item, lang), fix].filter(Boolean).join('. ')));
+    row.append(
+      el('span', 'model-panel__level', ui(item.severity, {}, lang)),
+      el('span', 'model-panel__text', [formatProblem(item, lang), fix].filter(Boolean).join('. ')),
+    );
     const go = el('button', 'button button--small', pick(TEXTS.go, lang, { line: item.line }));
     go.type = 'button';
     go.addEventListener('click', () => showLine(item.line));
@@ -46,10 +49,12 @@ const checkSection = ({ el, root, lang, code, showLine }) => {
   const run = el('button', 'button', pick(TEXTS.run, lang));
   run.type = 'button';
   run.disabled = result.errors > 0;
-  run.addEventListener('click', () => root.dispatchEvent(new root.defaultView.CustomEvent('dslkit:simulate', { bubbles: true, detail: { notation: result.notation } })));
+  run.addEventListener('click', () =>
+    root.dispatchEvent(new root.defaultView.CustomEvent('dslkit:simulate', { bubbles: true, detail: { notation: result.notation } })),
+  );
   section.append(run);
   if (result.errors > 0) {
-    const note = el('p', 'model-panel__note', pick(TEXTS.blocked, lang, { n: result.errors }));
+    const note = el('p', 'model-panel__hint', pick(TEXTS.blocked, lang, { n: result.errors }));
     note.setAttribute('role', 'status');
     section.append(note);
   }
