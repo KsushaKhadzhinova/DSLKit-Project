@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --experimental-test-coverage --test-coverage-include=\"site/js/**\" --test-coverage-include=\"tools/**\" --test-coverage-include=\"cli/src/**\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"labs/**/*.test.js\" \"tests/**/*.test.js\" \"tools/**/*.test.js\" \"cli/**/*.test.js\"",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=\"site/js/**\" --test-coverage-include=\"tools/**\" --test-coverage-include=\"cli/src/**\" --test-coverage-include=\"vscode-extension/src/**\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"labs/**/*.test.js\" \"tests/**/*.test.js\" \"tools/**/*.test.js\" \"cli/**/*.test.js\" \"vscode-extension/**/*.test.js\"",
     "lab1:generate": "node labs/01-network/cli.js labs/01-network/data/draw-io-normal.har labs/01-network/data/draw-io-fast3g.har ru labs/01-network/generated/ru && node labs/01-network/cli.js labs/01-network/data/draw-io-normal.har labs/01-network/data/draw-io-fast3g.har en labs/01-network/generated/en",
     "lab1:report": "npm run lab1:generate && node tools/build.js labs/01-network",
     "licenses:check": "node ci/check-licenses.mjs . && node ci/check-licenses.mjs server --allow-copyleft",
@@ -27,10 +27,11 @@
     "tc:lab2": "node testing-course/lab2/run.js",
     "tc:lab3": "node testing-course/lab3/run.js",
     "tc:full": "node testing-course/full/static-sec-perf.js && python testing-course/full/editor-e2e.py && python testing-course/full/auth-e2e.py && python testing-course/full/build-md.py",
-    "e2e": "python testing-course/full/responsive-e2e.py && python testing-course/full/editor-e2e.py && python testing-course/full/palette-e2e.py && python testing-course/full/extra-e2e.py && python testing-course/full/critical-path-e2e.py && python testing-course/full/auth-e2e.py && python testing-course/full/scenarios-e2e.py && python testing-course/full/fonts-e2e.py && python testing-course/full/profiles-e2e.py && python testing-course/full/export-e2e.py && python testing-course/full/board-e2e.py && python testing-course/full/e2e-gate.py",
+    "e2e": "python testing-course/full/responsive-e2e.py && python testing-course/full/editor-e2e.py && python testing-course/full/palette-e2e.py && python testing-course/full/extra-e2e.py && python testing-course/full/critical-path-e2e.py && python testing-course/full/auth-e2e.py && python testing-course/full/scenarios-e2e.py && python testing-course/full/fonts-e2e.py && python testing-course/full/profiles-e2e.py && python testing-course/full/export-e2e.py && python testing-course/full/board-e2e.py && python testing-course/full/canvas-state-e2e.py && python testing-course/full/e2e-gate.py",
     "e2e:accounts": "python testing-course/accounts/accounts-all.py",
     "tc:reports": "node testing-course/lab3/run.js && node testing-course/build-reports.js",
     "dev:code": "node tools/dev-code-cli.js",
+    "bookmarklet": "node tools/bookmarklet-cli.js",
     "test:golden": "node --test labs/06-async-api-storage/notations-golden.test.js labs/06-async-api-storage/exporters-golden.test.js",
     "build": "node tools/build-site-cli.js",
     "pages": "node tools/site-pages-cli.js",
@@ -75,6 +76,6 @@
   },
   "license": "MIT",
   "overrides": {
-    "minimatch@^10": "^11.0.8"
+    "minimatch@^10": "^11.0.31"
   }
 }

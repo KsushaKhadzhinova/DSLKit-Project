@@ -219,3 +219,52 @@ test('without a given fetch the panel uses the fetch of the window', async () =>
   await api.open();
   assert.deepEqual(urls, ['/api/ai/status']);
 });
+
+const EXPLAIN = {
+  explanations: [
+    { rule: 'unknown-ref', line: 6, level: 'error', text: 'The arrow points to nothing.', source: 'Doc, 5.1', ai: true },
+    { rule: 'flow-dead-end', line: 3, level: 'hint', text: 'Task a leads nowhere.', source: null, ai: false },
+  ],
+  fix: { source: CLEAN, changes: ['Linked a to e'], errors: 0, warnings: 0 },
+};
+const withAi = (explain) => async (url) => (url === '/api/ai/status' ? answer({ available: true }) : explain());
+
+test('the explain button shows the plain words with sources and applies the checked fix through the history', async () => {
+  const { $, click, api, document, code } = await setup({ lang: 'en', withActions: true, fetchImpl: withAi(() => answer(EXPLAIN)) });
+  click('[data-review-open]');
+  await tick();
+  const button = [...document.querySelectorAll('.review__actions button')].find((node) => node.textContent === 'Explain in plain words');
+  assert.equal(button.hidden, false);
+  assert.equal($('.review__explain').hidden, true);
+  await api.askExplain();
+  assert.equal($('.review__explain').hidden, false);
+  assert.match($('.review__explain').textContent, /The arrow points to nothing/);
+  assert.match($('.review__explain').textContent, /Source: Doc, 5.1/);
+  assert.doesNotMatch($('.review__explain').textContent, /Source: null/);
+  assert.equal($('.review__status').textContent, 'The AI explanations are below.');
+  click('[data-explain-apply]');
+  assert.equal(code(), CLEAN);
+  assert.equal($('.review__explain').hidden, true);
+  assert.match($('.review__status').textContent, /No errors/);
+});
+
+test('without a fix the panel says so, a refusal and a lost connection are told in words', async () => {
+  const none = await setup({ lang: 'ru', fetchImpl: withAi(() => answer({ explanations: EXPLAIN.explanations, fix: null })) });
+  await none.api.askExplain();
+  assert.equal(none.$('[data-explain-apply]'), null);
+  assert.match(none.$('.review__explain').textContent, /Безопасного исправления/);
+  const empty = await setup({ fetchImpl: withAi(() => answer({ explanations: [], fix: null })) });
+  await empty.api.askExplain();
+  assert.doesNotMatch(empty.$('.review__explain').textContent, /Безопасного/);
+  const refused = await setup({ lang: 'en', fetchImpl: withAi(() => answer({}, false)) });
+  assert.match(await refused.api.askExplain(), /not available/);
+  const lost = await setup({
+    lang: 'en',
+    fetchImpl: withAi(() => {
+      throw new Error('offline');
+    }),
+  });
+  assert.match(await lost.api.askExplain(), /not available/);
+  const broken = await setup({ lang: 'en', fetchImpl: withAi(() => ({ ok: true, json: async () => Promise.reject(new Error('x')) })) });
+  assert.match(await broken.api.askExplain(), /not available/);
+});

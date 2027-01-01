@@ -52,7 +52,8 @@ function projectAccess(user, project, member) {
   let level = null;
   if (owner) level = 'owner';
   else if (admin) level = 'admin';
-  else if (member) level = member.role === 'editor' || sharedEditor ? 'editor' : member.role;
+  // The owner's choice for a member caps the account role: a reader stays a reader on a shared project.
+  else if (member) level = member.role;
   else if (sharedEditor) level = 'editor';
   else if (shared) level = 'viewer';
   if (level === null) return { read: false, comment: false, write: false, delete: false, manage: false, level };
