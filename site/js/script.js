@@ -15,6 +15,7 @@ import { initEmailConfirm } from './components/email-confirm.js';
 import { initBurger } from './components/burger.js';
 import { initCanvasDrag } from './components/canvas-drag.js';
 import { initDashboard } from './components/dashboard.js';
+import { initTracePanel } from './components/trace-panel.js';
 import { initDecision } from './components/decision.js';
 import { initDocs } from './components/docs.js';
 import { initLessons } from './components/lessons.js';
@@ -82,6 +83,7 @@ export const COMPONENTS = [
   initEmailConfirm,
   initNativeValidation,
   initDashboard,
+  initTracePanel,
   initQuota,
   initWelcome,
   initDocs,

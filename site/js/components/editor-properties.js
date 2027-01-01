@@ -5,6 +5,9 @@ import { isColor, normalizeColor } from '../utils/color.js';
 import { propertiesOf, setBody, setColor, setKind, setLabel } from '../utils/node-properties.js';
 import { pageLanguage } from '../utils/lang.js';
 import { whereUsed } from '../utils/where-used.js';
+import { usedInOthers } from '../utils/trace-matrix.js';
+import { createProjectStore } from '../storage/projects.js';
+import { currentUser } from '../storage/accounts.js';
 import { linksOf, reverseLink, setLinkLabel } from '../utils/link-properties.js';
 
 const TEXTS = {
@@ -20,6 +23,7 @@ const TEXTS = {
   notColor: { ru: 'Это не цвет: нужен вид #ff8800 или #f80.', en: 'This is not a colour: the form is #ff8800 or #f80.' },
   noColors: { ru: 'У блоков этой нотации нет цвета.', en: 'Blocks of this notation are not coloured.' },
   used: { ru: 'Где используется', en: 'Where used' },
+  usedOther: { ru: 'В диаграмме «{title}», строка {n}', en: 'In the diagram "{title}", line {n}' },
   usedLine: { ru: 'Строка {n}: {text}', en: 'Line {n}: {text}' },
   links: { ru: 'Связи блока', en: 'Links of the block' },
   linkLabel: { ru: 'Подпись связи {from} → {to}', en: 'Label of the link {from} → {to}' },
@@ -41,7 +45,7 @@ const TEXTS = {
 // The properties panel: the block that is selected on the board shows its properties as fields. Writing a field rewrites the line
 // of the code that declares the block, through the same strict gate as the palette; the code stays the one source of truth,
 // and undo and redo of the editor work because the lines are rewritten like for any other change.
-export const initEditorProperties = ({ root = document } = {}) => {
+export const initEditorProperties = ({ root = document, storage } = {}) => {
   const page = root.querySelector('.app-page--editor');
   const canvas = page?.querySelector('.canvas');
   const codeLines = page?.querySelector('.code__lines');
@@ -103,6 +107,9 @@ export const initEditorProperties = ({ root = document } = {}) => {
   const usedHeading = el('h3', 'props__subheading', t('used'));
   usedHeading.id = 'props-used-heading';
   const usedList = el('ul', 'props__used');
+  // Other saved diagrams of the same user that name the element (local store only, no network).
+  const saved = storage ? createProjectStore({ storage, owner: currentUser(storage)?.id ?? null, unlimited: true }) : null;
+  const openId = new URLSearchParams(root.defaultView?.location?.search ?? '').get('p');
   usedList.setAttribute('aria-labelledby', 'props-used-heading');
   const linksHeading = el('h3', 'props__subheading', t('links'));
   linksHeading.id = 'props-links-heading';
@@ -169,6 +176,13 @@ export const initEditorProperties = ({ root = document } = {}) => {
         const item = el('li', 'props__used-item');
         const link = el('a', 'props__used-link', t('usedLine', { n: use.line, text: use.text }));
         link.href = `#line-${use.line}`;
+        item.append(link);
+        return item;
+      }),
+      ...(saved ? usedInOthers(saved.list(), openId, id) : []).map((use) => {
+        const item = el('li', 'props__used-item');
+        const link = el('a', 'props__used-link', t('usedOther', { title: use.title, n: use.line }));
+        link.href = `editor.html?p=${encodeURIComponent(use.id)}#line-${use.line}`;
         item.append(link);
         return item;
       }),

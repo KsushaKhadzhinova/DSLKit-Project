@@ -187,6 +187,15 @@
         </div>
       </div>
 
+      <details class="trace" id="trace-panel">
+        <summary class="trace__summary">Traceability matrix</summary>
+        <p class="trace__lead">
+          Elements in rows, diagrams in columns: where an element name is declared and where it is used. Built in the browser from your projects.
+        </p>
+        <button type="button" class="button button--ghost" data-trace-csv>Download CSV</button>
+        <div data-trace-body></div>
+      </details>
+
       <p class="dashboard__count" id="project-count" role="status" aria-live="polite"></p>
 
       <ul class="project-list" id="project-list" data-examples></ul>

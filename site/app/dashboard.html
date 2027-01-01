@@ -188,6 +188,15 @@
         </div>
       </div>
 
+      <details class="trace" id="trace-panel">
+        <summary class="trace__summary">Матрица трассируемости</summary>
+        <p class="trace__lead">
+          Элементы по строкам, диаграммы по столбцам: где имя элемента объявлено и где используется. Считается в браузере по вашим проектам.
+        </p>
+        <button type="button" class="button button--ghost" data-trace-csv>Скачать CSV</button>
+        <div data-trace-body></div>
+      </details>
+
       <p class="dashboard__count" id="project-count" role="status" aria-live="polite"></p>
 
       <ul class="project-list" id="project-list" data-examples></ul>
