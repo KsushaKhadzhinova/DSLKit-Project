@@ -69,7 +69,7 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
   // 'full': the store holds 200 projects (the trash counts), nothing is dropped to make room.
   // false: the browser refused the write (the storage is full or off). undefined: the id is in the trash.
   // `kind` is set when the project is created and never changes; a diagram has none.
-  const save = ({ id, title, notation, source, mode = undefined, kind = undefined, baseRev, force = false }) => {
+  const save = ({ id, title, notation, source, mode = undefined, kind = undefined, textStyle = undefined, baseRev, force = false }) => {
     let projects = read();
     const at = projects.findIndex((item) => item.id === id && item.trashedAt === undefined);
     if (at < 0 && !unlimited && createdOn() >= DAILY_LIMIT) return null;
@@ -101,6 +101,9 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     const stored = at >= 0 ? projects[at].kind : kind;
     if (stored === 'board') project.kind = stored;
     if (mode === 'free') project.mode = 'free';
+    // The font, the size and the colour of the text; a save that does not name them keeps the stored ones.
+    const style = textStyle ?? (at >= 0 ? projects[at].textStyle : undefined);
+    if (typeof style === 'string' && style !== '') project.textStyle = style;
     if (at >= 0 && projects[at].published) project.published = true;
     if (at >= 0 && projects[at].seed) project.seed = true;
     if (at >= 0) projects[at] = project;
