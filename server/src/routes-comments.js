@@ -45,16 +45,29 @@ function commentRoutes({ router, db, load, need, mailer, logger, siteUrl, limit,
     res.json({ items: rows.map((c) => publicComment(c, c.author.displayName)), canComment: access.comment, canManage: access.manage });
   });
 
-  // The people who learn of a comment: the owner and the members, but not its author.
+  // At most one letter per person and project within `commentNoticeWindowMinutes`, so a burst of comments is one letter, not many.
+  const notices = limit.counter({ name: 'comment-notice', max: 1, windowMinutes: limits.commentNoticeWindowMinutes });
+
+  // The people who learn of a comment: the owner and the members with a confirmed address, but not its author; each address once.
   const recipients = async (project, authorId) => {
+    const attributes = ['id', 'email', 'emailVerifiedAt'];
     const members = await ProjectMember.findAll({
       where: { projectId: project.id },
-      include: { model: User, as: 'user', attributes: ['id', 'email'] },
+      include: { model: User, as: 'user', attributes },
       limit: limits.membersMax,
     });
-    const owner = await User.findByPk(project.ownerId, { attributes: ['id', 'email'] });
-    const all = [owner, ...members.map((m) => m.user)].filter((u) => u.id !== authorId);
-    return all.slice(0, limits.commentNoticeMax).map((u) => u.email);
+    const owner = await User.findByPk(project.ownerId, { attributes });
+    const seen = new Set();
+    const list = [];
+    for (const u of [owner, ...members.map((m) => m.user)]) {
+      if (!u || u.id === authorId || !u.emailVerifiedAt || seen.has(u.id)) continue;
+      seen.add(u.id);
+      if (await notices.blocked(`${project.id}.${u.id}`)) continue;
+      await notices.add(`${project.id}.${u.id}`);
+      list.push(u.email);
+      if (list.length >= limits.commentNoticeMax) break;
+    }
+    return list;
   };
 
   router.post('/projects/:id/comments', rate, async (req, res) => {
@@ -125,7 +138,8 @@ function commentRoutes({ router, db, load, need, mailer, logger, siteUrl, limit,
   router.delete('/projects/:id/comments/:commentId', async (req, res) => {
     const { project, access } = await load(req);
     const row = await find(req, project);
-    if (row.authorId !== req.user.id) need(access, 'manage');
+    // The author must still hold the right to comment; otherwise (and for other people's comments) the owner or an admin is needed.
+    if (row.authorId !== req.user.id || !access.comment) need(access, 'manage');
     await row.destroy();
     res.status(204).end();
   });
