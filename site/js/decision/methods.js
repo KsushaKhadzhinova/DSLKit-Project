@@ -68,7 +68,8 @@ export const problemErrors = (problem) => {
 export const weightedSum = (problem, weights = problem.criteria.map((criterion) => criterion.weight)) => {
   const w = normalizeWeights(weights);
   const scaled = problem.criteria.map((criterion, index) => {
-    const values = column(problem, index);
+    // Halved first, so that the range of values near 1e308 (hi - lo) does not overflow to Infinity.
+    const values = column(problem, index).map((value) => value / 2);
     const hi = Math.max(...values);
     const lo = Math.min(...values);
     return values.map((value) => (hi === lo ? 1 : criterion.direction === 'max' ? (value - lo) / (hi - lo) : (hi - value) / (hi - lo)));
@@ -127,13 +128,21 @@ export const localShares = (values, direction) => {
   const total = (list) => sum(list);
   const plain = direction === 'max' ? values.every((value) => value >= 0) : values.every((value) => value > 0);
   if (plain) {
-    const parts = values.map((value) => (direction === 'max' ? value : 1 / value));
-    const all = total(parts);
-    return { shares: parts.map((value) => (all > 0 ? value / all : 1 / values.length)), fallback: false };
+    const raw = values.map((value) => (direction === 'max' ? value : 1 / value));
+    // Scaled by the largest part first, so that the sum of values near 1e308 does not overflow.
+    const top = Math.max(...raw);
+    if (top > 0 && Number.isFinite(top)) {
+      const parts = raw.map((value) => value / top);
+      const all = total(parts);
+      return { shares: parts.map((value) => value / all), fallback: false };
+    }
+    if (Number.isFinite(top)) return { shares: values.map(() => 1 / values.length), fallback: false };
   }
-  const hi = Math.max(...values);
-  const lo = Math.min(...values);
-  const parts = values.map((value) => (hi === lo ? 1 : direction === 'max' ? (value - lo) / (hi - lo) : (hi - value) / (hi - lo)));
+  // Halved first, so that the range of values near 1e308 does not overflow.
+  const half = values.map((value) => value / 2);
+  const hi = Math.max(...half);
+  const lo = Math.min(...half);
+  const parts = half.map((value) => (hi === lo ? 1 : direction === 'max' ? (value - lo) / (hi - lo) : (hi - value) / (hi - lo)));
   const all = total(parts);
   return { shares: parts.map((value) => value / all), fallback: true };
 };

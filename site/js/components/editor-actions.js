@@ -7,8 +7,10 @@ import { readCode, showCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { clearPositions, formatCode } from '../utils/format-code.js';
 import { pageLanguage } from '../utils/lang.js';
+import { createCodeHistory } from '../utils/code-history.js';
 
 const HISTORY_LIMIT = 100;
+const TYPING_PAUSE = 800;
 
 const TEXTS = {
   checked: { ru: 'Проверка выполнена.', en: 'Check done.' },
@@ -78,29 +80,33 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     run();
   };
 
-  // Every state of the code is remembered, so undo and redo work for typing, templates, format and moving blocks alike.
-  const states = [readCode(codeLines)];
-  let at = 0;
+  // Every state of the code is remembered in one stack, so undo and redo work for typing, templates, format and the canvas (add, connect, move, delete) alike.
+  const history = createCodeHistory(readCode(codeLines), HISTORY_LIMIT);
+  let typing = false;
   // Undo and redo are switched off where there is nothing to undo or redo, so a wrong order of presses is not possible.
   const syncHistory = () => {
-    page.querySelectorAll('[data-action="undo"]').forEach((button) => button.setAttribute('aria-disabled', String(at === 0)));
-    page.querySelectorAll('[data-action="redo"]').forEach((button) => button.setAttribute('aria-disabled', String(at === states.length - 1)));
+    page.querySelectorAll('[data-action="undo"]').forEach((button) => button.setAttribute('aria-disabled', String(!history.canUndo())));
+    page.querySelectorAll('[data-action="redo"]').forEach((button) => button.setAttribute('aria-disabled', String(!history.canRedo())));
   };
+  // A burst of typing in the code field is one step of the history, not one step per letter.
+  let lastTyped = 0;
+  page.addEventListener('input', (event) => {
+    typing = Boolean(event.target.closest?.('.code__input'));
+  });
   new root.defaultView.MutationObserver(() => {
-    const text = readCode(codeLines);
-    if (text === states[at]) return;
-    states.splice(at + 1, states.length, text);
-    if (states.length > HISTORY_LIMIT) states.shift();
-    at = states.length - 1;
+    const now = Date.now();
+    const merge = typing && now - lastTyped < TYPING_PAUSE;
+    if (typing) lastTyped = now;
+    typing = false;
+    history.push(readCode(codeLines), merge);
     syncHistory();
   }).observe(codeLines, { childList: true, subtree: true, characterData: true });
   syncHistory();
   const go = (step, done, nothing) => {
-    const target = at + step;
-    if (target < 0 || target >= states.length) return say(nothing);
-    at = target;
+    const text = history.step(step);
+    if (text === null) return say(nothing);
     syncHistory();
-    write(states[at]);
+    write(text);
     return say(done);
   };
 
@@ -207,6 +213,8 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
     },
     'zoom-in': canvasView.zoomIn,
     'zoom-out': canvasView.zoomOut,
+    'zoom-reset': canvasView.zoomActual,
+    hand: canvasView.toggleHand,
     'zoom-fit': () => {
       const scale = canvasView.fitWhole();
       if (page.querySelector('.canvas__remote')?.dataset.fitLimited) say('tooLarge');
@@ -224,8 +232,12 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
       event.preventDefault();
       ACTIONS.save();
     }
-    // Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y work from the canvas and the toolbar; the code field keeps its own undo of typing.
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.target.closest?.('textarea, input, [contenteditable="true"]')) {
+    // Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y work from the canvas, the toolbar and the code field: the field has no undo of its own, it shares the one history.
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.target.closest?.('input:not(.code__input), textarea:not(.code__input), [contenteditable="true"]')
+    ) {
       const letter = event.key.toLowerCase();
       if (letter === 'z' || event.code === 'KeyZ') {
         event.preventDefault();
@@ -272,5 +284,5 @@ export const initEditorActions = ({ root = document, storage, clipboard = root.d
   const shared = codeFromHash(root.defaultView.location.hash);
   if (shared !== null) write(shared);
 
-  return { states: () => [...states], position: () => at, zoom: canvasView.zoom, actions: ACTIONS };
+  return { states: history.states, position: history.position, zoom: canvasView.zoom, actions: ACTIONS };
 };

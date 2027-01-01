@@ -11,6 +11,20 @@ import { ThemeProvider } from './shell/theme';
 import ThemeToggle from './shell/ThemeToggle';
 import { canAddMore, isDiagramList, repairDiagramList, validateTitle } from './utils/validation';
 
+// createRoot is wrapped only to remember the root of main.jsx, so that the test can unmount it before jsdom is torn down.
+const mainRoots = vi.hoisted(() => []);
+vi.mock('react-dom/client', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    createRoot: (container, options) => {
+      const root = actual.createRoot(container, options);
+      if (container.id === 'root') mainRoots.push(root);
+      return root;
+    },
+  };
+});
+
 const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY));
 const record = (n) => ({ ...INITIAL_DIAGRAMS[0], id: `r${n}`, title: `Запись ${n}` });
 
@@ -23,8 +37,11 @@ describe('entry point', () => {
       await import('./main.jsx');
     });
     expect(root.querySelector('h1')).toHaveTextContent('Мои диаграммы');
-    // main.jsx keeps its root to itself, so it cannot be unmounted: its pending timer and redraw finish here, not after the window is gone.
+    // The pending timer and redraw finish here and the root is unmounted, so no React work is left for after the window is gone.
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    await act(async () => {
+      for (const mounted of mainRoots) mounted.unmount();
+    });
     root.remove();
   });
 });
