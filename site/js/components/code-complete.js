@@ -105,7 +105,7 @@ export const initCodeComplete = ({ root = document } = {}) => {
     list.hidden = true;
     list.replaceChildren();
     input.removeAttribute('aria-activedescendant');
-      status.textContent = '';
+    status.textContent = '';
   };
   const paint = () => {
     [...list.children].forEach((item, index) => {
