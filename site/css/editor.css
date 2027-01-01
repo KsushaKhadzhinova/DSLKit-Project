@@ -2833,12 +2833,26 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 }
 
 .canvas__zoom .button {
-  min-width: var(--control-height);
-  min-height: var(--control-height);
-  width: var(--control-height);
-  height: var(--control-height);
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  width: 1.75rem;
+  height: 1.75rem;
   padding: 0;
   background: var(--color-surface);
+}
+
+/* The percentage of the zoom: wider than the other buttons, a click goes back to 100 % */
+.canvas__zoom .button.canvas__zoom-value {
+  width: auto;
+  min-width: 3rem;
+  padding-inline: 0.25rem;
+  font-size: var(--font-size-small, 0.8125rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas__zoom .button[aria-pressed='true'] {
+  border-color: var(--color-primary, currentColor);
+  background: var(--color-surface-muted, var(--color-surface));
 }
 
 .canvas__zoom .icon {
