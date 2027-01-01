@@ -1428,6 +1428,8 @@ An empty array means a template with no problems.`,
 
 \`renderNotation(model)\` calls \`NOTATIONS[key].render(model)\`. \`hasLocalRenderer(model)\` tells whether the model has a notation; bare IDEF0 without a header is drawn by the old layout in local-engine.js.
 
+A source of 15000 characters or more is laid out in a Web Worker (\`workers/render-worker.js\`, loaded lazily by \`utils/heavy-render.js\`), so the page does not freeze. Without \`Worker\` (tests, old browsers) or when it fails, the main thread draws the same SVG.
+
 ## svg.js
 
 Shared parts for graph notations: arrow markers (\`arrow\`, \`triangle\`, \`diamond\`, ER cardinality marks), the dictionary of shapes \`SHAPES\` (rect, rounded, circle, diamond, pill, parallelogram, hexagon, cylinder, document and so on), the functions \`text\`, \`sizer\` and \`fixed\`. The width of a label is computed from a table of letter widths (\`textWidth\` in common.js), not from the number of characters; long labels are wrapped by \`wrap\`. Every node gets the attributes \`data-id\`, \`data-cx\`, \`data-cy\` and the class \`notation__node\`: dragging, selection and the palette work through them.
