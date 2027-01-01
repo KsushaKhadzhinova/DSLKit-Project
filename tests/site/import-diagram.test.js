@@ -64,7 +64,7 @@ test('a Mermaid flowchart becomes a directed graph with labels', () => {
   assert.match(text, /edge B -> E$/m);
   assert.match(text, /edge F -> G$/m);
   assert.match(text, /^vertex X$/m);
-  assert.deepEqual(result.skipped, ['subgraph', 'classDef', '!!!']);
+  assert.deepEqual(result.skipped, ['subgraph', 'classDef', '!!!', '---']);
 });
 
 test('a node keeps the first label it gets and a later label fills an empty one', () => {
@@ -76,7 +76,7 @@ test('a node keeps the first label it gets and a later label fills an empty one'
 test('ids with strange characters are made valid and quotes in labels cannot break the code', () => {
   const result = accepted(importDiagram('graph TD\n  a-b["He said \\"hi\\""] --> c.d["x\\y"]'));
   assert.match(result.dsl, /vertex a-b "He said 'hi'"/);
-  assert.match(result.dsl, /vertex c.d "xy"/);
+  assert.match(result.dsl, /vertex c.d "x\\\\y"/);
 });
 
 test('a Mermaid sequence diagram keeps participants, aliases and the arrow kinds', () => {

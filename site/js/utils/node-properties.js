@@ -36,6 +36,43 @@ const colorOf = (code, id) => {
   return /(?:^|\s)color=(\S+)/.exec(line.replace(QUOTED, '""'))?.[1] ?? null;
 };
 
+// The body of a block that is declared with braces (members of a class, fields of an entity, arrows of an IDEF0 box):
+// the lines between `{` and the closing `}`, or null when the declaration has no body. Titles come from the keyword of the block.
+const BODY = {
+  class: { ru: 'Члены класса', en: 'Members' },
+  'abstract class': { ru: 'Члены класса', en: 'Members' },
+  interface: { ru: 'Члены интерфейса', en: 'Members' },
+  entity: { ru: 'Поля сущности', en: 'Fields' },
+  box: { ru: 'Стрелки ICOM', en: 'ICOM arrows' },
+};
+const bodyRange = (code, id) => {
+  const lines = code.split('\n');
+  const at = declaration(code, id);
+  if (at < 0 || !lines[at].trimEnd().endsWith('{')) return null;
+  const close = lines.findIndex((line, index) => index > at && line.trim() === '}');
+  return close < 0 ? null : { at, close, lines };
+};
+export const bodyOf = (code, id) => {
+  const range = bodyRange(code, id);
+  if (range === null) return null;
+  const head = range.lines[range.at].trim();
+  const word = head.startsWith('abstract class ') ? 'abstract class' : KEYWORD.exec(range.lines[range.at])[2];
+  return { title: BODY[word] ?? { ru: 'Содержимое', en: 'Content' }, lines: range.lines.slice(range.at + 1, range.close).map((line) => line.trim()) };
+};
+
+// The code with the body of the block replaced by the lines (empty lines dropped), or null when the block has no body.
+export const setBody = (code, id, body) => {
+  const range = bodyRange(code, id);
+  if (range === null) return null;
+  const indent = /^(\s*)/.exec(range.lines[range.at])[1];
+  const inner = body
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && line !== '}' && !line.endsWith('{'))
+    .map((line) => `${indent}  ${line}`);
+  range.lines.splice(range.at + 1, range.close - range.at - 1, ...inner);
+  return range.lines.join('\n');
+};
+
 // What can be edited: the label (when the declaration has one) and the kind (when the notation has several kinds of block
 // and the block is of one of them), the colour (when the notation draws blocks from shapes) and the place, which is only read.
 export const propertiesOf = (code, id) => {
@@ -45,8 +82,9 @@ export const propertiesOf = (code, id) => {
   const nodes = NOTATIONS[notation]?.nodes ?? {};
   const kinds = Object.hasOwn(nodes, keyword) && Object.keys(nodes).length > 1 ? Object.keys(nodes) : [];
   const label = labelOf(code, id);
-  if (label === null && kinds.length === 0 && !colorSupported(notation)) return null;
-  return { id, notation, keyword, kinds, label, position: positionOf(code, id), color: colorOf(code, id), colorSupported: colorSupported(notation) };
+  const body = bodyOf(code, id);
+  if (label === null && kinds.length === 0 && body === null && !colorSupported(notation)) return null;
+  return { id, body, notation, keyword, kinds, label, position: positionOf(code, id), color: colorOf(code, id), colorSupported: colorSupported(notation) };
 };
 
 // The code with the label of the block changed, or null when the block has no label to change.

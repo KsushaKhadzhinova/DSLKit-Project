@@ -482,4 +482,5 @@ UUIDV
 inproc
 unrevokable
 nonassoc
+upsert
 dateonly
