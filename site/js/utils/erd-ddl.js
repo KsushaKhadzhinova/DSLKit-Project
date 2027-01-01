@@ -10,6 +10,17 @@ const quote = (name) => `"${String(name).replace(/"/g, '""')}"`;
 const TYPES = { int: 'integer', string: 'text', str: 'text', bool: 'boolean', datetime: 'timestamp', float: 'double precision', double: 'double precision' };
 const typeOf = (type) => TYPES[type.toLowerCase()] ?? type;
 
+// SQLite has type affinities, not types: the PostgreSQL type is reduced to the affinity it gets there (the export dialect).
+const AFFINITY = { int: 'INTEGER', text: 'TEXT', real: 'REAL', blob: 'BLOB', numeric: 'NUMERIC' };
+const affinityOf = (type) => {
+  const text = typeOf(type).toLowerCase();
+  if (text.includes('int') || text.includes('serial') || text === 'boolean') return AFFINITY.int;
+  if (/char|clob|text|uuid|json|xml|inet|cidr/.test(text)) return AFFINITY.text;
+  if (/real|floa|doub/.test(text)) return AFFINITY.real;
+  if (text.includes('bytea')) return AFFINITY.blob;
+  return AFFINITY.numeric;
+};
+
 const NOTES = {
   'no-fk': {
     ru: 'связь {from} {card} {to} не имеет объявленного внешнего ключа, ограничение не создано',
@@ -106,13 +117,15 @@ const FAMILY = {
 const familyOf = (base) => FAMILY[base] ?? (['varchar', 'character varying', 'character', 'char', 'bpchar', 'text'].includes(base) ? 'text' : base);
 
 // The table, its inline foreign keys, and the foreign keys left for ALTER TABLE (their target is not created yet).
-const table = (entity, model, lang, notes, created) => {
+const table = (entity, { model, lang, notes, created, sqlite }) => {
+  const kind = (type) => (sqlite ? affinityOf(type) : typeOf(type));
   const keys = entity.attrs.filter((attr) => attr.pk);
   entity.attrs.forEach((attr) => {
     const base = baseOf(attr.type);
-    if (!KNOWN.has(base)) notes.push(note('unknown-type', { type: attr.type, column: `${entity.id}.${attr.name}`, suggest: suggestion(base) }, lang));
+    if (!sqlite && !KNOWN.has(base))
+      notes.push(note('unknown-type', { type: attr.type, column: `${entity.id}.${attr.name}`, suggest: suggestion(base) }, lang));
   });
-  const body = entity.attrs.map((attr) => `  ${quote(attr.name)} ${typeOf(attr.type)}${attr.notnull || attr.pk ? ' NOT NULL' : ''}`);
+  const body = entity.attrs.map((attr) => `  ${quote(attr.name)} ${kind(attr.type)}${attr.notnull || attr.pk ? ' NOT NULL' : ''}`);
   if (keys.length > 0) body.push(`  PRIMARY KEY (${keys.map((attr) => quote(attr.name)).join(', ')})`);
   entity.attrs.filter((attr) => attr.unique && !attr.pk).forEach((attr) => body.push(`  UNIQUE (${quote(attr.name)})`));
   const groups = new Map();
@@ -134,11 +147,18 @@ const table = (entity, model, lang, notes, created) => {
           ),
         );
       const clause = `FOREIGN KEY (${quote(attr.name)}) REFERENCES ${quote(target.id)} (${quote(targetKeys[0].name)})`;
-      if (target.id === entity.id || created.has(target.id)) body.push(`  ${clause}`);
+      // SQLite cannot add a constraint with ALTER TABLE, and it does not check the target at creation: the key stays inline.
+      if (sqlite || target.id === entity.id || created.has(target.id)) body.push(`  ${clause}`);
       else later.push(`ALTER TABLE ${quote(entity.id)} ADD CONSTRAINT ${quote(`${entity.id}_${attr.name}_fkey`)} ${clause};`);
     });
   created.add(entity.id);
-  return { sql: `CREATE TABLE ${quote(entity.id)} (\n${body.join(',\n')}\n);`, later };
+  // An index on every foreign key column that no key already leads with (PostgreSQL does not make it, and joins and deletes use it).
+  const led = new Set([keys[0].name, ...entity.attrs.filter((attr) => attr.unique && !attr.pk).map((attr) => attr.name)]);
+  [...groups.values()].forEach((names) => led.add(names[0]));
+  const indexes = entity.attrs
+    .filter((attr) => attr.ref && !led.has(attr.name))
+    .map((attr) => `CREATE INDEX ${quote(`${entity.id}_${attr.name}_idx`)} ON ${quote(entity.id)} (${quote(attr.name)});`);
+  return { sql: `CREATE TABLE ${quote(entity.id)} (\n${body.join(',\n')}\n);`, later, indexes };
 };
 
 // The entities in an order where every table comes after the tables its foreign keys point to (a self reference does not count).
@@ -164,19 +184,24 @@ const covered = (model, relation) =>
   ].some(([child, parent]) => model.entities.find((entity) => entity.id === child).attrs.some((attr) => attr.ref === parent));
 
 // Returns { ok, ddl, notes }: ok is false when the code is not an ERD or has errors (the DDL is then empty).
-export const erdToDdl = (code, lang = 'ru') => {
+// dialect: 'postgres' (the main one) or 'sqlite' (export only: affinities, foreign keys inline, PRAGMA foreign_keys).
+export const erdToDdl = (code, lang = 'ru', dialect = 'postgres') => {
+  const sqlite = dialect === 'sqlite';
   const model = parseDiagram(code);
   if (model.notation !== 'erd' || model.problems.some((item) => item.severity === 'error')) return { ok: false, ddl: '', notes: [] };
   const notes = [];
   const created = new Set();
-  const built = ordered(model).map((entity) => table(entity, model, lang, notes, created));
+  const built = ordered(model).map((entity) => table(entity, { model, lang, notes, created, sqlite }));
   const tables = built.map((item) => item.sql);
   const later = built.flatMap((item) => item.later);
+  const indexes = built.flatMap((item) => item.indexes);
   if (later.length > 0) {
     const involved = [...new Set(built.filter((item) => item.later.length > 0).map((item) => item.sql.split('"')[1]))];
     notes.push(note('cycle', { tables: involved.join(', ') }, lang));
     tables.push(...later);
   }
+  if (indexes.length > 0) tables.push(indexes.join('\n'));
+  if (sqlite && tables.length > 0) tables.unshift('PRAGMA foreign_keys = ON;');
   model.relations.forEach((relation) => {
     if (relation.card === 'N:M') notes.push(note('many-to-many', { from: relation.from, to: relation.to }, lang));
     else if (!covered(model, relation)) notes.push(note('no-fk', { from: relation.from, to: relation.to, card: relation.card }, lang));
