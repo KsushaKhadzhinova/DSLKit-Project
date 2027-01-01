@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseDiagram } from '../../site/js/notations/index.js';
 import { calculate, calculateTrace, ignoredAttrs } from '../../site/js/simulation/metrics.js';
 import { renderMetrics } from '../../site/js/components/simulation-metrics-view.js';
@@ -85,14 +85,7 @@ test('capacity 2 lets the tasks overlap and lowers the load', () => {
 });
 
 test('a Petri net: weights and the initial marking drive the clock', () => {
-  const m = model(
-    'diagram petri "x"',
-    'place p tokens=2',
-    'place q',
-    'transition t duration=3 cost=2',
-    'arc p -> t weight=2',
-    'arc t -> q',
-  );
+  const m = model('diagram petri "x"', 'place p tokens=2', 'place q', 'transition t duration=3 cost=2', 'arc p -> t weight=2', 'arc t -> q');
   const r = calculate(m);
   assert.deepEqual([r.status, r.cycleTime, r.cost, r.steps], ['deadlock', 3, 2, 1]);
 });
@@ -123,8 +116,14 @@ test('property: cycle time is never below the longest task and cost is the sum o
       const chain = ['s', ...tasks.map((_, i) => `t${i}`), 'e'];
       chain.slice(1).forEach((id, i) => rows.push(`flow ${chain[i]} -> ${id}`));
       const r = calculate(model(...rows));
-      assert.equal(r.cycleTime, tasks.reduce((sum, [d]) => sum + d, 0));
-      assert.equal(r.cost, tasks.reduce((sum, [, c]) => sum + c, 0));
+      assert.equal(
+        r.cycleTime,
+        tasks.reduce((sum, [d]) => sum + d, 0),
+      );
+      assert.equal(
+        r.cost,
+        tasks.reduce((sum, [, c]) => sum + c, 0),
+      );
       assert.equal(r.waitTime, 0);
     }),
     { numRuns: 40 },
@@ -132,7 +131,9 @@ test('property: cycle time is never below the longest task and cost is the sum o
 });
 
 test('the view: totals, tables and notes in both languages', () => {
-  const code = ['diagram bpmn "x"', 'start s', 'task a duration=2 resource=r', 'task b duration=x', 'end e', 'flow s -> a', 'flow a -> b', 'flow b -> e'].join(NL);
+  const code = ['diagram bpmn "x"', 'start s', 'task a duration=2 resource=r', 'task b duration=x', 'end e', 'flow s -> a', 'flow a -> b', 'flow b -> e'].join(
+    NL,
+  );
   const ru = renderMetrics({ root: doc(), lang: 'ru', code });
   assert.match(ru.textContent, /Время цикла/);
   assert.equal(ru.querySelectorAll('table').length, 2);
@@ -155,6 +156,12 @@ test('the view: totals, tables and notes in both languages', () => {
 test('the tab "Model" shows the calculation after the simulation', () => {
   const document = doc();
   const body = document.createElement('div');
-  render({ root: document, lang: 'en', body, code: ['diagram bpmn "x"', 'start s', 'task a duration=1', 'end e', 'flow s -> a', 'flow a -> e'].join(NL), highlight: () => {} });
+  render({
+    root: document,
+    lang: 'en',
+    body,
+    code: ['diagram bpmn "x"', 'start s', 'task a duration=1', 'end e', 'flow s -> a', 'flow a -> e'].join(NL),
+    highlight: () => {},
+  });
   assert.ok(body.querySelector('.simulation-metrics'));
 });

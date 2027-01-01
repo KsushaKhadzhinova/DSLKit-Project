@@ -69,7 +69,8 @@ export const renderMetrics = ({ root, lang, code }) => {
   });
   section.append(heading, el('p', 'model-panel__note', pick(TEXTS.hint, lang)), totals);
   if (result.status === 'limit' || result.status === 'deadlock') section.append(el('p', 'model-panel__note', pick(TEXTS[result.status], lang)));
-  if (result.ignored.length > 0) section.append(el('p', 'model-panel__note', pick(TEXTS.ignored, lang, { list: result.ignored.map((item) => `${item.id}.${item.attr}`).join(', ') })));
+  if (result.ignored.length > 0)
+    section.append(el('p', 'model-panel__note', pick(TEXTS.ignored, lang, { list: result.ignored.map((item) => `${item.id}.${item.attr}`).join(', ') })));
   section.append(
     result.resources.length > 0
       ? table(

@@ -29,12 +29,12 @@ The section "Calculation" of the tab "Model" computes one pass of the process ov
 
 ### Attributes of the elements
 
-| Attribute | Meaning | Default |
-| --- | --- | --- |
-| `duration=N` | time of one execution | 0 |
-| `cost=N` | cost of one execution | 0 |
-| `resource=name` | the resource that does the work | none |
-| `capacity=N` | how many executions of the resource may overlap (the largest value among its elements counts) | 1 |
+| Attribute       | Meaning                                                                                       | Default |
+| --------------- | --------------------------------------------------------------------------------------------- | ------- |
+| `duration=N`    | time of one execution                                                                         | 0       |
+| `cost=N`        | cost of one execution                                                                         | 0       |
+| `resource=name` | the resource that does the work                                                               | none    |
+| `capacity=N`    | how many executions of the resource may overlap (the largest value among its elements counts) | 1       |
 
 Example: `task a "Check" duration=3 cost=10 resource=clerk`. In a Petri net the attributes go on transitions.
 
