@@ -8,15 +8,19 @@ const { readRefreshCookie } = require('../../src/cookie');
 const { createRateLimiter } = require('../../src/rate-limit');
 const { validateBody } = require('../../src/schema');
 
-test('B-01 a viewer member keeps viewer rights on a shared project even if the account role is editor', { todo: 'open: privilege escalation by global role' }, () => {
-  const user = { id: 'u1', role: 'editor' };
-  const project = { ownerId: 'o1', visibility: 'shared' };
-  for (const role of ['viewer', 'commenter']) {
-    const access = projectAccess(user, project, { role });
-    assert.equal(access.write, false, `member ${role} must not write`);
-    assert.equal(access.level, role);
-  }
-});
+test(
+  'B-01 a viewer member keeps viewer rights on a shared project even if the account role is editor',
+  { todo: 'open: privilege escalation by global role' },
+  () => {
+    const user = { id: 'u1', role: 'editor' };
+    const project = { ownerId: 'o1', visibility: 'shared' };
+    for (const role of ['viewer', 'commenter']) {
+      const access = projectAccess(user, project, { role });
+      assert.equal(access.write, false, `member ${role} must not write`);
+      assert.equal(access.level, role);
+    }
+  },
+);
 
 test('B-02 a malformed percent escape in the refresh cookie does not throw', { todo: 'open: URIError becomes HTTP 500' }, () => {
   assert.doesNotThrow(() => readRefreshCookie({ headers: { cookie: 'dslkit_rt=%E0%A4%A' } }));
@@ -30,8 +34,12 @@ test('B-03 the rate limit counts one IPv6 /64 network as one client', { todo: 'o
   assert.ok(results[3], 'the fourth request from one /64 network must be limited');
 });
 
-test('B-04 project title and description reject markup characters like the display name does', { todo: 'open: stored markup, safe only while every view uses textContent' }, () => {
-  const payload = '<img src=x onerror=alert(1)>';
-  assert.throws(() => validateBody({ title: payload, notation: 'flow' }, 'projectCreate'));
-  assert.throws(() => validateBody({ title: 'ok', notation: 'flow', description: payload }, 'projectCreate'));
-});
+test(
+  'B-04 project title and description reject markup characters like the display name does',
+  { todo: 'open: stored markup, safe only while every view uses textContent' },
+  () => {
+    const payload = '<img src=x onerror=alert(1)>';
+    assert.throws(() => validateBody({ title: payload, notation: 'flow' }, 'projectCreate'));
+    assert.throws(() => validateBody({ title: 'ok', notation: 'flow', description: payload }, 'projectCreate'));
+  },
+);
