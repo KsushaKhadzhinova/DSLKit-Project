@@ -34,7 +34,18 @@ test.fail('D-02 a long unbroken title keeps the title block inside the frame', a
   const html = await page.evaluate(async () => {
     const { printPage } = await import('/js/utils/print-sheet.js');
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400"><rect width="800" height="400" fill="#def"/></svg>';
-    return printPage({ title: 'A'.repeat(200), svgText: svg, width: 800, height: 400, sheet: 'A4', orientation: 'auto', frame: 'stamp', notation: 'BPMN', date: '01.01.2027', lang: 'en' });
+    return printPage({
+      title: 'A'.repeat(200),
+      svgText: svg,
+      width: 800,
+      height: 400,
+      sheet: 'A4',
+      orientation: 'auto',
+      frame: 'stamp',
+      notation: 'BPMN',
+      date: '01.01.2027',
+      lang: 'en',
+    });
   });
   await page.setContent(html);
   await page.emulateMedia({ media: 'print' });
