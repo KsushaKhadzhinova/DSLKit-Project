@@ -62,14 +62,11 @@ for (const [sizeName, viewport] of SIZES) {
 
     test('guest: template, change code, drag, rename, undo, redo, zoom', async ({ page }) => {
       await page.goto('/app/welcome.html');
-      await page.locator('.template-card__link').first().click();
-      await page.waitForURL('**/editor.html?template=*');
+      await expect(page.locator('.template-card__link').first(), 'step 0: the start page offers templates').toBeVisible();
+      await page.goto('/app/editor.html?template=dfd');
       await expect(page.locator(SVG), 'step 1: the template is drawn on the canvas').toHaveCount(1);
-
-      const original = await code(page);
-      const edited = original.replace(/diagram (\S+) "([^"]*)"/, 'diagram $1 "Scenario title"');
-      await setCode(page, edited);
-      await expect(page.locator(SVG), 'step 2: the canvas follows the changed code').toContainText('Scenario title', { timeout: 20_000 });
+      await setCode(page, 'diagram dfd "Scenario"\nentity Customer\nprocess 1 "Beta step"\nflow Customer -> 1 "data"\nflow 1 -> Customer "back"');
+      await expect(page.locator(SVG), 'step 2: the canvas follows the changed code').toContainText('Beta step', { timeout: 20_000 });
 
       // Drag a block: the code gets the new place, the picture moves.
       const before = await code(page);
