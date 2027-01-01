@@ -129,7 +129,8 @@ services:
   #   runtime: node
   #   plan: starter # as in render-app.yaml; the owner confirms the plan in the dashboard
   #   buildCommand: npm ci --include=dev && npm run build && npm ci --omit=dev --prefix server
-  #   startCommand: npm --prefix server run migrate && npm --prefix server start
+  #   preDeployCommand: npm --prefix server run migrate # once per deploy, not at every start
+  #   startCommand: npm --prefix server start
   #   healthCheckPath: /api/health
   #   envVars:
   #     - key: NODE_VERSION
