@@ -5,7 +5,46 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { seed, setCode } from '../matrix/helpers.js';
 
-const KEYS = ['idef0', 'idef1', 'idef1x', 'idef3', 'idef4', 'idef5', 'dfd', 'erd', 'bpmn', 'petri', 'gost', 'graph', 'dag', 'uml-class', 'uml-object', 'uml-component', 'uml-composite', 'uml-deployment', 'uml-package', 'uml-profile', 'uml-usecase', 'uml-activity', 'uml-state', 'uml-sequence', 'uml-communication', 'uml-timing', 'uml-overview', 'mindmap', 'orgchart', 'nodetree', 'c4', 'network', 'decision', 'pert', 'raci', 'wbs', 'epc', 'gantt'];
+const KEYS = [
+  'idef0',
+  'idef1',
+  'idef1x',
+  'idef3',
+  'idef4',
+  'idef5',
+  'dfd',
+  'erd',
+  'bpmn',
+  'petri',
+  'gost',
+  'graph',
+  'dag',
+  'uml-class',
+  'uml-object',
+  'uml-component',
+  'uml-composite',
+  'uml-deployment',
+  'uml-package',
+  'uml-profile',
+  'uml-usecase',
+  'uml-activity',
+  'uml-state',
+  'uml-sequence',
+  'uml-communication',
+  'uml-timing',
+  'uml-overview',
+  'mindmap',
+  'orgchart',
+  'nodetree',
+  'c4',
+  'network',
+  'decision',
+  'pert',
+  'raci',
+  'wbs',
+  'epc',
+  'gantt',
+];
 
 const NOTATIONS_MODULE = '/js/notations/index.js';
 
@@ -113,7 +152,10 @@ test.describe('every notation: template, canvas, export', () => {
         return bytes;
       };
       const svg = await take('svg');
-      const wellFormed = await page.evaluate((text) => !new DOMParser().parseFromString(text, 'image/svg+xml').querySelector('parsererror'), svg.toString('utf8'));
+      const wellFormed = await page.evaluate(
+        (text) => !new DOMParser().parseFromString(text, 'image/svg+xml').querySelector('parsererror'),
+        svg.toString('utf8'),
+      );
       expect(wellFormed, 'the exported SVG is well-formed XML').toBe(true);
       const png = await take('png');
       expect(png.subarray(1, 4).toString()).toBe('PNG');
@@ -151,7 +193,17 @@ test.describe('storage failures', () => {
     });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    for (const path of ['/app/editor.html?template=bpmn', '/app/dashboard.html', '/', '/app/decision.html', '/app/login.html', '/app/board.html', '/app/settings.html', '/app/docs.html', '/app/expert.html']) {
+    for (const path of [
+      '/app/editor.html?template=bpmn',
+      '/app/dashboard.html',
+      '/',
+      '/app/decision.html',
+      '/app/login.html',
+      '/app/board.html',
+      '/app/settings.html',
+      '/app/docs.html',
+      '/app/expert.html',
+    ]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       expect((await page.locator('body').innerText()).length, path).toBeGreaterThan(50);
@@ -201,7 +253,17 @@ test('D-30 two tabs saving different diagrams lose neither (guard)', async ({ pa
 });
 
 test.describe('Unicode and odd characters in titles and labels', () => {
-  const TITLES = ['😀 кот 👨‍👩‍👧', '<img src=x onerror=alert(1)>', 'a\u202Eb', 'שלום عربى', 'A\u0301\u0308', '../../x:y*?"', 'CON', 'R&D &amp; &#x41;', ']]>--><!--'];
+  const TITLES = [
+    '😀 кот 👨‍👩‍👧',
+    '<img src=x onerror=alert(1)>',
+    'a\u202Eb',
+    'שלום عربى',
+    'A\u0301\u0308',
+    '../../x:y*?"',
+    'CON',
+    'R&D &amp; &#x41;',
+    ']]>--><!--',
+  ];
   for (const [index, title] of TITLES.entries()) {
     test(`D-40.${index} the title ${JSON.stringify(title)} is drawn as text and exported as valid SVG (guard)`, async ({ page, context }) => {
       await seed(context);
@@ -255,7 +317,13 @@ test.describe('keyboard', () => {
         const r = el.getBoundingClientRect();
         const cs = getComputedStyle(el);
         const name = (el.getAttribute('aria-label') || el.textContent || el.title || el.value || '').trim();
-        return { tag: el.tagName.toLowerCase(), cls: String(el.className).slice(0, 40), name, shown: r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth, ring: !(cs.outlineStyle === 'none' && cs.boxShadow === 'none') };
+        return {
+          tag: el.tagName.toLowerCase(),
+          cls: String(el.className).slice(0, 40),
+          name,
+          shown: r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth,
+          ring: !(cs.outlineStyle === 'none' && cs.boxShadow === 'none'),
+        };
       });
       if (stop && (!stop.name || !stop.shown || !stop.ring)) bad.push(stop);
     }
