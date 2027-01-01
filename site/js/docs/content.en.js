@@ -1541,7 +1541,7 @@ Any new key has the prefix and goes through \`storage\`, and user data carries t
 - **code-input.js**: a transparent \`textarea\` over the highlighted lines: Tab, Enter with an indent, "}" with a back indent, the cursor position, moving the focus to a problem line. The run is delayed by \`RUN_DELAY_MS = 350\` after typing.
 - **editor.js**: file tabs, the close dialog, the autosave switch, the "Code/Canvas" views, the Run button, templates and the choice of notation.
 - **editor-projects.js**: the link to the project list: the address \`?p=\`, \`?template=\`, \`?tpl=\`, \`?my=\`, saving and autosaving of the project (\`PROJECT_AUTOSAVE_MS = 1000\`), the explorer.
-- **editor-actions.js**: undo/redo (up to 100 states through \`MutationObserver\`), save, check, format, share, auto layout, theme, bottom panel; zoom and fit are in canvas-view.js (\`ZOOM_MIN 0.1\`, \`ZOOM_MAX 8\`, \`ZOOM_STEP 1.25\`).
+- **editor-actions.js**: undo/redo (up to 100 states through \`MutationObserver\`), save, check, format, share, auto layout, theme, bottom panel; zoom and fit are in canvas-view.js (\`ZOOM_MIN 0.1\`, \`ZOOM_MAX 32\`, \`ZOOM_STEP 1.25\`).
 - **editor-tools.js**: search and replace, local Git (commits in \`git-commits\`, diff by \`diffLines\`), the offline \`assistant()\` from utils/editor-tools.js, the tabs "Problems / Assistant / Output / Versions".
 - **editor-palette.js**: the board tools: adding (press and drag), Connect, Rename, Delete. Every change passes \`gate(before, after)\` from utils/palette.js: if a new **error** appears the edit is refused.
 - **canvas-drag.js**: dragging blocks by mouse, finger and arrows; the new place is written by \`setNodePosition\` as \`pos=XxY\` (node-position.js).

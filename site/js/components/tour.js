@@ -11,6 +11,7 @@ const LABELS = {
     full: 'Расширенное обучение',
     start: 'Показать тур',
     step: (n, total) => `Шаг ${n} из ${total}`,
+    done_mark: 'Сделано',
   },
   en: {
     next: 'Next',
@@ -20,6 +21,7 @@ const LABELS = {
     full: 'Extended tutorial',
     start: 'Show the tour',
     step: (n, total) => `Step ${n} of ${total}`,
+    done_mark: 'Done',
   },
 };
 
@@ -88,7 +90,20 @@ export const initTour = ({ root = document, storage, visible = isShown } = {}) =
   };
   // A press outside the card closes the tour, so the panels under it can be reached again (on a phone the card covers a good part of the screen).
   function onOutside(event) {
-    if (!opening && card && !card.contains(event.target) && !event.target.closest?.('[data-tour-start]')) close(true);
+    if (!opening && card && !card.contains(event.target) && !event.target.closest?.('[data-tour-start]')) {
+      // The exercise asks for a press on the outlined part: it counts and the tour stays open.
+      if (steps[index]?.exercise && marked()?.contains(event.target)) return practised();
+      close(true);
+    }
+  }
+  // The exercise of the step is done: the card says so (a status line, read aloud), Next stays as it was.
+  function practised() {
+    if (card.querySelector('.tour__done')) return;
+    const mark = root.createElement('p');
+    mark.className = 'tour__done';
+    mark.setAttribute('role', 'status');
+    mark.textContent = `✓ ${words.done_mark}`;
+    card.querySelector('.tour__body').append(mark);
   }
   function onKey(event) {
     if (event.key === 'Escape') close(true);
