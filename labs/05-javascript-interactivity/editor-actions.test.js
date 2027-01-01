@@ -754,3 +754,31 @@ test('a finger held still on the canvas sends a contextmenu event, as the right 
   await wait();
   assert.equal(menus.length, 1, 'a move, a second finger and a short tap send nothing');
 });
+
+test('a burst of typing in the code field is one step of the history, a pause or another source starts a new step', async () => {
+  let now = 1000;
+  const clock = mock.method(Date, 'now', () => now);
+  try {
+    const { window, document, api, write } = setup();
+    const field = document.querySelector('.code__input');
+    const type = async (target, text) => {
+      target.dispatchEvent(new window.Event('input', { bubbles: true }));
+      await write(text);
+    };
+    await write('diagram idef0 "A"');
+    assert.equal(api.states().length, 2);
+    await type(field, 'diagram idef0 "AB"');
+    assert.equal(api.states().length, 3, 'the first letter of a burst is a step');
+    now += 100;
+    await type(field, 'diagram idef0 "ABC"');
+    assert.equal(api.states().length, 3, 'a quick letter joins the step');
+    now += 5000;
+    await type(field, 'diagram idef0 "ABCD"');
+    assert.equal(api.states().length, 4, 'a letter after a pause is a new step');
+    now += 100;
+    await type(document, 'diagram idef0 "ABCDE"');
+    assert.equal(api.states().length, 5, 'an input that is not in the code field is never merged');
+  } finally {
+    clock.mock.restore();
+  }
+});
