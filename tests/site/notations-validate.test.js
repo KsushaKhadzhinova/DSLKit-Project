@@ -90,6 +90,22 @@ test('IDEF1: keys are advised and entities should have attributes', () => {
   has('diagram idef1\nentity A {\n x: int\n}\nentity B', 'idef1-no-attrs');
 });
 
+test('ERD: weak entities, foreign key types and repeated relationships', () => {
+  const owner = 'entity P {\n id: int pk\n}\n';
+  const weak = 'entity W weak {\n n: int pk\n}\n';
+  has(`diagram erd\n${owner}${weak}`, 'erd-weak-owner');
+  has(`diagram erd\n${weak}entity V weak {\n n: int pk\n}\nrelationship W 1:N V`, 'erd-weak-owner');
+  has(`diagram erd\n${weak}relationship W 1:1 W`, 'erd-weak-owner');
+  lacks(`diagram erd\n${owner}${weak}relationship P 1:N W`, 'erd-weak-owner');
+  lacks(`diagram erd\n${owner}${weak}relationship W N:1 P`, 'erd-weak-owner');
+  has(`diagram erd\n${owner}entity C {\n id: int pk\n p: text fk -> P\n}`, 'erd-fk-type');
+  lacks(`diagram erd\n${owner}entity C {\n id: int pk\n p: INT fk -> P\n}`, 'erd-fk-type');
+  lacks('diagram erd\nentity N {\n x: int\n}\nentity C {\n id: int pk\n p: text fk -> N\n}', 'erd-fk-type');
+  has(`diagram erd\n${owner}entity C {\n id: int pk\n}\nrelationship P 1:N C\nrelationship C N:1 P`, 'erd-dup-relation');
+  lacks(`diagram erd\n${owner}entity C {\n id: int pk\n}\nrelationship P 1:N C`, 'erd-dup-relation');
+  assert.equal(parseDiagram(`diagram erd\n${weak}`).entities[0].weak, true);
+});
+
 test('IDEF1X: key migration, dependent entities, relationship kinds and categories', () => {
   const parent = 'entity P {\n pid: int pk\n}\n';
   has(`diagram idef1x\n${parent}entity C {\n id: int pk\n}\nidentifying P -> C`, 'idef1x-fk-missing', 'idef1x-child-independent');
