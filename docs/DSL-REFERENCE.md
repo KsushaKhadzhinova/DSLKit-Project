@@ -658,11 +658,8 @@ depend test -> package
 ### UML — диаграмма классов
 
 - Заголовок: `diagram uml class`
-- Элементы: `class`, `abstract class`, `interface`; стереотип после имени: `class Покупатель <<сущность>>`
-- Члены: `+` открытый, `-` закрытый, `#` защищённый, `~` пакетный; `/имя` производный атрибут; `{static}` (подчёркивается) и `{abstract}` (курсив) ставят перед именем; атрибут `имя: Тип [0..*] = значение`
-- Связи: `--|>` наследование, `..|>` реализация, `-->` и `--` ассоциация, `o--` агрегация, `*--` композиция, `..>` зависимость; конец связи `"кратность"` или `"кратность : роль"`
-- Проверки: абстрактные операции только в абстрактном классе, абстрактный атрибут и static abstract есть ошибка, члены интерфейса открыты, роль не повторяет имя атрибута, кратность и роль только у ассоциаций
-- Экспорт: graphviz, mermaid, plantuml, SVG
+- Элементы: пишутся в коде, см. пример
+- Связи: пишутся в коде, см. пример
 - Экспорт: graphviz, mermaid, plantuml
 
 Пример:
@@ -672,15 +669,18 @@ diagram uml class "Магазин"
 abstract class Человек pos=170x120 {
   - имя: String
   + получитьИмя(): String
+  {abstract} + описать(): String
 }
 interface Оплачиваемый pos=520x120 {
   + оплатить(сумма: Деньги): Чек
 }
-class Покупатель pos=170x290 {
+class Покупатель <<сущность>> pos=170x290 {
   - почта: String
+  - /скидка: Деньги
   + оформитьЗаказ(товар: Товар): Заказ
 }
 class Заказ pos=520x290 {
+  {static} # счётчик: Integer = 0
   + итого(): Деньги
 }
 class Товар pos=840x290 {
@@ -688,8 +688,9 @@ class Товар pos=840x290 {
 }
 Покупатель --|> Человек
 Заказ ..|> Оплачиваемый
-Покупатель "1" --> "0..*" Заказ : оформляет
+Покупатель "1" --> "0..* : заказы" Заказ : оформляет
 Заказ "1" *-- "1..*" Товар : содержит
+Заказ ..> Товар
 ```
 
 Тот же пример на английском:
@@ -699,15 +700,18 @@ diagram uml class "Shop"
 abstract class Person pos=170x120 {
   - name: String
   + getName(): String
+  {abstract} + describe(): String
 }
 interface Payable pos=520x120 {
   + pay(amount: Money): Receipt
 }
-class Customer pos=170x290 {
+class Customer <<entity>> pos=170x290 {
   - email: String
+  - /discount: Money
   + placeOrder(item: Item): Order
 }
 class Order pos=520x290 {
+  {static} # count: Integer = 0
   + total(): Money
 }
 class Item pos=840x290 {
@@ -715,8 +719,9 @@ class Item pos=840x290 {
 }
 Customer --|> Person
 Order ..|> Payable
-Customer "1" --> "0..*" Order : places
-Order "1" *-- "1..*" Item : contains
+Customer "1 : buyer" --> "0..* : orders" Order : places
+Order "1" *-- "1..* : lines" Item : contains
+Order ..> Item : uses
 ```
 
 ### UML — диаграмма объектов
@@ -1369,12 +1374,14 @@ decomposes A1 -> A12
 decomposes A1 -> A13
 ```
 
-### C4 — контекст и контейнеры
+### C4 — контекст, контейнеры, компоненты, код, динамика, развёртывание
 
 - Заголовок: `diagram c4`
-- Элементы: `person`, `system`, `external`, `container`, `component`, `database`
-- Связи: `uses`
+- Элементы: `person`, `system`, `external`, `container`, `component`, `database`, `code`, `boundary`, `deploy`
+- Связи: `uses`, `step`, `runs`
 - Экспорт: graphviz, mermaid, plantuml
+
+Уровни C4 это отдельные диаграммы одной нотации (экспериментально, сверка с первоисточником не закончена). Контекст: `person`, `system`, `external`. Контейнеры, компоненты, код: `container`, `component`, `database`, `code`; `boundary id "Система"` рисуется рамкой вокруг элементов с `in=id`. Динамическая: связь `step a -> b "текст" n=1`, номера по порядку вызовов, каждый один раз. Развёртывание: `deploy id "Узел"` и связь `runs узел -> контейнер`. Уровни не смешивайте: система рядом с контейнерами, компонентами или кодом даёт предупреждение.
 
 Пример:
 
@@ -1529,6 +1536,134 @@ precedes design -> docs
 precedes build -> test
 precedes docs -> test
 precedes test -> done
+```
+
+### RACI — матрица ответственности
+
+- Заголовок: `diagram raci`
+- Элементы: `role`, `task`
+- Связи: `responsible`, `accountable`, `consulted`, `informed`
+- Экспорт: graphviz, mermaid, plantuml
+
+Строки матрицы это задачи (`task`), столбцы это роли (`role`). Роль связывается с задачей по виду участия: `responsible` (R, выполняет), `accountable` (A, отвечает за результат), `consulted` (C, консультирует), `informed` (I, получает сведения). Одна роль может иметь несколько букв в одной задаче: `accountable pm -> plan` и `responsible pm -> plan` дают в клетке R/A.
+
+Ошибки с номером строки: у задачи больше одного A, связь идёт не от роли к задаче. Предупреждения: у задачи нет A или нет R (пока матрица пишется), повторная связь, роль без задач.
+
+Пример:
+
+```
+diagram raci "Ответственность за релиз"
+role pm "Руководитель проекта"
+role dev "Разработчик"
+role qa "Тестировщик"
+role ops "Эксплуатация"
+task plan "Спланировать релиз"
+task build "Собрать версию"
+task test "Проверить версию"
+task deploy "Выложить в продакшн"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy
+```
+
+Тот же пример на английском:
+
+```
+diagram raci "Release responsibilities"
+role pm "Project manager"
+role dev "Developer"
+role qa "Tester"
+role ops "Operations"
+task plan "Plan the release"
+task build "Build the version"
+task test "Test the version"
+task deploy "Deploy to production"
+accountable pm -> plan
+responsible pm -> plan
+consulted dev -> plan
+informed qa -> plan
+accountable pm -> build
+responsible dev -> build
+informed ops -> build
+accountable qa -> test
+responsible qa -> test
+consulted dev -> test
+accountable ops -> deploy
+responsible ops -> deploy
+consulted dev -> deploy
+informed pm -> deploy
+```
+
+### WBS — иерархическая структура работ
+
+- Заголовок: `diagram wbs`
+- Элементы: `project`, `deliverable`, `work`
+- Связи: `contains`
+- Экспорт: graphviz, mermaid, plantuml
+
+`project id "Название"` задаёт корень, `deliverable` результат, `work` пакет работ (лист дерева). `contains a -> b`: блок a состоит из b. Коды вида 1, 1.1, 1.1.1 продолжают друг друга. Необязательное `effort=12` задаёт трудоёмкость блока.
+
+Ошибки с номером строки: не один корень, несколько родителей, блок вне дерева, цикл, effort не число. Предупреждения: части у пакета работ, деление на одну часть, результат без пакетов работ, правило 100 % (части не дают целого), код не продолжает код родителя.
+
+Пример:
+
+```
+diagram wbs "Сайт"
+project 1 "Сайт"
+deliverable 1.1 "Дизайн" effort=30
+deliverable 1.2 "Разработка" effort=60
+deliverable 1.3 "Запуск" effort=10
+work 1.1.1 "Макеты страниц" effort=18
+work 1.1.2 "Руководство по стилю" effort=12
+work 1.2.1 "Клиентская часть" effort=35
+work 1.2.2 "Серверная часть" effort=25
+work 1.3.1 "Тестирование" effort=6
+work 1.3.2 "Развёртывание" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2
+```
+
+Тот же пример на английском:
+
+```
+diagram wbs "Website"
+project 1 "Website"
+deliverable 1.1 "Design" effort=30
+deliverable 1.2 "Development" effort=60
+deliverable 1.3 "Launch" effort=10
+work 1.1.1 "Page layouts" effort=18
+work 1.1.2 "Style guide" effort=12
+work 1.2.1 "Front end" effort=35
+work 1.2.2 "Back end" effort=25
+work 1.3.1 "Testing" effort=6
+work 1.3.2 "Deployment" effort=4
+contains 1 -> 1.1
+contains 1 -> 1.2
+contains 1 -> 1.3
+contains 1.1 -> 1.1.1
+contains 1.1 -> 1.1.2
+contains 1.2 -> 1.2.1
+contains 1.2 -> 1.2.2
+contains 1.3 -> 1.3.1
+contains 1.3 -> 1.3.2
 ```
 
 ### eEPC — цепочка процессов по событиям

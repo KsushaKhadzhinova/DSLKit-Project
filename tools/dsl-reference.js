@@ -25,6 +25,17 @@ const TEXT = {
     exampleOther: 'Тот же пример на английском',
     none: 'пишутся в коде, см. пример',
     notes: {
+      c4: [
+        'Уровни C4 это отдельные диаграммы одной нотации (экспериментально, сверка с первоисточником не закончена). Контекст: `person`, `system`, `external`. Контейнеры, компоненты, код: `container`, `component`, `database`, `code`; `boundary id "Система"` рисуется рамкой вокруг элементов с `in=id`. Динамическая: связь `step a -> b "текст" n=1`, номера по порядку вызовов, каждый один раз. Развёртывание: `deploy id "Узел"` и связь `runs узел -> контейнер`. Уровни не смешивайте: система рядом с контейнерами, компонентами или кодом даёт предупреждение.',
+      ],
+      wbs: [
+        '`project id "Название"` задаёт корень, `deliverable` результат, `work` пакет работ (лист дерева). `contains a -> b`: блок a состоит из b. Коды вида 1, 1.1, 1.1.1 продолжают друг друга. Необязательное `effort=12` задаёт трудоёмкость блока.',
+        'Ошибки с номером строки: не один корень, несколько родителей, блок вне дерева, цикл, effort не число. Предупреждения: части у пакета работ, деление на одну часть, результат без пакетов работ, правило 100 % (части не дают целого), код не продолжает код родителя.',
+      ],
+      raci: [
+        'Строки матрицы это задачи (`task`), столбцы это роли (`role`). Роль связывается с задачей по виду участия: `responsible` (R, выполняет), `accountable` (A, отвечает за результат), `consulted` (C, консультирует), `informed` (I, получает сведения). Одна роль может иметь несколько букв в одной задаче: `accountable pm -> plan` и `responsible pm -> plan` дают в клетке R/A.',
+        'Ошибки с номером строки: у задачи больше одного A, связь идёт не от роли к задаче. Предупреждения: у задачи нет A или нет R (пока матрица пишется), повторная связь, роль без задач.',
+      ],
       pert: [
         '`activity id "Название"` задаёт работу. Время: `duration=4` или три оценки PERT `o=2 m=4 p=6` (оптимистичная, вероятная, пессимистичная). Ожидаемое время te = (o + 4m + p) / 6 печатается под названием. `event id "Название"` это точка плана без длительности. `precedes a -> b`: b начинается после a.',
         'Ошибки с номером строки: время не число, не хватает оценок, нарушен порядок o ≤ m ≤ p, цикл зависимостей. Предупреждения: нет времени, несколько начал или концов, работа без связей. Совет называет критический путь и его длину.',
@@ -78,6 +89,17 @@ const TEXT = {
     exampleOther: 'The same example in Russian',
     none: 'written in the code, see the example',
     notes: {
+      c4: [
+        'The C4 levels are separate diagrams of one notation (experimental, not yet checked against the source). Context: `person`, `system`, `external`. Containers, components, code: `container`, `component`, `database`, `code`; `boundary id "System"` is drawn as a frame round the elements with `in=id`. Dynamic: the link `step a -> b "text" n=1`, numbers in the order of the calls, each once. Deployment: `deploy id "Node"` and the link `runs node -> container`. Do not mix the levels: a system next to containers, components or code gives a warning.',
+      ],
+      wbs: [
+        '`project id "Name"` is the root, `deliverable` a result, `work` a work package (a leaf of the tree). `contains a -> b`: the block a consists of b. Codes such as 1, 1.1, 1.1.1 continue each other. The optional `effort=12` gives the effort of a block.',
+        'Errors with line numbers: not one root, several parents, a block outside the tree, a loop, effort that is not a number. Warnings: parts of a work package, a cut into one part, a deliverable without work packages, the 100% rule (the parts do not give the whole), a code that does not continue the code of its parent.',
+      ],
+      raci: [
+        'The rows of the matrix are tasks (`task`), the columns are roles (`role`). A role is linked to a task by the kind of its part: `responsible` (R, does the work), `accountable` (A, answers for the result), `consulted` (C, advises), `informed` (I, is told). One role may hold several letters in a task: `accountable pm -> plan` and `responsible pm -> plan` give R/A in the cell.',
+        'Errors with line numbers: a task with more than one A, a link that does not go from a role to a task. Warnings: a task with no A or no R (while the matrix is being written), a repeated link, a role without tasks.',
+      ],
       pert: [
         '`activity id "Name"` declares a piece of work. Its time is `duration=4` or the three estimates of PERT `o=2 m=4 p=6` (optimistic, most likely, pessimistic). The expected time te = (o + 4m + p) / 6 is printed under the name. `event id "Name"` is a point of the plan with no length. `precedes a -> b`: b starts after a.',
         'Errors with line numbers: a time that is not a number, missing estimates, the order o ≤ m ≤ p broken, a loop of dependencies. Warnings: no time, several starts or ends, an isolated work. A hint tells the critical path and its length.',

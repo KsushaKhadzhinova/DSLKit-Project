@@ -83,7 +83,7 @@ test('progress lives under dslkit.lessons and survives a broken value', () => {
   lesson.steps.forEach((step) => markDone(storage, lesson, step.id));
   assert.equal(isLessonDone(readProgress(storage), lesson), true);
   assert.equal(lessonById('none'), undefined);
-  assert.equal(LESSONS.length, 1);
+  assert.equal(LESSONS.length, 3);
 });
 
 const pages = { ru: readFileSync('site/app/lessons.html', 'utf8'), en: readFileSync('site/en/app/lessons.html', 'utf8') };
@@ -155,4 +155,112 @@ test('both pages carry the same markup and the nav link', () => {
     assert.match(html, /data-lessons/);
     assert.match(html, /href="lessons\.html" aria-current="page"/);
   });
+});
+
+const bpmn = lessonById('bpmn');
+const [events, gateways, pools, messages, bpmnErrors] = bpmn.steps;
+const LABELLED = gateways.start.replace('flow g -> b', 'flow g -> b "yes"').replace('flow g -> f', 'flow g -> f "no"');
+const POOLS = lines(
+  'diagram bpmn "Order"',
+  'pool shop "Shop"',
+  'lane l1 "Sales" pool=shop',
+  'lane l2 "Warehouse" pool=shop',
+  'start s "Order received" lane=l1',
+  'task a "Check order" lane=l1',
+  'task b "Ship" lane=l2',
+  'end e "Done" lane=l2',
+  'flow s -> a',
+  'flow a -> b',
+  'flow b -> e',
+);
+const BPMN_SOLUTIONS = [
+  lines(events.start, 'end e "Done"', 'flow a -> e'),
+  LABELLED,
+  POOLS,
+  lines(messages.start, 'message a -> c "invoice"'),
+  bpmnErrors.start.replace('message a -> e', 'flow a -> e').replace('flow a -> c', 'message a -> c "invoice"'),
+];
+
+test('the BPMN lesson: every step starts undone and its solution passes the rules', () => {
+  bpmn.steps.forEach((step, index) => {
+    assert.equal(checkStep(step, step.start).done, false, step.id);
+    assert.deepEqual(checkStep(step, BPMN_SOLUTIONS[index]), { done: true, messages: [] }, step.id);
+  });
+});
+
+test('the BPMN lesson: wrong diagrams report rules of the registry; a task left undone is not done', () => {
+  assert.match(checkStep(bpmnErrors, bpmnErrors.start, 'en').messages.join(' '), /message flow/);
+  assert.ok(checkStep(gateways, gateways.start, 'ru').messages.length > 0);
+  assert.equal(checkStep(pools, POOLS.replace('lane l2 "Warehouse" pool=shop', '').replace('lane=l2', 'lane=l1')).done, false);
+  assert.equal(checkStep(gateways, LABELLED.replace('exclusive', 'inclusive')).done, false);
+  assert.equal(checkStep(messages, messages.start).done, false);
+});
+
+test('the lesson list shows both lessons', () => {
+  assert.deepEqual(
+    LESSONS.map((item) => item.id),
+    ['idef0', 'uml-class', 'bpmn'],
+  );
+});
+
+const uml = lessonById('uml-class');
+const [members, stereotypes, relations, umlErrors] = uml.steps;
+const UML = {
+  members: lines('diagram uml-class "Shop"', 'class Order {', ' +date: Date', ' +total(): Money', ' -number: String', '}'),
+  stereotypes: lines(
+    'diagram uml-class "Shop"',
+    'interface Payable {',
+    ' +pay(): Boolean',
+    '}',
+    'class Invoice {',
+    ' +number: String',
+    '}',
+    'Invoice ..|> Payable',
+  ),
+  relations: lines('diagram uml-class "Shop"', 'class Customer', 'class Order', 'class Line', 'Customer "1" --> "*" Order', 'Order "1" *-- "1..*" Line'),
+  errors: lines(
+    'diagram uml-class "Shapes"',
+    'abstract class Shape {',
+    ' abstract +area(): Number',
+    '}',
+    'interface Drawable {',
+    ' +draw()',
+    '}',
+    'class Circle {',
+    ' +radius: Number',
+    '}',
+    'Circle --|> Shape',
+  ),
+};
+
+test('the UML class lesson: every step starts undone and its solution passes the rules', () => {
+  uml.steps.forEach((step) => {
+    assert.equal(checkStep(step, step.start).done, false, step.id);
+    assert.deepEqual(checkStep(step, UML[step.id]), { done: true, messages: [] }, step.id);
+  });
+  assert.equal(uml.steps.length, 4);
+});
+
+test('the UML class lesson: a step with clean rules but an undone task is not done', () => {
+  assert.equal(checkStep(members, lines('diagram uml-class "S"', 'class Order {', ' +total(): Money', '}')).done, false);
+  assert.equal(checkStep(members, lines('diagram uml-class "S"', 'class Order {', ' -number: String', '}')).done, false);
+  assert.equal(checkStep(stereotypes, lines('diagram uml-class "S"', 'interface Payable {', ' +pay()', '}', 'class Invoice')).done, false);
+  assert.equal(checkStep(relations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" --> "*" B')).done, false);
+  assert.equal(checkStep(relations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" *-- "*" B', 'A "1" --> "*" B')).done, true);
+  assert.equal(checkStep(members, lines('diagram uml-class "S"', 'class Other')).done, false);
+  assert.equal(checkStep(stereotypes, lines('diagram uml-class "S"', 'class Other')).done, false);
+  assert.equal(checkStep(umlErrors, lines('diagram uml-class "S"', 'class Other')).done, false);
+});
+
+test('the UML class lesson: the start of the last step reports the registry rules (ru and en)', () => {
+  const ru = checkStep(umlErrors, umlErrors.start, 'ru');
+  const en = checkStep(umlErrors, umlErrors.start, 'en');
+  assert.equal(ru.done, false);
+  assert.ok(ru.messages.length > 0 && ru.messages.length <= 3);
+  assert.ok(en.messages.length > 0);
+  assert.match(
+    checkStep(umlErrors, umlErrors.start.replace('class Shape', 'abstract class Shape'), 'en').messages.join(' '),
+    /attribute|realization|interface/i,
+  );
+  assert.equal(checkStep(umlErrors, 'diagram uml-class "S"').done, false);
 });
