@@ -1421,12 +1421,14 @@ knowledge policy -> verdict
 authority rules -> policy
 ```
 
-### C4 — context and containers
+### C4 — context, containers, components, code, dynamic, deployment
 
 - Header: `diagram c4`
-- Elements: `person`, `system`, `external`, `container`, `component`, `database`
-- Links: `uses`
+- Elements: `person`, `system`, `external`, `container`, `component`, `database`, `code`, `boundary`, `deploy`
+- Links: `uses`, `step`, `runs`
 - Export: graphviz, mermaid, plantuml
+
+The C4 levels are separate diagrams of one notation (experimental, not yet checked against the source). Context: `person`, `system`, `external`. Containers, components, code: `container`, `component`, `database`, `code`; `boundary id "System"` is drawn as a frame round the elements with `in=id`. Dynamic: the link `step a -> b "text" n=1`, numbers in the order of the calls, each once. Deployment: `deploy id "Node"` and the link `runs node -> container`. Do not mix the levels: a system next to containers, components or code gives a warning.
 
 Example:
 
@@ -1812,7 +1814,3 @@ depends build -> test
 depends test -> release
 depends docs -> release
 ```
-
-## DSL version
-
-The first comment line may carry the version: `// dsl-version: 2`. A file without the line is version 1. `migrateDsl` (`site/js/utils/dsl-version.js`) brings an older file to the current version step by step without dropping a line of the diagram, and writes the line. A file of a newer version is left unchanged and a warning is given.

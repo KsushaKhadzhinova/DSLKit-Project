@@ -179,7 +179,7 @@ const COUNTS = {
   orgchart: 2,
   nodetree: 2,
   dmn: 4,
-  c4: 6,
+  c4: 9,
   network: 6,
   decision: 3,
   epc: 5,

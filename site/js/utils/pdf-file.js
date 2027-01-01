@@ -7,7 +7,17 @@ export const jpegSize = (bytes) => {
   let at = 2;
   while (at + 9 < bytes.length) {
     if (bytes[at] !== 0xff) return null;
+    // Fill bytes (extra 0xFF) may precede a marker; markers without a length (TEM, RSTn) carry no data.
+    if (bytes[at + 1] === 0xff) {
+      at += 1;
+      continue;
+    }
     const marker = bytes[at + 1];
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      at += 2;
+      continue;
+    }
+    if (marker === 0xd9 || marker === 0xda) return null;
     const length = (bytes[at + 2] << 8) | bytes[at + 3];
     if (SOF.has(marker)) return { height: (bytes[at + 5] << 8) | bytes[at + 6], width: (bytes[at + 7] << 8) | bytes[at + 8] };
     at += 2 + length;
