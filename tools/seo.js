@@ -77,6 +77,11 @@ const COPY = {
 // Russian copy for pages whose own title and description are generic.
 Object.assign(COPY, {
   'pricing.html': {
+    en: {
+      title: 'DSLKit plans and prices: free diagram as code editor',
+      description:
+        'DSLKit plans: the diagram as code editor is free in the beta. Paid plans are a prototype and cannot be bought yet. Prices in USD, no online payment.',
+    },
     ru: {
       title: 'Тарифы DSLKit: бесплатный редактор диаграмм и платные планы',
       description:
@@ -84,6 +89,11 @@ Object.assign(COPY, {
     },
   },
   'app/docs.html': {
+    en: {
+      title: 'DSLKit documentation: DSL syntax, notations and guides',
+      description:
+        'DSLKit documentation: DSL syntax, the rules of each notation (UML, BPMN, ERD, IDEF0, DFD, Petri nets), export and step-by-step diagram as code guides.',
+    },
     ru: {
       title: 'Справка DSLKit: язык DSL, нотации и гайды по диаграммам',
       description:
@@ -107,6 +117,20 @@ export const FAQ = {
       {
         q: 'Чем DSLKit отличается от draw.io?',
         a: 'draw.io рисуется мышью, фигура за фигурой, и правил нотации не проверяет. DSLKit строит диаграмму из текста и проверяет её по правилам выбранной нотации. Результат можно сохранить в файл draw.io.',
+      },
+    ],
+    en: [
+      {
+        q: 'How does DSLKit differ from PlantUML and Mermaid?',
+        a: `All three describe a diagram as text. DSLKit has ${NOTATIONS_COUNT} notations, among them IDEF0, DFD, Petri nets and GOST 19.701-90 flowcharts, and it shows errors against the rules of the notation with the line number. IDEF0, DFD and Petri nets are not stated on the PlantUML site.`,
+      },
+      {
+        q: 'Can I draw BPMN and UML online without installing anything?',
+        a: 'Yes. The DSLKit editor runs in the browser: DSL text on the left, the diagram on the right. No sign-up is needed to try it, and the editor is free in the beta.',
+      },
+      {
+        q: 'How does DSLKit differ from draw.io?',
+        a: 'draw.io is drawn with the mouse, shape by shape, and does not check the rules of a notation. DSLKit builds the diagram from text and checks it against the rules of the chosen notation. The result can be saved as a draw.io file.',
       },
     ],
   },
@@ -178,7 +202,7 @@ const breadcrumbs = (path, lang, name) => ({
 });
 
 const structuredData = ({ path, lang, title, description }) => {
-  const faq = FAQ[path]?.[lang];
+  const faq = FAQ[path.replace(/^en\//, '')]?.[lang];
   const home = urlOf(lang === 'en' ? 'en/index.html' : 'index.html');
   const graph = [];
   if (path.endsWith('index.html')) {

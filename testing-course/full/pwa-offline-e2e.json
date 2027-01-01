@@ -1,0 +1,23 @@
+[
+  {
+    "id": "PWA-1",
+    "kind": "pwa",
+    "title": "guest starts the app offline and lands in the editor",
+    "status": "Passed",
+    "note": ""
+  },
+  {
+    "id": "PWA-2",
+    "kind": "pwa",
+    "title": "the editor reloads offline from the cache",
+    "status": "Passed",
+    "note": ""
+  },
+  {
+    "id": "PWA-3",
+    "kind": "pwa",
+    "title": "a new worker version only offers the update, the open draft stays",
+    "status": "Passed",
+    "note": ""
+  }
+]

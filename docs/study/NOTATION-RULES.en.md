@@ -28,6 +28,7 @@ The "strict study" mode (the default) applies every rule at its own level. In th
 - Every function has at least one control and at least one output.
 - Boxes are numbered in sequence; child nodes extend the number of the parent.
 - A control feedback is drawn "up and over", an input or mechanism feedback "down and under" (FIPS 183, 3.3.3, rule 12); the editor draws it so.
+- Balance between levels (ICOM): the arrows of a decomposition A1-A6 that cross its border match the arrows of the parent A0; not yet checked against the standard text (rules idef0-balance-in, idef0-balance-out, idef0-balance-unused, idef0-icom-name).
 
 **What the editor checks**
 
@@ -295,7 +296,7 @@ Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 
 **What the editor checks**
 
-- Start and end, reachability, control node shape, labels and equal guards.
+- Start and end, reachability, control node shape, labels and equal guards; a fork has one input and no guards on its flows, a join has one output, the start has one flow (warnings); a decision with a guard on every branch and no [else] (hint). Items are not checked against the spec text (verified: false).
 
 Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 
@@ -307,7 +308,7 @@ Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 
 **What the editor checks**
 
-- All of the above and non-deterministic events. Composite states are not supported.
+- All of the above, non-deterministic events, a repeated state name (warning) and a choice without an [else] transition (hint). Composite states are not supported.
 
 Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 
