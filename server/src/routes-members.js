@@ -1,20 +1,49 @@
 'use strict';
 const { Op, UniqueConstraintError } = require('sequelize');
-const { validateBody, isUuid } = require('./schema');
+const { validateBody, parseListQuery, isUuid } = require('./schema');
 const { HttpError, badRequest, conflict, notFound } = require('./errors');
 const { legacyAccess } = require('./permissions');
 const { effectivePlan, limitsFor } = require('./plans');
 
 // Participants of a project: members with a role, and invitations by email that become members once accepted.
 // `load` and `need` are the project lookup and the right check of the project routes, shared so both answer alike.
-function memberRoutes({ router, db, authenticate, load, need, mailer, logger, siteUrl, limit, limits, now }) {
-  const { ProjectMember, ProjectInvitation, Project, User } = db;
+function memberRoutes({ router, db, authenticate, load, need, audit, mailer, logger, siteUrl, limit, limits, now }) {
+  const { ProjectMember, ProjectInvitation, ProjectAuditLog, Project, User } = db;
   const unconfirmed = () => new HttpError(403, 'email_unconfirmed', 'Confirm your email address first');
   const needConfirmed = (user) => {
     if (!user.emailVerifiedAt) throw unconfirmed();
   };
   const invitationRate = limit({ name: 'invite', max: limits.invitationRateMax, windowMinutes: limits.invitationRateWindowMinutes });
   const expiry = () => new Date(now() + limits.invitationDays * 86400_000);
+
+  // The audit log: who did what and when. Only the owner and an administrator read it, and only with a confirmed email.
+  // It keeps ids, roles and times; no addresses, letters or diagram text.
+  router.get('/projects/:id/audit', async (req, res) => {
+    const { project, access } = await load(req);
+    need(access, 'manage');
+    needConfirmed(req.user);
+    const { page, pageSize, order, offset } = parseListQuery(req.query, { sorts: ['createdAt'], pageSizeMax: limits.logPageMax });
+    const { rows, count } = await ProjectAuditLog.findAndCountAll({
+      where: { projectId: project.id },
+      include: { model: User, as: 'actor', attributes: ['displayName'] },
+      order: [
+        ['createdAt', order.toUpperCase()],
+        ['id', 'ASC'],
+      ],
+      limit: pageSize,
+      offset,
+    });
+    const items = rows.map((r) => ({
+      id: r.id,
+      action: r.action,
+      actorId: r.actorId,
+      actorName: r.actor ? r.actor.displayName : null,
+      targetUserId: r.targetUserId,
+      role: r.role,
+      createdAt: r.createdAt,
+    }));
+    res.json({ items, page, pageSize, total: count });
+  });
 
   router.get('/projects/:id/members', async (req, res) => {
     const { project, access } = await load(req);
@@ -39,6 +68,7 @@ function memberRoutes({ router, db, authenticate, load, need, mailer, logger, si
       ? await ProjectMember.update({ role: input.role, access: legacyAccess(input.role) }, { where: { projectId: project.id, userId: req.params.userId } })
       : [0];
     if (!changed) throw notFound();
+    await audit.record({ projectId: project.id, actorId: req.user.id, action: 'member.role_changed', targetUserId: req.params.userId, role: input.role });
     res.json({ member: { userId: req.params.userId, role: input.role } });
   });
 
@@ -48,6 +78,8 @@ function memberRoutes({ router, db, authenticate, load, need, mailer, logger, si
     if (req.params.userId !== req.user.id) need(access, 'manage');
     const removed = isUuid(req.params.userId) ? await ProjectMember.destroy({ where: { projectId: project.id, userId: req.params.userId } }) : 0;
     if (!removed) throw notFound();
+    const left = req.params.userId === req.user.id;
+    await audit.record({ projectId: project.id, actorId: req.user.id, action: left ? 'member.left' : 'member.removed', targetUserId: req.params.userId });
     res.status(204).end();
   });
 
@@ -95,6 +127,7 @@ function memberRoutes({ router, db, authenticate, load, need, mailer, logger, si
       if (err instanceof UniqueConstraintError) throw conflict('already_invited', 'This address is already invited');
       throw err;
     }
+    await audit.record({ projectId: project.id, actorId: req.user.id, action: 'invitation.created', role: input.role });
     const base = `${siteUrl}${input.language === 'en' ? '/en' : ''}/app`;
     // The letter goes after the answer; if it fails the invitation stays and shows in the list, where it can be revoked.
     Promise.resolve()
@@ -118,6 +151,7 @@ function memberRoutes({ router, db, authenticate, load, need, mailer, logger, si
     need(access, 'manage');
     const removed = isUuid(req.params.invitationId) ? await ProjectInvitation.destroy({ where: { id: req.params.invitationId, projectId: project.id } }) : 0;
     if (!removed) throw notFound();
+    await audit.record({ projectId: project.id, actorId: req.user.id, action: 'invitation.revoked' });
     res.status(204).end();
   });
 
@@ -171,6 +205,7 @@ function memberRoutes({ router, db, authenticate, load, need, mailer, logger, si
     await db.transaction(async (transaction) => {
       await ProjectMember.upsert({ projectId: row.projectId, userId: req.user.id, role: row.role, access: legacyAccess(row.role) }, { transaction });
       await row.destroy({ transaction });
+      await audit.record({ projectId: row.projectId, actorId: req.user.id, action: 'invitation.accepted', role: row.role }, transaction);
     });
     res.json({ member: { projectId: row.projectId, role: row.role } });
   });
@@ -178,6 +213,7 @@ function memberRoutes({ router, db, authenticate, load, need, mailer, logger, si
   router.post('/invitations/:id/decline', authenticate, async (req, res) => {
     const row = await mine(req);
     await row.destroy();
+    await audit.record({ projectId: row.projectId, actorId: req.user.id, action: 'invitation.declined' });
     res.status(204).end();
   });
 }

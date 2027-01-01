@@ -203,6 +203,26 @@ function defineModels(sequelize) {
   ProjectMember.belongsTo(Project, { foreignKey: 'projectId' });
   Project.hasMany(ProjectInvitation, { foreignKey: 'projectId', onDelete: 'CASCADE' });
   ProjectInvitation.belongsTo(Project, { as: 'project', foreignKey: 'projectId' });
+  const ProjectAuditLog = sequelize.define(
+    'ProjectAuditLog',
+    {
+      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+      projectId: { type: DataTypes.UUID, allowNull: false },
+      actorId: { type: DataTypes.UUID, allowNull: true },
+      action: { type: DataTypes.STRING(40), allowNull: false },
+      targetUserId: { type: DataTypes.UUID, allowNull: true },
+      role: { type: DataTypes.STRING(10), allowNull: true },
+      createdAt: { type: DataTypes.DATE, allowNull: false },
+    },
+    {
+      tableName: 'project_audit_log',
+      timestamps: false,
+      indexes: [{ fields: ['projectId', 'createdAt'], name: 'project_audit_log_project_created' }],
+    },
+  );
+  Project.hasMany(ProjectAuditLog, { foreignKey: 'projectId', onDelete: 'CASCADE' });
+  User.hasMany(ProjectAuditLog, { foreignKey: 'actorId', onDelete: 'SET NULL' });
+  ProjectAuditLog.belongsTo(User, { as: 'actor', foreignKey: 'actorId' });
   User.hasMany(ProjectInvitation, { foreignKey: 'invitedById', onDelete: 'CASCADE' });
   ProjectInvitation.belongsTo(User, { as: 'invitedBy', foreignKey: 'invitedById' });
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
@@ -242,6 +262,7 @@ function defineModels(sequelize) {
     ProjectVersion,
     ProjectMember,
     ProjectInvitation,
+    ProjectAuditLog,
     RefreshToken,
     PasswordReset,
     EmailConfirmation,

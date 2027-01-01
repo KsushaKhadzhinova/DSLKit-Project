@@ -48,6 +48,7 @@
   "feedbackRetentionDays": 365,
   "logPageMax": 200,
   "logRetentionDays": 30,
+  "auditRetentionDays": 365,
   "trashDays": 30,
   "versionsKept": 30,
   "membersMax": 200,

@@ -8,6 +8,7 @@ const { containsText, normalize } = require('./search');
 const limits = require('../limits.json');
 const { effectivePlan, limitsFor } = require('./plans');
 const { memberRoutes } = require('./routes-members');
+const { createAudit } = require('./audit');
 
 // A board keeps its scene in the source and may be larger than the text of a diagram.
 const needSourceFits = (kind, source) => {
@@ -44,6 +45,7 @@ const startOfUtcDay = (at) => {
 
 function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits = limits, mailer, logger = console, siteUrl = '', limit }) {
   const router = express.Router();
+  const audit = createAudit({ db, now });
   const { sequelize, Project, ProjectMember, ProjectVersion, User } = db;
   async function snapshot(project, transaction) {
     await ProjectVersion.create(
@@ -177,6 +179,7 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
         await needRoom(req.user.id, bytesOf(input.source ?? '') * 2, transaction);
         const created = await Project.create({ ...input, ownerId: req.user.id }, { transaction });
         await snapshot(created, transaction);
+        await audit.record({ projectId: created.id, actorId: req.user.id, action: 'project.created' }, transaction);
         return created;
       });
     } catch (err) {
@@ -216,7 +219,10 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
       await needRoom(project.ownerId, length + Math.max(0, length - bytesOf(project.source)), transaction);
       const [changed] = await Project.update(next, { where: { id: project.id, rev: project.rev }, hooks: false, transaction });
       await project.reload({ transaction });
-      if (changed) await snapshot(project, transaction);
+      if (changed) {
+        await snapshot(project, transaction);
+        await audit.record({ projectId: project.id, actorId: req.user.id, action: 'project.updated' }, transaction);
+      }
       return changed;
     });
     if (!saved) {
@@ -236,14 +242,20 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     const { project, access } = await load(req);
     need(access, 'delete');
     // One conditional write: a parallel DELETE that has removed the row meanwhile turns this into a 404, not a 200 for a project that is gone.
-    if (!project.deletedAt) await setTrashed(project, new Date());
+    if (!project.deletedAt) {
+      await setTrashed(project, new Date());
+      await audit.record({ projectId: project.id, actorId: req.user.id, action: 'project.trashed' });
+    }
     res.json({ project: serialize(project, access.level) });
   });
 
   router.post('/projects/:id/restore', async (req, res) => {
     const { project, access } = await load(req);
     need(access, 'delete');
-    if (project.deletedAt) await setTrashed(project, null);
+    if (project.deletedAt) {
+      await setTrashed(project, null);
+      await audit.record({ projectId: project.id, actorId: req.user.id, action: 'project.restored' });
+    }
     res.json({ project: serialize(project, access.level) });
   });
 
@@ -273,7 +285,7 @@ function projectRoutes({ db, authenticate, now = Date.now, limits: configLimits 
     res.status(204).end();
   });
 
-  memberRoutes({ router, db, authenticate, load, need, mailer, logger, siteUrl, limit, limits: configLimits, now });
+  memberRoutes({ router, db, authenticate, load, need, audit, mailer, logger, siteUrl, limit, limits: configLimits, now });
 
   return router;
 }
