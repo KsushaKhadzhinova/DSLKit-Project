@@ -58,6 +58,7 @@ pg_restore --no-owner --clean --if-exists --dbname "$env:DSLKIT_NEW_DATABASE_URL
 - Neon: проверить глубину истории, при желании продлить (платно), хранить строку подключения только в панелях.
 - Render: Rollback и Manual Deploy, значения переменных (`DATABASE_URL`, `JWT_SECRET`, `RESEND_API_KEY`, `ADMIN_*`). Агент их не читает и не меняет.
 - Cloudflare: правила заголовков для `dslkit.app`, DNS, кэш (см. `docs/audit/SERVER-HEADERS-2026-12-19.md`, локальный документ).
+- T024 (заголовки): на 01.01.2027 `dslkit.app` отдаёт HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, но без `Content-Security-Policy` и `Cross-Origin-Opener-Policy`, хотя они заданы в `render.yaml` (служба `dslkit-site`). Владельцу: в Render открыть dslkit-site, Settings, Headers, сверить с `render.yaml` (Blueprint sync) и сделать Manual Deploy; затем очистить кэш Cloudflare (Purge Everything) и проверить `curl -sI https://dslkit.app/`. Если Cloudflare убирает или переопределяет заголовки, добавить Transform Rule с CSP и COOP из `tools/csp.js`. API (`api.dslkit.app`) теперь отдаёт ещё COOP, CORP, Permissions-Policy.
 - GitHub: ruleset и секреты Actions.
 
 ## Планы без включения платных функций

@@ -21,6 +21,9 @@ function securityHeaders(production) {
       'Cache-Control': 'no-store',
       'Referrer-Policy': 'no-referrer',
       'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Resource-Policy': 'same-site',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
     });
     if (production) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     next();
