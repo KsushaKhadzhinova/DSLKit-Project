@@ -2,7 +2,7 @@ import { readCode, showCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { gate, kindName } from '../utils/palette.js';
 import { isColor, normalizeColor } from '../utils/color.js';
-import { propertiesOf, setColor, setKind, setLabel } from '../utils/node-properties.js';
+import { propertiesOf, setBody, setColor, setKind, setLabel } from '../utils/node-properties.js';
 import { pageLanguage } from '../utils/lang.js';
 import { whereUsed } from '../utils/where-used.js';
 import { linksOf, reverseLink, setLinkLabel } from '../utils/link-properties.js';
@@ -28,6 +28,8 @@ const TEXTS = {
   reverseTitle: { ru: 'Развернуть связь {from} → {to}', en: 'Reverse the link {from} → {to}' },
   linkChanged: { ru: 'Подпись связи {from} → {to} изменена.', en: 'The label of the link {from} → {to} is changed.' },
   linkReversed: { ru: 'Связь {from} → {to} развёрнута.', en: 'The link {from} → {to} is reversed.' },
+  body: { ru: 'Содержимое', en: 'Content' },
+  bodyChanged: { ru: 'Содержимое блока {id} изменено.', en: 'The content of {id} is changed.' },
   hint: { ru: 'Изменение сразу записывается в код; «Отменить» возвращает его.', en: 'A change is written into the code at once; Undo takes it back.' },
   labelChanged: { ru: 'Подпись блока {id} изменена.', en: 'The label of {id} is changed.' },
   kindChanged: { ru: 'Вид блока {id} изменён: {kind}.', en: 'The kind of {id} is changed: {kind}.' },
@@ -82,6 +84,11 @@ export const initEditorProperties = ({ root = document } = {}) => {
   const kindSelect = el('select', 'props__input');
   const labelField = field('label', labelInput);
   const kindField = field('kind', kindSelect);
+  const bodyArea = el('textarea', 'props__input props__body');
+  bodyArea.rows = 5;
+  bodyArea.spellcheck = false;
+  const bodyField = field('body', bodyArea);
+  const bodyLabel = bodyField.querySelector('label');
   const colorInput = el('input', 'props__input props__color');
   colorInput.type = 'color';
   const clearButton = el('button', 'button button--ghost props__clear', t('clear'));
@@ -101,7 +108,22 @@ export const initEditorProperties = ({ root = document } = {}) => {
   linksHeading.id = 'props-links-heading';
   const linksList = el('ul', 'props__links');
   linksList.setAttribute('aria-labelledby', 'props-links-heading');
-  panel.append(heading, idRow, positionField, labelField, kindField, colorField, colorNote, linksHeading, linksList, usedHeading, usedList, hint, message);
+  panel.append(
+    heading,
+    idRow,
+    positionField,
+    labelField,
+    kindField,
+    bodyField,
+    colorField,
+    colorNote,
+    linksHeading,
+    linksList,
+    usedHeading,
+    usedList,
+    hint,
+    message,
+  );
   canvas.append(panel);
 
   let current = null;
@@ -127,6 +149,11 @@ export const initEditorProperties = ({ root = document } = {}) => {
     positionOutput.textContent = properties.position ?? '';
     labelField.hidden = properties.label === null;
     labelInput.value = properties.label === null ? '' : properties.label.replace(/\n/g, ' ');
+    bodyField.hidden = properties.body === null;
+    if (properties.body !== null) {
+      bodyLabel.textContent = properties.body.title[lang];
+      bodyArea.value = properties.body.lines.join('\n');
+    }
     kindField.hidden = properties.kinds.length === 0;
     kindSelect.replaceChildren(
       ...properties.kinds.map((keyword) => {
@@ -231,6 +258,21 @@ export const initEditorProperties = ({ root = document } = {}) => {
     if (current === null || propertiesOf(code(), current)?.color === null) return false;
     return apply(setColor(code(), current, null), t('colorCleared', { id: current }));
   };
+  const changeBody = () => {
+    if (current === null) return false;
+    const known = propertiesOf(code(), current)?.body;
+    const lines = bodyArea.value.split('\n');
+    if (
+      known &&
+      lines
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join('\n') === known.lines.join('\n')
+    )
+      return false;
+    return apply(setBody(code(), current, lines), t('bodyChanged', { id: current }));
+  };
+  bodyArea.addEventListener('change', changeBody);
   colorInput.addEventListener('change', () => changeColor());
   clearButton.addEventListener('click', clearColor);
   labelInput.addEventListener('change', changeLabel);
@@ -244,5 +286,5 @@ export const initEditorProperties = ({ root = document } = {}) => {
   // The palette announces the block that is selected; a run rewrites the lines, so the fields are read again.
   page.addEventListener('dslkit:pick', (event) => show(/** @type {CustomEvent} */ (event).detail?.id ?? null));
   page.addEventListener('dslkit:run', () => current !== null && show(current));
-  return { show, changeLabel, changeKind, changeColor, clearColor, current: () => current };
+  return { show, changeBody, changeLabel, changeKind, changeColor, clearColor, current: () => current };
 };

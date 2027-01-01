@@ -485,4 +485,5 @@ Goldens
 clob
 floa
 doub
+upsert
 dateonly
