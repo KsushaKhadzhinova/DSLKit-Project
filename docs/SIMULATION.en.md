@@ -47,3 +47,13 @@ Example: `task a "Check" duration=3 cost=10 resource=clerk`. In a Petri net the 
 - **Cost of a pass** is the sum of `cost` over all executions (an element in a loop counts as often as it fired). Idle cost and a resource rate per time unit are not computed.
 - One pass: a single token at the start, no queue of cases. An exclusive gateway takes the first choice in the code, as in the player; probabilities and distributions come with Monte Carlo (SM3).
 - When the run stops at the limit or at a deadlock, the numbers count up to that point and the section says so.
+
+### Bottleneck (SM4)
+
+Under the totals of the "Calculation" section a "Bottleneck" text with the reason is shown. The search order:
+
+1. The most loaded resource (load above 0): its load, busy time, capacity and share of the cycle are shown; tasks wait until it is free.
+2. Otherwise the element with the longest waiting: the waiting and its share of the cycle time.
+3. Otherwise the longest element: its time and share of the cycle.
+
+If there is no time, waiting or busy resource, the section says there is no bottleneck. Logic: `site/js/simulation/bottleneck.js`.

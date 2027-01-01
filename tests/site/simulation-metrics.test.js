@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom';
 import * as fc from 'fast-check';
 import { parseDiagram } from '../../site/js/notations/index.js';
 import { calculate, calculateTrace, ignoredAttrs } from '../../site/js/simulation/metrics.js';
+import { findBottleneck } from '../../site/js/simulation/bottleneck.js';
 import { renderMetrics } from '../../site/js/components/simulation-metrics-view.js';
 import { render } from '../../site/js/components/model-panel-view.js';
 
@@ -169,4 +170,36 @@ test('the tab "Model" shows the calculation after the simulation', () => {
     highlight: () => {},
   });
   assert.ok(body.querySelector('.simulation-metrics'));
+});
+
+test('bottleneck: the most loaded resource, then the longest waiting, then the longest element', () => {
+  const byResource = findBottleneck(calculate(FORK));
+  assert.equal(byResource.kind, 'resource');
+  assert.equal(byResource.name, 'r');
+  assert.equal(byResource.load, 100);
+  assert.equal(byResource.share, 100);
+  const byElement = findBottleneck(calculate(FREE));
+  assert.equal(byElement.kind, 'element');
+  assert.equal(byElement.name, 'b');
+  assert.equal(byElement.share, 100);
+  const byWait = findBottleneck({
+    cycleTime: 10,
+    resources: [],
+    elements: [
+      { label: 'x', wait: 4, duration: 1 },
+      { label: 'y', wait: 2, duration: 9 },
+    ],
+  });
+  assert.deepEqual(byWait, { kind: 'wait', name: 'x', wait: 4, share: 40, cycle: 10 });
+  assert.equal(findBottleneck({ cycleTime: 0, resources: [{ load: 0 }], elements: [{ label: 'z', wait: 0, duration: 0 }] }), null);
+  assert.equal(findBottleneck({ cycleTime: 0, resources: [], elements: [] }), null);
+  assert.equal(findBottleneck({ cycleTime: 0, resources: [], elements: [{ label: 'w', wait: 1, duration: 0 }] }).share, 0);
+});
+
+test('the view names the bottleneck in both languages', () => {
+  const code = ['diagram bpmn "x"', 'start s', 'task a "A" duration=3 resource=r', 'end e', 'flow s -> a', 'flow a -> e'].join(NL);
+  assert.match(renderMetrics({ root: doc(), lang: 'ru', code }).textContent, /Узкое место[\s\S]*Ресурс «r»: загрузка 100%/);
+  assert.match(renderMetrics({ root: doc(), lang: 'en', code }).textContent, /Bottleneck[\s\S]*Resource "r": load 100%/);
+  const idle = ['diagram bpmn "x"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow a -> e'].join(NL);
+  assert.match(renderMetrics({ root: doc(), lang: 'en', code: idle }).textContent, /No bottleneck/);
 });
