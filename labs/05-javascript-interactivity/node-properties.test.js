@@ -12,6 +12,7 @@ test('a block with a label and several kinds reports its keyword, kinds and labe
     keyword: 'process',
     kinds: ['entity', 'process', 'store'],
     label: 'Take payment',
+    body: null,
     position: null,
     color: null,
     colorSupported: true,
@@ -70,4 +71,21 @@ test('the position of a block is read from pos=XxY of its line, and is null with
   assert.equal(propertiesOf(DFD, '2').position, null);
   const quoted = DFD.replace('process 2 "Take payment"', 'process 2 "a pos=1x1 b"');
   assert.equal(propertiesOf(quoted, '2').position, null);
+});
+
+test('the body of a class, an entity and a box is read and written back', async () => {
+  const { bodyOf, setBody } = await import('../../site/js/utils/node-properties.js');
+  const code =
+    'diagram uml class "A"\nclass A {\n  + x: int\n}\nabstract class B {\n  + run(): void\n}\nclass C\ninterface I {\n}\nentity E {\n  id: int pk\n}\nbox F "F" {\n}\nclass U {\n';
+  assert.deepEqual(bodyOf(code, 'A'), { title: { ru: 'Члены класса', en: 'Members' }, lines: ['+ x: int'] });
+  assert.equal(bodyOf(code, 'B').title.en, 'Members');
+  assert.equal(bodyOf(code, 'C'), null);
+  assert.equal(bodyOf(code, 'U'), null);
+  assert.equal(bodyOf(code, 'none'), null);
+  assert.equal(bodyOf(code, 'I').title.ru, 'Члены интерфейса');
+  assert.equal(bodyOf(code, 'E').title.en, 'Fields');
+  assert.equal(bodyOf(code, 'F').title.en, 'ICOM arrows');
+  assert.equal(bodyOf('x\nstate S {\n}\n', 'S').title.en, 'Content');
+  assert.equal(setBody(code, 'A', ['+ y: str', '', '}', ' + z: int ', 'x {']).split('\n').slice(1, 5).join('|'), 'class A {|  + y: str|  + z: int|}');
+  assert.equal(setBody(code, 'C', ['a']), null);
 });

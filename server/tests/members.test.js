@@ -135,11 +135,12 @@ describe('permission rules', () => {
   test('each member role gives exactly its rights', () => {
     for (const role of MEMBER_ROLES) assert.deepEqual(projectAccess({ id: 'a', role: 'user' }, project(), { role }), { ...PROJECT_RIGHTS[role], level: role });
   });
-  test('a shared project: readers see it, a server editor writes; a member keeps the higher right', () => {
+  test('a shared project: readers see it, a server editor writes; a member keeps exactly the role the owner gave (B-01)', () => {
     const shared = project({ visibility: 'shared' });
     assert.equal(projectAccess({ id: 'a', role: 'user' }, shared, null).level, 'viewer');
     assert.equal(projectAccess({ id: 'a', role: 'editor' }, shared, null).level, 'editor');
-    assert.equal(projectAccess({ id: 'a', role: 'editor' }, shared, { role: 'viewer' }).write, true);
+    assert.equal(projectAccess({ id: 'a', role: 'editor' }, shared, { role: 'viewer' }).write, false);
+    assert.equal(projectAccess({ id: 'a', role: 'user' }, shared, { role: 'editor' }).write, true);
     assert.equal(projectAccess({ id: 'a', role: 'user' }, shared, { role: 'commenter' }).level, 'commenter');
   });
   test('the older access form follows the role', () => {

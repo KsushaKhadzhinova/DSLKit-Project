@@ -25,11 +25,13 @@ import { initDiagramRunner } from './components/diagram-runner.js';
 import { initEditor } from './components/editor.js';
 import { initCodeInput } from './components/code-input.js';
 import { initCodeComplete } from './components/code-complete.js';
+import { initCodeSearch } from './components/code-search.js';
 import { initWhatsNew } from './components/whats-new.js';
 import { initEditorActions } from './components/editor-actions.js';
 import { initEditorPalette } from './components/editor-palette.js';
 import { initEditorProperties } from './components/editor-properties.js';
 import { initEditorProjects } from './components/editor-projects.js';
+import { initTextStyle } from './components/text-style.js';
 import { initEditorTools } from './components/editor-tools.js';
 import { initExport } from './components/export-menu.js';
 import { initImport } from './components/import-menu.js';
@@ -93,8 +95,10 @@ export const COMPONENTS = [
   initAccountTransfer,
   initEditor,
   initEditorProjects,
+  initTextStyle,
   initCodeInput,
   initCodeComplete,
+  initCodeSearch,
   initEditorActions,
   initEditorTools,
   initAutomation,

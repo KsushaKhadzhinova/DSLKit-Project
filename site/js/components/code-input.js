@@ -45,10 +45,17 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     const { line } = position();
     remote?.querySelectorAll('[data-line]').forEach((item) => item.classList.toggle('notation__item--linked', item.dataset.line === String(line)));
   };
+  // The cursor came to a line with an error: the text of the error is read out through the live status of the problems panel.
+  const announceError = (line) => {
+    const message = codeLines.children[line - 1]?.dataset.message;
+    const status = page.querySelector('.problems__status');
+    if (message && status && status.textContent !== message) status.textContent = message;
+  };
   const showCursor = () => {
     markLinked();
     if (!cursor) return;
     const { line, column } = position();
+    announceError(line);
     cursor.textContent = cursor.textContent.replace(CURSOR_PATTERN[lang], CURSOR_TEXT[lang](line, column));
   };
 
