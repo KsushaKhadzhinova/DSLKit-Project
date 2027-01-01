@@ -450,6 +450,15 @@
   box-shadow: inset 3px 0 var(--color-error);
 }
 
+/* The error is also written after the code, so it is not told by colour alone. */
+.code__line--error::after {
+  content: '⊗ ' attr(data-message);
+  margin-left: var(--space-4);
+  color: var(--color-code-text);
+  font-style: italic;
+  text-decoration: underline wavy var(--color-error);
+}
+
 .code__keyword {
   color: var(--color-code-text);
   color: color-mix(in srgb, var(--color-primary) 45%, var(--color-code-text));
@@ -3445,4 +3454,50 @@ textarea.dialog__input {
   max-width: 100%;
   min-height: 2.75rem;
   font: inherit;
+}
+
+/* Find and replace and the folding of the code. */
+.code-search {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.code-search[hidden] {
+  display: none;
+}
+.code-search__field {
+  min-width: 10ch;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+.code-search__button {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.code__line--folded code::after {
+  content: ' … }';
+  color: var(--color-text-muted, currentColor);
+}
+
+.props__body {
+  font-family: var(--font-mono, monospace);
+  resize: vertical;
+  min-height: 5rem;
 }
