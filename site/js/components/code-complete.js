@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { KEYWORDS } from '../notations/templates.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 
@@ -23,6 +22,11 @@ const trailingWord = (text) => {
 
 // The word before the caret and the places it can be completed from: a word at the start of a line is a keyword of the language,
 // a word further along is a name already used in the code (a block, a class, a participant).
+/**
+ * @param {string} text
+ * @param {number} caret
+ * @returns {{ word: string, items: { value: string, kind: string }[] } | null}
+ */
 export const suggestionsFor = (text, caret) => {
   const before = text.slice(0, caret);
   const word = trailingWord(before);
@@ -42,11 +46,12 @@ export const suggestionsFor = (text, caret) => {
 
 // A list under the line that is typed: Arrow keys choose, Enter inserts the suggestion that was chosen with them, Tab inserts the first or the chosen one, Escape closes.
 // Enter alone stays a line break, so typing a whole line by hand never swaps a word for a suggestion. It never changes the code by itself.
+/** @param {{ root?: Document }} [options] */
 export const initCodeComplete = ({ root = document } = {}) => {
   const page = root.querySelector('.app-page--editor');
-  const input = page?.querySelector('.code__input');
-  const code = page?.querySelector('.code');
-  const codeLines = page?.querySelector('.code__lines');
+  const input = /** @type {HTMLTextAreaElement | null} */ (page?.querySelector('.code__input'));
+  const code = /** @type {HTMLElement | null} */ (page?.querySelector('.code'));
+  const codeLines = /** @type {HTMLElement | null} */ (page?.querySelector('.code__lines'));
   if (!input || !code || !codeLines) return null;
   const lang = pageLanguage(root);
   const list = root.createElement('ul');
@@ -55,6 +60,7 @@ export const initCodeComplete = ({ root = document } = {}) => {
   list.setAttribute('aria-label', pick(TEXTS.label, lang));
   list.hidden = true;
   code.append(list);
+  /** @type {{ word: string, items: { value: string, kind: string }[] } | null} */
   let found = null;
   let chosen = 0;
   let touched = false;
@@ -72,6 +78,7 @@ export const initCodeComplete = ({ root = document } = {}) => {
     });
     input.setAttribute('aria-activedescendant', list.children[chosen].id);
   };
+  /** @param {{ word: string, items: { value: string, kind: string }[] }} result */
   const open = (result) => {
     found = result;
     chosen = 0;
@@ -93,14 +100,16 @@ export const initCodeComplete = ({ root = document } = {}) => {
         return item;
       }),
     );
-    const line = codeLines.children[input.value.slice(0, input.selectionStart).split('\n').length - 1];
+    const line = /** @type {HTMLElement} */ (codeLines.children[input.value.slice(0, input.selectionStart).split('\n').length - 1]);
     list.style.top = `${line.offsetTop + line.offsetHeight}px`;
     list.hidden = false;
     paint();
   };
   const refresh = () => {
     const result =
-      page.dataset.autocomplete !== 'off' && input.selectionStart === input.selectionEnd ? suggestionsFor(input.value, input.selectionStart) : null;
+      /** @type {HTMLElement} */ (page).dataset.autocomplete !== 'off' && input.selectionStart === input.selectionEnd
+        ? suggestionsFor(input.value, input.selectionStart)
+        : null;
     if (result) open(result);
     else close();
   };
@@ -108,7 +117,7 @@ export const initCodeComplete = ({ root = document } = {}) => {
     const { value } = found.items[chosen];
     input.setRangeText(value, input.selectionStart - found.word.length, input.selectionStart, 'end');
     close();
-    input.dispatchEvent(new root.defaultView.Event('input', { bubbles: true }));
+    input.dispatchEvent(new /** @type {Window & typeof globalThis} */ (root.defaultView).Event('input', { bubbles: true }));
   };
 
   input.addEventListener('input', refresh);
