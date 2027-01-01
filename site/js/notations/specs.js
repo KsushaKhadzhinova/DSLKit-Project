@@ -137,7 +137,14 @@ const bpmnGraph = defineGraph({
     end: { shape: 'event-end', size: fixed(36, 36, 'ellipse', 14), text: plain, dot: 'shape=circle, penwidth=3', mermaid: ['([', '])'], plantuml: 'usecase' },
     task: { shape: 'rounded', size: sizer(110, 50, 'box', 16), text: plain, dot: 'shape=box, style=rounded', mermaid: ['(', ')'], plantuml: 'rectangle' },
     dataobject: { shape: 'document', size: sizer(90, 56, 'box', 16), text: plain, dot: 'shape=note', mermaid: ['[/', '/]'], plantuml: 'file' },
-    subprocess: { shape: 'predefined', size: sizer(130, 60, 'box', 16), text: plain, dot: 'shape=box, style="rounded,bold"', mermaid: ['[[', ']]'], plantuml: 'rectangle' },
+    subprocess: {
+      shape: 'predefined',
+      size: sizer(130, 60, 'box', 16),
+      text: plain,
+      dot: 'shape=box, style="rounded,bold"',
+      mermaid: ['[[', ']]'],
+      plantuml: 'rectangle',
+    },
     boundary: {
       shape: 'event-middle',
       size: fixed(36, 36, 'ellipse', 14),
