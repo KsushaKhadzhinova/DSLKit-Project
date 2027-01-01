@@ -38,6 +38,8 @@ const errorMessage = (error) => {
 
 const READY = 'Диаграмма готова.';
 const MAX_CACHED_SVG = 200_000;
+// The parser works in the main thread: about 1 s for 50 KB and 8 s for 1 MB, so a bigger text is not parsed at all.
+export const MAX_SOURCE_CHARS = 200_000;
 
 // The state of the canvas, said at the canvas, in the status bar and in the accessible name of the drawing.
 const ERRORS = 'Есть ошибки, показана последняя успешная диаграмма';
@@ -248,7 +250,16 @@ export const initDiagramRunner = ({
 
   const runUnsafe = async ({ refresh = false } = {}) => {
     showAction();
-    const model = parseDiagram(source());
+    const text = source();
+    if (text.length > MAX_SOURCE_CHARS) {
+      controller?.abort();
+      setBusy(false);
+      status.textContent = ui('tooLarge', { kb: Math.round(text.length / 1000), max: MAX_SOURCE_CHARS / 1000 }, lang);
+      status.dataset.state = 'note';
+      setState('failed');
+      return false;
+    }
+    const model = parseDiagram(text);
     const short = model.notation ? notationShort(model) : '?';
     drawingName = model.title ? `${model.title} (${short})` : short;
     drawingModel = model;
