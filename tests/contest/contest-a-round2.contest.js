@@ -23,13 +23,18 @@ test('B1: a draw.io file with two pages does not lose the second page silently',
 });
 
 test('B2: a plain (not html=1) draw.io label with < and > keeps its text', async () => {
-  const result = await importDiagramFile(drawio(() => box('a', 'a &lt; b and c &gt; d')), { format: 'drawio' });
+  const result = await importDiagramFile(
+    drawio(() => box('a', 'a &lt; b and c &gt; d')),
+    { format: 'drawio' },
+  );
   assert.equal(result.ok, true);
   assert.match(result.code, /a < b and c > d/, result.code);
 });
 
 test('B3: a draw.io line with arrows on both ends gives two edges', async () => {
-  const file = drawio(() => `${box('a', 'A')}${box('b', 'B')}<mxCell id="e" edge="1" source="a" target="b" style="startArrow=classic;endArrow=classic" parent="1"/>`);
+  const file = drawio(
+    () => `${box('a', 'A')}${box('b', 'B')}<mxCell id="e" edge="1" source="a" target="b" style="startArrow=classic;endArrow=classic" parent="1"/>`,
+  );
   const result = await importDiagramFile(file, { format: 'drawio' });
   assert.equal(result.ok, true);
   assert.equal((result.code.match(/^edge /gm) ?? []).length, 2, result.code);
@@ -55,7 +60,6 @@ test('B5: a large diagram exported to Mermaid imports back (the stored code is r
 });
 
 test('B6: escapeXml removes characters that XML 1.0 forbids (draw.io and Visio exports stay well formed)', () => {
-  // eslint-disable-next-line no-control-regex
   assert.doesNotMatch(escapeXml('a\u0001b\u000Bc'), /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/);
 });
 
