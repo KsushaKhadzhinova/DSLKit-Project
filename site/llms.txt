@@ -4,7 +4,7 @@
 
 ## Product
 
-- [Editor](https://dslkit.app/app/editor.html): code on the left, diagram on the right.
+- [Online UML and BPMN diagram editor](https://dslkit.app/app/editor.html): diagram as code, DSL text on the left, the diagram on the right.
 - [Getting started](https://dslkit.app/app/welcome.html): templates for UML, BPMN, ERD, DFD, IDEF0 and Petri nets.
 - [Documentation](https://dslkit.app/app/docs.html): the language, notations and step-by-step guides.
 - [Templates](https://dslkit.app/templates/): ready DSL templates for IDEF0, DFD, BPMN, ERD, Petri nets, UML and GOST flowcharts.

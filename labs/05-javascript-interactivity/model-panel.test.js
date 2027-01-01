@@ -112,3 +112,25 @@ for (const lang of ['ru', 'en']) {
     assert.equal($('.model-panel').hidden, true);
   });
 }
+
+test('the simulation in the tab "Model" marks the nodes with tokens on the canvas', async () => {
+  const { document } = new JSDOM(pages.en, { url: 'http://localhost/' }).window;
+  initEditor({ root: document, storage: createStorage(createMemoryBackend()), setTimer: () => 0, clearTimer: () => {} });
+  initEditorTools({ root: document, storage: createStorage(createMemoryBackend()) });
+  showCode(document, document.querySelector('.code__lines'), src('diagram bpmn "x"', 'start s', 'task a "A"', 'end e', 'flow s -> a', 'flow a -> e'));
+  const canvas = document.createElement('svg');
+  ['s', 'a', 'e'].forEach((id) => {
+    const node = document.createElement('g');
+    node.className = 'notation__node';
+    node.dataset.id = id;
+    canvas.append(node);
+  });
+  document.body.append(canvas);
+  document.querySelector('[data-problems-tab="model"]').click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const marked = (name) => [...document.querySelectorAll(`.notation__node--${name}`)].map((node) => node.dataset.id);
+  assert.deepEqual(marked('token'), ['a']);
+  document.querySelector('.simulation__bar button').click();
+  assert.deepEqual(marked('token'), ['e']);
+  assert.deepEqual(marked('fired'), ['a']);
+});
