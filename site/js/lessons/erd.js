@@ -3,7 +3,7 @@
 const nl = String.fromCharCode(10);
 const src = (...rows) => rows.join(nl);
 const entity = (model, id) => model.entities.find((item) => item.id === id);
-const keys = (item) => (item ? item.attrs.filter((attr) => attr.pk).length : 0);
+const keys = (item) => item.attrs.filter((attr) => attr.pk).length;
 
 export const ERD_LESSON = {
   id: 'erd',
