@@ -1,0 +1,25 @@
+name: Contest C round 2 (optional)
+# Manual only, never required: phone, offline and keyboard tests marked test.fail for defects that exist today.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contest-c2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: testing-course/e2e-pw/package-lock.json
+      - run: npm ci
+        working-directory: testing-course/e2e-pw
+      - run: npx playwright install --with-deps chromium
+        working-directory: testing-course/e2e-pw
+      - run: npx playwright test --config contest-c2.config.js
+        working-directory: testing-course/e2e-pw

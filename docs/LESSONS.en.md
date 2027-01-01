@@ -8,7 +8,7 @@ The code is read by `parseDiagram(source, 'study')`, the strict study mode: the 
 
 ## Progress
 
-In the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] }`. There are no grades and no teacher mode.
+A guest keeps the progress in the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] }`. A signed-in person keeps it on the server too (table `lesson_progress`, `GET` and `PUT /api/lessons/progress`). When the page opens, the local and the server progress are merged both ways: a step done in either place stays done and lands in both. Steps are only added, never removed. A finished lesson shows a "✓ Done" badge. There are no grades and no teacher mode.
 
 ## The IDEF0 lesson
 
@@ -39,3 +39,12 @@ A step is checked by the `uml-class` rule registry: members, stereotypes, visibi
 Add a file `site/js/lessons/<notation>.js` with the data (steps: `title`, `text`, `task`, `hint`, `start`, `test`, texts in ru and en) and list it in `LESSONS` in `site/js/lessons/engine.js`. Write the step test in `tests/site/lessons.test.js`.
 
 Accessibility: the list and the steps work with the Tab key, the current step has `aria-current="step"`, the result is read through `role="status"`.
+
+## The DFD lesson
+
+File `site/js/lessons/dfd.js`, Yourdon / Gane-Sarson notation.
+
+1. Context diagram: one process 0, two external entities, flows into the system and out of it.
+2. Decomposition: processes 1, 2, 3; a flow has a process at one end at least; a flow has a label.
+3. Data stores D1, D2: a process writes and reads.
+4. Errors: a flow between stores, an unlabelled flow, a "miracle" and a "black hole".

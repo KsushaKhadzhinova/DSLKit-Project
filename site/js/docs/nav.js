@@ -1,4 +1,4 @@
-const LAYOUT = {
+export const LAYOUT = {
   project: [
     { id: 'start', ids: ['what-is-dslkit', 'screens-overview', 'quota', 'faq'] },
     { id: 'projects', ids: ['account-and-storage', 'projects-crudl', 'trash', 'shared-examples', 'my-templates'] },
@@ -35,7 +35,7 @@ const LAYOUT = {
   ],
 };
 
-const LABELS = {
+export const LABELS = {
   ru: {
     groups: {
       start: 'Начало',
