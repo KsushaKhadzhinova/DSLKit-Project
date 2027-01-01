@@ -83,7 +83,7 @@ test('progress lives under dslkit.lessons and survives a broken value', () => {
   lesson.steps.forEach((step) => markDone(storage, lesson, step.id));
   assert.equal(isLessonDone(readProgress(storage), lesson), true);
   assert.equal(lessonById('none'), undefined);
-  assert.equal(LESSONS.length, 3);
+  assert.equal(LESSONS.length, 4);
 });
 
 const pages = { ru: readFileSync('site/app/lessons.html', 'utf8'), en: readFileSync('site/en/app/lessons.html', 'utf8') };
@@ -211,6 +211,52 @@ test('ERD lesson: wrong answers are not done and the rule messages come in the c
   assert.equal(checkStep(normal, normal.start).done, false);
   assert.equal(checkStep(normal, ERD_SOLUTIONS[3].replace('order_id: int pk fk -> Order', 'order_id: int pk')).done, false);
   assert.equal(checkStep(normal, ERD_SOLUTIONS[3].replace('entity OrderItem', 'entity Line')).done, false);
+});
+
+const bpmn = lessonById('bpmn');
+const [events, gateways, pools, messages, bpmnErrors] = bpmn.steps;
+const LABELLED = gateways.start.replace('flow g -> b', 'flow g -> b "yes"').replace('flow g -> f', 'flow g -> f "no"');
+const POOLS = lines(
+  'diagram bpmn "Order"',
+  'pool shop "Shop"',
+  'lane l1 "Sales" pool=shop',
+  'lane l2 "Warehouse" pool=shop',
+  'start s "Order received" lane=l1',
+  'task a "Check order" lane=l1',
+  'task b "Ship" lane=l2',
+  'end e "Done" lane=l2',
+  'flow s -> a',
+  'flow a -> b',
+  'flow b -> e',
+);
+const BPMN_SOLUTIONS = [
+  lines(events.start, 'end e "Done"', 'flow a -> e'),
+  LABELLED,
+  POOLS,
+  lines(messages.start, 'message a -> c "invoice"'),
+  bpmnErrors.start.replace('message a -> e', 'flow a -> e').replace('flow a -> c', 'message a -> c "invoice"'),
+];
+
+test('the BPMN lesson: every step starts undone and its solution passes the rules', () => {
+  bpmn.steps.forEach((step, index) => {
+    assert.equal(checkStep(step, step.start).done, false, step.id);
+    assert.deepEqual(checkStep(step, BPMN_SOLUTIONS[index]), { done: true, messages: [] }, step.id);
+  });
+});
+
+test('the BPMN lesson: wrong diagrams report rules of the registry; a task left undone is not done', () => {
+  assert.match(checkStep(bpmnErrors, bpmnErrors.start, 'en').messages.join(' '), /message flow/);
+  assert.ok(checkStep(gateways, gateways.start, 'ru').messages.length > 0);
+  assert.equal(checkStep(pools, POOLS.replace('lane l2 "Warehouse" pool=shop', '').replace('lane=l2', 'lane=l1')).done, false);
+  assert.equal(checkStep(gateways, LABELLED.replace('exclusive', 'inclusive')).done, false);
+  assert.equal(checkStep(messages, messages.start).done, false);
+});
+
+test('the lesson list shows both lessons', () => {
+  assert.deepEqual(
+    LESSONS.map((item) => item.id),
+    ['idef0', 'uml-class', 'bpmn', 'erd'],
+  );
 });
 
 const uml = lessonById('uml-class');

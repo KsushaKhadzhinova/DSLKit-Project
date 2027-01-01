@@ -64,3 +64,17 @@ test('a PDF page larger than the viewer limit is scaled down with the same propo
   assert.match(pdf, new RegExp(`/MediaBox \\[0 0 ${MAX_PAGE_POINTS} ${MAX_PAGE_POINTS / 2}\\]`));
   assert.match(pdf, new RegExp(`q ${MAX_PAGE_POINTS} 0 0 ${MAX_PAGE_POINTS / 2} 0 0 cm`));
 });
+
+test('a JPEG size is found past fill bytes and markers without a length', () => {
+  const filled = Uint8Array.from([
+    0xff, 0xd8, 0xff, 0xff, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0xff, 0x01, 0xff, 0xd0, 0xff, 0xc0, 0x00, 0x0b, 8, 0x00, 0x1e, 0x00, 0x32, 3, 0, 0, 0, 0xff, 0xd9,
+  ]);
+  assert.deepEqual(jpegSize(filled), { height: 30, width: 50 });
+});
+
+test('a JPEG whose scan or end comes before any frame header has no size', () => {
+  const scan = Uint8Array.from([0xff, 0xd8, 0xff, 0xda, 0x00, 0x04, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const end = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(jpegSize(scan), null);
+  assert.equal(jpegSize(end), null);
+});

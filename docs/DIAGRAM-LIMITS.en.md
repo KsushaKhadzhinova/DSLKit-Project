@@ -21,6 +21,8 @@ A mind map has exactly one `root`. A second root is refused with: "A mind map ne
 - UML use case: an association joins an actor and a use case, `include` and `extend` join use cases only, generalization joins elements of one kind. The system boundary is not drawn.
 - UML class: unknown references, inheritance cycles, duplicate members and invalid multiplicities are reported.
 
+- Mermaid import: a link without an arrow (`---`, `===`, `-.-`) gives an undirected graph (`mode undirected`) when all edges are such; mixed with arrows, the arrows stay and `---` is listed as skipped. A two-way arrow (`<-->`) gives two edges. A line with a node whose id cannot be read (for example an emoji) is listed as skipped. A PlantUML diagram of blocks (`rectangle`, `node` and so on) is not imported as a sequence diagram.
+
 ## Checks
 
 - `testing-course/full/palette-all-e2e.py` clicks every palette button of every notation (Russian and English starters), then selects, moves, deletes the new element and reloads the saved project.
