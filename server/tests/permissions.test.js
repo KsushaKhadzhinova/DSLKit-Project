@@ -71,3 +71,13 @@ for (const file of ['ROLES.md', 'ROLES.en.md']) {
     }
   });
 }
+
+test('a member keeps the role the owner gave, whatever the account role (B-01)', () => {
+  const p = project({ visibility: 'shared' });
+  for (const role of ['viewer', 'commenter']) {
+    const a = projectAccess(user('editor'), p, { role });
+    assert.equal(a.level, role);
+    assert.equal(a.write, false);
+  }
+  assert.equal(projectAccess(user('user'), p, { role: 'editor' }).write, true);
+});
