@@ -24,7 +24,7 @@ const TEXT = {
     printing: 'Открыт диалог печати.',
     failed: 'Не удалось подготовить файл. Попробуйте ещё раз.',
     colorDropped: 'Цвет блоков не попадёт в файл.',
-    lastGood: 'Есть ошибки в коде: будет выгружена последняя успешная диаграмма.',
+    lastGood: 'Есть ошибки в коде: будет выгружена последняя успешная схема.',
     typeDropped: (format) => `${format} не хранит тип нотации: другие программы прочтут схему как обычную; DSLKit вернёт тип из строки с кодом в конце файла.`,
     typeNote: 'Mermaid и PlantUML не хранят тип нотации этой диаграммы: в другой программе схема откроется как обычная, DSLKit вернёт тип из кода в файле.',
     colorNote: 'У этой нотации цвет блоков не попадёт в PlantUML и Mermaid: файл будет без цвета.',
@@ -308,6 +308,17 @@ export const initExport = ({
     else if (shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text).notationLost)) shown = TEXT[lang].typeNote;
     shown = kept === null ? shown : `${TEXT[lang].lastGood} ${shown}`.trim();
     if (note) note.textContent = shown;
+    // Every button of the drawing (SVG, PNG and the rest) carries the same label before the click, not only after the file is made.
+    buttons.forEach((button) => {
+      if (textButtons.includes(button) && button.title !== '') return;
+      if (kept === null) {
+        button.removeAttribute('data-last-good');
+        button.removeAttribute('title');
+      } else {
+        button.dataset.lastGood = 'true';
+        button.title = TEXT[lang].lastGood;
+      }
+    });
     return shown;
   };
 
