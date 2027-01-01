@@ -49,8 +49,7 @@ describe('roles and revocation take effect at once', () => {
   });
   after(() => ctx.s.close());
   const put = (token, body) => ctx.s.api('PATCH', `/api/projects/${ctx.project.id}`, { token, body });
-  const comments = (token, body, method = 'POST', suffix = '') =>
-    ctx.s.api(method, `/api/projects/${ctx.project.id}/comments${suffix}`, { token, body });
+  const comments = (token, body, method = 'POST', suffix = '') => ctx.s.api(method, `/api/projects/${ctx.project.id}/comments${suffix}`, { token, body });
 
   test('a demoted editor cannot save or comment any more', async () => {
     const who = await ctx.join('editor');
@@ -151,7 +150,9 @@ describe('comment notices', () => {
     const res = await ctx.s.api('POST', `/api/projects/${ctx.project.id}/comments`, { token: editor.token, body: { body: 'look here' } });
     assert.equal(res.status, 201);
     await wait();
-    const to = notices().map((l) => l.to).sort();
+    const to = notices()
+      .map((l) => l.to)
+      .sort();
     assert.deepEqual(to, [ctx.owner.email, viewer.email].sort());
   });
 
@@ -161,7 +162,12 @@ describe('comment notices', () => {
     const before = notices().length;
     await ctx.s.api('POST', `/api/projects/${ctx.project.id}/comments`, { token: ctx.owner.token, body: { body: 'after removal' } });
     await wait();
-    assert.equal(notices().slice(before).some((l) => l.to === gone.email), false);
+    assert.equal(
+      notices()
+        .slice(before)
+        .some((l) => l.to === gone.email),
+      false,
+    );
   });
 
   test('DEFECT N1 (hardening): a project title with a line break is refused, it goes into the subject of the letters', async () => {
