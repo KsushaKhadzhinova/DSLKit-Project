@@ -47,3 +47,12 @@ Example: `task a "Check" duration=3 cost=10 resource=clerk`. In a Petri net the 
 - **Cost of a pass** is the sum of `cost` over all executions (an element in a loop counts as often as it fired). Idle cost and a resource rate per time unit are not computed.
 - One pass: a single token at the start, no queue of cases. An exclusive gateway takes the first choice in the code, as in the player; probabilities and distributions come with Monte Carlo (SM3).
 - When the run stops at the limit or at a deadlock, the numbers count up to that point and the section says so.
+
+## Comparison "what if" (SM5)
+
+The section "Comparison „what if“" in the tab "Model" puts the SM2 figures of two versions of a model side by side: the current one and a changed copy of the code. The copy sits in the field under the heading and starts equal to the current code; the table is recalculated on every edit. Code: `site/js/simulation/compare.js` (pure functions `compareModels`, `compareResults`, `compareValue`), view: `site/js/components/simulation-compare-view.js`.
+
+- Compared: cycle time, waiting (total), cost of a pass, the number of steps and the load of every resource. A resource that is missing from one version counts there with a load of 0.
+- For every figure the values "Current" and "Changed" are shown, the difference in numbers and in percent of the current value. When the current value is 0, the percent is undefined and shown as "—". For load the difference is given in percentage points.
+- Both versions take the first-choice rule, as the SM2 calculation does; the assumptions are the same. When the run of either version stops at the limit or at a deadlock, the section says so.
+- A version that cannot be played (errors in the code, no start) is not calculated: the section shows a hint in place of the table. The current code stays untouched, and the copy lives only while the tab is open.
