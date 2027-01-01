@@ -395,6 +395,7 @@ Sources: [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 **What the editor checks**
 
 - Relationship labels, a database as initiator, isolated elements. Technology is not checked.
+- C4 levels (experimental, rules `verified: false`): a system mixed with containers, components or code; step numbers of a dynamic diagram (present, not repeated); a `runs` link goes from a deployment node to what runs on it.
 
 Sources: [C4 model, notation](https://c4model.com/diagrams/notation)
 
@@ -453,3 +454,23 @@ Sources: [Nüttgens, Rump: EPC syntax and semantics](https://www.bwl.uni-hamburg
 **What the editor checks**
 
 - Numbers and order of the estimates, loops, several starts or ends, isolated work; the critical path is given as a hint.
+
+## RACI (`raci`)
+
+**Rules**
+
+- No formal standard (a project-management convention, not confirmed against an original): a task has exactly one accountable role (A) and at least one responsible role (R); C consults, I is informed; a role leads to a task.
+
+**What the editor checks**
+
+- Several A in a task, links in the wrong direction (errors); a task without A or R, repeated links, roles without tasks (warnings).
+
+## WBS (`wbs`)
+
+**Rules**
+
+- Source: MIL-STD-881, Work Breakdown Structures for Defense Materiel Items (US Department of Defense), clause not confirmed against the original. A tree with one root: the project, deliverables, work packages as leaves; the parts of a block cover the whole of it (the 100% rule); codes continue the code of the parent.
+
+**What the editor checks**
+
+- One root, one parent per block, loops, blocks outside the tree, effort as a number (errors); parts of a work package, a cut into one part, a deliverable without packages, the sum of effort, the numbering of codes (warnings).

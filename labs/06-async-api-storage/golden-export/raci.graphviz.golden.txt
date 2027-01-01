@@ -1,0 +1,29 @@
+digraph diagram {
+  rankdir=LR;
+  node [fontname="Helvetica"];
+  edge [fontname="Helvetica", fontsize=10];
+  label="Release responsibilities";
+  labelloc=t;
+  n0 [label="Project manager", shape=box];
+  n1 [label="Developer", shape=box];
+  n2 [label="Tester", shape=box];
+  n3 [label="Operations", shape=box];
+  n4 [label="Plan the release", shape=box];
+  n5 [label="Build the version", shape=box];
+  n6 [label="Test the version", shape=box];
+  n7 [label="Deploy to production", shape=box];
+  n0 -> n4 [arrowhead=normal, label="A"];
+  n0 -> n4 [arrowhead=normal, label="R"];
+  n1 -> n4 [arrowhead=normal, label="C"];
+  n2 -> n4 [arrowhead=normal, label="I"];
+  n0 -> n5 [arrowhead=normal, label="A"];
+  n1 -> n5 [arrowhead=normal, label="R"];
+  n3 -> n5 [arrowhead=normal, label="I"];
+  n2 -> n6 [arrowhead=normal, label="A"];
+  n2 -> n6 [arrowhead=normal, label="R"];
+  n1 -> n6 [arrowhead=normal, label="C"];
+  n3 -> n7 [arrowhead=normal, label="A"];
+  n3 -> n7 [arrowhead=normal, label="R"];
+  n1 -> n7 [arrowhead=normal, label="C"];
+  n0 -> n7 [arrowhead=normal, label="I"];
+}

@@ -15,7 +15,7 @@ test('initialize answers the version the client asks for, else the newest', asyn
 
 test('ping, tools/list and tools/call work; a notification gets no answer', async () => {
   assert.deepEqual((await handleMessage({ jsonrpc: '2.0', id: 1, method: 'ping' })).result, {});
-  assert.equal((await handleMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).result.tools.length, 7);
+  assert.equal((await handleMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).result.tools.length, 9);
   assert.equal(await handleMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
   const called = await handleMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_notations' } });
   assert.equal(called.result.content[0].type, 'text');

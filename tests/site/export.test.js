@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { showCode } from '../../site/js/components/code-lines.js';
 import { NOTATIONS, TEMPLATES, parseDiagram } from '../../site/js/notations/index.js';
-import { SYNC_DELAY_MS, initExport } from '../../site/js/components/export-menu.js';
+import { REVOKE_DELAY_MS, SYNC_DELAY_MS, download, initExport } from '../../site/js/components/export-menu.js';
 import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from '../../site/js/utils/exporters.js';
 
 const editorHtml = readFileSync('site/app/editor.html', 'utf8');
@@ -217,7 +217,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   context.document.querySelector('[data-export="svg"]').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(context.saved.length, 1);
-  assert.equal(context.document.querySelectorAll('[data-export]').length, 13);
+  assert.equal(context.document.querySelectorAll('[data-export]').length, 16);
   const english = editor(editorHtmlEn);
   english.remote.hidden = true;
   await english.api.exportAs('svg');
@@ -225,7 +225,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   draw(english);
   await english.api.exportAs('svg');
   assert.match(english.status.textContent, /^File .*\.svg saved\.$/);
-  assert.equal(english.document.querySelectorAll('[data-export]').length, 13);
+  assert.equal(english.document.querySelectorAll('[data-export]').length, 16);
 });
 
 test('the file is handed to the browser as a download link', () => {
@@ -239,6 +239,8 @@ test('the file is handed to the browser as a download link', () => {
   window.HTMLAnchorElement.prototype.click = function click() {
     calls.push(['click', this.download, this.href]);
   };
+  const timers = [];
+  window.setTimeout = (callback, delay) => timers.push([callback, delay]);
   const api = initExport({ root: window.document });
   const remote = window.document.querySelector('.canvas__remote');
   remote.hidden = false;
@@ -247,8 +249,11 @@ test('the file is handed to the browser as a download link', () => {
     assert.deepEqual(calls, [
       ['create', 'image/svg+xml'],
       ['click', 'order-process.svg', 'blob:test/1'],
-      ['revoke', 'blob:test/1'],
     ]);
+    assert.equal(timers.length, 1);
+    assert.equal(timers[0][1], REVOKE_DELAY_MS);
+    timers[0][0]();
+    assert.deepEqual(calls.at(-1), ['revoke', 'blob:test/1']);
     assert.equal(window.document.querySelector('a[download]'), null, 'the link is removed again');
   });
 });
@@ -390,6 +395,20 @@ test('PDF export puts the picture on a page of the size of the drawing', async (
   const broken = editor(editorHtml, { imageWindow: imageWindow() });
   draw(broken);
   assert.equal(await broken.api.exportAs('pdf'), false);
+});
+
+test('documentation export makes Markdown, a Word file and a PDF sheet with the frame', async () => {
+  const context = editor(editorHtml, { imageWindow: imageWindow({ content: JPEG }) });
+  draw(context);
+  assert.equal(await context.api.exportAs('doc-md'), true);
+  assert.match(context.saved[0].name, /\.md$/);
+  assert.match(await context.saved[0].blob.text(), /\*\*Таблица 1 – Блоки диаграммы\*\*/);
+  assert.equal(await context.api.exportAs('doc-docx'), true);
+  assert.match(context.saved[1].name, /\.docx$/);
+  assert.equal(context.saved[1].blob.type, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  assert.equal(await context.api.exportAs('doc-pdf'), true);
+  assert.equal(context.saved[2].blob.type, 'application/pdf');
+  assert.match(await context.saved[2].blob.text(), /^%PDF-1\.4[\s\S]*\/MediaBox \[0 0 \d+ \d+\]/);
 });
 
 test('ZIP export holds the code, the drawing in every form and the text formats of the notation', async () => {
@@ -551,4 +570,86 @@ test('the print frame is removed after the print dialog, and a page without the 
   assert.equal(calls[1], 'print');
   calls[0]();
   assert.equal(window.document.querySelector('iframe'), null);
+});
+
+test('a size given as a share of the parent is not taken as pixels', () => {
+  const window = blank();
+  assert.deepEqual(sizeOf(svgOf(window, 'width="100%" height="100%"')), { width: 800, height: 600 });
+  assert.deepEqual(sizeOf(svgOf(window, 'width="100%" height="300"')), { width: 800, height: 300 });
+});
+
+test('a very small drawing still gets a canvas of one pixel at least', async () => {
+  const { window, drawn } = imageWindow();
+  await rasterize({ svg: svgOf(window, 'viewBox="0 0 0.2 0.2"'), window, scale: 1 });
+  assert.deepEqual([drawn.canvas.width, drawn.canvas.height], [1, 1]);
+});
+
+test('the temporary address of a download is revoked after the click, not during it', async () => {
+  const window = blank();
+  const calls = [];
+  window.URL.createObjectURL = () => 'blob:one';
+  window.URL.revokeObjectURL = (address) => calls.push(address);
+  window.HTMLAnchorElement.prototype.click = function click() {
+    calls.push(`click:${this.download}:${this.href}`);
+  };
+  download(window.document, 5)(new window.Blob(['x']), 'a.png');
+  assert.deepEqual(calls, ['click:a.png:blob:one']);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.deepEqual(calls, ['click:a.png:blob:one', 'blob:one']);
+  assert.equal(window.document.querySelector('a'), null);
+});
+
+test('the theme chosen in the menu colours the exported SVG, HTML and draw.io files', async () => {
+  const context = editor(editorHtml);
+  draw(context);
+  const select = context.document.querySelector('[data-export-theme]');
+  assert.deepEqual(
+    [...select.options].map((option) => option.value),
+    ['light', 'dark', 'gost', 'print'],
+  );
+  select.value = 'dark';
+  await context.api.exportAs('svg');
+  assert.match(await context.saved.at(-1).blob.text(), /data-theme-background="dark"[^>]*fill="#111827"|fill="#111827"/);
+  await context.api.exportAs('html');
+  assert.match(await context.saved.at(-1).blob.text(), /figure\{[^}]*background:#111827/);
+  await context.api.exportAs('drawio');
+  assert.equal(context.saved.at(-1).blob.type, 'application/vnd.jgraph.mxfile');
+  select.value = 'unknown';
+  await context.api.exportAs('svg');
+  assert.doesNotMatch(await context.saved.at(-1).blob.text(), /data-theme/);
+});
+
+test('the English editor offers the same four themes', () => {
+  const english = editor(editorHtmlEn);
+  assert.equal(english.document.querySelectorAll('[data-export-theme] option').length, 4);
+});
+
+test('the chosen theme is stored and restored, and a broken storage is ignored', () => {
+  const make = (storage) => {
+    const window = new JSDOM(editorHtml, { url: 'http://localhost/' }).window;
+    initExport({ root: window.document, storage });
+    return window.document.querySelector('[data-export-theme]');
+  };
+  const data = {};
+  const storage = { getItem: (key) => data[key] ?? null, setItem: (key, value) => (data[key] = value) };
+  const first = make(storage);
+  first.value = 'gost';
+  first.dispatchEvent(new first.ownerDocument.defaultView.Event('change'));
+  assert.equal(data['dslkit.export-theme'], 'gost');
+  assert.equal(make(storage).value, 'gost');
+  data['dslkit.export-theme'] = 'bogus';
+  assert.equal(make(storage).value, 'light');
+  const broken = {
+    getItem: () => {
+      throw new Error('off');
+    },
+    setItem: () => {
+      throw new Error('off');
+    },
+  };
+  const select = make(broken);
+  assert.equal(select.value, 'light');
+  select.value = 'dark';
+  select.dispatchEvent(new select.ownerDocument.defaultView.Event('change'));
+  assert.equal(select.value, 'dark');
 });
