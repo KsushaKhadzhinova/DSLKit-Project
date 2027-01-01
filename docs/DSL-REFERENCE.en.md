@@ -1373,12 +1373,14 @@ decomposes A1 -> A12
 decomposes A1 -> A13
 ```
 
-### C4 — context and containers
+### C4 — context, containers, components, code, dynamic, deployment
 
 - Header: `diagram c4`
-- Elements: `person`, `system`, `external`, `container`, `component`, `database`
-- Links: `uses`
+- Elements: `person`, `system`, `external`, `container`, `component`, `database`, `code`, `boundary`, `deploy`
+- Links: `uses`, `step`, `runs`
 - Export: graphviz, mermaid, plantuml
+
+The C4 levels are separate diagrams of one notation (experimental, not yet checked against the source). Context: `person`, `system`, `external`. Containers, components, code: `container`, `component`, `database`, `code`; `boundary id "System"` is drawn as a frame round the elements with `in=id`. Dynamic: the link `step a -> b "text" n=1`, numbers in the order of the calls, each once. Deployment: `deploy id "Node"` and the link `runs node -> container`. Do not mix the levels: a system next to containers, components or code gives a warning.
 
 Example:
 
