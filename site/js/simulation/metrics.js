@@ -29,12 +29,15 @@ const capacities = (model) => {
 };
 
 // The tokens that wait in a holder (a node in BPMN, a place in a Petri net) are kept as the moments of their arrival.
+const held = (store, key) => store.get(key) ?? [];
 const takeEarliest = (store, key, count) => {
-  const queue = (store.get(key) ?? []).slice().sort((a, b) => a - b);
+  const queue = held(store, key)
+    .slice()
+    .sort((a, b) => a - b);
   store.set(key, queue.slice(count));
   return queue.slice(0, count);
 };
-const give = (store, key, time, count = 1) => store.set(key, [...(store.get(key) ?? []), ...Array(count).fill(time)]);
+const give = (store, key, time, count = 1) => store.set(key, [...held(store, key), ...Array(count).fill(time)]);
 
 // What a step consumes: BPMN takes one token (a parallel join one per incoming flow), a Petri transition the weight of every incoming arc.
 const consume = (model, store, node) => {

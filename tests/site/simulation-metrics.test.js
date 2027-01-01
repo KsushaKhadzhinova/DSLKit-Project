@@ -97,6 +97,11 @@ test('a loop stops at the limit and reports it', () => {
   assert.ok(r.cycleTime > 0);
 });
 
+test('a resource with no time spent has the load 0', () => {
+  const m = model('diagram bpmn "x"', 'start s', 'task a resource=r', 'end e', 'flow s -> a', 'flow a -> e');
+  assert.deepEqual(calculate(m).resources, [{ name: 'r', capacity: 1, busy: 0, load: 0 }]);
+});
+
 test('bad numbers are taken as 0 and reported', () => {
   const m = model('diagram bpmn "x"', 'start s', 'task a duration=abc cost=-1 capacity', 'end e', 'flow s -> a', 'flow a -> e');
   assert.deepEqual(ignoredAttrs(m), [
