@@ -41,7 +41,7 @@ const checkSection = ({ el, root, lang, code, showLine }) => {
     );
     const go = el('button', 'button button--small', pick(TEXTS.go, lang, { line: item.line }));
     go.type = 'button';
-    go.addEventListener('click', () => showLine(item.line));
+    go.addEventListener('click', () => showLine?.(item.line));
     row.append(go);
     list.append(row);
   });
@@ -62,7 +62,7 @@ const checkSection = ({ el, root, lang, code, showLine }) => {
 };
 
 // The content of the tab "Model" (a separate chunk, loaded on the first open): the metrics of the model that the code describes now.
-export const render = ({ root, lang, body, code, showLine = () => false }) => {
+export const render = ({ root, lang, body, code, showLine }) => {
   const el = (tag, className, text) => {
     const node = root.createElement(tag);
     if (className) node.className = className;

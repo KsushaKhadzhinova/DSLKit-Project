@@ -14,10 +14,7 @@ const REUSED = {
   petri: ['isolated'],
 };
 
-const flowEdges = (model) => {
-  const ids = new Set(model.nodes.filter((node) => node.kind !== 'pool' && node.kind !== 'lane').map((node) => node.id));
-  return model.edges.filter((edge) => edge.kind !== 'message' && ids.has(edge.from) && ids.has(edge.to));
-};
+const flowEdges = (model) => model.edges.filter((edge) => edge.kind !== 'message');
 
 const closure = (seeds, edges, forward) => {
   const seen = new Set(seeds);

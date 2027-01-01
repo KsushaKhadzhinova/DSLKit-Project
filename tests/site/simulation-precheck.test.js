@@ -198,4 +198,6 @@ test('warnings do not block the run, and a notation without a run says so', () =
   const body = defaults.createElement('div');
   render({ root: defaults, lang: 'en', body, code: TEMPLATES.bpmn });
   body.querySelector('.model-panel__check').querySelector('button').click();
+  const bad = draw(TEMPLATES.petri.replace('tokens=2', ''));
+  bad.body.querySelector('.model-panel__issue button').click();
 });
