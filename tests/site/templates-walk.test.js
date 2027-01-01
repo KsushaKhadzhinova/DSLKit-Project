@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { NOTATIONS, NOTATION_KEYS, TEMPLATES, TEMPLATES_RU, formatProblem, generate, hasLocalRenderer, parseDiagram, renderNotation } from '../../site/js/notations/index.js';
+import {
+  NOTATIONS,
+  NOTATION_KEYS,
+  TEMPLATES,
+  TEMPLATES_RU,
+  formatProblem,
+  generate,
+  hasLocalRenderer,
+  parseDiagram,
+  renderNotation,
+} from '../../site/js/notations/index.js';
 
 // A shipped template or example must not raise an error or a warning of the rule registry (hints are allowed).
 const faults = (name, source) =>
