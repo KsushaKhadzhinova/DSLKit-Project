@@ -2844,7 +2844,7 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 .canvas__zoom .button.canvas__zoom-value {
   width: auto;
   min-width: 3rem;
-  padding-inline: 0.375rem;
+  padding-inline: 0.25rem;
   font-size: var(--font-size-small, 0.8125rem);
   font-variant-numeric: tabular-nums;
 }
