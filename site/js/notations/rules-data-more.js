@@ -2000,7 +2000,10 @@ export const MORE_RULES = [
     notations: ['dfd'],
     level: 'warning',
     source: { doc: 'DFD: Gane and Sarson, DeMarco', clause: null, verified: false, origin: 'method' },
-    message: { ru: 'Процессы «{id}» и «{other}» названы одинаково: названия процессов различают', en: 'Processes "{id}" and "{other}" have the same name: process names must differ' },
+    message: {
+      ru: 'Процессы «{id}» и «{other}» названы одинаково: названия процессов различают',
+      en: 'Processes "{id}" and "{other}" have the same name: process names must differ',
+    },
     fix: { ru: 'Переименуйте один из процессов', en: 'Rename one of the processes' },
   },
   {
@@ -2008,7 +2011,10 @@ export const MORE_RULES = [
     notations: ['idef3'],
     level: 'warning',
     source: { doc: 'IDEF3 (IEEE 1320.1.1)', clause: null, verified: false, origin: 'method' },
-    message: { ru: 'Работы «{id}» и «{other}» названы одинаково: названия единиц работы различают', en: 'Units of behavior "{id}" and "{other}" have the same name: unit names must differ' },
+    message: {
+      ru: 'Работы «{id}» и «{other}» названы одинаково: названия единиц работы различают',
+      en: 'Units of behavior "{id}" and "{other}" have the same name: unit names must differ',
+    },
     fix: { ru: 'Переименуйте одну из работ', en: 'Rename one of the units' },
   },
   {
@@ -2016,7 +2022,10 @@ export const MORE_RULES = [
     notations: ['petri'],
     level: 'hint',
     source: { doc: 'Petri nets: ISO/IEC 15909-1', clause: null, verified: false, origin: 'method' },
-    message: { ru: 'У перехода «{id}» нет входных позиций: он срабатывает всегда и порождает фишки', en: 'Transition "{id}" has no input place: it is always enabled and only produces tokens' },
+    message: {
+      ru: 'У перехода «{id}» нет входных позиций: он срабатывает всегда и порождает фишки',
+      en: 'Transition "{id}" has no input place: it is always enabled and only produces tokens',
+    },
     fix: { ru: 'Добавьте дугу из позиции в переход, если это не источник', en: 'Add an arc from a place to the transition unless it is meant as a source' },
   },
   {
