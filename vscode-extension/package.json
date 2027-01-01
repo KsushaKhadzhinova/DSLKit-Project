@@ -1,0 +1,69 @@
+{
+  "name": "dslkit-vscode",
+  "displayName": "DSLKit",
+  "description": "Diagram preview and rule diagnostics for DSLKit files. Not published.",
+  "version": "0.1.0",
+  "publisher": "dslkit",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0",
+    "node": ">=22"
+  },
+  "categories": [
+    "Linters",
+    "Visualization"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onLanguage:dslkit"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "dslkit",
+        "aliases": [
+          "DSLKit"
+        ],
+        "extensions": [
+          ".dsl",
+          ".dslkit"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "dslkit.preview",
+        "title": "DSLKit: Open diagram preview"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "dslkit.preview",
+          "when": "resourceLangId == dslkit",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "DSLKit",
+      "properties": {
+        "dslkit.language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "ru"
+          ],
+          "default": "en",
+          "description": "Language of diagnostic messages."
+        },
+        "dslkit.standard": {
+          "type": "boolean",
+          "default": false,
+          "description": "Check only what the standard requires instead of every rule."
+        }
+      }
+    }
+  }
+}

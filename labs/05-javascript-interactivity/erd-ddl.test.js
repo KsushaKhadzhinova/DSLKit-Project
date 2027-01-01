@@ -157,3 +157,43 @@ test('types with parameters, arrays and broken brackets are read by their base n
   assert.equal(notes.length, 2);
   assert.ok(notes.every((item) => item.includes('is unknown')));
 });
+
+test('an index is made on every foreign key column that no key leads with', () => {
+  const { ddl } = erdToDdl(SHOP, 'en');
+  assert.match(ddl, /CREATE INDEX "Order_user_id_idx" ON "Order" \("user_id"\);/);
+  const keyed = src('diagram erd "K"', 'entity A {', '  id int pk', '}', 'entity B {', '  a_id int pk -> A', '  u int unique -> A', '  g int ak1 -> A', '}');
+  assert.doesNotMatch(erdToDdl(keyed, 'en').ddl, /CREATE INDEX/);
+});
+
+test('the SQLite export uses affinities, keeps foreign keys inline and enables them with PRAGMA', () => {
+  const code = src(
+    'diagram erd "Lite"',
+    'entity A {',
+    '  id int pk',
+    '  b_id int -> B',
+    '  price numeric(10,2)',
+    '  ok boolean',
+    '  note varchar(5)',
+    '  ratio float',
+    '  raw bytea',
+    '}',
+    'entity B {',
+    '  id int pk',
+    '  a_id int -> A',
+    '  odd zzzzzzzz',
+    '}',
+  );
+  const { ok, ddl, notes } = erdToDdl(code, 'en', 'sqlite');
+  assert.equal(ok, true);
+  assert.ok(ddl.startsWith('PRAGMA foreign_keys = ON;'));
+  assert.doesNotMatch(ddl, /ALTER TABLE/);
+  assert.match(ddl, /"price" NUMERIC,/);
+  assert.match(ddl, /"ok" INTEGER,/);
+  assert.match(ddl, /"note" TEXT,/);
+  assert.match(ddl, /"ratio" REAL,/);
+  assert.match(ddl, /"raw" BLOB,/);
+  assert.match(ddl, /FOREIGN KEY \("b_id"\) REFERENCES "B" \("id"\)/);
+  assert.match(ddl, /CREATE INDEX "A_b_id_idx"/);
+  assert.equal(notes.filter((item) => item.includes('unknown to PostgreSQL')).length, 0);
+  assert.equal(erdToDdl('diagram dag "T"', 'en', 'sqlite').ddl, '');
+});
