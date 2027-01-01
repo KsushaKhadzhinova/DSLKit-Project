@@ -31,6 +31,7 @@ const TABLES = [
   'projects',
   'project_members',
   'project_invitations',
+  'share_links',
   'refresh_tokens',
   'request_logs',
   'project_versions',

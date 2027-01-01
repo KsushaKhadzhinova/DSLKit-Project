@@ -88,6 +88,8 @@ const SCHEMAS = {
     role: { rule: oneOf('editor', 'commenter', 'viewer'), required: true },
     language: { rule: oneOf('ru', 'en'), default: 'ru' },
   },
+  shareLink: { days: { integer: true } },
+  shareView: { token: { rule: plain(200), required: true } },
   role: { role: { rule: oneOf('user', 'editor', 'admin'), required: true } },
 };
 

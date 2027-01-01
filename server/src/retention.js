@@ -10,6 +10,7 @@ async function purgeOldRecords({ db, config, now }) {
   await db.RateLimit.destroy({ where: { resetAt: { [Op.lte]: new Date(t) } } });
   await db.EmailConfirmation.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   await db.ProjectInvitation.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
+  await db.ShareLink.destroy({ where: { expiresAt: { [Op.lt]: new Date(t) } } });
   // An account that never confirmed its address frees the address again.
   await db.User.destroy({ where: { emailVerifiedAt: null, createdAt: { [Op.lt]: new Date(t - config.limits.unconfirmedAccountDays * 86400_000) } } });
   const trashed = await db.Project.destroy({ where: { deletedAt: { [Op.lt]: new Date(t - config.limits.trashDays * 86400_000) } } });

@@ -65,6 +65,8 @@ test('the site has the landing pages in both languages, error pages and applicat
     'en/app/reset.html',
     'app/confirm.html',
     'en/app/confirm.html',
+    'app/shared.html',
+    'en/app/shared.html',
     'app/register.html',
     'en/app/register.html',
     'app/docs.html',

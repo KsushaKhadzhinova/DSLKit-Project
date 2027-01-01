@@ -115,6 +115,19 @@ function defineModels(sequelize) {
     },
   );
 
+  // A read-only public link to a project. Only the hash of the token is stored, so a database leak gives no working link.
+  const ShareLink = sequelize.define(
+    'ShareLink',
+    {
+      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+      projectId: { type: DataTypes.UUID, allowNull: false },
+      createdById: { type: DataTypes.UUID, allowNull: false },
+      tokenHash: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+      expiresAt: { type: DataTypes.DATE, allowNull: false },
+    },
+    { tableName: 'share_links', indexes: [{ fields: ['projectId'], name: 'share_links_project' }] },
+  );
+
   // Only a hash of the refresh token is stored, so a database leak does not leak sessions.
   const RefreshToken = sequelize.define(
     'RefreshToken',
@@ -203,6 +216,9 @@ function defineModels(sequelize) {
   ProjectMember.belongsTo(Project, { foreignKey: 'projectId' });
   Project.hasMany(ProjectInvitation, { foreignKey: 'projectId', onDelete: 'CASCADE' });
   ProjectInvitation.belongsTo(Project, { as: 'project', foreignKey: 'projectId' });
+  Project.hasMany(ShareLink, { foreignKey: 'projectId', onDelete: 'CASCADE' });
+  ShareLink.belongsTo(Project, { as: 'project', foreignKey: 'projectId' });
+  User.hasMany(ShareLink, { foreignKey: 'createdById', onDelete: 'CASCADE' });
   User.hasMany(ProjectInvitation, { foreignKey: 'invitedById', onDelete: 'CASCADE' });
   ProjectInvitation.belongsTo(User, { as: 'invitedBy', foreignKey: 'invitedById' });
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
@@ -242,6 +258,7 @@ function defineModels(sequelize) {
     ProjectVersion,
     ProjectMember,
     ProjectInvitation,
+    ShareLink,
     RefreshToken,
     PasswordReset,
     EmailConfirmation,
