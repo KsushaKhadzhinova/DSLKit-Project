@@ -267,7 +267,8 @@ test('state diagram: choice without [else], repeated state names', () => {
   has(choice(' "x > 0"', ' "x < 0"'), 'state-choice-else');
   lacks(choice(' "x > 0"', ' "else"'), 'state-choice-else');
   lacks(choice(' "x > 0"', ''), 'state-choice-else');
-  const names = (second) => `diagram uml state\ninitial i\nstate a "Idle"\nstate b "${second}"\nfinal f\ntransition i -> a\ntransition a -> b\ntransition b -> f`;
+  const names = (second) =>
+    `diagram uml state\ninitial i\nstate a "Idle"\nstate b "${second}"\nfinal f\ntransition i -> a\ntransition a -> b\ntransition b -> f`;
   has(names('idle'), 'state-duplicate-name');
   lacks(names('Busy'), 'state-duplicate-name');
 });
