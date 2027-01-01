@@ -7,6 +7,9 @@ const WORDS = {
   into: ['входящие связи', 'incoming'],
   links: ['Связи', 'Connections'],
   none: ['нет связей', 'no connections'],
+  inside: ['Внутри', 'Inside'],
+  summary: ['Диаграмма', 'Diagram'],
+  count: ['Элементов: {n}, связей: {m}.', 'Elements: {n}, connections: {m}.'],
   to: ['к', 'to'],
   from: ['от', 'from'],
 };
@@ -66,4 +69,18 @@ export const describeDrawing = (drawing, model, lang) => {
     node.append(desc);
     node.setAttribute('aria-describedby', desc.id);
   });
+};
+
+// The whole structure as lines of plain text: what the diagram is, how many elements and connections it has, then every element in the order of the code with its place inside a pool, lane or group.
+export const describeStructure = (model, lang = 'en') => {
+  const items = itemsOf(model);
+  const texts = describeNodes(model, lang);
+  const names = new Map(items.map((item) => [item.id, String(item.label ?? item.name ?? item.id).trim() || item.id]));
+  const head = `${word('summary', lang)}${model.title ? `: ${model.title}` : ''}. ${word('count', lang).replace('{n}', items.length).replace('{m}', linksOf(model).length)}`;
+  const lines = items.map((item, index) => {
+    const home = item.attrs?.lane ?? item.attrs?.pool ?? item.attrs?.parent ?? item.attrs?.group;
+    const place = home === undefined ? '' : ` ${word('inside', lang)}: ${names.get(home) ?? home}.`;
+    return `${index + 1}. ${names.get(item.id)}.${place} ${texts.get(item.id)}`;
+  });
+  return [head, ...lines];
 };
