@@ -1,4 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
+import { NOTATIONS, parseDiagram } from '../notations/index.js';
+import { parseHeader } from '../notations/common.js';
 import { KEYWORDS } from '../notations/templates.js';
 import { pageLanguage, pick } from '../utils/lang.js';
 
@@ -11,7 +13,28 @@ const TEXTS = {
   label: { ru: 'Подсказки кода', en: 'Code suggestions' },
   keyword: { ru: 'ключевое слово', en: 'keyword' },
   name: { ru: 'имя из кода', en: 'name from the code' },
+  type: { ru: 'нотация', en: 'notation' },
+  node: { ru: 'существующий узел', en: 'existing node' },
+  count: {
+    ru: '{n:подсказка|подсказки|подсказок}. Стрелки выбирают, Tab вставляет, Escape закрывает.',
+    en: '{n:suggestion|suggestions}. Arrows choose, Tab inserts, Escape closes.',
+  },
 };
+
+// The notation of the text from its header and the words that notation knows, read from the registry (nothing is copied here).
+const notationOf = (text) => {
+  const first = text.split('\n').find((line) => line.trim() !== '' && !line.trim().startsWith('//'));
+  const header = parseHeader(first.trim());
+  if (!header) return null;
+  const key = header.notation === 'uml' ? `uml-${header.kind}` : header.notation;
+  return Object.hasOwn(NOTATIONS, key) ? key : null;
+};
+const wordsOf = (key) => {
+  const entry = key ? NOTATIONS[key] : null;
+  const own = entry ? [...Object.keys(entry.nodes ?? {}), ...Object.keys(entry.edges ?? {})] : [];
+  return { own, edges: new Set(Object.keys(entry?.edges ?? {})) };
+};
+const nodeIds = (text) => (parseDiagram(text).nodes ?? []).map((node) => String(node.id));
 
 // The run of letters, digits and underscores that ends the text, found by walking back from the end (a regular expression anchored at the end can backtrack without limit).
 const trailingWord = (text) => {
@@ -29,10 +52,21 @@ export const suggestionsFor = (text, caret) => {
   if (!word) return null;
   const head = before.slice(before.lastIndexOf('\n') + 1, before.length - word.length);
   const lower = word.toLowerCase();
-  const pool =
-    head.trim() === ''
-      ? [...KEYWORDS].map((value) => ({ value, kind: 'keyword' }))
-      : [...new Set(text.match(IDENTIFIER))].map((value) => ({ value, kind: 'name' }));
+  const key = notationOf(text);
+  const { own, edges } = wordsOf(key);
+  const headWords = head.trim().split(/\s+/).filter(Boolean);
+  const onHeader = headWords.length === 1 && headWords[0] === 'diagram';
+  let pool;
+  if (onHeader) pool = [...new Set(Object.keys(NOTATIONS).map((name) => name.split('-')[0]))].map((value) => ({ value, kind: 'type' }));
+  else if (headWords.length === 2 && headWords[0] === 'diagram' && headWords[1] === 'uml')
+    pool = Object.keys(NOTATIONS)
+      .filter((name) => name.startsWith('uml-'))
+      .map((name) => ({ value: name.slice(4), kind: 'type' }));
+  else if (head.trim() === '') pool = (own.length > 0 ? ['diagram', ...own] : [...KEYWORDS]).map((value) => ({ value, kind: 'keyword' }));
+  else if (headWords.some((item) => item === '->' || edges.has(item))) {
+    const ids = nodeIds(text);
+    pool = ids.map((value) => ({ value, kind: 'node' }));
+  } else pool = [...new Set(text.match(IDENTIFIER))].map((value) => ({ value, kind: 'name' }));
   const items = pool
     .filter(({ value }) => value.toLowerCase().startsWith(lower) && value !== word)
     .sort((a, b) => a.value.localeCompare(b.value))
@@ -54,7 +88,14 @@ export const initCodeComplete = ({ root = document } = {}) => {
   list.setAttribute('role', 'listbox');
   list.setAttribute('aria-label', pick(TEXTS.label, lang));
   list.hidden = true;
-  code.append(list);
+  list.id = 'code-complete-list';
+  const status = root.createElement('div');
+  status.className = 'visually-hidden';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  code.append(list, status);
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', list.id);
   let found = null;
   let chosen = 0;
   let touched = false;
@@ -64,6 +105,7 @@ export const initCodeComplete = ({ root = document } = {}) => {
     list.hidden = true;
     list.replaceChildren();
     input.removeAttribute('aria-activedescendant');
+    status.textContent = '';
   };
   const paint = () => {
     [...list.children].forEach((item, index) => {
@@ -96,6 +138,7 @@ export const initCodeComplete = ({ root = document } = {}) => {
     const line = codeLines.children[input.value.slice(0, input.selectionStart).split('\n').length - 1];
     list.style.top = `${line.offsetTop + line.offsetHeight}px`;
     list.hidden = false;
+    status.textContent = pick(TEXTS.count, lang, { n: result.items.length });
     paint();
   };
   const refresh = () => {
