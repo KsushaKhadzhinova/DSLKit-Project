@@ -88,7 +88,7 @@ const state = (model) => {
       else if (branches.length > 1)
         branches.filter((edge) => edge.label === '').forEach((edge) => out.push(ruleProblem('flow-unlabelled-branch', edge.line, { id: node.id })));
     });
-  return [...out, ...sameGuards(model, ['choice'])];
+  return [...out, ...sameGuards(model, ['choice']), ...needsElse(model, 'choice', 'state-choice-else'), ...stateNames(model)];
 };
 
 const epc = (model) => {
@@ -279,7 +279,57 @@ const idef0Words = (model) =>
       .map((name) => ruleProblem('idef0-forbidden-name', model.boxLines[index], { id: box.id, name }));
   });
 
-const idef0 = (model) => [...idef0Names(model), ...idef0Labels(model), ...idef0Words(model)];
+// ICOM: one name in two sections of a box (for example an input and a control) leaves the role of the arrow unclear.
+const idef0Icom = (model) =>
+  model.boxes.flatMap((box, index) => {
+    const seen = new Map();
+    const out = [];
+    ['input', 'control', 'mechanism', 'output'].forEach((port) =>
+      box.ports[port].forEach((item) => {
+        const key = item.trim().toLowerCase();
+        const first = seen.get(key);
+        if (first !== undefined && first !== port)
+          out.push(ruleProblem('idef0-icom-name', model.boxLines[index], { id: box.id, name: item, port: first, other: port }));
+        else if (first === undefined) seen.set(key, port);
+      }),
+    );
+    return out;
+  });
+
+// FIPS 183, 3.3.3: the arrows of a decomposition that cross its border are the arrows of the parent box (balance).
+const CHILD_IN = ['input', 'control', 'mechanism'];
+const norm = (items) => items.map((item) => item.trim().toLowerCase());
+const idef0Balance = (model) => {
+  const parentAt = model.boxes.findIndex((box) => /^A-?0$/.test(box.id));
+  const kids = model.boxes.filter((box) => !/^A-?0$/.test(box.id));
+  if (parentAt < 0 || kids.length === 0) return [];
+  const parent = model.boxes[parentAt];
+  const line = model.boxLines[parentAt];
+  const names = (box, port) => norm(box.ports[port]);
+  const made = new Set(kids.flatMap((box) => names(box, 'output')));
+  const taken = new Set(kids.flatMap((box) => CHILD_IN.flatMap((port) => names(box, port))));
+  const out = [];
+  kids.forEach((box) => {
+    const index = model.boxes.indexOf(box);
+    CHILD_IN.forEach((port) =>
+      box.ports[port]
+        .filter((item) => !made.has(item.trim().toLowerCase()) && !names(parent, port).includes(item.trim().toLowerCase()))
+        .forEach((item) => out.push(ruleProblem('idef0-balance-in', model.boxLines[index], { id: box.id, name: item, port, parent: parent.id }))),
+    );
+    box.ports.output
+      .filter((item) => !taken.has(item.trim().toLowerCase()) && !names(parent, 'output').includes(item.trim().toLowerCase()))
+      .forEach((item) => out.push(ruleProblem('idef0-balance-out', model.boxLines[index], { id: box.id, name: item, parent: parent.id })));
+  });
+  const used = new Set(kids.flatMap((box) => ['input', 'control', 'mechanism', 'output'].flatMap((port) => names(box, port))));
+  ['input', 'control', 'mechanism', 'output'].forEach((port) =>
+    parent.ports[port]
+      .filter((item) => !used.has(item.trim().toLowerCase()))
+      .forEach((item) => out.push(ruleProblem('idef0-balance-unused', line, { id: parent.id, name: item, port }))),
+  );
+  return out;
+};
+
+const idef0 = (model) => [...idef0Names(model), ...idef0Labels(model), ...idef0Words(model), ...idef0Icom(model), ...idef0Balance(model)];
 
 const idef0Names = (model) => {
   const seen = new Map();
@@ -292,9 +342,53 @@ const idef0Names = (model) => {
   });
 };
 
+// A decision or choice with guards needs a way out when none holds: an unlabelled branch or [else].
+const ELSE = /^\[?\s*(else|иначе)\s*\]?$/i;
+const needsElse = (model, kind, code) =>
+  model.nodes
+    .filter((node) => node.kind === kind)
+    .flatMap((node) => {
+      const branches = from(model, node.id);
+      const guards = branches.filter((edge) => edge.label.trim() !== '');
+      const open = branches.some((edge) => edge.label.trim() === '' || ELSE.test(edge.label.trim()));
+      return branches.length >= 2 && guards.length === branches.length && !open ? [ruleProblem(code, node.line, { id: node.id })] : [];
+    });
+
+// UML 2.5.1, 15.4 (activity): a fork has one input and several outputs, a join the other way round; a fork checks no guards.
+const activityNodes = (model) =>
+  model.nodes.flatMap((node) => {
+    const ins = into(model, node.id).length;
+    const outs = from(model, node.id);
+    const at = { id: node.id };
+    const out = [];
+    if (node.kind === 'fork' && ins > 1) out.push(ruleProblem('activity-fork-inputs', node.line, at));
+    if (node.kind === 'join' && outs.length > 1) out.push(ruleProblem('activity-join-outputs', node.line, at));
+    if (node.kind === 'fork') outs.filter((edge) => edge.label.trim() !== '').forEach((edge) => out.push(ruleProblem('activity-fork-guard', edge.line, at)));
+    if (node.kind === 'start' && outs.length > 1) out.push(ruleProblem('activity-start-branch', node.line, at));
+    return out;
+  });
+
+// UML 2.5.1, 14.2 (state machine): names of the states of one machine differ.
+const stateNames = (model) => {
+  const seen = new Map();
+  return model.nodes
+    .filter((node) => node.kind === 'state')
+    .flatMap((node) => {
+      const name = node.label.trim().toLowerCase();
+      const other = seen.get(name);
+      seen.set(name, node.id);
+      return other !== undefined ? [ruleProblem('state-duplicate-name', node.line, { id: node.id, other })] : [];
+    });
+};
+
 const RULES = {
   bpmn,
-  'uml-activity': (model) => [...sameGuards(model, ['decision']), ...pairing(model, { fork: ['merge'], decision: ['join'] })],
+  'uml-activity': (model) => [
+    ...sameGuards(model, ['decision']),
+    ...pairing(model, { fork: ['merge'], decision: ['join'] }),
+    ...activityNodes(model),
+    ...needsElse(model, 'decision', 'activity-no-else'),
+  ],
   'uml-overview': (model) => [...sameGuards(model, ['decision']), ...pairing(model, { fork: ['merge'], decision: ['join'] })],
   'uml-state': state,
   'uml-usecase': usecase,
