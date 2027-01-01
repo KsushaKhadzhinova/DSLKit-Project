@@ -1,5 +1,5 @@
 import { createDialogs } from './dialog.js';
-import { pageLanguage, pick } from '../utils/lang.js';
+import { languageIndex, pageLanguage, pick } from '../utils/lang.js';
 
 // The one list of the editor keys (the window of the menu, "?" and F1 read it): [scope, keys, ru, en].
 export const EDITOR_KEYS = [
@@ -28,7 +28,7 @@ const TEXTS = {
 };
 
 export const keysText = (lang) => {
-  const at = lang === 'ru' ? 2 : 3;
+  const at = 2 + languageIndex(lang);
   const rows = ['g', 'c'].flatMap((scope) => [
     `${pick(TEXTS[scope], lang)}:`,
     ...EDITOR_KEYS.filter((row) => row[0] === scope).map((row) => `${row[1]} – ${row[at]}`),
