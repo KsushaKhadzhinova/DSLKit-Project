@@ -5,6 +5,9 @@ import { createExpertPanel } from './expert-panel.js';
 import { createModelPanel } from './model-panel.js';
 import { notify } from './toast.js';
 import { createDiffView } from './diff-view.js';
+import { createServerApi, resolveBase } from '../storage/server-api.js';
+import { createServerVersions } from './server-versions.js';
+import { currentUser, isServerUser, SERVER_PREFIX } from '../storage/accounts.js';
 import { countChanges, diffLines, diffText } from '../utils/diff.js';
 import { addCommit, assistant, replaceAll, searchLines } from '../utils/editor-tools.js';
 import { formatDateTime, formatTime, pageLanguage } from '../utils/lang.js';
@@ -410,7 +413,34 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   });
   const lines = [];
   const showOutput = () => outputList.replaceChildren(...(lines.length > 0 ? lines : [el('li', 'editor-tools__empty', t('noOutput'))]));
+  // A project that lives on the server also shows the versions the server keeps: list, comparison of two, restore.
+  let serverVersions = null;
+  const showServerVersions = () => {
+    const user = currentUser(storage);
+    const view = root.defaultView;
+    const localId = new view.URLSearchParams(view.location.search).get('p');
+    const serverId = isServerUser(user) && localId ? storage.get(`server.map.${user.id}`, {})?.[localId]?.id : null;
+    if (typeof serverId !== 'string') return;
+    const api = createServerApi({ storage, fetchImpl: view.fetch?.bind(view), base: resolveBase(view), expectedUserId: user.id.slice(SERVER_PREFIX.length) });
+    serverVersions = createServerVersions({
+      root,
+      lang,
+      api,
+      serverId,
+      getCode: code,
+      setCode: (text) => {
+        write(text);
+        renderLog();
+      },
+      notify: tell,
+      editorPanel,
+    });
+    versionsList.after(serverVersions.node);
+    serverVersions.refresh();
+  };
   const showVersions = () => {
+    if (serverVersions) serverVersions.refresh();
+    else showServerVersions();
     versionsList.replaceChildren(
       ...(commits().length > 0 ? commits() : [{ id: '', message: t('empty') }]).map((entry) =>
         el('li', 'editor-tools__empty', `${entry.id} ${entry.message}`.trim()),
@@ -428,6 +458,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     });
     panel?.querySelectorAll('.problems__list, .problems__status').forEach((node) => (node.hidden = name !== 'problems'));
     Object.entries(extra).forEach(([key, node]) => (node.hidden = key !== name));
+    if (serverVersions) serverVersions.node.hidden = name !== 'versions';
     if (name === 'output') showOutput();
     if (name === 'versions') showVersions();
     if (name === 'expert') expert.refresh();
