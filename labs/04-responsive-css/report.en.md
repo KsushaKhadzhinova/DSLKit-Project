@@ -689,6 +689,35 @@ label > span {
     background: white;
   }
 }
+
+/* Text at 200% on a 375 px screen: long words wrap instead of widening the page, grid and form children may shrink */
+h1,
+h2,
+h3,
+h4,
+p,
+label,
+dt,
+dd,
+summary,
+.button {
+  overflow-wrap: anywhere;
+}
+
+.hero__content,
+.hero__figure,
+.policy,
+.plan,
+.form,
+.form__field,
+.error {
+  min-width: 0;
+}
+
+.form__input {
+  max-width: 100%;
+  min-width: 0;
+}
 ```
 
 ## Appendix C – Listing of header.css

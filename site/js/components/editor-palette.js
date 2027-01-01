@@ -480,6 +480,13 @@ export const initEditorPalette = ({ root = document } = {}) => {
       event.preventDefault();
       removeSelected(node.dataset.id);
     }
+    // F2 renames the focused block, the same as a double click (a link has its own F2 in editor-edges.js).
+    if (!connecting() && node && event.key === 'F2') {
+      event.preventDefault();
+      picked = node.dataset.id;
+      markPicked();
+      rename(picked);
+    }
   });
   removeButton.addEventListener('click', () => (edges.selected() ? edges.remove() : removeSelected(picked)));
 

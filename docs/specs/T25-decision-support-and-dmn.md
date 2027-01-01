@@ -57,3 +57,8 @@ Any result can be inserted into a diagram or decision tree (`toDsl`), logged in 
 ### Tests and done
 
 Tests first; reference examples per method; `npm run verify` at 100% coverage; e2e in Edge; RU and EN docs; independent reviewer; PR after acceptance. **Out of scope:** the full DMN standard (FEEL), a server for joint scoring (T04 provides storage).
+
+## T101: крайние значения / extreme values
+
+- RU: взвешенная сумма и AHP больше не дают NaN при значениях около 1e308 (размах и сумма масштабируются до вычитания и сложения); ничья, чувствительность, TOPSIS около 1e200 и «почему этот результат» покрыты тестами в `labs/05-javascript-interactivity/decision.test.js`.
+- EN: the weighted sum and AHP no longer return NaN for values near 1e308 (the range and the sum are scaled before subtracting and adding); the tie, the sensitivity, TOPSIS near 1e200 and "why this result" are covered by tests in `labs/05-javascript-interactivity/decision.test.js`.
