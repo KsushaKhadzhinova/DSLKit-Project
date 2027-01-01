@@ -17,6 +17,14 @@ A guest keeps the progress in the browser only, key `dslkit.lessons`: `{ "idef0"
 3. ICOM arrows: an output of one box enters an input or a control of another.
 4. Errors: the first box is not A1, names like "Process" or "Function" (FIPS PUB 183, 3.3.3).
 
+## The ERD lesson
+
+1. Entities and attributes: an entity Order with attributes.
+2. Keys: a pk in every entity, an fk to Customer.
+3. Relationships and cardinality: 1:N between Customer and Order.
+4. Normalization: an N:M link is replaced by an entity OrderItem with two fks.
+5. Errors: no pk, a repeated attribute, an fk to an unknown entity, a cardinality outside the list.
+
 ## The UML class diagram lesson
 
 1. Class members: an operation with brackets, a private attribute (UML 2.5.1, 9.5.4, 9.6.4).
