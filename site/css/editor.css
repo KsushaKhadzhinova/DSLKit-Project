@@ -925,6 +925,16 @@
 }
 
 @media (min-width: 768px) {
+  .code-complete {
+    right: auto;
+    left: calc(var(--space-2) + 3.5ch + var(--space-3));
+    min-width: 12ch;
+    max-width: 90%;
+  }
+  .code-complete__item {
+    min-height: 0;
+    display: block;
+  }
   .docs__toggle {
     display: none;
   }
@@ -1549,6 +1559,13 @@
   font-size: var(--text-small);
 }
 
+.tour__done {
+  margin: var(--space-2) 0 0;
+  color: var(--color-success, var(--color-text));
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
 .tour__actions {
   display: flex;
   flex-wrap: wrap;
@@ -1790,9 +1807,8 @@
 .code-complete {
   position: absolute;
   z-index: 3;
-  left: calc(var(--space-2) + 3.5ch + var(--space-3));
-  min-width: 12ch;
-  max-width: 90%;
+  left: var(--space-2);
+  right: var(--space-2);
   margin: 0;
   padding: var(--space-1);
   border: 1px solid var(--color-border-strong);
@@ -1805,6 +1821,9 @@
   box-shadow: var(--shadow-large);
 }
 .code-complete__item {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-small);
   cursor: pointer;
@@ -1934,6 +1953,7 @@
 }
 .board-tools .palette__link {
   max-inline-size: 7.5rem;
+  min-inline-size: max(var(--target-size-small), 44px);
   min-block-size: var(--target-size-small);
 }
 .board-tools .palette__mode[aria-pressed='true'] {
@@ -2832,12 +2852,26 @@ html.js:not(.is-ready) :is(main, .editor-sidebar, .problems) {
 }
 
 .canvas__zoom .button {
-  min-width: var(--control-height);
-  min-height: var(--control-height);
-  width: var(--control-height);
-  height: var(--control-height);
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  width: 1.75rem;
+  height: 1.75rem;
   padding: 0;
   background: var(--color-surface);
+}
+
+/* The percentage of the zoom: wider than the other buttons, a click goes back to 100 % */
+.canvas__zoom .button.canvas__zoom-value {
+  width: auto;
+  min-width: 3rem;
+  padding-inline: 0.25rem;
+  font-size: var(--font-size-small, 0.8125rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.canvas__zoom .button[aria-pressed='true'] {
+  border-color: var(--color-primary, currentColor);
+  background: var(--color-surface-muted, var(--color-surface));
 }
 
 .canvas__zoom .icon {
@@ -3447,6 +3481,10 @@ textarea.dialog__input {
   max-width: 100%;
   min-height: 2.75rem;
   font: inherit;
+}
+
+.lessons__badge {
+  font-weight: 600;
 }
 
 /* Find and replace and the folding of the code. */

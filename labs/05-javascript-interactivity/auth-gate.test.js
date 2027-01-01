@@ -52,3 +52,17 @@ test('the default way out replaces the address of the window', () => {
   initAuthGate({ root, storage: createStorage(createMemoryBackend()) });
   assert.deepEqual(sent, ['login.html']);
 });
+
+test('a guest who starts the app without a network is sent to the editor, not to the sign-in page', () => {
+  const sent = [];
+  const storage = createStorage(createMemoryBackend());
+  initAuthGate({ root: page('app/dashboard.html'), storage, navigate: (url) => sent.push(url), online: () => false });
+  assert.deepEqual(sent, ['editor.html']);
+  const offlineWindow = page('app/dashboard.html');
+  Object.defineProperty(offlineWindow.defaultView.navigator, 'onLine', { value: false });
+  initAuthGate({ root: offlineWindow, storage, navigate: (url) => sent.push(url) });
+  assert.deepEqual(sent, ['editor.html', 'editor.html']);
+  const noWindow = { body: { dataset: { requiresAuth: '' } } };
+  initAuthGate({ root: noWindow, storage, navigate: (url) => sent.push(url) });
+  assert.equal(sent.at(-1), 'login.html');
+});
