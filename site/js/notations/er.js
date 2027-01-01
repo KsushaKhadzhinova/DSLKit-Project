@@ -268,7 +268,7 @@ const weakOwner = (model) =>
       (entity) =>
         !model.relations.some((relation) => {
           const other = relation.from === entity.id ? relation.to : relation.to === entity.id ? relation.from : null;
-          return other !== null && other !== entity.id && !model.entities.find((item) => item.id === other).weak;
+          return other !== null && other !== entity.id && !model.entities.find((item) => item.id === other)?.weak;
         }),
     )
     .map((entity) => problem(entity.line, 'error', 'erd-weak-owner', { id: entity.id }));
@@ -279,7 +279,7 @@ const fkTypes = (model) =>
     entity.attrs
       .filter((attr) => attr.ref)
       .flatMap((attr) => {
-        const keys = keysOf(model.entities.find((item) => item.id === attr.ref));
+        const keys = keysOf(model.entities.find((item) => item.id === attr.ref) ?? { attrs: [] });
         return keys.length === 1 && keys[0].type.toLowerCase() !== attr.type.toLowerCase()
           ? [problem(attr.line, 'warning', 'erd-fk-type', { id: entity.id, name: attr.name, ref: attr.ref, type: keys[0].type })]
           : [];
