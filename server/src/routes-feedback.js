@@ -63,8 +63,8 @@ function feedbackRoutes({ db, tokens, limit, now, perIp = 5, perUser = 10, windo
     if (typeof req.body?.website === 'string' && req.body.website !== '') return res.status(202).json({ status: 'received' });
     const userId = await who(req);
     if (userId) {
-      if (byUser.blocked(userId)) throw tooMany('rate_limited', 'Too many requests', byUser.retryAfter(userId));
-      byUser.add(userId);
+      if (await byUser.blocked(userId)) throw tooMany('rate_limited', 'Too many requests', await byUser.retryAfter(userId));
+      await byUser.add(userId);
     }
     const values = input(req.body);
     const at = new Date(now());
