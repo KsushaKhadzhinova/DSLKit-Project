@@ -54,3 +54,5 @@ The account roles (the table above) give the general access; inside one project 
 | leave the project          | —     | ✓      | ✓         | ✓      |
 
 An account administrator has every right of the owner. Only a signed-in account with a confirmed email may invite; an invitation is accepted by the account with the same confirmed email.
+
+A project member holds exactly the role the owner gave: an account role of editor does not raise a viewer or commenter to editor in a shared project.
