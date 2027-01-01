@@ -50,6 +50,7 @@ with sync_playwright() as p:
 
     def upload():
         page.goto(base + "/app/settings.html")
+        page.check("#font-license-ok")
         page.set_input_files("#font-file", str(FONT))
         page.locator("[data-font-list] li").wait_for()
         page.set_input_files("#font-file", files=[{"name": "bad.woff2", "mimeType": "font/woff2", "buffer": b"not a font"}])
