@@ -1,10 +1,11 @@
 import { parseDiagram } from '../notations/index.js';
 import { formatProblem } from '../notations/messages.js';
+import { BPMN_LESSON } from './bpmn.js';
 import { IDEF0_LESSON } from './idef0.js';
 import { UML_CLASS_LESSON } from './uml-class.js';
 
-// The lessons in the order of the list; the next ones (BPMN, ERD, DFD) are added here.
-export const LESSONS = [IDEF0_LESSON, UML_CLASS_LESSON];
+// The lessons in the order of the list; the next ones (ERD, DFD) are added here.
+export const LESSONS = [IDEF0_LESSON, UML_CLASS_LESSON, BPMN_LESSON];
 export const STORAGE_KEY = 'lessons';
 const SHOWN = 3;
 

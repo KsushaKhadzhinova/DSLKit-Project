@@ -31,6 +31,7 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
     notation: project.notation,
     mode: project.mode ?? 'strict',
     source: project.source,
+    ...(project.textStyle ? { textStyle: project.textStyle } : {}),
   });
   const stamp = (text) => Date.parse(text) || now();
   const localShape = (remote, localId, before) => {
@@ -44,6 +45,7 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
       rev: (before?.rev ?? 0) + 1,
     };
     if (remote.mode === 'free') item.mode = 'free';
+    if (remote.textStyle) item.textStyle = remote.textStyle;
     if (remote.trashedAt) item.trashedAt = stamp(remote.trashedAt);
     if (remote.kind === 'board') item.kind = 'board';
     if (before?.published) item.published = true;

@@ -62,5 +62,5 @@ After any restore check: `/api/health`, sign-in, the project list, the user coun
 
 ## Plans, no paid feature enabled
 
-- T024.2, rate limit at the edge: a Cloudflare rate-limiting rule on `/api/auth/*` and `/api/waitlist` (one rule on the free plan). The server limit already exists (`server/src/rate-limit.js`); the edge rule only adds protection. The owner enables it.
+- T024.2, rate limit at the edge: a Cloudflare rate-limiting rule on `/api/auth/*` and `/api/waitlist` (one rule on the free plan). The server limit already exists (`server/src/rate-limit.js`): counters live in PostgreSQL (table `rate_limits`, migration 017, atomic upsert), so they are shared by all server instances; the hourly purge removes expired windows. The edge rule only adds protection. The owner enables it.
 - T024.3, monitoring: an external ping of `https://api.dslkit.app/api/health` every 5 minutes (free UptimeRobot or Better Stack) with e-mail to the owner. Treat `mail:false` as an alarm. Do not use `dslkit.app/api/health`: it is a static file.
