@@ -88,7 +88,7 @@ const state = (model) => {
       else if (branches.length > 1)
         branches.filter((edge) => edge.label === '').forEach((edge) => out.push(ruleProblem('flow-unlabelled-branch', edge.line, { id: node.id })));
     });
-  return [...out, ...sameGuards(model, ['choice'])];
+  return [...out, ...sameGuards(model, ['choice']), ...needsElse(model, 'choice', 'state-choice-else'), ...stateNames(model)];
 };
 
 const epc = (model) => {
@@ -292,9 +292,53 @@ const idef0Names = (model) => {
   });
 };
 
+// A decision or choice with guards needs a way out when none holds: an unlabelled branch or [else].
+const ELSE = /^\[?\s*(else|иначе)\s*\]?$/i;
+const needsElse = (model, kind, code) =>
+  model.nodes
+    .filter((node) => node.kind === kind)
+    .flatMap((node) => {
+      const branches = from(model, node.id);
+      const guards = branches.filter((edge) => edge.label.trim() !== '');
+      const open = branches.some((edge) => edge.label.trim() === '' || ELSE.test(edge.label.trim()));
+      return branches.length >= 2 && guards.length === branches.length && !open ? [ruleProblem(code, node.line, { id: node.id })] : [];
+    });
+
+// UML 2.5.1, 15.4 (activity): a fork has one input and several outputs, a join the other way round; a fork checks no guards.
+const activityNodes = (model) =>
+  model.nodes.flatMap((node) => {
+    const ins = into(model, node.id).length;
+    const outs = from(model, node.id);
+    const at = { id: node.id };
+    const out = [];
+    if (node.kind === 'fork' && ins > 1) out.push(ruleProblem('activity-fork-inputs', node.line, at));
+    if (node.kind === 'join' && outs.length > 1) out.push(ruleProblem('activity-join-outputs', node.line, at));
+    if (node.kind === 'fork') outs.filter((edge) => edge.label.trim() !== '').forEach((edge) => out.push(ruleProblem('activity-fork-guard', edge.line, at)));
+    if (node.kind === 'start' && outs.length > 1) out.push(ruleProblem('activity-start-branch', node.line, at));
+    return out;
+  });
+
+// UML 2.5.1, 14.2 (state machine): names of the states of one machine differ.
+const stateNames = (model) => {
+  const seen = new Map();
+  return model.nodes
+    .filter((node) => node.kind === 'state')
+    .flatMap((node) => {
+      const name = node.label.trim().toLowerCase();
+      const other = seen.get(name);
+      seen.set(name, node.id);
+      return other !== undefined ? [ruleProblem('state-duplicate-name', node.line, { id: node.id, other })] : [];
+    });
+};
+
 const RULES = {
   bpmn,
-  'uml-activity': (model) => [...sameGuards(model, ['decision']), ...pairing(model, { fork: ['merge'], decision: ['join'] })],
+  'uml-activity': (model) => [
+    ...sameGuards(model, ['decision']),
+    ...pairing(model, { fork: ['merge'], decision: ['join'] }),
+    ...activityNodes(model),
+    ...needsElse(model, 'decision', 'activity-no-else'),
+  ],
   'uml-overview': (model) => [...sameGuards(model, ['decision']), ...pairing(model, { fork: ['merge'], decision: ['join'] })],
   'uml-state': state,
   'uml-usecase': usecase,
