@@ -43,7 +43,7 @@ test('every job has a timeout', () => {
 });
 
 test('only the advisory workflows may ignore a failing step', () => {
-  const advisory = ['contest-a-round2', 'jscpd', 'knip', 'markdownlint', 'stylelint'].map((n) => (n.startsWith('contest') ? `${n}.yml` : `extra-${n}.yml`));
+  const advisory = ['contest-a-round2.yml', 'contest.yml', ...['jscpd', 'knip', 'markdownlint', 'stylelint'].map((n) => `extra-${n}.yml`)];
   assert.deepEqual(
     files.filter((f) => read(f).includes('continue-on-error')),
     advisory,

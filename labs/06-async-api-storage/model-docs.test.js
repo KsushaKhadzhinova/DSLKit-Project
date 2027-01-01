@@ -64,6 +64,32 @@ test('the PDF sheet has the frame 20 and 5 mm, the title block and the caption',
   assert.equal(tall.getAttribute('width'), String(210 * (96 / 25.4)));
 });
 
+test('a drawing that already has width and height gives valid XML with one size on the inner svg', () => {
+  const model = docModel(TEMPLATES.gost, 'en', '27.12.2026');
+  const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" x="5" viewBox="0 0 300 200"><rect/></svg>';
+  const sheet = xml(sheetSvg(model, drawing, 300, 200)).documentElement;
+  const inner = sheet.querySelectorAll('svg')[0];
+  assert.equal(inner.getAttribute('viewBox'), '0 0 300 200');
+  assert.equal(inner.attributes.length, 7);
+  const bare = xml(sheetSvg(model, '<svg width="50" height="50"></svg>', 50, 50)).documentElement;
+  assert.equal(bare.querySelector('svg').getAttribute('viewBox'), '0 0 50 50');
+});
+
+test('a long title is wrapped in the title block and stays inside the sheet', () => {
+  const words = `${'Word '.repeat(12)}end`;
+  for (const title of ['x'.repeat(200), words, `${'y'.repeat(40)} tail`, 'short', `${'z'.repeat(30)}${' '.repeat(3)}${'q'.repeat(5)}`]) {
+    const model = { ...docModel(TEMPLATES.gost, 'en', '27.12.2026'), title };
+    const sheet = xml(sheetSvg(model, '<svg></svg>', 400, 300)).documentElement;
+    const cell = [...sheet.querySelectorAll('text')].find((node) => node.querySelector('tspan'));
+    const lines = [...cell.querySelectorAll('tspan')].map((node) => node.textContent);
+    assert.ok(lines.length <= 2);
+    assert.ok(
+      lines.every((line) => line.length <= 48),
+      lines.join('|'),
+    );
+  }
+});
+
 test('the Word file has the frame, the title block in the footer, the figure and the captions', () => {
   const model = docModel(TEMPLATES.gost, 'ru', '27.12.2026');
   const files = unzip(docxFile(model, PNG, 1500, 600));
