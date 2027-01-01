@@ -83,7 +83,7 @@ test('progress lives under dslkit.lessons and survives a broken value', () => {
   lesson.steps.forEach((step) => markDone(storage, lesson, step.id));
   assert.equal(isLessonDone(readProgress(storage), lesson), true);
   assert.equal(lessonById('none'), undefined);
-  assert.equal(LESSONS.length, 4);
+  assert.equal(LESSONS.length, 5);
 });
 
 const pages = { ru: readFileSync('site/app/lessons.html', 'utf8'), en: readFileSync('site/en/app/lessons.html', 'utf8') };
@@ -157,6 +157,62 @@ test('both pages carry the same markup and the nav link', () => {
   });
 });
 
+const erd = lessonById('erd');
+const [entities, keys, erdRelations, normal, erdErrors] = erd.steps;
+const CUSTOMER = lines('entity Customer {', ' id: int pk', ' email: string unique', '}');
+const ERD_SOLUTIONS = [
+  lines('diagram erd "Shop"', CUSTOMER, 'entity Order {', ' id: int pk', ' total: decimal', '}', 'relationship Customer 1:N Order'),
+  lines('diagram erd "Shop"', CUSTOMER, 'entity Order {', ' id: int pk', ' customer_id: int fk -> Customer', '}', 'relationship Customer 1:N Order'),
+  erdRelations.start + NL + 'relationship Customer 1:N Order',
+  lines(
+    'diagram erd "Shop"',
+    'entity Order {',
+    ' id: int pk',
+    '}',
+    'entity Product {',
+    ' id: int pk',
+    ' name: string',
+    '}',
+    'entity OrderItem {',
+    ' order_id: int pk fk -> Order',
+    ' product_id: int pk fk -> Product',
+    '}',
+    'relationship Order 1:N OrderItem',
+    'relationship Product 1:N OrderItem',
+  ),
+  lines(
+    'diagram erd "Shop"',
+    CUSTOMER,
+    'entity Order {',
+    ' id: int pk',
+    ' total: decimal',
+    ' customer_id: int fk -> Customer',
+    '}',
+    'relationship Customer 1:N Order',
+  ),
+];
+
+test('ERD lesson: every step starts undone and its solution passes the rules', () => {
+  assert.equal(erd.steps.length, 5);
+  erd.steps.forEach((step, index) => {
+    assert.equal(checkStep(step, step.start).done, false, step.id);
+    assert.deepEqual(checkStep(step, ERD_SOLUTIONS[index]), { done: true, messages: [] }, step.id);
+  });
+});
+
+test('ERD lesson: wrong answers are not done and the rule messages come in the chosen language', () => {
+  assert.match(checkStep(keys, keys.start, 'en').messages.join(' '), /primary key/);
+  assert.match(checkStep(erdErrors, erdErrors.start, 'ru').messages.join(' '), /первичного ключа/);
+  assert.equal(checkStep(entities, ERD_SOLUTIONS[0].replace(' total: decimal', '')).done, false);
+  assert.equal(checkStep(entities, ERD_SOLUTIONS[0].replace('entity Order', 'entity Other').replace('Customer 1:N Order', 'Customer 1:N Other')).done, false);
+  assert.equal(checkStep(keys, ERD_SOLUTIONS[1].replace('fk -> Customer', 'unique')).done, false);
+  assert.equal(checkStep(keys, ERD_SOLUTIONS[1].replace('entity Order', 'entity Other').replace('Customer 1:N Order', 'Customer 1:N Other')).done, false);
+  assert.equal(checkStep(erdRelations, erdRelations.start.replace('relationship', 'x')).done, false);
+  assert.equal(checkStep(normal, normal.start).done, false);
+  assert.equal(checkStep(normal, ERD_SOLUTIONS[3].replace('order_id: int pk fk -> Order', 'order_id: int pk')).done, false);
+  assert.equal(checkStep(normal, ERD_SOLUTIONS[3].replace('entity OrderItem', 'entity Line')).done, false);
+});
+
 const bpmn = lessonById('bpmn');
 const [events, gateways, pools, messages, bpmnErrors] = bpmn.steps;
 const LABELLED = gateways.start.replace('flow g -> b', 'flow g -> b "yes"').replace('flow g -> f', 'flow g -> f "no"');
@@ -199,12 +255,12 @@ test('the BPMN lesson: wrong diagrams report rules of the registry; a task left 
 test('the lesson list shows both lessons', () => {
   assert.deepEqual(
     LESSONS.map((item) => item.id),
-    ['idef0', 'uml-class', 'bpmn', 'dfd'],
+    ['idef0', 'uml-class', 'bpmn', 'dfd', 'erd'],
   );
 });
 
 const uml = lessonById('uml-class');
-const [members, stereotypes, relations, umlErrors] = uml.steps;
+const [members, stereotypes, umlRelations, umlErrors] = uml.steps;
 const UML = {
   members: lines('diagram uml-class "Shop"', 'class Order {', ' +date: Date', ' +total(): Money', ' -number: String', '}'),
   stereotypes: lines(
@@ -245,8 +301,8 @@ test('the UML class lesson: a step with clean rules but an undone task is not do
   assert.equal(checkStep(members, lines('diagram uml-class "S"', 'class Order {', ' +total(): Money', '}')).done, false);
   assert.equal(checkStep(members, lines('diagram uml-class "S"', 'class Order {', ' -number: String', '}')).done, false);
   assert.equal(checkStep(stereotypes, lines('diagram uml-class "S"', 'interface Payable {', ' +pay()', '}', 'class Invoice')).done, false);
-  assert.equal(checkStep(relations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" --> "*" B')).done, false);
-  assert.equal(checkStep(relations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" *-- "*" B', 'A "1" --> "*" B')).done, true);
+  assert.equal(checkStep(umlRelations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" --> "*" B')).done, false);
+  assert.equal(checkStep(umlRelations, lines('diagram uml-class "S"', 'class A', 'class B', 'A "1" *-- "*" B', 'A "1" --> "*" B')).done, true);
   assert.equal(checkStep(members, lines('diagram uml-class "S"', 'class Other')).done, false);
   assert.equal(checkStep(stereotypes, lines('diagram uml-class "S"', 'class Other')).done, false);
   assert.equal(checkStep(umlErrors, lines('diagram uml-class "S"', 'class Other')).done, false);
