@@ -20,6 +20,9 @@ const WORDS = {
     'fallback-graph': 'Правила блок-схемы не выполнены (нет начала или конца), диаграмма нарисована как граф.',
     'cut-nodes': 'Элементов слишком много, оставлено {n}.',
     'csv-directed': 'Строки таблицы прочитаны как направленные связи.',
+    'gantt-table': 'Таблица прочитана как план: одна строка это одна задача или веха.',
+    'gantt-dependency': 'Зависимость «{name}» не найдена среди задач, она пропущена (строка {line}).',
+    'gantt-value': 'Значение «{value}» в столбце «{column}» не число и не дата YYYY-MM-DD, оно пропущено (строка {line}).',
     'csv-quote': 'Кавычка в строке {line} не закрыта, она прочитана как обычный знак.',
     'cut-labels': 'Подписи длиннее {max} знаков обрезаны ({n}): {list}.',
     'repeated-nodes': 'Узлы с повторным id пропущены ({n}): {list}.',
@@ -36,6 +39,9 @@ const WORDS = {
     'fallback-graph': 'The flowchart rules are not met (no start or end), so the diagram is drawn as a graph.',
     'cut-nodes': 'Too many elements, {n} are kept.',
     'csv-directed': 'The table rows are read as directed links.',
+    'gantt-table': 'The table is read as a plan: one row is one task or milestone.',
+    'gantt-dependency': 'The dependency "{name}" is not among the tasks, it is skipped (line {line}).',
+    'gantt-value': 'The value "{value}" in the column "{column}" is neither a number nor a date YYYY-MM-DD, it is skipped (line {line}).',
     'csv-quote': 'The quote in line {line} is not closed, it is read as an ordinary character.',
     'cut-labels': 'Labels longer than {max} characters are cut ({n}): {list}.',
     'repeated-nodes': 'Nodes with a repeated id are skipped ({n}): {list}.',
@@ -1011,9 +1017,103 @@ export const delimiterOf = (text, fileName = '') => {
   }
   return ['\t', ';', ','].find((char) => seen.has(char)) ?? ',';
 };
+
+// ---------- CSV plans (Gantt) ----------
+const PLAN_COLUMNS = {
+  id: ['id', 'код'],
+  name: ['task', 'name', 'title', 'задача', 'название'],
+  start: ['start', 'begin', 'начало'],
+  end: ['end', 'finish', 'конец'],
+  days: ['days', 'duration', 'длительность', 'дни'],
+  after: ['depends', 'dependencies', 'predecessors', 'after', 'зависит', 'зависимости'],
+  done: ['done', 'progress', 'готовность', 'прогресс'],
+  group: ['group', 'группа'],
+  milestone: ['milestone', 'веха'],
+};
+const PLAN_VALUE = /^(?:\d+(?:\.\d+)?|\d{4}-\d{2}-\d{2})$/;
+const YES = new Set(['1', 'yes', 'true', 'y', 'x', 'да']);
+const PLAN_SPLIT = /[;,|\s]+/;
+// A header that names the task and at least one more column of a plan makes the table a Gantt plan, not a list of links.
+const planColumns = (names) => {
+  const found = Object.fromEntries(Object.entries(PLAN_COLUMNS).map(([key, words]) => [key, names.findIndex((name) => words.includes(name))]));
+  const extra = ['days', 'after', 'done', 'group', 'milestone'].some((key) => found[key] >= 0);
+  const linkHeader = names.some((name) => ['source', 'target', 'from', 'to', 'src', 'dst', 'parent', 'child'].includes(name));
+  return found.name >= 0 && (extra || (found.start >= 0 && found.end >= 0)) && !linkHeader ? found : null;
+};
+// The text without the dots, dashes and underscores at both ends (a loop, not a regular expression, so it cannot backtrack).
+const trimmedDots = (text) => {
+  let from = 0;
+  let to = text.length;
+  while (from < to && '-_.'.includes(text[from])) from += 1;
+  while (to > from && '-_.'.includes(text[to - 1])) to -= 1;
+  return text.slice(from, to);
+};
+const planFile = (rows, columns, unclosed, lang) => {
+  const warnings = [say(lang, 'gantt-table')];
+  const cell = (row, key) => (columns[key] >= 0 ? (row[columns[key]] ?? '') : '');
+  const items = rows
+    .slice(1)
+    .map((row, index) => ({ row, line: index + 2 }))
+    .filter(({ row }) => cell(row, 'name') !== '')
+    .slice(0, MAX_NODES);
+  const used = new Set();
+  const idFor = (raw, at) => {
+    const base = trimmedDots(raw.replace(/[^\w\u00C0-\u024F\u0400-\u04FF.-]+/g, '_')) || `t${at + 1}`;
+    let id = base;
+    for (let n = 2; used.has(id); n += 1) id = `${base}_${n}`;
+    used.add(id);
+    return id;
+  };
+  items.forEach((item, at) => (item.id = idFor(cell(item.row, 'id') || cell(item.row, 'name'), at)));
+  // A dependency is named by the id or by the name of its task.
+  const lookup = new Map();
+  items.forEach((item) => {
+    [cell(item.row, 'name'), cell(item.row, 'id')]
+      .filter((key) => key !== '')
+      .forEach((key) => lookup.has(key.toLowerCase()) || lookup.set(key.toLowerCase(), item.id));
+  });
+  const groups = new Map();
+  const lines = ['diagram gantt'];
+  const links = [];
+  const value = (item, key, label) => {
+    const raw = cell(item.row, key);
+    if (raw === '') return '';
+    if (PLAN_VALUE.test(raw)) return ` ${label}=${raw}`;
+    warnings.push(say(lang, 'gantt-value', { value: raw, column: PLAN_COLUMNS[key][0], line: item.line }));
+    return '';
+  };
+  items.forEach((item) => {
+    const groupName = cell(item.row, 'group');
+    if (groupName !== '' && !groups.has(groupName)) {
+      groups.set(groupName, `g_${groups.size + 1}`);
+      lines.push(`group ${groups.get(groupName)}${quoted(plainText(groupName).slice(0, MAX_LABEL))}`);
+    }
+    const milestone = YES.has(cell(item.row, 'milestone').toLowerCase());
+    const attributes = [
+      value(item, 'start', 'start'),
+      milestone ? '' : value(item, 'end', 'end'),
+      milestone ? '' : value(item, 'days', 'days'),
+      value(item, 'done', 'done'),
+    ];
+    const group = groupName === '' ? '' : ` group=${groups.get(groupName)}`;
+    lines.push(`${milestone ? 'milestone' : 'task'} ${item.id}${quoted(plainText(cell(item.row, 'name')).slice(0, MAX_LABEL))}${attributes.join('')}${group}`);
+    cell(item.row, 'after')
+      .split(PLAN_SPLIT)
+      .filter((name) => name !== '')
+      .forEach((name) => {
+        if (lookup.has(name.toLowerCase())) links.push(`depends ${lookup.get(name.toLowerCase())} -> ${item.id}`);
+        else warnings.push(say(lang, 'gantt-dependency', { name, line: item.line }));
+      });
+  });
+  if (unclosed) warnings.push(say(lang, 'csv-quote', { line: unclosed }));
+  return { embedded: { ok: true, notation: 'gantt', code: [...lines, ...links].join('\n'), warnings } };
+};
+
 const csvFile = (text, fileName, lang) => {
   const { rows, unclosed } = csvRows(text, delimiterOf(text, fileName));
   const names = rows[0]?.map((cell) => cell.toLowerCase()) ?? [];
+  const plan = planColumns(names);
+  if (plan) return planFile(rows, plan, unclosed, lang);
   const find = (words) => names.findIndex((name) => words.includes(name));
   const from = find(['source', 'from', 'src', 'start', 'parent', 'откуда']);
   const to = find(['target', 'to', 'dst', 'end', 'child', 'куда']);

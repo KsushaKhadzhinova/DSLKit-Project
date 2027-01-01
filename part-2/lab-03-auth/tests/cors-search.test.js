@@ -68,6 +68,12 @@ test('an empty or blank search returns every diagram', async () => {
   assert.equal((await app.call('GET', '/diagrams?search=%20%20', { token })).body.length, 4);
 });
 
+test('an explicit ?q= wins over ?search= when both are sent', async () => {
+  const { res, body } = await app.call('GET', '/diagrams?search=order&q=archive', { token });
+  assert.equal(res.status, 200);
+  assert.deepEqual(titles(body), ['ORDER archive']);
+});
+
 test('a search that matches nothing returns an empty list', async () => {
   assert.deepEqual((await app.call('GET', '/diagrams?search=zzz', { token })).body, []);
 });

@@ -2,6 +2,7 @@
 // The blocks and lines are read from the SVG that DSLKit drew (g.notation__node and path.notation__edge). A drawing of another kind has none,
 // and the caller then falls back to the picture.
 import { DRAWIO_SIGNATURE_ATTRIBUTE, DRAWIO_SOURCE_ATTRIBUTE, encodeSource, signature } from './embedded-source.js';
+import { stripXmlControl } from './xml-chars.js';
 
 const OFFSET = 40;
 const NUMBER = /-?\d+(?:\.\d+)?/g;
@@ -35,7 +36,7 @@ export const pathPoints = (d) => {
 };
 
 export const escapeXml = (text) =>
-  String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
+  stripXmlControl(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
 export const num = (element, name) => Number.parseFloat(element.getAttribute(name)) || 0;
 export const colorOf = (value) => (/^#[0-9a-f]{3,6}$/i.test(String(value)) ? value : null);
 
