@@ -30,9 +30,9 @@ Table 1 – Environment check results
 
 | Check | Status | Details |
 |---|---|---|
-| Node.js LTS | passed | v24.13.1 |
-| npm package manager | passed | 11.8.0 |
-| Git | passed | git version 2.55.0.windows.3 |
+| Node.js LTS | passed | v24.22.3 |
+| npm package manager | passed | 11.19.1 |
+| Git | passed | git version 2.56.1.windows.1 |
 | Git user name | passed | KsushaKhadzhinova |
 | Git email | passed | 73707328+KsushaKhadzhinova@users.noreply.github.com |
 | Project structure | passed | — |
@@ -44,7 +44,7 @@ Table 1 – Environment check results
 | README.md file | passed | — |
 | Figma design link | passed | — |
 | Remote repository | passed | https://github.com/KsushaKhadzhinova/DSLKit-Project.git |
-| Commit history | passed | 271 |
+| Commit history | passed | 1669 |
 
 All checks passed.
 
@@ -266,7 +266,7 @@ export const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 

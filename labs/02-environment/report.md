@@ -30,9 +30,9 @@
 
 | Проверка | Статус | Подробности |
 |---|---|---|
-| Node.js LTS | пройдена | v24.13.1 |
-| Менеджер пакетов npm | пройдена | 11.8.0 |
-| Git | пройдена | git version 2.55.0.windows.3 |
+| Node.js LTS | пройдена | v24.22.3 |
+| Менеджер пакетов npm | пройдена | 11.19.1 |
+| Git | пройдена | git version 2.56.1.windows.1 |
 | Имя в настройках Git | пройдена | KsushaKhadzhinova |
 | Почта в настройках Git | пройдена | 73707328+KsushaKhadzhinova@users.noreply.github.com |
 | Структура проекта | пройдена | — |
@@ -44,7 +44,7 @@
 | Файл README.md | пройдена | — |
 | Ссылка на макет Figma | пройдена | — |
 | Удалённый репозиторий | пройдена | https://github.com/KsushaKhadzhinova/DSLKit-Project.git |
-| История коммитов | пройдена | 271 |
+| История коммитов | пройдена | 1669 |
 
 Все проверки пройдены.
 
@@ -266,7 +266,7 @@ export const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
