@@ -482,5 +482,9 @@ inproc
 unrevokable
 nonassoc
 archimate
+Goldens
+clob
+floa
+doub
 upsert
 dateonly

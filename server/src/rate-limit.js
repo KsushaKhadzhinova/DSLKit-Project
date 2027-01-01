@@ -1,6 +1,21 @@
 'use strict';
 const { tooMany } = require('./errors');
 
+// An IPv6 client owns a whole /64, so the key is its first four groups; IPv4, mapped IPv4 and ids without a colon stay as they are.
+function clientKey(ip) {
+  const text = String(ip);
+  if (!text.includes(':')) return text;
+  if (text.toLowerCase().startsWith('::ffff:') && text.includes('.')) return text.slice(7);
+  const [head, tail = null] = text.split('::');
+  const first = head === '' ? [] : head.split(':');
+  const last = tail === null || tail === '' ? [] : tail.split(':');
+  const groups = tail === null ? first : [...first, ...Array(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+  return groups
+    .slice(0, 4)
+    .map((g) => g.toLowerCase().replace(/^0+(?=.)/, ''))
+    .join(':');
+}
+
 // Fixed-window counter per client address in PostgreSQL, so every server instance counts into the same row.
 // One atomic upsert per hit: a live window adds one, an expired window starts again at one.
 const HIT = `
@@ -30,7 +45,7 @@ function createRateLimiter(now, sequelize) {
   function limit({ name, max, windowMinutes }) {
     return async (req, _res, next) => {
       try {
-        const { count, retryAfter } = await hit(`${name}:${req.ip}`, windowMinutes);
+        const { count, retryAfter } = await hit(`${name}:${clientKey(req.ip)}`, windowMinutes);
         if (count > max) return next(tooMany('rate_limited', 'Too many requests', retryAfter));
         return next();
       } catch {
@@ -41,11 +56,11 @@ function createRateLimiter(now, sequelize) {
   }
   // Counts events (failed logins) per client address; the caller decides when to count and when to ask.
   limit.counter = ({ name, max, windowMinutes }) => ({
-    blocked: async (id) => (await peek(`${name}:${id}`)).count >= max,
-    retryAfter: async (id) => (await peek(`${name}:${id}`)).retryAfter,
-    add: async (id) => void (await hit(`${name}:${id}`, windowMinutes)),
+    blocked: async (id) => (await peek(`${name}:${clientKey(id)}`)).count >= max,
+    retryAfter: async (id) => (await peek(`${name}:${clientKey(id)}`)).retryAfter,
+    add: async (id) => void (await hit(`${name}:${clientKey(id)}`, windowMinutes)),
   });
   return limit;
 }
 
-module.exports = { createRateLimiter };
+module.exports = { createRateLimiter, clientKey };
