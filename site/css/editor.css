@@ -3448,3 +3448,9 @@ textarea.dialog__input {
   min-height: 2.75rem;
   font: inherit;
 }
+
+.props__body {
+  font-family: var(--font-mono, monospace);
+  resize: vertical;
+  min-height: 5rem;
+}
