@@ -16,6 +16,7 @@ const TEXTS = {
     en: 'The server is not available. Accounts created only in this browser cannot be recovered by email.',
   },
   busy: { ru: 'Слишком много запросов. Подождите несколько минут и повторите.', en: 'Too many requests. Wait a few minutes and try again.' },
+  mailDown: { ru: 'Письмо сейчас не отправить. Попробуйте через несколько минут.', en: 'The letter cannot be sent just now. Try again in a few minutes.' },
   server: { ru: 'Сервер не принял запрос. Попробуйте позже.', en: 'The server did not accept the request. Try again later.' },
   invalidLink: {
     ru: 'Ссылка недействительна: она устарела или уже использована. Запросите новое письмо.',
@@ -30,7 +31,7 @@ const TEXTS = {
   email: { ru: 'Введите адрес электронной почты, например name@example.com.', en: 'Enter an email address, for example name@example.com.' },
 };
 
-const SERVER_ERRORS = { rate_limited: 'busy', invalid_reset_token: 'invalidLink', offline: 'unavailable' };
+const SERVER_ERRORS = { rate_limited: 'busy', mail_unavailable: 'mailDown', invalid_reset_token: 'invalidLink', offline: 'unavailable' };
 const TOKEN_HASH = /^#token=([\w-]{20,200})$/;
 
 export const initPasswordReset = ({ root = document, storage, navigate = (url) => root.defaultView.location.assign(url), fetchImpl } = {}) => {
