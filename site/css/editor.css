@@ -3449,6 +3449,10 @@ textarea.dialog__input {
   font: inherit;
 }
 
+.lessons__badge {
+  font-weight: 600;
+}
+
 /* Find and replace and the folding of the code. */
 .code-search {
   position: sticky;
