@@ -123,6 +123,11 @@ test('request: no server, too many requests and a server error each get their ow
   assert.match(messageOf(busy.document, 'reset-request').textContent, /Слишком много/);
   assert.equal(messageOf(busy.document, 'reset-request').getAttribute('role'), 'alert');
 
+  const down = setup({ routes: { '/auth/password-reset/request': () => reply(503, { error: { code: 'mail_unavailable' } }) } });
+  fillRequest(down.document, 'ann@example.test');
+  await submit(down.document, 'reset-request');
+  assert.match(messageOf(down.document, 'reset-request').textContent, /Письмо сейчас не отправить/);
+
   const broken = setup({ routes: { '/auth/password-reset/request': () => reply(500, { error: { code: 'internal_error' } }) } });
   fillRequest(broken.document, 'ann@example.test');
   await submit(broken.document, 'reset-request');

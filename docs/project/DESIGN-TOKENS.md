@@ -46,6 +46,10 @@
 
 Токены движения в `variables.css`: `--duration-fast` (150 мс), `--duration-base` (200 мс), `--duration-slow` (300 мс), `--ease-standard`, `--ease-decelerate`, `--ease-accelerate`, `--reveal-distance`. Кривые Material 3, длительности 150 до 300 мс (Apple HIG и Material 3: только осмысленное движение, без декоративного). Правила в `site/css/motion.css`: меняются только `transform`, `opacity` и цвета; секции появляются при прокрутке через `animation-timeline: view()` без JS; без свечения, пульсации и градиентного текста. При `prefers-reduced-motion: reduce` анимации выключены.
 
+## Проверка контраста и фокуса
+
+`tests/site/theme-contrast.test.js` читает цвета из `variables.css` и проверяет пары текст/фон светлой и тёмной тем по WCAG AA (4,5:1 для текста, 3:1 для границ и акцента). Тот же тест статически проверяет, что липкая шапка не закрывает фокус (`scroll-padding-top` больше высоты шапки) и что ссылка пропуска и диалоги лежат выше панелей по `z-index`. Найденных нарушений нет.
+
 ## Не сделано
 
 Макеты SVG в `site/design` и `tools/build-design-gallery.js` используют старую палитру. Отдельные приложения `course-project` и `part-2` имеют свой CSS.
