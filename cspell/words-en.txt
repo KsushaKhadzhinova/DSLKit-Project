@@ -481,5 +481,10 @@ UUIDV
 inproc
 unrevokable
 nonassoc
+Goldens
+clob
+floa
+doub
+upsert
 dateonly
 precheck

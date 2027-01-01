@@ -159,19 +159,15 @@ const draw = (code, lang = 'en', showLine) => {
   return { root, body };
 };
 
-test('the panel shows the check above the run button; a clean model can be run', () => {
-  const { root, body } = draw(TEMPLATES.bpmn);
-  assert.match(body.querySelector('.model-panel__check').textContent, /No remarks/);
-  const run = body.querySelector('.model-panel__check > button');
-  assert.equal(run.disabled, false);
-  assert.equal(body.firstElementChild.className.includes('model-panel__check'), true);
-  let heard = null;
-  root.addEventListener('dslkit:simulate', (event) => (heard = event.detail));
-  run.click();
-  assert.deepEqual(heard, { notation: 'bpmn' });
+test('the panel shows the check above the simulation; a clean model has no remarks', () => {
+  const { body } = draw(TEMPLATES.bpmn);
+  const check = body.querySelector('.model-panel__check');
+  assert.match(check.textContent, /No remarks/);
+  assert.equal(check.nextElementSibling.className.includes('model-panel__check'), false);
+  assert.equal(check.querySelector('button'), null);
 });
 
-test('errors list the rule, the fix and a jump to the line, and block the run', () => {
+test('errors list the rule, the fix and a jump to the line', () => {
   const jumps = [];
   const { body } = draw(
     src('diagram bpmn "T"', 'start s "S"', 'task a "A"', 'task b "B"', 'end e "E"', 'flow s -> a', 'flow a -> b', 'flow b -> a', 'flow s -> e'),
@@ -183,21 +179,14 @@ test('errors list the rule, the fix and a jump to the line, and block the run', 
   assert.match(issue.textContent, /Как исправить/);
   issue.querySelector('button').click();
   assert.deepEqual(jumps, [7]);
-  assert.equal(body.querySelector('.model-panel__check > button').disabled, true);
-  assert.match(body.querySelector('[role=status]').textContent, /Запуск закрыт: исправьте ошибки \(1\)/);
+  assert.match(body.querySelector('.model-panel__check [role=status]').textContent, /Перед запуском исправьте ошибки \(1\)/);
 });
 
-test('warnings do not block the run, and a notation without a run says so', () => {
+test('warnings have no blocking note, a jump without a handler does nothing, and a notation without a run says so', () => {
   const warned = draw(src('diagram petri "T"', 'place a "A" tokens=1', 'transition t "T"', 'arc a -> t'));
   assert.ok(warned.body.querySelector('.model-panel__issue--warning'));
-  assert.equal(warned.body.querySelector('.model-panel__check > button').disabled, false);
+  assert.equal(warned.body.querySelector('.model-panel__check [role=status]'), null);
+  warned.body.querySelector('.model-panel__issue button').click();
   const other = draw(TEMPLATES.dag, 'ru');
   assert.match(other.body.querySelector('.model-panel__check').textContent, /есть для BPMN и сетей Петри/);
-  assert.equal(other.body.querySelector('.model-panel__check > button'), null);
-  const defaults = new JSDOM('<!doctype html><body></body>').window.document;
-  const body = defaults.createElement('div');
-  render({ root: defaults, lang: 'en', body, code: TEMPLATES.bpmn });
-  body.querySelector('.model-panel__check').querySelector('button').click();
-  const bad = draw(TEMPLATES.petri.replace('tokens=2', ''));
-  bad.body.querySelector('.model-panel__issue button').click();
 });

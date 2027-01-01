@@ -110,7 +110,12 @@ export const NOTATIONS = {
   mindmap: entry('Mind map', 'Ментальная карта', 'Mind map', fromSpec(mindmap)),
   orgchart: entry('Org chart', 'Организационная структура', 'Organisation chart', fromSpec(orgchart)),
   nodetree: entry('Node tree', 'IDEF0 — дерево узлов', 'IDEF0 — node tree', fromSpec(nodetree)),
-  c4: entry('C4', 'C4 — контекст и контейнеры', 'C4 — context and containers', fromSpec(c4)),
+  c4: entry(
+    'C4',
+    'C4 — контекст, контейнеры, компоненты, код, динамика, развёртывание',
+    'C4 — context, containers, components, code, dynamic, deployment',
+    fromSpec(c4),
+  ),
   network: entry('Network', 'Схема компьютерной сети', 'Network diagram', fromSpec(network)),
   decision: entry('Decision', 'Дерево решений', 'Decision tree', fromSpec(decision)),
   pert: entry('PERT', 'PERT — сетевой график', 'PERT — network chart', fromSpec(pert)),

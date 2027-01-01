@@ -1,5 +1,7 @@
 // The scene of a board (version 1): pure data and pure functions, no page. The scene is kept as JSON text in the `source` of a project.
-import { ZOOM_MAX, ZOOM_MIN } from '../components/canvas-view.js';
+import { ZOOM_MIN } from '../components/canvas-view.js';
+// The board keeps its own upper limit; the zoom of the editor canvas goes higher.
+const ZOOM_MAX = 8;
 
 export const SCENE_VERSION = 1;
 // The same limit as boardSourceMax of server/limits.json.

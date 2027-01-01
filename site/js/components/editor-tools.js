@@ -395,7 +395,13 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   aiView.hidden = true;
   panel?.append(aiView);
   const expert = createExpertPanel({ root, lang, storage, getCode: code, showLine: revealLine.bind(null, codeLines) });
-  const model = createModelPanel({ root, lang, getCode: code, getVersions: commits, showLine: revealLine.bind(null, codeLines) });
+  // The canvas shows where the tokens of the simulation are: the nodes that hold them and the node that fired last.
+  const markTokens = (holders, last) =>
+    page.querySelectorAll('.notation__node').forEach((node) => {
+      node.classList.toggle('notation__node--token', holders.includes(node.dataset.id));
+      node.classList.toggle('notation__node--fired', node.dataset.id === last);
+    });
+  const model = createModelPanel({ root, lang, getCode: code, getVersions: commits, showLine: revealLine.bind(null, codeLines), highlight: markTokens });
   const extra = { output: outputList, versions: versionsList, ai: aiView, expert: expert.node, model: model.node };
   let currentTab = 'problems';
   Object.values(extra).forEach((node) => {

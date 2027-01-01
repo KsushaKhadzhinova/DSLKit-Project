@@ -2,13 +2,9 @@
 import { NOTATIONS, parseDiagram } from '../notations/index.js';
 import { exportText } from '../export/text-formats.js';
 import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from '../utils/exporters.js';
-import { drawioShapesFile } from '../utils/drawio-shapes.js';
 import { createFontStore } from '../storage/fonts.js';
 import { embedFont } from '../utils/fonts.js';
 import { printPage } from '../utils/print-sheet.js';
-import { vsdxFile } from '../utils/vsdx-file.js';
-import { pdfFromJpeg } from '../utils/pdf-file.js';
-import { zipFiles } from '../utils/zip-writer.js';
 import { readCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { formatDateTime, pageLanguage } from '../utils/lang.js';
@@ -71,16 +67,21 @@ const THEME_KEY = 'dslkit.export-theme';
 const LANGUAGE_NAME = { plantuml: 'PlantUML', mermaid: 'Mermaid' };
 
 // The browser downloads a file when a link to a temporary address of the data is clicked.
-const download = (root) => (blob, name) => {
-  const { URL } = root.defaultView;
-  const link = root.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = name;
-  root.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(link.href);
-};
+// The temporary address lives a little longer than the click: some browsers start reading the data after it, and a revoked address gives a failed download.
+export const REVOKE_DELAY_MS = 10_000;
+export const download =
+  (root, delay = REVOKE_DELAY_MS) =>
+  (blob, name) => {
+    const { URL } = root.defaultView;
+    const link = root.createElement('a');
+    const address = URL.createObjectURL(blob);
+    link.href = address;
+    link.download = name;
+    root.body.append(link);
+    link.click();
+    link.remove();
+    root.defaultView.setTimeout(() => URL.revokeObjectURL(address), delay);
+  };
 
 // The page is printed from a hidden frame, so the diagram page itself stays as it is; the frame is removed when the dialog of the browser is closed.
 const printFrame = (root) => (html) => {
@@ -93,6 +94,10 @@ const printFrame = (root) => (html) => {
   });
   root.body.append(frame);
 };
+
+// The writers of the heavy formats are fetched the first time the format is chosen, so the editor does not carry them to people who only draw.
+const docs = () => import('../utils/model-docs.js');
+const pdfOf = async (jpeg, size) => (await import('../utils/pdf-file.js')).pdfFromJpeg({ jpeg, ...size });
 
 const FORMATS = {
   // Printing: the sheet, the orientation and the frame come from the controls of the menu; the page is made here and given to the printer.
@@ -115,8 +120,9 @@ const FORMATS = {
   drawio: {
     extension: 'drawio',
     // Blocks and lines become shapes and connectors; a drawing without blocks (a Kroki picture) is placed as one picture.
-    make: ({ svg, window, title, source }) => {
+    make: async ({ svg, window, title, source }) => {
       const size = sizeOf(svg);
+      const { drawioShapesFile } = await import('../utils/drawio-shapes.js');
       const text = drawioShapesFile({ title, svg, source, ...size }) ?? drawioFile({ title, svgText: serializeSvg(svg, window), source, ...size });
       return new window.Blob([text], { type: 'application/vnd.jgraph.mxfile' });
     },
@@ -124,7 +130,8 @@ const FORMATS = {
   // Visio: only a drawing with blocks can become shapes; a picture of another kind has none, and the export reports a failure.
   vsdx: {
     extension: 'vsdx',
-    make: ({ svg, window, title }) => {
+    make: async ({ svg, window, title }) => {
+      const { vsdxFile } = await import('../utils/vsdx-file.js');
       const bytes = vsdxFile({ title, svg, ...sizeOf(svg) });
       if (bytes === null) throw new Error('The drawing has no blocks to turn into Visio shapes.');
       return new window.Blob([bytes], { type: 'application/vnd.ms-visio.drawing' });
@@ -134,7 +141,41 @@ const FORMATS = {
     extension: 'pdf',
     make: async ({ svg, window }) => {
       const jpeg = await bytesOf(await rasterize({ svg, window, type: 'image/jpeg' }));
-      return new window.Blob([pdfFromJpeg({ jpeg, ...sizeOf(svg) })], { type: 'application/pdf' });
+      return new window.Blob([await pdfOf(jpeg, sizeOf(svg))], { type: 'application/pdf' });
+    },
+  },
+  // Documentation from the model: a Markdown file, a Word file and a PDF sheet with the frame and the title block of GOST.
+  'doc-md': {
+    extension: 'md',
+    make: async ({ svg, window, source, lang }) => {
+      const { docModel, markdownDoc } = await docs();
+      const model = docModel(source, lang, formatDateTime(Date.now(), lang));
+      return new window.Blob([markdownDoc(model, fileName(model.title, 'svg'))], { type: 'text/markdown' });
+    },
+  },
+  'doc-docx': {
+    extension: 'docx',
+    make: async ({ svg, window, source, lang }) => {
+      const { docModel, docxFile } = await docs();
+      const model = docModel(source, lang, formatDateTime(Date.now(), lang));
+      const png = await bytesOf(await rasterize({ svg, window, type: 'image/png' }));
+      return new window.Blob([docxFile(model, png, ...Object.values(sizeOf(svg)))], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      });
+    },
+  },
+  'doc-pdf': {
+    extension: 'pdf',
+    make: async ({ svg, window, source, lang }) => {
+      const { docModel, sheetSvg } = await docs();
+      const model = docModel(source, lang, formatDateTime(Date.now(), lang));
+      const { width, height } = sizeOf(svg);
+      const sheet = new window.DOMParser().parseFromString(sheetSvg(model, serializeSvg(svg, window), width, height), 'image/svg+xml').documentElement;
+      const jpeg = await bytesOf(await rasterize({ svg: sheet, window, type: 'image/jpeg' }));
+      const page = sizeOf(sheet);
+      return new window.Blob([await pdfOf(jpeg, { width: Math.round(page.width * 0.75), height: Math.round(page.height * 0.75) })], {
+        type: 'application/pdf',
+      });
     },
   },
   // The whole diagram in one archive: the code, the drawing as SVG, PNG, JPEG, PDF, draw.io and HTML, and the text formats that are exact for this notation.
@@ -149,15 +190,15 @@ const FORMATS = {
         { name: `${base}.svg`, data: svgText },
         { name: `${base}.png`, data: await bytesOf(await rasterize({ svg, window, type: 'image/png' })) },
         { name: `${base}.jpg`, data: jpeg },
-        { name: `${base}.pdf`, data: pdfFromJpeg({ jpeg, ...sizeOf(svg) }) },
-        { name: `${base}.drawio`, data: await FORMATS.drawio.make({ svg, window, title, source }).text() },
+        { name: `${base}.pdf`, data: await pdfOf(jpeg, sizeOf(svg)) },
+        { name: `${base}.drawio`, data: await (await FORMATS.drawio.make({ svg, window, title, source })).text() },
         { name: `${base}.html`, data: htmlFile({ title, svgText, source, lang, background }) },
       ];
       for (const format of ['plantuml', 'mermaid']) {
         const result = exportText(source, format);
         if (result.ok) files.push({ name: `${base}.${result.extension}`, data: result.text });
       }
-      return new window.Blob([zipFiles(files)], { type: 'application/zip' });
+      return new window.Blob([(await import('../utils/zip-writer.js')).zipFiles(files)], { type: 'application/zip' });
     },
   },
   'copy-png': { copy: true, label: { ru: 'PNG', en: 'PNG' }, make: ({ svg, window }) => rasterize({ svg, window, type: 'image/png' }) },

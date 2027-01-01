@@ -49,6 +49,7 @@ The wizard "Automatic build" takes files up to 10 MB. The format is found by the
 | BPMN 2.0 XML (.bpmn)                                                                   | BPMN with the positions of BPMNShape                           |
 | XMI (.xmi, .uml)                                                                       | UML class diagram                                              |
 | GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links                                 | graph                                                          |
+| CSV and TSV with a plan (columns task, days, depends and others), experimental         | Gantt chart                                                    |
 | Visio (.vdx, .vsdx)                                                                    | GOST flowchart or graph                                        |
 | Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text       | the existing import of flowcharts, sequence and state diagrams |
 | png, jpeg, webp, gif, pdf                                                              | only the AI with a key on the server; BMP is not accepted      |
@@ -1373,12 +1374,14 @@ decomposes A1 -> A12
 decomposes A1 -> A13
 ```
 
-### C4 — context and containers
+### C4 — context, containers, components, code, dynamic, deployment
 
 - Header: `diagram c4`
-- Elements: `person`, `system`, `external`, `container`, `component`, `database`
-- Links: `uses`
+- Elements: `person`, `system`, `external`, `container`, `component`, `database`, `code`, `boundary`, `deploy`
+- Links: `uses`, `step`, `runs`
 - Export: graphviz, mermaid, plantuml
+
+The C4 levels are separate diagrams of one notation (experimental, not yet checked against the source). Context: `person`, `system`, `external`. Containers, components, code: `container`, `component`, `database`, `code`; `boundary id "System"` is drawn as a frame round the elements with `in=id`. Dynamic: the link `step a -> b "text" n=1`, numbers in the order of the calls, each once. Deployment: `deploy id "Node"` and the link `runs node -> container`. Do not mix the levels: a system next to containers, components or code gives a warning.
 
 Example:
 
@@ -1731,6 +1734,8 @@ flow f3 -> e5
 
 Errors with line numbers: a loop of dependencies, an end before the start, an unknown task or group, a dependency on a group.
 
+CSV import (experimental): the first row names the columns `task` (or `name`) and at least one of `days`, `start`, `end`, `depends`, `done`, `group`, `milestone`, `id`. One row is one task; `depends` lists the predecessors by id or by title, separated by `;`, a space or `|`; `1`, `yes` in `milestone` makes the row a milestone; `group` creates a group heading. A value that is neither a number nor a date YYYY-MM-DD is skipped with a warning and its line number. A table with the columns `source` and `target` stays a list of graph links.
+
 The axis shows days, or dates when the code has dates. The critical path is highlighted. In the dark theme the canvas adapts the colours, as for the other notations; an export has white paper.
 
 Example:
@@ -1764,7 +1769,3 @@ depends build -> test
 depends test -> release
 depends docs -> release
 ```
-
-## DSL version
-
-The first comment line may carry the version: `// dsl-version: 2`. A file without the line is version 1. `migrateDsl` (`site/js/utils/dsl-version.js`) brings an older file to the current version step by step without dropping a line of the diagram, and writes the line. A file of a newer version is left unchanged and a warning is given.

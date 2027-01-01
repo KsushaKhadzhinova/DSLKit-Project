@@ -12,7 +12,15 @@ const TEXTS = {
 
 // The tab "Model" under the code. The shell is small and always in the page; the part that counts, generates and compares is a separate
 // chunk of the built site (model-panel-view.js), fetched with import() the first time the tab is opened, so the other pages never pay for it.
-export const createModelPanel = ({ root, lang, getCode, getVersions = () => [], showLine, loadView = () => import('./model-panel-view.js') }) => {
+export const createModelPanel = ({
+  root,
+  lang,
+  getCode,
+  getVersions = () => [],
+  showLine,
+  highlight = () => {},
+  loadView = () => import('./model-panel-view.js'),
+}) => {
   const el = (tag, className, text) => {
     const node = root.createElement(tag);
     if (className) node.className = className;
@@ -27,7 +35,7 @@ export const createModelPanel = ({ root, lang, getCode, getVersions = () => [], 
   node.append(heading, body);
 
   let view = null;
-  const draw = () => view.render({ root, lang, body, code: getCode(), versions: getVersions(), showLine });
+  const draw = () => view.render({ root, lang, body, code: getCode(), versions: getVersions(), showLine, highlight });
 
   const failure = () => {
     const message = el('p', 'model-panel__note', pick(TEXTS.failed, lang));

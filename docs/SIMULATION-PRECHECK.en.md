@@ -1,6 +1,6 @@
 # Model check before a simulation run
 
-The "Model" tab under the code shows a "Check before the run" block above the "Run the simulation" button. The check exists for BPMN and Petri nets; for other notations the block says there is none.
+The "Model" tab under the code shows a "Check before the run" block above the simulation section. The check exists for BPMN and Petri nets; for other notations the block says there is none.
 
 The checks are built on the shared registry of notation rules (`site/js/notations/rules.js`); there is no separate rule code. The text of a remark and its fix come from the registry in Russian and English. The "Go to line N" button takes you to the element in the code.
 
@@ -27,6 +27,6 @@ Message flows and pools do not take part in a loop.
 | more than 2000 markings, the check is partial (hint) | `sim-petri-limit`           |
 | an element connected to nothing                      | `isolated`                  |
 
-## The run button
+## The run
 
-With errors the button is blocked; with warnings and hints it is available. A click sends the event `dslkit:simulate` with `detail.notation`; the run itself belongs to the simulation runner.
+The block stands above the simulation section. The check blocks nothing: with errors it reminds you to fix them before the run.
