@@ -70,6 +70,8 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
   // false: the browser refused the write (the storage is full or off). undefined: the id is in the trash.
   // `kind` is set when the project is created and never changes; a diagram has none.
   const save = ({ id, title, notation, source, mode = undefined, kind = undefined, textStyle = undefined, baseRev, force = false }) => {
+    // A blank name is refused as rename() does; an empty one is an untitled diagram.
+    if (title !== '' && String(title).trim() === '') return null;
     let projects = read();
     const at = projects.findIndex((item) => item.id === id && item.trashedAt === undefined);
     if (at < 0 && !unlimited && createdOn() >= DAILY_LIMIT) return null;
@@ -127,8 +129,15 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     return write(projects);
   };
   // The trash keeps a deleted project until it is restored or deleted for good.
-  const trash = (id) => change(id, (project) => (project.trashedAt = now()));
-  const restore = (id) => change(id, (project) => delete project.trashedAt);
+  // A project already in the trash keeps its first date (the server does the same); one that stayed there too long cannot come back.
+  const trash = (id) => change(id, (project) => (project.trashedAt ??= now()));
+  const restore = (id) => {
+    const projects = read();
+    const project = projects.find((item) => item.id === id);
+    if (!project || expired(project)) return false;
+    delete project.trashedAt;
+    return write(projects);
+  };
   // How many of the diagrams created on a day are deleted for good by now: the daily limit still counts them.
   const removedKey = owner ? `removed-today.${owner}` : 'removed-today';
   const removedOn = (day) => {

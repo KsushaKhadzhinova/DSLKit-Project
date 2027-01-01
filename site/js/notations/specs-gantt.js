@@ -260,7 +260,12 @@ const sectionsOf = (model) => [
 const toMermaid = (model) => {
   const names = wordOf(model);
   const { slots, critical } = schedule(model);
-  const plain = (text) => String(text).replace(/[:;#\r\n]+/g, ' ');
+  // Mermaid splits a task at a colon, a semicolon or a hash: they are written as its entity codes, so the text of the name stays as it is.
+  const ENTITY = { ':': '#58;', ';': '#59;', '#': '#35;' };
+  const plain = (text) =>
+    String(text)
+      .replace(/[\r\n]+/g, ' ')
+      .replace(/[:;#]/g, (mark) => ENTITY[mark]);
   const lines = ['gantt', ...(model.title ? [`  title ${plain(model.title)}`] : []), '  dateFormat YYYY-MM-DD', `  axisFormat ${model.dated ? '%m-%d' : '%d'}`];
   sectionsOf(model).forEach(({ name, tasks }) => {
     if (tasks.length === 0) return;
