@@ -444,13 +444,15 @@ relationship Order N:M Product "contains"
 ### BPMN — бизнес-процессы
 
 - Заголовок: `diagram bpmn`
-- Элементы: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
-- Связи: `flow`, `message`
+- Элементы: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`, `dataobject`, `subprocess`, `boundary`
+- Связи: `flow`, `message`, `association`
 - Экспорт: graphviz, mermaid, plantuml
 
 `pool id "Название"` задаёт пул (участника), `lane id "Название" pool=p` дорожку пула. Элемент называет свой дом атрибутом: `lane=l` (пул берётся из дорожки) или `pool=p` (пул без дорожек). Пул рисуется рамкой с названием слева, дорожки внутри. Поток не заканчивается на пуле и дорожке и не пересекает границу пула. В текстовые экспорты (Graphviz, Mermaid, PlantUML) попадают только элементы процесса.
 
 `message a -> b "Название"` задаёт поток сообщений: пунктирная линия между пулами. Концом может быть пул целиком («чёрный ящик»), но не дорожка и не шлюз. Поток сообщений не идёт внутри одного пула, из начального события и в конечное, и не входит в проверки потока управления.
+
+`dataobject id "Название"` задаёт объект данных, `association d -> t` связывает его с задачей пунктирной линией без стрелки; объект данных не входит в поток управления. `subprocess id "Название"` задаёт подпроцесс (рамка с маркером). `boundary id "Название" on=t type=timer` задаёт граничное событие на задаче или подпроцессе; типы: timer, error, message, signal, escalation, cancel, compensation, conditional. Поток из граничного события задаёт обработчик; в него поток не входит. Пункты не сверены с текстом OMG (`verified: false`).
 
 Пример:
 
