@@ -260,3 +260,30 @@ test('IDEF0 by FIPS 183: box numbers, the first box A1 and reserved words as nam
   assert.equal(ruleOf('idef0-forbidden-name').source.verified, true);
   assert.equal(ruleOf('idef0-first-box').source.origin, 'standard');
 });
+
+test('activity diagram: fork, join, start and decision by UML 2.5.1', () => {
+  const head = 'diagram uml activity\nstart s\n';
+  const two = 'action a\naction b\nend e\n';
+  has(`${head}fork f\n${two}flow s -> f\nflow f -> a "x"\nflow f -> b\nflow a -> e\nflow b -> e`, 'activity-fork-guard');
+  lacks(`${head}fork f\n${two}flow s -> f\nflow f -> a\nflow f -> b\nflow a -> e\nflow b -> e`, 'activity-fork-guard');
+  has(`${head}start t\nfork f\naction a\nend e\nflow s -> f\nflow t -> f\nflow f -> a\nflow a -> e`, 'activity-fork-inputs');
+  has(`${head}join j\naction a\naction b\nend e\nflow s -> j\nflow j -> a\nflow j -> b\nflow a -> e\nflow b -> e`, 'activity-join-outputs');
+  has(`${head}${two}flow s -> a\nflow s -> b\nflow a -> e\nflow b -> e`, 'activity-start-branch');
+  const decision = (x, y) => `${head}decision d\n${two}flow s -> d\nflow d -> a${x}\nflow d -> b${y}\nflow a -> e\nflow b -> e`;
+  has(decision(' "yes"', ' "no"'), 'activity-no-else');
+  lacks(decision(' "yes"', ''), 'activity-no-else');
+  lacks(decision(' "yes"', ' "[else]"'), 'activity-no-else');
+  lacks(decision(' "yes"', ' "иначе"'), 'activity-no-else');
+});
+
+test('state diagram: choice without [else], repeated state names', () => {
+  const choice = (x, y) =>
+    `diagram uml state\ninitial i\nchoice c\nstate a\nstate b\nfinal f\ntransition i -> c\ntransition c -> a${x}\ntransition c -> b${y}\ntransition a -> f\ntransition b -> f`;
+  has(choice(' "x > 0"', ' "x < 0"'), 'state-choice-else');
+  lacks(choice(' "x > 0"', ' "else"'), 'state-choice-else');
+  lacks(choice(' "x > 0"', ''), 'state-choice-else');
+  const names = (second) =>
+    `diagram uml state\ninitial i\nstate a "Idle"\nstate b "${second}"\nfinal f\ntransition i -> a\ntransition a -> b\ntransition b -> f`;
+  has(names('idle'), 'state-duplicate-name');
+  lacks(names('Busy'), 'state-duplicate-name');
+});
