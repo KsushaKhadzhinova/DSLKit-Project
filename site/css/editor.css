@@ -3532,3 +3532,15 @@ textarea.dialog__input {
   resize: vertical;
   min-height: 5rem;
 }
+
+/* Narrow screen with enlarged text: the problems panel scrolls inside itself, so the page does not scroll sideways */
+@media (not (min-width: 576px)) {
+  .problems {
+    overflow-x: auto;
+  }
+
+  .problems__location {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
