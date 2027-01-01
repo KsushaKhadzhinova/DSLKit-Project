@@ -1,0 +1,23 @@
+@startuml
+left to right direction
+title Website
+rectangle "Website" as n0
+rectangle "Design" as n1
+rectangle "Development" as n2
+rectangle "Launch" as n3
+rectangle "Page layouts" as n4
+rectangle "Style guide" as n5
+rectangle "Front end" as n6
+rectangle "Back end" as n7
+rectangle "Testing" as n8
+rectangle "Deployment" as n9
+n0 -- n1
+n0 -- n2
+n0 -- n3
+n1 -- n4
+n1 -- n5
+n2 -- n6
+n2 -- n7
+n3 -- n8
+n3 -- n9
+@enduml
