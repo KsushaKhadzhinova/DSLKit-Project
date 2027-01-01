@@ -104,7 +104,7 @@ const EXTRA = { bpmn: loopsWithoutExit, petri: petriProblems };
 // Reads the source and returns what a run needs to know: { notation, supported, problems, errors }. A problem is { line, severity, code, params }, the text and the fix come from the registry.
 export const precheck = (source, mode) => {
   const model = parseDiagram(source, mode);
-  const notation = model.notation ?? null;
+  const { notation } = model;
   if (!SIMULATED.includes(notation)) return { notation, supported: false, problems: [], errors: 0 };
   const own = model.problems.filter((item) => REUSED[notation].includes(item.code));
   const unread = model.problems.filter((item) => item.severity === 'error' && !REUSED[notation].includes(item.code));
