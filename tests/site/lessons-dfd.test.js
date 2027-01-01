@@ -27,7 +27,7 @@ const FIXED = lines(
 test('the DFD lesson is in the list', () => {
   assert.deepEqual(
     LESSONS.map((item) => item.id),
-    ['idef0', 'uml-class', 'dfd'],
+    ['idef0', 'uml-class', 'bpmn', 'dfd'],
   );
   assert.equal(lesson.steps.length, 4);
 });

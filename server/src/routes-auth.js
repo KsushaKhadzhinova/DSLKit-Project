@@ -169,22 +169,22 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
 
   router.post('/auth/login', limit({ name: 'login', max: limits.loginRateMax, windowMinutes: limits.loginRateWindowMinutes }), async (req, res) => {
     const input = validateBody(req.body, 'login');
-    if (failedLogins.blocked(req.ip)) throw tooMany('rate_limited', 'Too many failed sign-in attempts', failedLogins.retryAfter(req.ip));
+    if (await failedLogins.blocked(req.ip)) throw tooMany('rate_limited', 'Too many failed sign-in attempts', await failedLogins.retryAfter(req.ip));
     const user = await db.User.findOne({ where: { email: input.email.trim().toLowerCase() } });
     if (!user) {
       await bcrypt.compare(input.password, dummyHash);
-      failedLogins.add(req.ip);
+      await failedLogins.add(req.ip);
       throw invalid();
     }
     const t = now();
     // A locked account answers like a wrong password: the lock must not reveal that the account exists.
     if (loginLock.retryAfter(user.id, req.ip) > 0) {
       await bcrypt.compare(input.password, dummyHash);
-      failedLogins.add(req.ip);
+      await failedLogins.add(req.ip);
       throw invalid();
     }
     if (!(await bcrypt.compare(input.password, user.passwordHash))) {
-      failedLogins.add(req.ip);
+      await failedLogins.add(req.ip);
       await registerFailure(user.id, req.ip, t);
       throw invalid();
     }

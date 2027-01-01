@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mock, test } from 'node:test';
 import { JSDOM } from 'jsdom';
+import { initCodeInput } from '../../site/js/components/code-input.js';
 import { initDiagramRunner } from '../../site/js/components/diagram-runner.js';
 import { initEditor } from '../../site/js/components/editor.js';
 import { showProblems } from '../../site/js/components/problems-panel.js';
@@ -304,6 +305,33 @@ test('errors reach the problems panel, the status bar, the banner, the code line
   assert.match(document.querySelector('#line-2').getAttribute('aria-describedby'), /^problem-/);
   assert.equal(document.querySelector('#line-1').hasAttribute('aria-describedby'), false);
   assert.equal($('#run-reason').hidden, false);
+});
+
+test('a line with an error carries the text of the error and reads it out when the cursor comes to it (CD2)', async () => {
+  const { $, $$, runner, document, window } = page(ruHtml, 'local');
+  initCodeInput({ root: document, setTimer: () => 1, clearTimer: () => {} });
+  const lines = $$('.code__line code');
+  lines[0].textContent = 'diagram dfd';
+  lines.slice(1).forEach((line, index) => (line.textContent = index === 0 ? 'flow A -> B' : ''));
+  await runner.run();
+  const bad = document.querySelector('#line-2');
+  assert.match(bad.dataset.message, /^Ошибка: /);
+  assert.equal(document.querySelector('#line-1').dataset.message, undefined);
+  const input = $('.code__input');
+  await new Promise((done) => setTimeout(done, 0));
+  $('.problems__status').textContent = 'x';
+  input.focus();
+  input.setSelectionRange(0, 0);
+  input.dispatchEvent(new window.Event('keyup'));
+  assert.equal($('.problems__status').textContent, 'x');
+  input.setSelectionRange(input.value.indexOf('flow'), input.value.indexOf('flow'));
+  input.dispatchEvent(new window.Event('keyup'));
+  assert.equal($('.problems__status').textContent, bad.dataset.message);
+  input.dispatchEvent(new window.Event('keyup'));
+  assert.equal($('.problems__status').textContent, bad.dataset.message);
+  lines[1].textContent = '';
+  await runner.run();
+  assert.equal(document.querySelector('#line-2').dataset.message, undefined);
 });
 
 test('an unknown notation is reported and nothing is drawn', async () => {
