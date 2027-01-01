@@ -60,6 +60,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initNativeValidation',
     'initEditor',
     'initEditorProjects',
+    'initTextStyle',
     'initCodeInput',
     'initCodeComplete',
     'initEditorActions',

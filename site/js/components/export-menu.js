@@ -8,6 +8,7 @@ import { embedFont } from '../utils/fonts.js';
 import { printPage } from '../utils/print-sheet.js';
 import { vsdxFile } from '../utils/vsdx-file.js';
 import { pdfFromJpeg } from '../utils/pdf-file.js';
+import { docModel, docxFile, markdownDoc, sheetSvg } from '../utils/model-docs.js';
 import { zipFiles } from '../utils/zip-writer.js';
 import { readCode } from './code-lines.js';
 import { notify } from './toast.js';
@@ -56,19 +57,36 @@ const TEXT = {
   },
 };
 const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
+// Opening the storage can throw (a page of an opaque origin, blocked cookies): then there is none.
+const browserStorage = (root) => {
+  try {
+    return root.defaultView.localStorage;
+  } catch {
+    return null;
+  }
+};
+// The code of the themes is loaded only when a theme other than the light one is chosen.
+const DEFAULT_THEME = 'light';
+const THEME_IDS = ['light', 'dark', 'gost', 'print'];
+const THEME_KEY = 'dslkit.export-theme';
 const LANGUAGE_NAME = { plantuml: 'PlantUML', mermaid: 'Mermaid' };
 
 // The browser downloads a file when a link to a temporary address of the data is clicked.
-const download = (root) => (blob, name) => {
-  const { URL } = root.defaultView;
-  const link = root.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = name;
-  root.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(link.href);
-};
+// The temporary address lives a little longer than the click: some browsers start reading the data after it, and a revoked address gives a failed download.
+export const REVOKE_DELAY_MS = 10_000;
+export const download =
+  (root, delay = REVOKE_DELAY_MS) =>
+  (blob, name) => {
+    const { URL } = root.defaultView;
+    const link = root.createElement('a');
+    const address = URL.createObjectURL(blob);
+    link.href = address;
+    link.download = name;
+    root.body.append(link);
+    link.click();
+    link.remove();
+    root.defaultView.setTimeout(() => URL.revokeObjectURL(address), delay);
+  };
 
 // The page is printed from a hidden frame, so the diagram page itself stays as it is; the frame is removed when the dialog of the browser is closed.
 const printFrame = (root) => (html) => {
@@ -125,10 +143,41 @@ const FORMATS = {
       return new window.Blob([pdfFromJpeg({ jpeg, ...sizeOf(svg) })], { type: 'application/pdf' });
     },
   },
+  // Documentation from the model: a Markdown file, a Word file and a PDF sheet with the frame and the title block of GOST.
+  'doc-md': {
+    extension: 'md',
+    make: ({ svg, window, source, lang }) => {
+      const model = docModel(source, lang, formatDateTime(Date.now(), lang));
+      return new window.Blob([markdownDoc(model, fileName(model.title, 'svg'))], { type: 'text/markdown' });
+    },
+  },
+  'doc-docx': {
+    extension: 'docx',
+    make: async ({ svg, window, source, lang }) => {
+      const model = docModel(source, lang, formatDateTime(Date.now(), lang));
+      const png = await bytesOf(await rasterize({ svg, window, type: 'image/png' }));
+      return new window.Blob([docxFile(model, png, ...Object.values(sizeOf(svg)))], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      });
+    },
+  },
+  'doc-pdf': {
+    extension: 'pdf',
+    make: async ({ svg, window, source, lang }) => {
+      const model = docModel(source, lang, formatDateTime(Date.now(), lang));
+      const { width, height } = sizeOf(svg);
+      const sheet = new window.DOMParser().parseFromString(sheetSvg(model, serializeSvg(svg, window), width, height), 'image/svg+xml').documentElement;
+      const jpeg = await bytesOf(await rasterize({ svg: sheet, window, type: 'image/jpeg' }));
+      const page = sizeOf(sheet);
+      return new window.Blob([pdfFromJpeg({ jpeg, width: Math.round(page.width * 0.75), height: Math.round(page.height * 0.75) })], {
+        type: 'application/pdf',
+      });
+    },
+  },
   // The whole diagram in one archive: the code, the drawing as SVG, PNG, JPEG, PDF, draw.io and HTML, and the text formats that are exact for this notation.
   zip: {
     extension: 'zip',
-    make: async ({ svg, window, title, source, lang }) => {
+    make: async ({ svg, window, title, source, lang, background }) => {
       const base = fileName(title, 'x').slice(0, -2);
       const jpeg = await bytesOf(await rasterize({ svg, window, type: 'image/jpeg' }));
       const svgText = serializeSvg(svg, window, source);
@@ -139,7 +188,7 @@ const FORMATS = {
         { name: `${base}.jpg`, data: jpeg },
         { name: `${base}.pdf`, data: pdfFromJpeg({ jpeg, ...sizeOf(svg) }) },
         { name: `${base}.drawio`, data: await FORMATS.drawio.make({ svg, window, title, source }).text() },
-        { name: `${base}.html`, data: htmlFile({ title, svgText, source, lang }) },
+        { name: `${base}.html`, data: htmlFile({ title, svgText, source, lang, background }) },
       ];
       for (const format of ['plantuml', 'mermaid']) {
         const result = exportText(source, format);
@@ -158,8 +207,8 @@ const FORMATS = {
   mmd: { text: 'mermaid' },
   html: {
     extension: 'html',
-    make: ({ svg, window, title, source, lang }) =>
-      new window.Blob([htmlFile({ title, svgText: serializeSvg(svg, window), source, lang })], { type: 'text/html' }),
+    make: ({ svg, window, title, source, lang, background }) =>
+      new window.Blob([htmlFile({ title, svgText: serializeSvg(svg, window), source, lang, background })], { type: 'text/html' }),
   },
 };
 
@@ -195,6 +244,7 @@ export const initExport = ({
   fonts = fontSources(root),
   copy = (blob) => copyToClipboard(root, blob),
   print = printFrame(root),
+  storage = browserStorage(root),
   setTimer = setTimeout,
   clearTimer = clearTimeout,
 } = {}) => {
@@ -202,6 +252,23 @@ export const initExport = ({
   const buttons = page ? [...page.querySelectorAll('[data-export]')] : [];
   if (buttons.length === 0) return null;
   const status = page.querySelector('.canvas__status');
+  // The chosen theme of the drawing is remembered; a browser without storage just forgets it.
+  const themeSelect = page.querySelector('[data-export-theme]');
+  const remembered = (() => {
+    try {
+      return storage?.getItem(THEME_KEY);
+    } catch {
+      return null;
+    }
+  })();
+  if (themeSelect && THEME_IDS.includes(remembered)) themeSelect.value = remembered;
+  themeSelect?.addEventListener('change', () => {
+    try {
+      storage?.setItem(THEME_KEY, themeSelect.value);
+    } catch {
+      /* the choice then lasts until the page is closed */
+    }
+  });
   const lang = pageLanguage(root);
   const say = (text) => {
     if (status) status.textContent = text;
@@ -209,7 +276,7 @@ export const initExport = ({
   };
 
   // The value of a control of the print settings, or the default when the page has none.
-  const pick = (name, fallback) => page.querySelector(`[data-print="${name}"]`)?.value || fallback;
+  const pick = (name, fallback) => page.querySelector(`[data-print="${name}"], [data-export-${name}]`)?.value || fallback;
   const sourceNow = () => readCode(page.querySelector('.code__lines'));
   // While the code has errors, the canvas keeps the last good drawing, and every format is made from the code of that drawing.
   let kept = null;
@@ -275,8 +342,15 @@ export const initExport = ({
       } catch {
         missing = true;
       }
+      const theme = pick('theme', DEFAULT_THEME);
+      let background = '#fff';
+      if (THEME_IDS.includes(theme) && theme !== DEFAULT_THEME) {
+        const themes = await import('../utils/diagram-themes.js');
+        drawing = themes.themeSvg(drawing, theme);
+        background = themes.paletteOf(theme).page;
+      }
       const options = { sheet: pick('sheet', 'A4'), orientation: pick('orientation', 'auto'), frame: pick('frame', 'simple') };
-      const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang, options });
+      const blob = await FORMATS[format].make({ svg: drawing, window: root.defaultView, title, source, lang, options, background });
       if (FORMATS[format].print) {
         print(blob);
         say(`${TEXT[lang].printing}${tail()}`);
