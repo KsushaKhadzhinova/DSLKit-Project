@@ -56,8 +56,8 @@ documentation.`,
   for signed-in users only: a guest is sent to the sign-in page.
 - **Templates** (welcome.html, "Welcome"): choosing a notation for a new
   diagram, an empty file, import of PlantUML and Mermaid, a 5-step tour.
-- **My templates**, **Shared** and **Trash**: sections of the same "My
-  projects" page, switched in the side menu.
+- **My templates**, **Shared** and **Trash**: sections of the same
+  "My projects" page, switched in the side menu.
 - **Editor** (editor.html): the code on the left, the canvas on the right,
   the problems panel at the bottom.
 - **Settings** (settings.html): the rendering engine, the theme and the
@@ -65,17 +65,18 @@ documentation.`,
 
 The top bar of every application page has the diagram search (Ctrl+K), the
 "New diagram" button, the language switch, the account menu and the
-settings icon. The side menu has the sections and the quota bar "Beta: N of
-20 diagrams a day".
+settings icon. The side menu has the sections and the quota bar
+"Beta: N of 20 diagrams a day".
 
 Each screen is described in detail in the next sections.`,
     },
     {
       id: 'account-and-storage',
       title: 'Account and data storage in the browser',
-      body: `DSLKit has no server-side user database. **Accounts, projects, templates
-and settings are kept in the localStorage of your browser**, and every key
-has the prefix \`dslkit.\`.
+      body: `DSLKit has no server-side user database.
+**Accounts, projects, templates and settings are kept**
+**in the localStorage of your browser**,
+and every key has the prefix \`dslkit.\`.
 
 ## Signing up and in
 
@@ -107,8 +108,8 @@ has the prefix \`dslkit.\`.
 - Changing the password needs the old one and ends every other session.
   Deleting the account is confirmed with the password.
 - The settings ("Account and security") list the sessions: device, time of
-  sign-in and of the last activity, with "Revoke" and "Revoke all other
-  sessions".
+  sign-in and of the last activity, with "Revoke" and
+  "Revoke all other sessions".
 - Two-factor authentication (optional): one-time TOTP codes of RFC 6238
   (SHA-1, 30 seconds, 6 digits), one step of tolerance, a code cannot be
   used twice. Instead of a QR code the secret and an \`otpauth://\` link
@@ -143,8 +144,8 @@ itself. What a server must do is written in
 
 ## Moving the data
 
-The data belongs to the browser and the site address. The guide "How to
-move projects to another computer" explains how to carry it over.`,
+The data belongs to the browser and the site address. The guide
+"How to move projects to another computer" explains how to carry it over.`,
     },
     {
       id: 'projects-crudl',
@@ -213,8 +214,8 @@ creation.`,
 editor. These are the same templates the editor puts in. Templates are
 starting points that are not yours: they are read-only and never change.
 "My projects" holds only your own saved diagrams, and a new account starts
-with none of them (the empty list offers "Pick a template" and "Blank
-diagram").
+with none of them (the empty list offers "Pick a template" and
+"Blank diagram").
 
 - The title of an example opens the editor with it
   (\`editor.html?template=<notation>\`). No project is created until you
@@ -235,10 +236,10 @@ search and sort work as in "My projects".`,
       body: `"My templates" are your own starting points. They are kept apart from the
 projects, with no trash and no quota.
 
-- Create a template: the project menu "Save as a template", the "Save as a
-  template" item of the editor menu "⋯", or the "New template" button of
-  the section (it asks for a name and opens the editor with an IDEF0
-  starter).
+- Create a template: the project menu "Save as a template", the
+  "Save as a template" item of the editor menu "⋯", or the "New template"
+  button of the section (it asks for a name and opens the editor with an
+  IDEF0 starter).
 - Pressing the title of a template starts a new diagram from its code
   (\`editor.html?my=<id>\`).
 - "Edit the template" opens it for editing (\`editor.html?tpl=<id>\`):
@@ -251,16 +252,16 @@ The templates of every account are isolated, like the projects.`,
     {
       id: 'quota',
       title: 'The "20 diagrams a day" quota',
-      body: `In the beta version the side menu and the editor panel show the bar "Beta:
-N of 20 diagrams a day".
+      body: `In the beta version the side menu and the editor panel show the bar
+"Beta: N of 20 diagrams a day".
 
 - N is the real number of diagrams created today (by the calendar day in
   UTC: the count restarts at 00:00 UTC, the server counts the same way).
 - New projects count, copies of shared examples among them. Starter
   diagrams of the first visit and edits of existing projects do not count.
 - A deleted project stays in the count.
-- A twenty-first new project of a day is not created: the editor says "Beta
-  limit: 20 new diagrams a day", and the copy of a shared example is
+- A twenty-first new project of a day is not created: the editor says
+  "Beta limit: 20 new diagrams a day", and the copy of a shared example is
   refused with the same message. Templates are not limited. The limit
   renews at 00:00 UTC.
 - The limit does not apply to the roles "developer" and "admin": instead of
@@ -340,8 +341,11 @@ Pressing a file in the explorer opens the project.
   minutes); the button **Restore** brings the code of that version back.
 
 While you type, a small list of suggestions appears under the line:
-keywords at the start of a line, names already used in the code further on.
-**Tab** inserts the first suggestion, **Arrow keys** choose another one and
+keywords of the notation from the diagram header at the start of a line,
+notation names after \`diagram\`, the nodes of the diagram after a link
+keyword or \`->\`, and names from the code elsewhere. A screen reader
+announces the list, and on a narrow screen it spans the full width. **Tab**
+inserts the first suggestion, **Arrow keys** choose another one and
 **Enter** inserts it; **Enter** alone is still a line break; **Esc**
 closes.
 
@@ -440,8 +444,8 @@ The "⋯" menu of the editor saves the diagram that is on the canvas now
   block holding the title, the notation, the date and the sheet); the print
   dialog of the browser opens with that paper already set. A diagram
   written to **Visio** can be imported back from a \`.vsdx\` file: the
-  blocks and all the lines return.\n\nThe buttons **Copy PNG** and **Copy
-  SVG** put the drawing on the clipboard (the image to paste into a
+  blocks and all the lines return.\n\nThe buttons **Copy PNG** and
+  **Copy SVG** put the drawing on the clipboard (the image to paste into a
   document, the SVG as text).
 - **Documentation (GOST)** is a description of the diagram made from its
   model: **Markdown** (the figure, the tables of blocks and links, the
@@ -465,9 +469,9 @@ The "⋯" menu of the editor saves the diagram that is on the canvas now
 PlantUML text into DSLKit code and replace the code of the editor with it.
 
 - Files: \`.puml, .plantuml, .pu, .mmd, .mermaid, .md, .txt, .dsl\`.
-- Understood: **Mermaid flowcharts**, **sequence diagrams** and **state
-  diagrams** (Mermaid and PlantUML). Anything else is reported as "not
-  supported", nothing is guessed.
+- Understood: **Mermaid flowcharts**, **sequence diagrams** and
+  **state diagrams** (Mermaid and PlantUML). Anything else is reported as
+  "not supported", nothing is guessed.
 - If some constructs are not carried over they are listed in the message.
 - Limit: 200,000 characters in total and 2,000 characters in a line.
 - The imported code is checked and drawn at once; the import can be undone
@@ -498,8 +502,8 @@ The "Diagram rendering engine" choice is read at every run:
   no network, works offline, supports dragging of blocks and all the
   notations.
 - **DSLKit server (own API)** sends the code to \`/api/render\` of your
-  server (\`tools/serve.js\` must run) and gets the SVG. See the guide "How
-  to connect your own rendering API".
+  server (\`tools/serve.js\` must run) and gets the SVG. See the guide
+  "How to connect your own rendering API".
 - **Kroki · Graphviz / Mermaid / PlantUML**: the code is translated to the
   language and sent to the Kroki service (kroki.io). The network is needed;
   answers are cached for 24 hours. If a notation cannot produce the chosen
@@ -527,9 +531,9 @@ used by every export.`,
 - Requests to other servers (Kroki) always go to the network and are not
   cached by the worker.
 - The own engine and all the checks run fully in the browser, so you can
-  write and draw diagrams without the internet. The Kroki and "DSLKit
-  server" engines are not available offline: the editor shows a saved copy
-  of the drawing if there is one.
+  write and draw diagrams without the internet. The Kroki and
+  "DSLKit server" engines are not available offline: the editor shows a
+  saved copy of the drawing if there is one.
 - The address bar or the browser menu offers "Install app"
   (manifest.webmanifest).
 
@@ -539,8 +543,8 @@ clear the site data (projects are deleted with it, so move them first).`,
     {
       id: 'developer-docs',
       title: 'The "developer" role and documentation',
-      body: `Everybody reads the documentation: guests and signed-in users. **Only a
-user with the role "developer" can change it.**
+      body: `Everybody reads the documentation: guests and signed-in users.
+**Only a user with the role "developer" can change it.**
 
 ## How to get the role
 
@@ -607,8 +611,8 @@ see the gap.
 
 ## The diagram is not drawn through Kroki or the server
 
-Check the network and the engine chosen in the settings. For the "DSLKit
-server" run \`npm start\`. The reason is shown above the canvas: no
+Check the network and the engine chosen in the settings. For the
+"DSLKit server" run \`npm start\`. The reason is shown above the canvas: no
 network, a timeout, too many requests (code 429) or a server error code.
 Switch to the own engine, it needs no network.
 
@@ -659,12 +663,13 @@ mode when the request says so), and the rules of the detected notation are
 added to the next request. The wizard shows the number of attempts and the
 warnings.
 
-Without a key the wizard says "AI is not connected: add the key to the .env
-of the server" and works in the simplified mode **by rules** (a reading of
-phrase patterns, not a neural network): BPMN, GOST flowchart, ERD, DFD and
-sequence diagram from a text in Russian or English, plus the import of
-Mermaid and PlantUML. Pictures are not supported without a key: describe
-the diagram in text or load code.
+Without a key the wizard says
+"AI is not connected: add the key to the .env of the server" and works in
+the simplified mode **by rules** (a reading of phrase patterns, not a
+neural network): BPMN, GOST flowchart, ERD, DFD and sequence diagram from a
+text in Russian or English, plus the import of Mermaid and PlantUML.
+Pictures are not supported without a key: describe the diagram in text or
+load code.
 
 ## What the wizard shows
 
@@ -696,8 +701,8 @@ and rules led to it.
 ## Two knowledge bases
 
 - **Which notation to choose.** The description of the task and the answers
-  to questions ("What do you describe?", "Is it an algorithm of a
-  program?") give a ranking of notations.
+  to questions ("What do you describe?",
+  "Is it an algorithm of a program?") give a ranking of notations.
 - **Diagram review.** The facts come from the model of the diagram: the
   number of elements, cycles, dangling elements, no start or end, long and
   repeated labels, a mix of languages, identifiers in different case, a
@@ -755,9 +760,9 @@ the identifiers of the elements themselves.
 ## What can be Russian
 
 - Labels in quotes: \`entity Клиент "Покупатель магазина"\`.
-- Identifiers of elements: \`entity Клиент\`, \`process Оформление
-  "Оформление заказа"\`, \`class Счёт\`. Russian and Latin letters, digits,
-  a dot, an underscore and a hyphen are allowed.
+- Identifiers of elements: \`entity Клиент\`,
+  \`process Оформление "Оформление заказа"\`, \`class Счёт\`. Russian and
+  Latin letters, digits, a dot, an underscore and a hyphen are allowed.
 - Attributes, fields and methods in ERD and UML: \`идентификатор: int pk\`,
   \`+ баланс: Деньги\`, \`+ снять(сумма: Деньги): void\`.
 - Values of the attributes of elements, for example the owner of a port:
@@ -846,15 +851,15 @@ arrow A2.output -> A3.input
 
 ## Expected result
 
-Three blocks from left to right joined by arrows on the canvas; "No
-problems" in the problems panel; the project in the list.
+Three blocks from left to right joined by arrows on the canvas;
+"No problems" in the problems panel; the project in the list.
 
 ## Typical mistakes
 
 - A typo in the word \`control\` gives "Unrecognized line" on that line.
 - A box without \`control\` or \`output\` is reported as having no control
-  or no output. In most notations a forgotten \`}\` gives "Block is not
-  closed".
+  or no output. In most notations a forgotten \`}\` gives
+  "Block is not closed".
 - A header that is not on the first line: the diagram is taken for IDEF0
   with a warning.`,
     },
@@ -979,8 +984,8 @@ its sub-processes on level 2.
 - A flow between two entities or stores is an error: at least one end must
   be a process.
 - A flow without a label is a warning.
-- A process without inflows (a "miracle") or without outflows (a "black
-  hole") is an error.
+- A process without inflows (a "miracle") or without outflows (a
+  "black hole") is an error.
 - A store that is only written or only read is a warning.`,
     },
     {
@@ -1345,8 +1350,9 @@ how a visitor registers and gets access to the editor.
    function does not start or end a chain.
 2. Alternate events and functions. A decision is made by a function, its
    result is an event.
-3. Split and join the flow with a connector: \`and</B> (all branches),
-   \`xor</B> (exactly one branch), \`or</B> (one or several).
+3. Split and join the flow with a connector:
+   \`and</B> (all branches), \`xor</B> (exactly one branch), \`or</B> (one
+   or several).
 4. Give every event and every function one incoming and one outgoing flow,
    branching goes through a connector.
 5. Return to an earlier step through a merging connector, as the branch of
@@ -1392,8 +1398,8 @@ invalid branch returns to the input through a merging connector.
 
 ## Typical mistakes
 
-- Two functions or two events in a row: the error "two elements of one
-  kind".
+- Two functions or two events in a row: the error
+  "two elements of one kind".
 - A chain that starts or ends with a function.
 - A split with \`xor</B> or \`or</B> right after an event: the decision
   belongs to a function.
@@ -1490,9 +1496,9 @@ The data lives in the browser, so "moving" is done by saving the code.
 1. Open a project in the editor.
 2. The menu "⋯" → **Share** copies the code to the clipboard. Paste it into
    a text file with the extension \`.dsl\`.
-3. On the other computer create a new diagram and choose "Import from a
-   file" (\`.dsl\` files are accepted), or paste the code into the editor
-   and press Ctrl+S.
+3. On the other computer create a new diagram and choose
+   "Import from a file" (\`.dsl\` files are accepted), or paste the code
+   into the editor and press Ctrl+S.
 
 ## Way 2. HTML export
 
@@ -1546,15 +1552,15 @@ box A1 "Ship goods" {
 
 2. Look at the bottom "Problems" panel: each row is an icon (error or
    warning), the text and a link "order.dsl:4".
-3. Press the link: the cursor goes to the line. Line 4 says "Unrecognized
-   line" (a typo in \`control\`), and boxes A0 and A1 report "has no
-   control" and "has no output".
+3. Press the link: the cursor goes to the line. Line 4 says
+   "Unrecognized line" (a typo in \`control\`), and boxes A0 and A1 report
+   "has no control" and "has no output".
 4. Fix the typo \`contro\` → \`control\`, add \`control: Rules\` and
    \`output: Shipment\` to block A1 and close it with a line \`}\`. The
    errors go, a warning about the number of boxes on a decomposition may
    stay (a third box removes it).
-5. Press **Fix** on a problem, or open the assistant tab and press "Fix
-   errors": the assistant applies its autofix rules to the code.
+5. Press **Fix** on a problem, or open the assistant tab and press
+   "Fix errors": the assistant applies its autofix rules to the code.
 6. The "Format" button (menu "⋯") sets the indents, and "Check" runs the
    check and shows the first problem.
 7. When there are no errors the Run button is active again.
@@ -1619,11 +1625,11 @@ Draw diagrams on your own DSLKit server or on your own Kroki instance.
 
 ## Option A. The DSLKit server
 
-1. In the root of the repository run \`npm start\` (it is \`node
-   tools/serve.js site 5173\`). The site and the API answer at one address:
-   http://localhost:5173.
-2. In "Settings" → "Diagram rendering engine" choose "DSLKit server (own
-   API)".
+1. In the root of the repository run \`npm start\` (it is
+   \`node tools/serve.js site 5173\`). The site and the API answer at one
+   address: http://localhost:5173.
+2. In "Settings" → "Diagram rendering engine" choose
+   "DSLKit server (own API)".
 3. In the editor press Run: the code goes by a POST request to
    \`/api/render\`, the server returns the SVG.
 4. Test the API by hand (the body may be plain text or JSON like
@@ -1633,9 +1639,9 @@ Draw diagrams on your own DSLKit server or on your own Kroki instance.
 curl -X POST http://localhost:5173/api/render -H "Content-Type: text/plain" -H "Accept: image/svg+xml" --data-binary @diagram.dsl -o diagram.svg
 \`\`\`
 
-Other endpoints: \`GET /api/notations\`, \`GET /api/grammar\`, \`GET
-/api/engines\`, \`POST /api/validate\`, \`POST /api/parse\`, \`POST
-/api/generate\`.
+Other endpoints: \`GET /api/notations\`, \`GET /api/grammar\`,
+\`GET /api/engines\`, \`POST /api/validate\`, \`POST /api/parse\`,
+\`POST /api/generate\`.
 
 ## Option B. Your own Kroki
 
@@ -1686,8 +1692,8 @@ start, read this list.
 2. Choose the source "Description" and write the idea: "First the customer
    places an order, then the manager checks the stock. If the item is in
    stock, send the order, otherwise tell the customer."
-3. Press "Build", check the code and the remarks, then "Insert into the
-   editor".
+3. Press "Build", check the code and the remarks, then
+   "Insert into the editor".
 
 What is sent: when the AI is connected, the text, code or picture you enter
 goes to the AI provider (a third-party service), so do not enter personal
@@ -1732,8 +1738,8 @@ compare the places.`,
       body: `1. Open "Templates" and press "Automatic build" (or the "⋯" menu of the
    editor, group "Automation").
 2. Choose the source "Description" and write the idea. Signal words help:
-   "first… then… finally…", "if… then… else…", "a customer has many
-   orders", "the user sends… the system checks…".
+   "first… then… finally…", "if… then… else…",
+   "a customer has many orders", "the user sends… the system checks…".
 3. Leave the notation on "Detect automatically" or choose your own and
    press "Build".
 4. Look at the code, the check and the review. The "Why this notation"
@@ -1761,8 +1767,8 @@ the result. With the key Claude handles any text and pictures.`,
       id: 'guide-choose-notation',
       title: 'Choose a notation with the expert system',
       body: `1. Open the "Expert" page, the base "Which notation to choose".
-2. If you like, describe the task in words and press "Detect from the
-   description": the words found give the first facts.
+2. If you like, describe the task in words and press
+   "Detect from the description": the words found give the first facts.
 3. Answer the questions of the expert with the buttons. Every answer
    narrows the choice, and the "Conclusion" list shows the notations with
    their certainty.
@@ -1776,8 +1782,9 @@ the diagram on the screen.`,
     {
       id: 'guide-ahp',
       title: 'Make a decision with AHP',
-      body: `1. Open the "Decisions" page, choose a template (for example "Choice of an
-   export format") and the method "Analytic hierarchy process (AHP)".
+      body: `1. Open the "Decisions" page, choose a template (for example
+   "Choice of an export format") and the method
+   "Analytic hierarchy process (AHP)".
 2. Correct the criteria, the direction ("more" or "less" is better) and the
    scores of the alternatives.
 3. In the section of pairwise comparisons say how much more important one
@@ -1914,11 +1921,11 @@ typical mistakes.
 
 ## Graph notations
 
-Most notations are defined through \`defineGraph({ notation, nodes, edges,
-kinds, edgeKinds, validate })\` (graph.js): a shared "node and link" parser
-and renderer, while the notation supplies the words, shapes and the
-\`validate\` function. IDEF0, ER, classes, sequences and timing have
-parsers of their own.
+Most notations are defined through
+\`defineGraph({ notation, nodes, edges, kinds, edgeKinds, validate })\`
+(graph.js): a shared "node and link" parser and renderer, while the
+notation supplies the words, shapes and the \`validate\` function. IDEF0,
+ER, classes, sequences and timing have parsers of their own.
 
 When you add an error code, put it in \`MESSAGES\` in both languages, or
 the dictionary completeness test fails.`,
@@ -2001,9 +2008,10 @@ A drawing from an outside server cannot be inserted as is.
 \`sanitizeSvg(svgText, DOMParser)\` from utils/dataParser.js:
 
 - parses the text as XML and rejects parse errors and a non-SVG root;
-- removes the tags \`script, foreignObject, iframe, object, embed, style,
-  use, image, feImage, set, animate, animateTransform, animateMotion\` and
-  elements of foreign namespaces;
+- removes the tags
+  \`script, foreignObject, iframe, object, embed, style, use,\`
+  \`image, feImage, set, animate, animateTransform, animateMotion\`
+  and elements of foreign namespaces;
 - removes \`on*\` attributes, \`href\` links that do not start with \`#\`
   or \`http(s)://\` (control characters inside the scheme are removed
   before the check), and \`style\` with \`url(\`, \`expression(\`,
@@ -2037,15 +2045,15 @@ produce the needed language (\`pickFormat\` from notations/index.js).
   exponential pause \`retryDelayMs · 2^n\` (capped by \`maxRetryDelayMs\`)
   and the \`Retry-After\` header. A timeout is not retried.
 - Equal parallel requests without a \`signal\` share one promise.
-- \`ApiError\` has a \`kind\` (\`network, timeout, aborted, http,
-  invalid\`) and a \`status\`; diagram-runner turns them into human
-  messages.
+- \`ApiError\` has a \`kind\`
+  (\`network, timeout, aborted, http, invalid\`) and a \`status\`;
+  diagram-runner turns them into human messages.
 - For the type \`dslkit\` \`renderDiagram\` sends JSON \`{source}\` to
   \`ownPath\` (\`/api/render\`), for the others a text to \`/<type>/svg\`
   of the Kroki address. An answer without \`<svg\` is rejected.
 
-The settings are in site/js/api/config.js (\`API_CONFIG\`: \`baseUrl:
-'https://kroki.io'\`, \`ownPath\`, \`cacheTtlMs\` 24 h).
+The settings are in site/js/api/config.js (\`API_CONFIG\`:
+\`baseUrl: 'https://kroki.io'\`, \`ownPath\`, \`cacheTtlMs\` 24 h).
 
 ## tools/render-api.js
 
@@ -2077,10 +2085,10 @@ POST /api/external/<language>  proxies the source to a Kroki-compatible service 
       title: 'Stores: localStorage, projects.js, accounts.js, seeds.js',
       body: `## utils/storage.js
 
-\`createStorage(backend, prefix = 'dslkit.')\` gives \`get(key,
-fallback)\`, \`set\`, \`remove\`. Values are kept as JSON, any error
-(quota, private mode, broken JSON) becomes the fallback value or \`false\`:
-exceptions do not leak out. \`getStorage(window)\` substitutes
+\`createStorage(backend, prefix = 'dslkit.')\` gives
+\`get(key, fallback)\`, \`set\`, \`remove\`. Values are kept as JSON, any
+error (quota, private mode, broken JSON) becomes the fallback value or
+\`false\`: exceptions do not leak out. \`getStorage(window)\` substitutes
 \`createMemoryBackend()\` when localStorage is unavailable.
 
 ## Keys (all with the prefix dslkit.)
@@ -2102,8 +2110,9 @@ diagram_cache, run_history   SVG cache (20 entries, TTL 24 h) and the last 5 run
 
 ## projects.js
 
-\`createProjectStore({ storage, now, owner })\`: \`list, listTrash, get,
-save, rename, trash, restore, remove, purgeExpired, seed, createdOn\`.
+\`createProjectStore({ storage, now, owner })\`:
+\`list, listTrash, get, save, rename, trash, restore, remove,\`
+\`purgeExpired, seed, createdOn\`.
 Every project passes the \`valid\` check (broken records are dropped), the
 list is limited to 200 records. The id is made from the time and a counter.
 \`trash\` sets \`trashedAt\`, \`purgeExpired\` deletes records older than
@@ -2115,12 +2124,12 @@ label and the bar; the limit is not enforced.
 ## accounts.js
 
 \`createAccountStore({ storage, crypto, now, userAgent, config })\`:
-\`register, login, logout, current, changePassword, deleteAccount,
-sessions, revoke, revokeOthers, beginTotp, enableTotp, disableTotp,
-totpStatus, listAccounts, setRole, audit\`. The rules live in
-\`site/js/auth\` (permissions, password-policy, lockout, sessions, totp,
-audit), the numbers in \`site/js/config/auth.js\`. The hash is
-PBKDF2-SHA-256, \`ITERATIONS = 100000\`, a 16-byte salt; the comparison
+\`register, login, logout, current, changePassword, deleteAccount,\`
+\`sessions, revoke, revokeOthers, beginTotp, enableTotp, disableTotp,\`
+\`totpStatus, listAccounts, setRole, audit\`.
+The rules live in \`site/js/auth\` (permissions, password-policy, lockout,
+sessions, totp, audit), the numbers in \`site/js/config/auth.js\`. The hash
+is PBKDF2-SHA-256, \`ITERATIONS = 100000\`, a 16-byte salt; the comparison
 takes constant time (\`same\`); for an unknown email the hash is computed
 with a fixed salt so the response time does not reveal whether an account
 exists. \`currentUser(storage)\` only reads the session. Every method
@@ -2146,10 +2155,10 @@ two events.
 
 ## Events
 
-- **\`dslkit:run\`** (on a page element, \`bubbles\`) means "redraw and
-  recheck". It is sent by the Run button, Ctrl+Enter, templates, undo/redo,
-  the palette, dragging, the assistant and import. \`diagram-runner\`
-  listens.
+- **\`dslkit:run\`** (on a page element, \`bubbles\`) means
+  "redraw and recheck". It is sent by the Run button, Ctrl+Enter,
+  templates, undo/redo, the palette, dragging, the assistant and import.
+  \`diagram-runner\` listens.
 - **\`dslkit:save\`** means "save now". It is sent by the button and
   Ctrl+S, and heard by \`editor-projects\` (the project) and
   \`source-autosave\` (the editor code).
@@ -2158,13 +2167,14 @@ two events.
 
 ## Components
 
-- **code-lines.js**: \`readCode(lines)\` and \`showCode(root, lines,
-  text)\`. The code is kept as a list of \`<li><code>\` lines with
-  highlighting; this is the shared "bridge" between components.
+- **code-lines.js**: \`readCode(lines)\` and
+  \`showCode(root, lines, text)\`. The code is kept as a list of
+  \`<li><code>\` lines with highlighting; this is the shared "bridge"
+  between components.
 - **code-input.js**: a transparent \`textarea\` over the highlighted lines:
   Tab, Enter with an indent, "}" with a back indent, the cursor position,
-  moving the focus to a problem line. The run is delayed by \`RUN_DELAY_MS
-  = 350\` after typing.
+  moving the focus to a problem line. The run is delayed by
+  \`RUN_DELAY_MS = 350\` after typing.
 - **editor.js**: file tabs, the close dialog, the autosave switch, the
   "Code/Canvas" views, the Run button, templates and the choice of
   notation.
@@ -2174,11 +2184,11 @@ two events.
 - **editor-actions.js**: undo/redo (up to 100 states through
   \`MutationObserver\`), save, check, format, share, auto layout, theme,
   bottom panel; zoom and fit are in canvas-view.js (\`ZOOM_MIN 0.1\`,
-  \`ZOOM_MAX 8\`, \`ZOOM_STEP 1.25\`).
+  \`ZOOM_MAX 32\`, \`ZOOM_STEP 1.25\`).
 - **editor-tools.js**: search and replace, local Git (commits in
   \`git-commits\`, diff by \`diffLines\`), the offline \`assistant()\` from
-  utils/editor-tools.js, the tabs "Problems / Assistant / Output /
-  Versions".
+  utils/editor-tools.js, the tabs
+  "Problems / Assistant / Output / Versions".
 - **editor-palette.js**: the board tools: adding (press and drag), Connect,
   Rename, Delete. Every change passes \`gate(before, after)\` from
   utils/palette.js: if a new **error** appears the edit is refused.
@@ -2216,12 +2226,14 @@ export const initThing = ({ root = document, storage, now = () => Date.now() } =
 npm test
 \`\`\`
 
-This is the command \`node --test --experimental-test-coverage
---test-coverage-lines=100 --test-coverage-branches=100
---test-coverage-functions=100 "labs/**/*.test.js" "tools/**/*.test.js"\`.
+This is the command
+\`node --test --experimental-test-coverage\`
+\`--test-coverage-lines=100 --test-coverage-branches=100\`
+\`--test-coverage-functions=100\`
+\`"labs/**/*.test.js" "tools/**/*.test.js"\`.
 **The threshold is 100% of lines, branches and functions**: if an uncovered
-line exists the command fails. One file: \`node --test
-labs/05-javascript-interactivity/theme.test.js\`.
+line exists the command fails. One file:
+\`node --test labs/05-javascript-interactivity/theme.test.js\`.
 
 ## Where things are
 
@@ -2257,8 +2269,9 @@ test('what the component does', () => {
 - Pass time, timers, \`fetch\`, the clipboard, \`crypto\` and navigation as
   parameters and replace them.
 - Every \`if\` branch needs a test. If a branch is unreachable, remove it
-  from the code rather than disable coverage; \`/* node:coverage disable
-  */\` is allowed only for the start line that runs in a real browser.
+  from the code rather than disable coverage;
+  \`/* node:coverage disable */\` is allowed only for the start line that
+  runs in a real browser.
 - A new notation: a test that its template parses with no problems, and
   tests of every check rule (one per error and per warning).
 - Tests that create accounts keep data in memory only.`,
@@ -2275,8 +2288,8 @@ test('what the component does', () => {
   two spaces.
 - Arrow functions and \`const\`; functions are small and pure, side effects
   sit at the edge (in \`init...\`).
-- Dependencies are passed as default parameters (\`now = () =>
-  Date.now()\`).
+- Dependencies are passed as default parameters
+  (\`now = () => Date.now()\`).
 - User errors do not throw: functions return \`{ ok, error }\` or a
   problem.
 - A comment explains **why**, not what the code says.
@@ -2321,12 +2334,12 @@ npm run lab5:report          # node tools/build.js labs/05-javascript-interactiv
 npm run lab1:report          # first generates the data, then builds the report
 \`\`\`
 
-\`tools/build.js\` reads the template, passes it to \`build(template, read,
-variant)\` from build-report.js and writes the finished file. Templates
-have insertions from files and from the variant data (variant.json,
-tools/variant.js), so edit the template, not the finished \`report.md\`.
-The tests \`report.test.js\` and \`lint-report.js\` check that the report
-is built and the links are alive.
+\`tools/build.js\` reads the template, passes it to
+\`build(template, read, variant)\` from build-report.js and writes the
+finished file. Templates have insertions from files and from the variant
+data (variant.json, tools/variant.js), so edit the template, not the
+finished \`report.md\`. The tests \`report.test.js\` and \`lint-report.js\`
+check that the report is built and the links are alive.
 
 ## The language reference
 
@@ -2355,8 +2368,8 @@ The file is not edited by hand.
 1. Copy a similar page from site/app/ (for example settings.html) and its
    English version from site/en/app/. Keep the shared header, the side
    menu, the skip link, \`<script type="module" src="../js/script.js">\`
-   (\`../../js/script.js\` in EN) and \`<link rel="stylesheet"
-   href="../css/style.css">\`.
+   (\`../../js/script.js\` in EN) and
+   \`<link rel="stylesheet" href="../css/style.css">\`.
 2. If the page is for signed-in users only, add the attribute
    \`data-requires-auth\` to \`<body>\`: \`initAuthGate\` will send a guest
    to login.html.
@@ -2428,10 +2441,10 @@ PBKDF2-SHA-256, 100,000 iterations, a random 16-byte salt, constant-time
 comparison, the same error for a wrong email and a wrong password, time
 equalisation for a nonexistent account. The password is written neither to
 storage nor to a log; the lockout after failures, the session token and
-times, TOTP and the permission table are described in "Account and data
-storage in the browser". As the data lives in the browser, the hash
-protects against reading the password directly, but not against a person
-with access to the browser profile.
+times, TOTP and the permission table are described in
+"Account and data storage in the browser". As the data lives in the
+browser, the hash protects against reading the password directly, but not
+against a person with access to the browser profile.
 
 ## User input
 

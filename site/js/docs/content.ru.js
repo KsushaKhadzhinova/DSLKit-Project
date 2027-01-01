@@ -74,9 +74,10 @@ flow 1 -> Customer "receipt"
     {
       id: 'account-and-storage',
       title: 'Аккаунт и хранение данных в браузере',
-      body: `У DSLKit нет серверной базы пользователей. **Аккаунты, проекты, шаблоны и
-настройки хранятся в localStorage вашего браузера**, все ключи имеют
-префикс \`dslkit.\`.
+      body: `У DSLKit нет серверной базы пользователей.
+**Аккаунты, проекты, шаблоны и настройки хранятся**
+**в localStorage вашего браузера**,
+все ключи имеют префикс \`dslkit.\`.
 
 ## Регистрация и вход
 
@@ -337,10 +338,12 @@ N из 20 диаграмм в день».
   **Вернуть** возвращает код той версии.
 
 Пока вы печатаете, под строкой появляется короткий список подсказок: в
-начале строки ключевые слова, дальше имена, которые уже есть в коде.
-**Tab** вставляет первую подсказку, **стрелки** выбирают другую, и
-**Enter** вставляет её; один **Enter** остаётся переносом строки; **Esc**
-закрывает.
+начале строки ключевые слова нотации из шапки диаграммы, после \`diagram\`
+названия нотаций, после слова связи или \`->\` узлы, которые уже есть в
+диаграмме, в остальных местах имена из кода. Список читается скринридером,
+на узком экране занимает всю ширину. **Tab** вставляет первую подсказку,
+**стрелки** выбирают другую, и **Enter** вставляет её; один **Enter**
+остаётся переносом строки; **Esc** закрывает.
 
 Пункт меню **Что нового** показывает последние изменения редактора; точка
 на нём значит, что есть непрочитанные заметки.
@@ -529,8 +532,8 @@ PlantUML в код DSLKit и заменяют им код редактора.
     {
       id: 'developer-docs',
       title: 'Роль «разработчик» и документация',
-      body: `Документацию читают все: гости и вошедшие пользователи. **Менять
-документацию может только пользователь с ролью «разработчик».**
+      body: `Документацию читают все: гости и вошедшие пользователи.
+**Менять документацию может только пользователь с ролью «разработчик».**
 
 ## Как получить роль
 
@@ -542,8 +545,8 @@ PlantUML в код DSLKit и заменяют им код редактора.
 4. Кнопка «Выйти из роли» возвращает обычные права.
 
 Код выдаёт владелец проекта. В программе хранится только хеш кода (файл
-site/js/config/roles.js), новый хеш задаётся командой \`npm run dev:code --
-"новый код"\`.
+site/js/config/roles.js), новый хеш задаётся командой
+\`npm run dev:code -- "новый код"\`.
 
 ## Что может разработчик
 
@@ -741,21 +744,21 @@ DSLKit, Kroki), выбор формата экспорта и своя зада�
 ## Что можно писать по-русски
 
 - Подписи в кавычках: \`entity Клиент "Покупатель магазина"\`.
-- Идентификаторы элементов: \`entity Клиент\`, \`process Оформление
-  "Оформление заказа"\`, \`class Счёт\`. Допустимы русские и латинские
-  буквы, цифры, точка, подчёркивание и дефис.
-- Атрибуты, поля и методы в ERD и UML: \`идентификатор: int pk\`, \`+
-  баланс: Деньги\`, \`+ снять(сумма: Деньги): void\`.
-- Значения атрибутов элементов, например владелец порта: \`port вход "вход"
-  of=двигатель\`.
+- Идентификаторы элементов: \`entity Клиент\`,
+  \`process Оформление "Оформление заказа"\`, \`class Счёт\`. Допустимы
+  русские и латинские буквы, цифры, точка, подчёркивание и дефис.
+- Атрибуты, поля и методы в ERD и UML: \`идентификатор: int pk\`,
+  \`+ баланс: Деньги\`, \`+ снять(сумма: Деньги): void\`.
+- Значения атрибутов элементов, например владелец порта:
+  \`port вход "вход" of=двигатель\`.
 - Название диаграммы в заголовке: \`diagram erd "Магазин"\`.
 
 ## Что остаётся английским
 
 Ключевые слова языка не переводятся: \`diagram\`, \`entity\`, \`process\`,
 \`flow\`, \`relationship\`, \`class\`, \`input\`, \`control\`, \`output\`.
-Названия нотаций в заголовке тоже английские: \`diagram dfd\`, \`diagram
-uml class\`.
+Названия нотаций в заголовке тоже английские: \`diagram dfd\`,
+\`diagram uml class\`.
 
 ## Пример: ERD магазина целиком по-русски
 
@@ -1332,8 +1335,9 @@ A-0: один блок с тремя входами, четырьмя управ
    и не завершает цепочку.
 2. Чередуйте события и функции. Решение принимает функция, его результат
    становится событием.
-3. Ветвление и слияние выполняйте соединителем: \`and</B> (все ветки),
-   \`xor</B> (ровно одна ветка), \`or</B> (одна или несколько).
+3. Ветвление и слияние выполняйте соединителем:
+   \`and</B> (все ветки), \`xor</B> (ровно одна ветка), \`or</B> (одна или
+   несколько).
 4. У каждого события и каждой функции одна входящая и одна исходящая связь,
    ветвление идёт через соединитель.
 5. Возврат к раннему шагу делайте через соединитель слияния, как в примере
@@ -1397,8 +1401,8 @@ flow e6 -> g2
 
 ## Шаги
 
-1. Подразделения записываются как \`unit</B>, люди и должности как
-   \`person</B>.
+1. Подразделения записываются как
+   \`unit</B>, люди и должности как \`person</B>.
 2. Соединяйте их связью \`leads руководитель -> подчинённый</B>: стрелка
    идёт от руководителя вниз.
 3. Наверху один руководитель: у дерева один корень.
@@ -1508,8 +1512,8 @@ JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => k
 ## Типичные ошибки
 
 - Другой адрес сайта (localhost и 127.0.0.1) — это другое хранилище.
-- Перенос не всех ключей: проекты лежат в \`dslkit.projects.<id
-  аккаунта>\`, а сам аккаунт в \`dslkit.accounts\`.
+- Перенос не всех ключей: проекты лежат в
+  \`dslkit.projects.<id аккаунта>\`, а сам аккаунт в \`dslkit.accounts\`.
 - Очистка данных сайта до переноса стирает проекты.`,
     },
     {
@@ -1609,8 +1613,8 @@ Kroki.
 
 ## Вариант A. Сервер DSLKit
 
-1. В корне репозитория выполните \`npm start\` (это \`node tools/serve.js
-   site 5173\`). Сайт и API отвечают на одном адресе:
+1. В корне репозитория выполните \`npm start\` (это
+   \`node tools/serve.js site 5173\`). Сайт и API отвечают на одном адресе:
    http://localhost:5173.
 2. В «Настройки» → «Движок отрисовки» выберите «Сервер DSLKit (свой API)».
 3. В редакторе нажмите «Запустить»: код уходит POST-запросом на
@@ -1622,9 +1626,9 @@ Kroki.
 curl -X POST http://localhost:5173/api/render -H "Content-Type: text/plain" -H "Accept: image/svg+xml" --data-binary @diagram.dsl -o diagram.svg
 \`\`\`
 
-Другие точки: \`GET /api/notations\`, \`GET /api/grammar\`, \`GET
-/api/engines\`, \`POST /api/validate\`, \`POST /api/parse\`, \`POST
-/api/generate\`.
+Другие точки: \`GET /api/notations\`, \`GET /api/grammar\`,
+\`GET /api/engines\`, \`POST /api/validate\`, \`POST /api/parse\`,
+\`POST /api/generate\`.
 
 ## Вариант B. Свой Kroki
 
@@ -1810,8 +1814,8 @@ react-app/       отдельное React-приложение лаборато�
   \`dslkit:run\`; рисунок строится из кода.
 - **Чистая логика отдельно от DOM**: разбор, палитра, форматирование и
   импорт лежат в notations/ и utils/ и тестируются без браузера.
-- **Русский — язык-источник**; английский добавляется словарями \`{ ru, en
-  }\` или правилами в i18n.js.`,
+- **Русский — язык-источник**; английский добавляется словарями
+  \`{ ru, en }\` или правилами в i18n.js.`,
     },
     {
       id: 'boot',
@@ -1830,8 +1834,8 @@ export const boot = (root, { components = COMPONENTS, logger = console } = {}) =
 \`\`\`
 
 - \`boot(root)\` создаёт хранилище \`getStorage(window)\` (localStorage с
-  запасным вариантом в памяти) и по очереди вызывает \`init({ root, storage
-  })\`.
+  запасным вариантом в памяти) и по очереди вызывает
+  \`init({ root, storage })\`.
 - Если компонент вернул истину, его имя попадает в список запущенных.
   Исключение компонента ловится и пишется в \`logger.error\`, остальные
   продолжают работу.
@@ -1897,10 +1901,11 @@ formatProblem(model.problems[0], 'ru');
 
 ## Графовые нотации
 
-Большинство нотаций описаны через \`defineGraph({ notation, nodes, edges,
-kinds, edgeKinds, validate })\` (graph.js): общий разбор «узел и связь» и
-общий рендер, а нотация задаёт слова, формы и функцию \`validate\`. IDEF0,
-ER, классы, последовательности и тайминг имеют собственные парсеры.
+Большинство нотаций описаны через
+\`defineGraph({ notation, nodes, edges, kinds, edgeKinds, validate })\`
+(graph.js): общий разбор «узел и связь» и общий рендер, а нотация задаёт
+слова, формы и функцию \`validate\`. IDEF0, ER, классы, последовательности
+и тайминг имеют собственные парсеры.
 
 Добавляя код ошибки, внесите его в \`MESSAGES\` на обоих языках — иначе
 тест на полноту словаря не пройдёт.`,
@@ -1982,9 +1987,10 @@ document и т. д.), функции \`text\`, \`sizer\` и \`fixed\`. Шири�
 \`sanitizeSvg(svgText, DOMParser)\` из utils/dataParser.js:
 
 - разбирает текст как XML и отвергает ошибки разбора и не-SVG корень;
-- удаляет теги \`script, foreignObject, iframe, object, embed, style, use,
-  image, feImage, set, animate, animateTransform, animateMotion\` и
-  элементы чужих пространств имён;
+- удаляет теги
+  \`script, foreignObject, iframe, object, embed, style, use,\`
+  \`image, feImage, set, animate, animateTransform, animateMotion\`
+  и элементы чужих пространств имён;
 - удаляет атрибуты \`on*\`, ссылки \`href\`, не начинающиеся с \`#\` или
   \`http(s)://\` (управляющие символы внутри схемы убираются перед
   проверкой), и \`style\` с \`url(\`, \`expression(\`, \`javascript:\` или
@@ -2019,15 +2025,15 @@ notations/index.js).
   \`maxRetryDelayMs\`) и заголовком \`Retry-After\`. Таймаут повторам не
   подлежит.
 - Одинаковые параллельные запросы без \`signal\` делят один промис.
-- \`ApiError\` имеет \`kind\` (\`network, timeout, aborted, http,
-  invalid\`) и \`status\`; diagram-runner переводит их в человеческие
-  сообщения.
+- \`ApiError\` имеет \`kind\`
+  (\`network, timeout, aborted, http, invalid\`) и \`status\`;
+  diagram-runner переводит их в человеческие сообщения.
 - \`renderDiagram\` для типа \`dslkit\` шлёт JSON \`{source}\` на
   \`ownPath\` (\`/api/render\`), для остальных — текст на \`/<тип>/svg\`
   адреса Kroki. Ответ без \`<svg\` отвергается.
 
-Настройки — site/js/api/config.js (\`API_CONFIG\`: \`baseUrl:
-'https://kroki.io'\`, \`ownPath\`, \`cacheTtlMs\` 24 ч).
+Настройки — site/js/api/config.js (\`API_CONFIG\`:
+\`baseUrl: 'https://kroki.io'\`, \`ownPath\`, \`cacheTtlMs\` 24 ч).
 
 ## tools/render-api.js
 
@@ -2084,8 +2090,9 @@ diagram_cache, run_history   кэш SVG (20 записей, TTL 24 ч) и 5 по
 
 ## projects.js
 
-\`createProjectStore({ storage, now, owner })\`: \`list, listTrash, get,
-save, rename, trash, restore, remove, purgeExpired, seed, createdOn\`.
+\`createProjectStore({ storage, now, owner })\`:
+\`list, listTrash, get, save, rename, trash, restore, remove,\`
+\`purgeExpired, seed, createdOn\`.
 Каждый проект проходит проверку \`valid\` (битые записи отбрасываются),
 список ограничен 200 записями. Идентификатор создаётся из времени и
 счётчика. \`trash\` ставит \`trashedAt\`, \`purgeExpired\` удаляет записи
@@ -2097,16 +2104,16 @@ save, rename, trash, restore, remove, purgeExpired, seed, createdOn\`.
 ## accounts.js
 
 \`createAccountStore({ storage, crypto, now, userAgent, config })\`:
-\`register, login, logout, current, changePassword, deleteAccount,
-sessions, revoke, revokeOthers, beginTotp, enableTotp, disableTotp,
-totpStatus, listAccounts, setRole, audit\`. Правила лежат в
-\`site/js/auth\` (permissions, password-policy, lockout, sessions, totp,
-audit), числа в \`site/js/config/auth.js\`. Хеш — PBKDF2-SHA-256,
-\`ITERATIONS = 100000\`, соль 16 байт; сравнение за постоянное время
-(\`same\`); для неизвестной почты хеш считается с фиксированной солью,
-чтобы время ответа не выдавало существование аккаунта.
-\`currentUser(storage)\` только читает сессию. Все методы возвращают \`{
-ok, ... }\` и не бросают исключений на неверные данные.
+\`register, login, logout, current, changePassword, deleteAccount,\`
+\`sessions, revoke, revokeOthers, beginTotp, enableTotp, disableTotp,\`
+\`totpStatus, listAccounts, setRole, audit\`.
+Правила лежат в \`site/js/auth\` (permissions, password-policy, lockout,
+sessions, totp, audit), числа в \`site/js/config/auth.js\`. Хеш —
+PBKDF2-SHA-256, \`ITERATIONS = 100000\`, соль 16 байт; сравнение за
+постоянное время (\`same\`); для неизвестной почты хеш считается с
+фиксированной солью, чтобы время ответа не выдавало существование аккаунта.
+\`currentUser(storage)\` только читает сессию. Все методы возвращают
+\`{ ok, ... }\` и не бросают исключений на неверные данные.
 
 ## seeds.js
 
@@ -2140,9 +2147,9 @@ ok, ... }\` и не бросают исключений на неверные д
 
 ## Компоненты
 
-- **code-lines.js** — \`readCode(lines)\` и \`showCode(root, lines,
-  text)\`: код хранится как список строк \`<li><code>\` с подсветкой; это
-  общий «мост» между компонентами.
+- **code-lines.js** — \`readCode(lines)\` и
+  \`showCode(root, lines, text)\`: код хранится как список строк
+  \`<li><code>\` с подсветкой; это общий «мост» между компонентами.
 - **code-input.js** — прозрачное \`textarea\` поверх подсвеченных строк:
   Tab, Enter с отступом, «}» с обратным отступом, позиция курсора, перенос
   фокуса к строке проблемы. Запуск откладывается на \`RUN_DELAY_MS = 350\`
@@ -2156,7 +2163,7 @@ ok, ... }\` и не бросают исключений на неверные д
 - **editor-actions.js** — undo/redo (до 100 состояний через
   \`MutationObserver\`), сохранить, проверить, форматировать, поделиться,
   автораскладка, тема, нижняя панель; масштаб и вписывание — в
-  canvas-view.js (\`ZOOM_MIN 0.1\`, \`ZOOM_MAX 8\`, \`ZOOM_STEP 1.25\`).
+  canvas-view.js (\`ZOOM_MIN 0.1\`, \`ZOOM_MAX 32\`, \`ZOOM_STEP 1.25\`).
 - **editor-tools.js** — поиск и замена, локальный Git (коммиты в
   \`git-commits\`, diff через \`diffLines\`), офлайн-помощник
   \`assistant()\` из utils/editor-tools.js, вкладки «Проблемы / Помощник /
@@ -2199,12 +2206,14 @@ export const initThing = ({ root = document, storage, now = () => Date.now() } =
 npm test
 \`\`\`
 
-Это команда \`node --test --experimental-test-coverage
---test-coverage-lines=100 --test-coverage-branches=100
---test-coverage-functions=100 "labs/**/*.test.js" "tools/**/*.test.js"\`.
+Это команда
+\`node --test --experimental-test-coverage\`
+\`--test-coverage-lines=100 --test-coverage-branches=100\`
+\`--test-coverage-functions=100\`
+\`"labs/**/*.test.js" "tools/**/*.test.js"\`.
 **Порог — 100 % строк, ветвей и функций**: если непокрытая строка есть,
-команда завершается с ошибкой. Один файл: \`node --test
-labs/05-javascript-interactivity/theme.test.js\`.
+команда завершается с ошибкой. Один файл:
+\`node --test labs/05-javascript-interactivity/theme.test.js\`.
 
 ## Где что лежит
 
@@ -2258,10 +2267,10 @@ test('what the component does', () => {
   UTF-8, LF, два пробела.
 - Стрелочные функции и \`const\`; функции маленькие и чистые, побочные
   эффекты — на краю (в \`init...\`).
-- Зависимости передаются параметрами по умолчанию (\`now = () =>
-  Date.now()\`).
-- Ошибки пользователя не бросают исключений: функции возвращают \`{ ok,
-  error }\` или проблему.
+- Зависимости передаются параметрами по умолчанию
+  (\`now = () => Date.now()\`).
+- Ошибки пользователя не бросают исключений: функции возвращают
+  \`{ ok, error }\` или проблему.
 - Комментарий объясняет **почему**, а не пересказывает код.
 - Любой пользовательский текст в DOM — через \`textContent\` или
   \`createElement\`; \`innerHTML\` допустим только для постоянных значков.
@@ -2305,11 +2314,11 @@ npm run lab5:report          # node tools/build.js labs/05-javascript-interactiv
 npm run lab1:report          # сначала генерирует данные, затем строит отчёт
 \`\`\`
 
-\`tools/build.js\` читает шаблон, передаёт его в \`build(template, read,
-variant)\` из build-report.js и записывает готовый файл. В шаблонах есть
-вставки из файлов и данных варианта (variant.json, tools/variant.js),
-поэтому правьте шаблон, а не готовый \`report.md\`. Тесты
-\`report.test.js\` и \`lint-report.js\` проверяют, что отчёт собран и
+\`tools/build.js\` читает шаблон, передаёт его в
+\`build(template, read, variant)\` из build-report.js и записывает готовый
+файл. В шаблонах есть вставки из файлов и данных варианта (variant.json,
+tools/variant.js), поэтому правьте шаблон, а не готовый \`report.md\`.
+Тесты \`report.test.js\` и \`lint-report.js\` проверяют, что отчёт собран и
 ссылки живы.
 
 ## Справочник языка
@@ -2338,9 +2347,10 @@ npm run dsl:reference        # node tools/dsl-reference-cli.js docs
 
 1. Скопируйте похожую страницу из site/app/ (например settings.html) и её
    английскую версию из site/en/app/. Оставьте общую шапку, боковое меню,
-   ссылку «пропустить к содержимому», \`<script type="module"
-   src="../js/script.js">\` (в EN — \`../../js/script.js\`) и \`<link
-   rel="stylesheet" href="../css/style.css">\`.
+   ссылку «пропустить к содержимому»,
+   \`<script type="module" src="../js/script.js">\` (в EN —
+   \`../../js/script.js\`) и
+   \`<link rel="stylesheet" href="../css/style.css">\`.
 2. Если страница только для вошедших, добавьте на \`<body>\` атрибут
    \`data-requires-auth\`: \`initAuthGate\` отправит гостя на login.html.
 3. Если у страницы свой интерактив, создайте компонент и добавьте его в
@@ -2393,9 +2403,10 @@ object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   адрес API нужно добавить сюда явно.
 - \`style-src 'unsafe-inline'\` нужен, потому что рисунки сервисов несут
   атрибуты \`style\`; это безопасно только благодаря очистке SVG.
-- Дополнительно: \`X-Content-Type-Options: nosniff\`, \`X-Frame-Options:
-  DENY\`, \`Referrer-Policy\`, \`Permissions-Policy\` (камера, микрофон,
-  геолокация выключены), \`Cross-Origin-Opener-Policy: same-origin\`.
+- Дополнительно: \`X-Content-Type-Options: nosniff\`,
+  \`X-Frame-Options: DENY\`, \`Referrer-Policy\`, \`Permissions-Policy\`
+  (камера, микрофон, геолокация выключены),
+  \`Cross-Origin-Opener-Policy: same-origin\`.
 - Статический сервер защищён от выхода за корень (\`..\` даёт 403),
   разрешает только GET и HEAD (405), отдаёт страницы ошибок и слабый ETag
   (304).
