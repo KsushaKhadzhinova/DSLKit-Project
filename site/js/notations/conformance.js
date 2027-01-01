@@ -288,7 +288,8 @@ const idef0Icom = (model) =>
       box.ports[port].forEach((item) => {
         const key = item.trim().toLowerCase();
         const first = seen.get(key);
-        if (first !== undefined && first !== port) out.push(ruleProblem('idef0-icom-name', model.boxLines[index], { id: box.id, name: item, port: first, other: port }));
+        if (first !== undefined && first !== port)
+          out.push(ruleProblem('idef0-icom-name', model.boxLines[index], { id: box.id, name: item, port: first, other: port }));
         else if (first === undefined) seen.set(key, port);
       }),
     );
@@ -321,7 +322,9 @@ const idef0Balance = (model) => {
   });
   const used = new Set(kids.flatMap((box) => ['input', 'control', 'mechanism', 'output'].flatMap((port) => names(box, port))));
   ['input', 'control', 'mechanism', 'output'].forEach((port) =>
-    parent.ports[port].filter((item) => !used.has(item.trim().toLowerCase())).forEach((item) => out.push(ruleProblem('idef0-balance-unused', line, { id: parent.id, name: item, port }))),
+    parent.ports[port]
+      .filter((item) => !used.has(item.trim().toLowerCase()))
+      .forEach((item) => out.push(ruleProblem('idef0-balance-unused', line, { id: parent.id, name: item, port }))),
   );
   return out;
 };

@@ -99,7 +99,10 @@ test('IDEF0 ICOM roles and balance between the levels', () => {
   for (const code of ['idef0-balance-in', 'idef0-balance-out', 'idef0-balance-unused']) lacks(ok, code);
   has(ok.replace('input: Order\n  control: Rules\n  mechanism', 'input: Goods\n  control: Rules\n  mechanism'), 'idef0-balance-in');
   has(ok.replace('output: Parcel\n}', 'output: Parcel\n  output: Waste\n}'), 'idef0-balance-out');
-  has(ok.replace('output: Parcel\n  control: Rules\n  mechanism: Clerk\n}', 'output: Parcel\n  output: Bill\n  control: Rules\n  mechanism: Clerk\n}'), 'idef0-balance-unused');
+  has(
+    ok.replace('output: Parcel\n  control: Rules\n  mechanism: Clerk\n}', 'output: Parcel\n  output: Bill\n  control: Rules\n  mechanism: Clerk\n}'),
+    'idef0-balance-unused',
+  );
   lacks('diagram idef0\nbox A1 "Pack" {\n  input: Goods\n}', 'idef0-balance-in');
 });
 
