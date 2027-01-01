@@ -28,6 +28,7 @@ The "strict study" mode (the default) applies every rule at its own level. In th
 - Every function has at least one control and at least one output.
 - Boxes are numbered in sequence; child nodes extend the number of the parent.
 - A control feedback is drawn "up and over", an input or mechanism feedback "down and under" (FIPS 183, 3.3.3, rule 12); the editor draws it so.
+- Balance between levels (ICOM): the arrows of a decomposition A1-A6 that cross its border match the arrows of the parent A0; not yet checked against the standard text (rules idef0-balance-in, idef0-balance-out, idef0-balance-unused, idef0-icom-name).
 
 **What the editor checks**
 
