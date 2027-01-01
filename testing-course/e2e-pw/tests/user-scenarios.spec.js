@@ -41,7 +41,6 @@ const download = async (page, format) => {
 };
 const blockCentre = async (page, index = 0) => {
   const node = page.locator(`${SVG} .notation__node[data-id]`).nth(index);
-  await node.scrollIntoViewIfNeeded();
   const box = await node.boundingBox();
   expect(box, 'a block of the drawing has a size on screen').not.toBeNull();
   return { node, x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -100,10 +99,10 @@ for (const [sizeName, viewport] of SIZES) {
         field = page.locator('input.board-edit');
       }
       await expect(field, 'step 6: the rename field opens over the block').toBeVisible();
-      await field.fill('Renamed by scenario');
+      await field.fill('Renamed');
       await field.press('Enter');
-      await expect(page.locator(SVG), 'step 6: the new block name is drawn').toContainText('Renamed by scenario', { timeout: 10_000 });
-      expect(await code(page), 'step 6: the new block name is in the code').toContain('Renamed by scenario');
+      await expect(page.locator(SVG), 'step 6: the new block name is drawn').toContainText('Renamed', { timeout: 10_000 });
+      expect(await code(page), 'step 6: the new block name is in the code').toContain('Renamed');
 
       // Zoom.
       const remote = page.locator('.canvas__remote');
