@@ -4,8 +4,22 @@ import { test } from 'node:test';
 
 const read = (name) => readFileSync(new URL(`../../docs/${name}`, import.meta.url), 'utf8');
 const SECTIONS = {
-  'DEPLOY-SERVER.md': ['## Резервная копия Neon', '## Восстановление', '## Восстановление на стенд', '## Откат релиза Render', '## Проверка после восстановления', '## Ежемесячная проверка восстановления'],
-  'DEPLOY-SERVER.en.md': ['## Neon backup', '## Restore', '## Restore to a staging database', '## Render release rollback', '## Post-restore check', '## Monthly restore check'],
+  'DEPLOY-SERVER.md': [
+    '## Резервная копия Neon',
+    '## Восстановление',
+    '## Восстановление на стенд',
+    '## Откат релиза Render',
+    '## Проверка после восстановления',
+    '## Ежемесячная проверка восстановления',
+  ],
+  'DEPLOY-SERVER.en.md': [
+    '## Neon backup',
+    '## Restore',
+    '## Restore to a staging database',
+    '## Render release rollback',
+    '## Post-restore check',
+    '## Monthly restore check',
+  ],
 };
 
 for (const [file, headings] of Object.entries(SECTIONS)) {
