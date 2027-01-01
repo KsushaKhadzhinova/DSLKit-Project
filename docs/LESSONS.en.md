@@ -39,3 +39,12 @@ A step is checked by the `uml-class` rule registry: members, stereotypes, visibi
 Add a file `site/js/lessons/<notation>.js` with the data (steps: `title`, `text`, `task`, `hint`, `start`, `test`, texts in ru and en) and list it in `LESSONS` in `site/js/lessons/engine.js`. Write the step test in `tests/site/lessons.test.js`.
 
 Accessibility: the list and the steps work with the Tab key, the current step has `aria-current="step"`, the result is read through `role="status"`.
+
+## The DFD lesson
+
+File `site/js/lessons/dfd.js`, Yourdon / Gane-Sarson notation.
+
+1. Context diagram: one process 0, two external entities, flows into the system and out of it.
+2. Decomposition: processes 1, 2, 3; a flow has a process at one end at least; a flow has a label.
+3. Data stores D1, D2: a process writes and reads.
+4. Errors: a flow between stores, an unlabelled flow, a "miracle" and a "black hole".
