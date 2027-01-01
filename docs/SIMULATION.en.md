@@ -47,3 +47,26 @@ Example: `task a "Check" duration=3 cost=10 resource=clerk`. In a Petri net the 
 - **Cost of a pass** is the sum of `cost` over all executions (an element in a loop counts as often as it fired). Idle cost and a resource rate per time unit are not computed.
 - One pass: a single token at the start, no queue of cases. An exclusive gateway takes the first choice in the code, as in the player; probabilities and distributions come with Monte Carlo (SM3).
 - When the run stops at the limit or at a deadlock, the numbers count up to that point and the section says so.
+
+## Seeded Monte Carlo (SM3)
+
+For a model with randomness (a `dist` attribute, or an exclusive gateway with several exits) the section "Calculation" gets a block "Monte Carlo: distribution of the results". Code: `site/js/simulation/montecarlo.js` (pure functions `monteCarlo`, `runOnce`, `sample`, `quantile`, `createRandom`), view: `site/js/components/simulation-metrics-view.js`.
+
+### Attributes
+
+| Attribute         | Meaning                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `dist=uniform`    | uniform time from `min` (default 0) to `max`                                                              |
+| `dist=triangular` | triangular: `min`, mode `duration`, `max` (`min ≤ duration ≤ max`)                                        |
+| `dist=normal`     | normal: mean `duration`, deviation `sd`, values below 0 become 0                                          |
+| `dist=exp`        | exponential with mean `duration` (above 0)                                                                |
+| `weight=N`        | branch weight: an exclusive gateway picks the target element with a chance proportional to it (default 1) |
+
+An incomplete or unknown distribution falls back to the plain `duration`, and the section names such elements. Attribute values are plain numbers without commas, for example `task b dist=triangular min=2 duration=3 max=8`.
+
+### Result
+
+- **Seed.** The generator is `mulberry32`: one seed (default 1) always gives the same numbers, another seed gives others.
+- **Runs.** The page computes 100 runs; `monteCarlo` accepts 1 to 1000 (default 200), so the main thread never freezes. A loop in the process stops at the step limit (500), as in the player.
+- **Output.** For cycle time, waiting and cost: the mean and the quantiles P5, P50, P95; the shares of the outcomes in percent (finished, deadlock, step limit).
+- The time of an element is drawn once per run (an element in a loop has the same time in all repeats).

@@ -1,6 +1,7 @@
 import { parseDiagram } from '../notations/index.js';
 import { canSimulate } from '../simulation/engine.js';
 import { calculate } from '../simulation/metrics.js';
+import { monteCarlo, isRandom, VIEW_RUNS, DEFAULT_SEED } from '../simulation/montecarlo.js';
 import { pick } from '../utils/lang.js';
 
 const TEXTS = {
@@ -27,6 +28,20 @@ const TEXTS = {
   noResources: { ru: 'Ресурсы не заданы: добавьте resource=имя к задачам.', en: 'No resources: add resource=name to the tasks.' },
   limit: { ru: 'Прогон остановлен по лимиту шагов: числа неполные.', en: 'The run stopped at the step limit: the numbers are partial.' },
   deadlock: { ru: 'В прогоне тупик: числа посчитаны до него.', en: 'The run hit a deadlock: the numbers count up to it.' },
+  mcHeading: { ru: 'Монте-Карло: распределение результатов', en: 'Monte Carlo: distribution of the results' },
+  mcHint: {
+    ru: 'Случайные времена (dist=uniform, triangular, normal, exp с min, max, sd) и выбор ветки у исключающего шлюза (weight). Прогонов: {runs}, зерно: {seed}: с одним зерном числа всегда те же.',
+    en: 'Random times (dist=uniform, triangular, normal, exp with min, max, sd) and the branch of an exclusive gateway (weight). Runs: {runs}, seed: {seed}: the same seed always gives the same numbers.',
+  },
+  mcMetric: { ru: 'Показатель', en: 'Measure' },
+  mcMean: { ru: 'Среднее', en: 'Mean' },
+  mcOutcomes: { ru: 'Исходы прогонов', en: 'Outcomes of the runs' },
+  mcOutcome: { ru: 'Исход', en: 'Outcome' },
+  mcShare: { ru: 'Доля', en: 'Share' },
+  done: { ru: 'Завершён', en: 'Finished' },
+  mcDeadlock: { ru: 'Тупик', en: 'Deadlock' },
+  mcLimit: { ru: 'Лимит шагов', en: 'Step limit' },
+  mcProblems: { ru: 'Распределение не задано полностью, взят duration: {list}.', en: 'The distribution is incomplete, duration is used: {list}.' },
   ignored: { ru: 'Не число, принято 0: {list}.', en: 'Not a number, taken as 0: {list}.' },
 };
 
@@ -85,5 +100,34 @@ export const renderMetrics = ({ root, lang, code }) => {
       result.elements.map((item) => [item.label, item.count, item.duration, item.wait, item.cost]),
     ),
   );
+  const random = isRandom(model) ? monteCarlo(model, { runs: VIEW_RUNS, seed: DEFAULT_SEED }) : null;
+  if (random) section.append(...monteSection({ random, lang, el, table }));
   return section;
+};
+
+const monteSection = ({ random, lang, el, table }) => {
+  const head = el('h4', 'model-panel__subheading', pick(TEXTS.mcHeading, lang));
+  const note = el('p', 'model-panel__note', pick(TEXTS.mcHint, lang, { runs: random.runs, seed: random.seed }));
+  const percent = (value) => `${value}%`;
+  const rows = [
+    ['cycle', random.cycleTime],
+    ['wait', random.waitTime],
+    ['cost', random.cost],
+  ].map(([key, item]) => [pick(TEXTS[key], lang), item.mean, ...item.quantiles.map((point) => point.value)]);
+  const quantiles = random.cycleTime.quantiles.map((point) => `P${Math.round(point.q * 100)}`);
+  const result = [
+    note,
+    table(pick(TEXTS.mcHeading, lang), [pick(TEXTS.mcMetric, lang), pick(TEXTS.mcMean, lang), ...quantiles], rows),
+    table(
+      pick(TEXTS.mcOutcomes, lang),
+      [pick(TEXTS.mcOutcome, lang), pick(TEXTS.mcShare, lang)],
+      [
+        [pick(TEXTS.done, lang), percent(random.outcomes.done)],
+        [pick(TEXTS.mcDeadlock, lang), percent(random.outcomes.deadlock)],
+        [pick(TEXTS.mcLimit, lang), percent(random.outcomes.limit)],
+      ],
+    ),
+  ];
+  if (random.problems.length > 0) result.push(el('p', 'model-panel__note', pick(TEXTS.mcProblems, lang, { list: random.problems.join(', ') })));
+  return [head, ...result];
 };
