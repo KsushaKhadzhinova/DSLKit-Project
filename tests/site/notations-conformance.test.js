@@ -91,6 +91,18 @@ test('IDEF0 boxes need names, and the names differ', () => {
   has('diagram idef0\nbox A1 "Ship" {\n}\nbox A2 "ship" {\n}', 'idef0-same-name');
 });
 
+test('IDEF0 ICOM roles and balance between the levels', () => {
+  has('diagram idef0\nbox A1 "Ship" {\n  input: Order\n  control: Order\n}', 'idef0-icom-name');
+  lacks('diagram idef0\nbox A1 "Ship" {\n  input: Order\n  control: Rules\n}', 'idef0-icom-name');
+  const parent = 'diagram idef0\nbox A0 "Run" {\n  input: Order\n  output: Parcel\n  control: Rules\n  mechanism: Clerk\n}\n';
+  const ok = `${parent}box A1 "Pack" {\n  input: Order\n  control: Rules\n  mechanism: Clerk\n  output: Box\n}\nbox A2 "Send" {\n  input: Box\n  control: Rules\n  output: Parcel\n}`;
+  for (const code of ['idef0-balance-in', 'idef0-balance-out', 'idef0-balance-unused']) lacks(ok, code);
+  has(ok.replace('input: Order\n  control: Rules\n  mechanism', 'input: Goods\n  control: Rules\n  mechanism'), 'idef0-balance-in');
+  has(ok.replace('output: Parcel\n}', 'output: Parcel\n  output: Waste\n}'), 'idef0-balance-out');
+  has(ok.replace('output: Parcel\n  control: Rules\n  mechanism: Clerk\n}', 'output: Parcel\n  output: Bill\n  control: Rules\n  mechanism: Clerk\n}'), 'idef0-balance-unused');
+  lacks('diagram idef0\nbox A1 "Pack" {\n  input: Goods\n}', 'idef0-balance-in');
+});
+
 test('Russian names stay in Mermaid and PlantUML, and come back on import', () => {
   const sources = [
     'diagram uml class\nclass Клиент {\n + имя: Строка\n}\nclass Заказ\nКлиент --> Заказ',
