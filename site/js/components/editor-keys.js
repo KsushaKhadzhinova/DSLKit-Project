@@ -29,7 +29,10 @@ const TEXTS = {
 
 export const keysText = (lang) => {
   const at = lang === 'ru' ? 2 : 3;
-  const rows = ['g', 'c'].flatMap((scope) => [`${pick(TEXTS[scope], lang)}:`, ...EDITOR_KEYS.filter((row) => row[0] === scope).map((row) => `${row[1]} – ${row[at]}`)]);
+  const rows = ['g', 'c'].flatMap((scope) => [
+    `${pick(TEXTS[scope], lang)}:`,
+    ...EDITOR_KEYS.filter((row) => row[0] === scope).map((row) => `${row[1]} – ${row[at]}`),
+  ]);
   return [pick(TEXTS.title, lang), ...rows].join('\n');
 };
 
@@ -47,7 +50,11 @@ export const initEditorKeys = ({ root = document } = {}) => {
   };
   buttons.forEach((button) => button.addEventListener('click', show));
   root.addEventListener('keydown', (event) => {
-    const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.target?.closest?.('textarea, input, select, [contenteditable="true"]');
+    const plain =
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !(/** @type {Element | null} */ (event.target)?.closest?.('textarea, input, select, [contenteditable="true"]'));
     if (event.key !== 'F1' && !(event.key === '?' && plain)) return;
     event.preventDefault();
     show();
