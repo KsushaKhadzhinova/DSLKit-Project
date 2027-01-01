@@ -69,6 +69,31 @@ test('a repeated move of guest work does not duplicate what the account holds', 
   assert.deepEqual(storage.get('projects'), [], 'the guest copy is released');
 });
 
+test('a refused write into the account keeps the guest work, and the retry moves it once', () => {
+  const refuse = new Set(['projects.u1', 'templates.u1']);
+  const storage = refusing(refuse);
+  storage.set('projects', [{ id: 'a', title: 'Mine', notation: 'idef0', source: 'x', updated: 1 }]);
+  storage.set('templates', [{ id: 't', title: 'Tpl', notation: 'idef0', source: 'x' }]);
+  assert.equal(adoptGuestWork({ storage, owner: 'u1' }), 0, 'nothing moved');
+  assert.equal(storage.get('projects').length, 1, 'the guest project stays');
+  assert.equal(storage.get('templates').length, 1, 'the guest template stays');
+  refuse.clear();
+  assert.equal(adoptGuestWork({ storage, owner: 'u1' }), 2);
+  assert.equal(adoptGuestWork({ storage, owner: 'u1' }), 0, 'a second run finds nothing');
+  assert.equal(storage.get('projects.u1').length, 1);
+  assert.equal(storage.get('templates.u1').length, 1);
+});
+
+test('a repeated move of guest templates does not duplicate them when the guest copy stayed', () => {
+  const storage = memory();
+  const tpl = { id: 't', title: 'Tpl', notation: 'idef0', source: 'x' };
+  storage.set('templates', [tpl]);
+  storage.set('templates.u1', [tpl]);
+  assert.equal(adoptGuestWork({ storage, owner: 'u1' }), 0);
+  assert.equal(storage.get('templates.u1').length, 1);
+  assert.deepEqual(storage.get('templates'), []);
+});
+
 test('migration stops when the mark of a sent project cannot be written, and the retry does not duplicate it', async () => {
   const server = createFakeServer();
   const refuse = new Set();

@@ -100,7 +100,7 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
     }
     const res = await fetch(base + path, init);
     const text = await res.text();
-    let json = null;
+    let json;
     try {
       json = text ? JSON.parse(text) : null;
     } catch {

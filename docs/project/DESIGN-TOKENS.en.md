@@ -46,6 +46,10 @@ The check also fails on a `var(--name)` without a fallback whose token no sheet 
 
 Motion tokens live in `variables.css`: `--duration-fast` (150 ms), `--duration-base` (200 ms), `--duration-slow` (300 ms), `--ease-standard`, `--ease-decelerate`, `--ease-accelerate`, `--reveal-distance`. The rules are in `site/css/motion.css`: only `transform`, `opacity` and colours change; sections appear on scroll through `animation-timeline: view()` with no JS; no glow, pulse or gradient text. Under `prefers-reduced-motion: reduce` the animations are off.
 
+## Contrast and focus checks
+
+`tests/site/theme-contrast.test.js` reads the colours from `variables.css` and checks the text/background pairs of the light and dark themes against WCAG AA (4.5:1 for text, 3:1 for borders and the accent). The same test statically checks that the sticky header does not cover focus (`scroll-padding-top` exceeds the header height) and that the skip link and dialogs sit above the panels by `z-index`. No violations were found.
+
 ## Not done
 
 Mockup SVGs under `site/design` and `tools/build-design-gallery.js` still use the old palette. The separate `course-project` and `part-2` apps have their own CSS.

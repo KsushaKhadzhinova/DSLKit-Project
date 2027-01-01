@@ -1,5 +1,7 @@
 import { codeMetrics, metricRows } from '../utils/model-metrics.js';
 import { pick } from '../utils/lang.js';
+import { renderSimulation } from './simulation-view.js';
+import { renderMetrics } from './simulation-metrics-view.js';
 
 const TEXTS = {
   metrics: { ru: 'Метрики модели', en: 'Model metrics' },
@@ -9,7 +11,7 @@ const TEXTS = {
 };
 
 // The content of the tab "Model" (a separate chunk, loaded on the first open): the metrics of the model that the code describes now.
-export const render = ({ root, lang, body, code }) => {
+export const render = ({ root, lang, body, code, highlight }) => {
   const el = (tag, className, text) => {
     const node = root.createElement(tag);
     if (className) node.className = className;
@@ -33,6 +35,6 @@ export const render = ({ root, lang, body, code }) => {
   [metrics.errors > 0 && 'errors', metrics.cyclic && 'cyclic']
     .filter(Boolean)
     .forEach((key) => section.append(el('p', 'model-panel__note', pick(TEXTS[key], lang))));
-  body.replaceChildren(section);
+  body.replaceChildren(...[section, renderSimulation({ root, lang, code, highlight }).section, renderMetrics({ root, lang, code })].filter(Boolean));
   return metrics;
 };

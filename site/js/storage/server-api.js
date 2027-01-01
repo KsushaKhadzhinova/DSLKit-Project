@@ -199,6 +199,15 @@ export const createServerApi = ({
     confirmEmail: ({ token, password }) => session('/auth/confirm-email', { token, password }),
     resendConfirmation: ({ email, language }) => call('/auth/confirm-email/resend', { method: 'POST', body: { email, language } }),
     login: ({ email, password }) => session('/auth/login', { email, password }),
+    // Done steps of the lessons: { lessonId: [stepId] } of the account; saving adds steps and answers with the whole progress.
+    lessonProgress: async () => {
+      const result = await authed('/lessons/progress');
+      return result.ok ? { ok: true, progress: result.data.progress } : result;
+    },
+    saveLessonProgress: async (progress) => {
+      const result = await authed('/lessons/progress', { method: 'PUT', body: { progress } });
+      return result.ok ? { ok: true, progress: result.data.progress } : result;
+    },
     adminList: (key, number) => page('/' + key, { page: String(number) }),
     submitWaitlist: (body) => call('/waitlist', { method: 'POST', body }),
     // Open to guests; a token, when there is one, ties the report to the account.
