@@ -1,6 +1,8 @@
 // The texts and targets of the page tours. `targets` are tried in order and the first one on the screen is outlined;
 // `open` are the buttons that bring a hidden target onto the screen (the code and canvas switch of a phone).
-const step = (targets, ru, en, open) => ({ targets, ru, en, open });
+const step = (targets, ru, en, open, exercise) => ({ targets, ru, en, open, exercise });
+// An exercise step asks the visitor to do the thing once (a click on the part); the step then shows the done mark. It never blocks Next.
+const RUN = ['.editor-toolbar__run .button--run', '.editor-topbar .button--run'];
 const CODE = ['button[data-view="code"]'];
 const CANVAS = ['button[data-view="canvas"]', 'button[data-view="both"]'];
 
@@ -11,10 +13,17 @@ export const TOURS = {
     quick: [
       step(['.code'], ['Код', 'Пишите диаграмму текстом: одна строка — один элемент.'], ['Code', 'Write the diagram as text: one line, one element.'], CODE),
       step(
-        ['.canvas'],
-        ['Диаграмма', 'Нажмите Ctrl+Enter, и диаграмма появится на холсте.'],
-        ['Diagram', 'Press Ctrl+Enter and the diagram appears on the canvas.'],
-        CANVAS,
+        RUN,
+        ['Попробуйте', 'Нажмите «Запустить» (Ctrl+Enter): диаграмма появится на холсте.'],
+        ['Try it', 'Press Run (Ctrl+Enter): the diagram appears on the canvas.'],
+        CODE,
+        'click',
+      ),
+      step(
+        ['.problems__strictness'],
+        ['Строгий режим', 'Строгий режим не пропускает ошибки нотации. Мягкий и «советы» только подсказывают.'],
+        ['Strict mode', 'Strict mode lets no notation error pass. Relaxed and advice only hint.'],
+        CODE,
       ),
       step(
         ['[data-notation-select]', '[data-panel="templates"]', '.editor-menu__summary'],
@@ -41,27 +50,23 @@ export const TOURS = {
         ['Templates', 'Choose a notation and the editor puts in a ready example that you can change.'],
         CODE,
       ),
+      step(RUN, ['Запуск', 'Нажмите «Запустить» или Ctrl+Enter, и диаграмма будет нарисована.'], ['Run', 'Press Run or Ctrl+Enter and the diagram is drawn.']),
       step(
-        ['.editor-toolbar__run .button--run', '.editor-topbar .button--run'],
-        ['Запуск', 'Нажмите «Запустить» или Ctrl+Enter, и диаграмма будет нарисована.'],
-        ['Run', 'Press Run or Ctrl+Enter and the diagram is drawn.'],
-      ),
-      step(
-        ['.canvas'],
-        ['Холст', 'Здесь видна диаграмма. Блоки можно перетаскивать.'],
-        ['Canvas', 'The diagram is shown here. Blocks can be dragged.'],
-        CANVAS,
-      ),
-      step(
-        ['.canvas__zoom', '.editor-menu:not(.editor-menu--export) .editor-menu__summary'],
-        ['Масштаб', 'Увеличить, уменьшить и вписать рисунок в окно.'],
-        ['Zoom', 'Zoom in, zoom out and fit the drawing to the window.'],
+        ['.canvas__zoom', '.canvas', '.editor-menu:not(.editor-menu--export) .editor-menu__summary'],
+        ['Холст и масштаб', 'Блоки можно перетаскивать. Кнопки увеличивают, уменьшают и вписывают рисунок.'],
+        ['Canvas and zoom', 'Blocks can be dragged. The buttons zoom in, zoom out and fit the drawing.'],
         CANVAS,
       ),
       step(
         ['.problems__tabs'],
         ['Проблемы и вывод', 'Ошибки и предупреждения с номером строки, результат запуска и версии.'],
         ['Problems and output', 'Errors and warnings with line numbers, the run output and the versions.'],
+        CODE,
+      ),
+      step(
+        ['.problems__strictness'],
+        ['Строгий режим', 'Строгий режим не пропускает ошибки нотации. Мягкий и «советы» только подсказывают.'],
+        ['Strict mode', 'Strict mode lets no notation error pass. Relaxed and advice only hint.'],
         CODE,
       ),
       step(
@@ -177,6 +182,33 @@ export const TOURS = {
       ),
       step(['.decision__exportbox'], ['Экспорт', 'Отчёт в Markdown или диаграмма в редакторе.'], ['Export', 'A Markdown report or a diagram in the editor.']),
       step(['.decision__savedbox'], ['Сохранение', 'Задачу можно сохранить и открыть позже.'], ['Saving', 'A task can be saved and opened later.']),
+    ],
+  },
+  settings: {
+    page: 'main.settings:not(.decision):not(.docs):not(.expert):not(.lessons)',
+    steps: [
+      step(['#editor-settings'], ['Редактор', 'Тема, шрифт и поведение редактора.'], ['Editor', 'Theme, font and the behavior of the editor.']),
+      step(['[data-fonts]'], ['Шрифты', 'Свой шрифт для диаграмм.'], ['Fonts', 'Your own font for diagrams.']),
+      step(['#account-security'], ['Аккаунт', 'Пароль, вход и данные аккаунта.'], ['Account', 'Password, sign-in and account data.']),
+    ],
+  },
+  lessons: {
+    page: 'main.lessons',
+    steps: [
+      step(['.lessons__list'], ['Уроки', 'Выберите урок: он откроется рядом.'], ['Lessons', 'Pick a lesson: it opens next to the list.']),
+      step(
+        ['.lessons__view', '.lessons__list'],
+        ['Практика', 'Каждый урок заканчивается упражнением в редакторе.'],
+        ['Practice', 'Every lesson ends with an exercise in the editor.'],
+      ),
+    ],
+  },
+  board: {
+    page: 'main.board',
+    steps: [
+      step(['.board__tools'], ['Инструменты', 'Стикер, текст, фигуры и вставка диаграммы.'], ['Tools', 'Sticky, text, shapes and a diagram insert.']),
+      step(['.board__canvas'], ['Холст доски', 'Пробел и перетаскивание двигают холст.'], ['Board canvas', 'Space and dragging move the canvas.']),
+      step(['.board__zoom'], ['Масштаб', 'Увеличить, уменьшить и показать всё.'], ['Zoom', 'Zoom in, zoom out and show everything.']),
     ],
   },
 };
