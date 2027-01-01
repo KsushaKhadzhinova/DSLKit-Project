@@ -28,7 +28,7 @@ describe('comments on the canvas', () => {
     }
   });
   after(() => s.close());
-  const resetNotices = () => s.db.sequelize.query("DELETE FROM rate_limits WHERE \"key\" LIKE 'comment-notice:%'");
+  const resetNotices = () => s.db.sequelize.query('DELETE FROM rate_limits WHERE "key" LIKE \'comment-notice:%\'');
 
   test('owner, editor and commenter write; viewer is refused; a stranger sees nothing', async () => {
     for (const who of ['owner', 'editor', 'commenter']) {
