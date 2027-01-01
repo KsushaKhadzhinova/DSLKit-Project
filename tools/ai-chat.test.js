@@ -68,7 +68,7 @@ test('checkChat accepts a good body and names the first fault of a bad one', () 
 
 test('chatMessages puts the earlier turns first and the diagram and problems into the last turn', () => {
   const list = chatMessages({ message: ' hi ', code: 'diagram dfd', problems: ['line 2: bad'], history: [{ role: 'assistant', content: 'old', extra: 1 }] });
-  assert.deepEqual(list[0], { role: 'assistant', content: 'old' });
+  assert.deepEqual(list[0], { role: 'assistant', content: '<earlier_reply>\nold\n</earlier_reply>' });
   assert.equal(
     list[1].content,
     '<user_message>\nhi\n</user_message>\n\n<diagram>\ndiagram dfd\n</diagram>\n\n<panel_problems>\nline 2: bad\n</panel_problems>',
