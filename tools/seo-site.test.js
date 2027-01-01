@@ -212,7 +212,7 @@ test('the Russian pages carry search-oriented titles, descriptions and Russian s
   );
   assert.deepEqual(
     graph('en/compare.html').map((item) => item['@type']),
-    ['BreadcrumbList'],
+    ['BreadcrumbList', 'FAQPage'],
   );
 });
 
@@ -239,4 +239,48 @@ test('the Russian comparison and the home page link to the templates, and the ll
   assert.match(full, /## По-русски/);
   for (const text of [short, full]) assert.doesNotMatch(text, /\b68\b/);
   assert.doesNotMatch(full, /More than 35/);
+});
+
+test('the English pages carry search-oriented titles and descriptions with the keys diagram as code, UML and BPMN online editor', () => {
+  const keywords = {
+    'en/index.html': /diagram as code/i,
+    'en/app/editor.html': /UML and BPMN diagram editor/i,
+    'en/compare.html': /compared/i,
+    'en/pricing.html': /plans and prices/i,
+    'en/app/docs.html': /documentation/i,
+  };
+  for (const [path, pattern] of Object.entries(keywords)) {
+    const document = docOf(path);
+    assert.match(document.title, pattern, path);
+    assert.doesNotMatch(attr(document, 'meta[name="description"]'), /[а-я]/i, path);
+  }
+  assert.match(attr(docOf('en/index.html'), 'meta[name="description"]'), /UML, BPMN/);
+  assert.match(attr(docOf('en/app/editor.html'), 'meta[name="description"]'), /UML, BPMN/);
+  assert.doesNotMatch(attr(docOf('en/pricing.html'), 'meta[name="description"]'), /\bsoon\b/);
+});
+
+test('the FAQ markup of the English comparison repeats questions that are visible on the page', () => {
+  const document = docOf('en/compare.html');
+  const text = document.querySelector('#compare-faq').closest('section').textContent.replace(/\s+/g, ' ');
+  const faq = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find((item) => item['@type'] === 'FAQPage');
+  assert.equal(faq.mainEntity.length, 3);
+  for (const { name, acceptedAnswer } of faq.mainEntity) {
+    assert.ok(text.includes(name), name);
+    assert.ok(text.includes(acceptedAnswer.text.replace(/\s+/g, ' ')), name);
+  }
+});
+
+test('every sitemap entry lists ru, en and x-default alternates that point back to the entry pair, and x-default is the English page', () => {
+  const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1]);
+  assert.ok(entries.length >= 12);
+  for (const entry of entries) {
+    const loc = /<loc>([^<]*)<\/loc>/.exec(entry)[1];
+    const alternates = Object.fromEntries([...entry.matchAll(/hreflang="([^"]*)" href="([^"]*)"/g)].map((match) => [match[1], match[2]]));
+    assert.deepEqual(Object.keys(alternates).sort(), ['en', 'ru', 'x-default'], loc);
+    assert.ok([alternates.ru, alternates.en].includes(loc), loc);
+    assert.equal(alternates['x-default'], alternates.en, loc);
+    assert.ok(alternates.en.startsWith(`${ORIGIN}/en/`), loc);
+    assert.ok(!alternates.ru.startsWith(`${ORIGIN}/en/`), loc);
+  }
 });

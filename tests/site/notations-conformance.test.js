@@ -91,6 +91,21 @@ test('IDEF0 boxes need names, and the names differ', () => {
   has('diagram idef0\nbox A1 "Ship" {\n}\nbox A2 "ship" {\n}', 'idef0-same-name');
 });
 
+test('IDEF0 ICOM roles and balance between the levels', () => {
+  has('diagram idef0\nbox A1 "Ship" {\n  input: Order\n  control: Order\n}', 'idef0-icom-name');
+  lacks('diagram idef0\nbox A1 "Ship" {\n  input: Order\n  control: Rules\n}', 'idef0-icom-name');
+  const parent = 'diagram idef0\nbox A0 "Run" {\n  input: Order\n  output: Parcel\n  control: Rules\n  mechanism: Clerk\n}\n';
+  const ok = `${parent}box A1 "Pack" {\n  input: Order\n  control: Rules\n  mechanism: Clerk\n  output: Box\n}\nbox A2 "Send" {\n  input: Box\n  control: Rules\n  output: Parcel\n}`;
+  for (const code of ['idef0-balance-in', 'idef0-balance-out', 'idef0-balance-unused']) lacks(ok, code);
+  has(ok.replace('input: Order\n  control: Rules\n  mechanism', 'input: Goods\n  control: Rules\n  mechanism'), 'idef0-balance-in');
+  has(ok.replace('output: Parcel\n}', 'output: Parcel\n  output: Waste\n}'), 'idef0-balance-out');
+  has(
+    ok.replace('output: Parcel\n  control: Rules\n  mechanism: Clerk\n}', 'output: Parcel\n  output: Bill\n  control: Rules\n  mechanism: Clerk\n}'),
+    'idef0-balance-unused',
+  );
+  lacks('diagram idef0\nbox A1 "Pack" {\n  input: Goods\n}', 'idef0-balance-in');
+});
+
 test('Russian names stay in Mermaid and PlantUML, and come back on import', () => {
   const sources = [
     'diagram uml class\nclass Клиент {\n + имя: Строка\n}\nclass Заказ\nКлиент --> Заказ',
@@ -244,4 +259,31 @@ test('IDEF0 by FIPS 183: box numbers, the first box A1 and reserved words as nam
   lacks(`diagram idef0\n${box('A1', 'Process orders')}`, 'idef0-forbidden-name');
   assert.equal(ruleOf('idef0-forbidden-name').source.verified, true);
   assert.equal(ruleOf('idef0-first-box').source.origin, 'standard');
+});
+
+test('activity diagram: fork, join, start and decision by UML 2.5.1', () => {
+  const head = 'diagram uml activity\nstart s\n';
+  const two = 'action a\naction b\nend e\n';
+  has(`${head}fork f\n${two}flow s -> f\nflow f -> a "x"\nflow f -> b\nflow a -> e\nflow b -> e`, 'activity-fork-guard');
+  lacks(`${head}fork f\n${two}flow s -> f\nflow f -> a\nflow f -> b\nflow a -> e\nflow b -> e`, 'activity-fork-guard');
+  has(`${head}start t\nfork f\naction a\nend e\nflow s -> f\nflow t -> f\nflow f -> a\nflow a -> e`, 'activity-fork-inputs');
+  has(`${head}join j\naction a\naction b\nend e\nflow s -> j\nflow j -> a\nflow j -> b\nflow a -> e\nflow b -> e`, 'activity-join-outputs');
+  has(`${head}${two}flow s -> a\nflow s -> b\nflow a -> e\nflow b -> e`, 'activity-start-branch');
+  const decision = (x, y) => `${head}decision d\n${two}flow s -> d\nflow d -> a${x}\nflow d -> b${y}\nflow a -> e\nflow b -> e`;
+  has(decision(' "yes"', ' "no"'), 'activity-no-else');
+  lacks(decision(' "yes"', ''), 'activity-no-else');
+  lacks(decision(' "yes"', ' "[else]"'), 'activity-no-else');
+  lacks(decision(' "yes"', ' "иначе"'), 'activity-no-else');
+});
+
+test('state diagram: choice without [else], repeated state names', () => {
+  const choice = (x, y) =>
+    `diagram uml state\ninitial i\nchoice c\nstate a\nstate b\nfinal f\ntransition i -> c\ntransition c -> a${x}\ntransition c -> b${y}\ntransition a -> f\ntransition b -> f`;
+  has(choice(' "x > 0"', ' "x < 0"'), 'state-choice-else');
+  lacks(choice(' "x > 0"', ' "else"'), 'state-choice-else');
+  lacks(choice(' "x > 0"', ''), 'state-choice-else');
+  const names = (second) =>
+    `diagram uml state\ninitial i\nstate a "Idle"\nstate b "${second}"\nfinal f\ntransition i -> a\ntransition a -> b\ntransition b -> f`;
+  has(names('idle'), 'state-duplicate-name');
+  lacks(names('Busy'), 'state-duplicate-name');
 });
