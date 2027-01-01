@@ -123,14 +123,20 @@ for (const [sizeName, viewport] of SIZES) {
       // A guest may be sent to sign in, or get a saved copy; either way the page must answer, not stay silent.
       await expect
         .poll(
-          async () => /[?&]p=|login\.html|register\.html/.test(page.url()) || (await page.locator('dialog[open], [role="status"]:not(:empty), .toast:visible').count()) > 0,
+          async () =>
+            /[?&]p=|login\.html|register\.html/.test(page.url()) ||
+            (await page.locator('dialog[open], [role="status"]:not(:empty), .toast:visible').count()) > 0,
           { message: 'save by a guest: a project address, a sign-in page or a visible message', timeout: 10_000 },
         )
         .toBe(true);
     });
 
     for (const [format, check] of [
-      ['svg', (d) => d.toString('utf8').trimEnd().endsWith('</svg>') && /<svg[^>]+xmlns=/.test(d.toString('utf8')) && !/<svg[^>]*>\s*<\/svg>/.test(d.toString('utf8'))],
+      [
+        'svg',
+        (d) =>
+          d.toString('utf8').trimEnd().endsWith('</svg>') && /<svg[^>]+xmlns=/.test(d.toString('utf8')) && !/<svg[^>]*>\s*<\/svg>/.test(d.toString('utf8')),
+      ],
       ['png', (d) => d.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) && d.length > 1000],
       ['pdf', (d) => d.subarray(0, 5).toString() === '%PDF-'],
       ['zip', (d) => d.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))],
@@ -148,7 +154,9 @@ for (const [sizeName, viewport] of SIZES) {
       await expect(page.locator('html'), 'the page starts in Russian').toHaveAttribute('lang', 'ru');
       const before = await page.locator('html').getAttribute('data-theme');
       await press(page, '[data-action="theme"]');
-      await expect.poll(() => page.locator('html').getAttribute('data-theme'), { message: 'the theme button changes the theme', timeout: 5000 }).not.toBe(before);
+      await expect
+        .poll(() => page.locator('html').getAttribute('data-theme'), { message: 'the theme button changes the theme', timeout: 5000 })
+        .not.toBe(before);
       const chosen = await page.locator('html').getAttribute('data-theme');
       await page.reload();
       await expect(page.locator('html'), 'the chosen theme survives a reload').toHaveAttribute('data-theme', chosen);
@@ -192,7 +200,12 @@ for (const [sizeName, viewport] of SIZES) {
       await check.click();
       const done = page.locator('.lessons__status');
       await expect(done, 'the lesson status after the right answer').not.toBeEmpty();
-      if (!(await page.locator('.lessons__actions button:visible').filter({ hasText: /Далее|Next/ }).count())) {
+      if (
+        !(await page
+          .locator('.lessons__actions button:visible')
+          .filter({ hasText: /Далее|Next/ })
+          .count())
+      ) {
         defect('Lesson IDEF0 step 1: a box with input, control, output and mechanism is not accepted (syntax guessed by the scenario, check the lesson text).');
       }
     });
