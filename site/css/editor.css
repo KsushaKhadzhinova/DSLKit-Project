@@ -1934,6 +1934,7 @@
 }
 .board-tools .palette__link {
   max-inline-size: 7.5rem;
+  min-inline-size: max(var(--target-size-small), 44px);
   min-block-size: var(--target-size-small);
 }
 .board-tools .palette__mode[aria-pressed='true'] {
@@ -3447,6 +3448,10 @@ textarea.dialog__input {
   max-width: 100%;
   min-height: 2.75rem;
   font: inherit;
+}
+
+.lessons__badge {
+  font-weight: 600;
 }
 
 /* Find and replace and the folding of the code. */

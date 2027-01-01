@@ -8,7 +8,7 @@ The code is read by `parseDiagram(source, 'study')`, the strict study mode: the 
 
 ## Progress
 
-In the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] }`. There are no grades and no teacher mode.
+A guest keeps the progress in the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] }`. A signed-in person keeps it on the server too (table `lesson_progress`, `GET` and `PUT /api/lessons/progress`). When the page opens, the local and the server progress are merged both ways: a step done in either place stays done and lands in both. Steps are only added, never removed. A finished lesson shows a "✓ Done" badge. There are no grades and no teacher mode.
 
 ## The IDEF0 lesson
 
