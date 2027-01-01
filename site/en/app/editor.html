@@ -217,6 +217,15 @@
           <div class="editor-menu__panel" role="group" aria-label="Export">
             <div class="editor-menu__group" role="group" aria-label="Image">
               <p class="editor-menu__title" aria-hidden="true">Image</p>
+              <label class="editor-menu__field"
+                ><span>Drawing theme</span
+                ><select data-export-theme>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                  <option value="gost">GOST (black on white)</option>
+                  <option value="print">Print, black and white</option>
+                </select></label
+              >
               <button type="button" class="button button--ghost" data-export="svg">Export SVG</button>
               <button type="button" class="button button--ghost" data-export="png">Export PNG</button>
               <button type="button" class="button button--ghost" data-export="jpeg">Export JPEG</button>
@@ -226,6 +235,12 @@
               <button type="button" class="button button--ghost" data-export="pdf">Export PDF</button>
               <button type="button" class="button button--ghost" data-export="html">Export HTML</button>
               <button type="button" class="button button--ghost" data-export="zip">Everything as a ZIP archive</button>
+            </div>
+            <div class="editor-menu__group" role="group" aria-label="Documentation">
+              <p class="editor-menu__title" aria-hidden="true">Documentation</p>
+              <button type="button" class="button button--ghost" data-export="doc-md">Markdown</button>
+              <button type="button" class="button button--ghost" data-export="doc-docx">Word (.docx)</button>
+              <button type="button" class="button button--ghost" data-export="doc-pdf">PDF (GOST)</button>
             </div>
             <div class="editor-menu__group" role="group" aria-label="Other tools">
               <p class="editor-menu__title" aria-hidden="true">Other tools</p>
@@ -774,7 +789,7 @@
     <footer class="editor-status">
       <span class="editor-status__type">IDEF0</span>
       <span class="editor-status__engine" title="Selected rendering engine">Own engine (in the browser)</span>
-      <span class="editor-status__canvas" data-canvas-state></span>
+      <span class="editor-status__canvas" data-canvas-state role="status" aria-live="polite" aria-atomic="true"></span>
       <span class="editor-status__problems">
         <span aria-hidden="true">⊗</span> 2<span class="visually-hidden"> errors</span> <span aria-hidden="true">⚠</span> 1<span class="visually-hidden">
           warning</span

@@ -13,6 +13,10 @@ const TEXTS = {
   size: { ru: 'Файл больше 2 МБ.', en: 'The file is larger than 2 MB.' },
   content: { ru: 'Файл не похож на шрифт или повреждён.', en: 'The file is not a font or is damaged.' },
   count: { ru: 'Можно хранить не больше 10 шрифтов.', en: 'No more than 10 fonts can be kept.' },
+  license: {
+    ru: 'Отметьте, что лицензия шрифта разрешает встраивать его в экспортируемые файлы.',
+    en: 'Confirm that the font license allows embedding it in exported files.',
+  },
   storage: { ru: 'Хранилище шрифтов недоступно или переполнено.', en: 'The font storage is unavailable or full.' },
   fallback: {
     ru: 'Выбранный шрифт не загрузился, используется шрифт по умолчанию.',
@@ -114,7 +118,9 @@ export const initFonts = ({
     );
   };
 
+  const confirmation = /** @type {HTMLInputElement | null} */ (panel?.querySelector('[data-font-license]') ?? null);
   const add = async (file) => {
+    if (confirmation && !confirmation.checked) return say('license', 'error');
     const bytes = await file.arrayBuffer();
     const checked = checkFontFile({ name: file.name, bytes });
     if (!checked.ok) return say(checked.reason, 'error');
