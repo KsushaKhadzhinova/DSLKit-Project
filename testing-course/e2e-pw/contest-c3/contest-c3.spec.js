@@ -1,6 +1,6 @@
 // Contest C, round 3 (user paths after ED5 keys, MB2 gestures, MB3 PWA, MB4 200% text, panes, zoom, lessons LS1-LS3, tour, model panel and simulation).
 // Optional suite: not part of npm test or the default config. Screenshots of every check go to reports/contest-c3/shots/<id>-<width>-<theme>.png.
-// Findings are listed in docs/audit/contest-c3-findings.md (ID, severity, steps, screenshot). test.fail() marks a defect that exists today.
+// Findings are listed in testing-course/e2e-pw/contest-c3/FINDINGS.md (ID, severity, steps, screenshot). test.fail() marks a defect that exists today.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync } from 'node:fs';
@@ -15,7 +15,7 @@ const PAGES = [
   ['docs', '/app/docs.html'],
 ];
 
-// Defects that exist today (see docs/audit/contest-c3-findings.md): C3-01 link select 18 px (editor, 320), C3-02 #app-search target size (lessons, docs, 320), C3-03 docs label overlap (1280).
+// Defects that exist today (see testing-course/e2e-pw/contest-c3/FINDINGS.md): C3-01 link select 18 px (editor, 320), C3-02 #app-search target size (lessons, docs, 320), C3-03 docs label overlap (1280).
 const known = (name, width) =>
   (name === 'editor' && width === 320) || ((name === 'lessons' || name === 'docs') && width === 320) || (name === 'docs' && width === 1280);
 
