@@ -1,5 +1,6 @@
 import { NOTATION_KEYS, formatProblem, parseDiagram } from '../site/js/notations/index.js';
 import { handleChat } from './ai-chat.js';
+import { handleExplain } from './ai-explain.js';
 import { handleClarify } from './ai-questions.js';
 import { PROVIDERS, checkBaseUrl, createAsk } from './ai-provider.js';
 import {
@@ -41,7 +42,7 @@ const DEFAULT_IMAGE_MB = 5;
 const RATE_LIMIT = 6;
 const RATE_WINDOW_MS = 60_000;
 const LANGS = ['ru', 'en'];
-const MAX_REFERENCE = 40_000;
+const MAX_REFERENCE = 60_000;
 
 // The first bytes of a real picture of each kind: the declared type must match the content.
 const SIGNATURES = {
@@ -136,7 +137,7 @@ export const isLocal = (req) =>
   req.headers['x-forwarded-for'] === undefined &&
   req.headers.forwarded === undefined &&
   originAllowed(req, allowedHosts(req.socket.localPort));
-const SPENDING = new Set(['/api/ai/generate', '/api/ai/clarify', '/api/ai/chat']);
+const SPENDING = new Set(['/api/ai/generate', '/api/ai/clarify', '/api/ai/chat', '/api/ai/explain']);
 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
@@ -195,6 +196,8 @@ export const createAiHandler = ({
       return Math.ceil((RATE_WINDOW_MS - (time - recent[0])) / 1000);
     }
     hits.set(ip, [...recent, time]);
+    // Addresses that stopped calling are forgotten, so the map does not grow with every visitor.
+    if (hits.size > 1000) for (const [key, list] of hits) if (list.every((at) => time - at >= RATE_WINDOW_MS)) hits.delete(key);
     return 0;
   };
   // What the user needs to know about the daily limit: how many requests a day and when the count starts again (00:00 UTC).
@@ -422,6 +425,7 @@ export const createAiHandler = ({
       };
       if (pathname === '/api/ai/clarify') return viaQuota(handleClarify, { system: (lang) => buildSystemPrompt(safeReference(), lang) });
       if (pathname === '/api/ai/chat') return viaQuota(handleChat, {});
+      if (pathname === '/api/ai/explain') return viaQuota(handleExplain, {});
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
       if (config.key === '') return fail(res, 503, 'no-key', 'The AI is not connected: the server has no AI provider key');

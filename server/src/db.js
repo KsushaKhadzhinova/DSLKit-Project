@@ -44,6 +44,7 @@ function defineModels(sequelize) {
       description: { type: DataTypes.STRING(500), allowNull: false, defaultValue: '' },
       notation: { type: DataTypes.STRING(40), allowNull: false },
       mode: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'strict' },
+      textStyle: { type: DataTypes.STRING(90), allowNull: false, defaultValue: '' },
       kind: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'diagram' },
       source: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
       visibility: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'private' },
@@ -185,6 +186,16 @@ function defineModels(sequelize) {
     { tableName: 'request_logs', updatedAt: false },
   );
 
+  const RateLimit = sequelize.define(
+    'RateLimit',
+    {
+      key: { type: DataTypes.STRING(200), primaryKey: true, allowNull: false },
+      count: { type: DataTypes.INTEGER, allowNull: false },
+      resetAt: { type: DataTypes.DATE, allowNull: false },
+    },
+    { tableName: 'rate_limits', timestamps: false, indexes: [{ name: 'rate_limits_reset_at', fields: ['resetAt'] }] },
+  );
+
   User.hasMany(Project, { foreignKey: { name: 'ownerId', allowNull: false }, onDelete: 'CASCADE' });
   Project.belongsTo(User, { as: 'owner', foreignKey: { name: 'ownerId', allowNull: false } });
   Project.hasMany(ProjectVersion, { foreignKey: 'projectId', onDelete: 'CASCADE' });
@@ -226,6 +237,7 @@ function defineModels(sequelize) {
     AiSpend,
     BillingEvent,
     RequestLog,
+    RateLimit,
     WaitlistRequest,
     FeedbackReport,
   };

@@ -450,6 +450,15 @@
   box-shadow: inset 3px 0 var(--color-error);
 }
 
+/* The error is also written after the code, so it is not told by colour alone. */
+.code__line--error::after {
+  content: '⊗ ' attr(data-message);
+  margin-left: var(--space-4);
+  color: var(--color-code-text);
+  font-style: italic;
+  text-decoration: underline wavy var(--color-error);
+}
+
 .code__keyword {
   color: var(--color-code-text);
   color: color-mix(in srgb, var(--color-primary) 45%, var(--color-code-text));
@@ -3452,4 +3461,10 @@ textarea.dialog__input {
   max-width: 100%;
   min-height: 2.75rem;
   font: inherit;
+}
+
+.props__body {
+  font-family: var(--font-mono, monospace);
+  resize: vertical;
+  min-height: 5rem;
 }
