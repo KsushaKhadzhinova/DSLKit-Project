@@ -6,6 +6,7 @@ import { initDiagramRunner } from '../../site/js/components/diagram-runner.js';
 import { initExport } from '../../site/js/components/export-menu.js';
 import { initFonts } from '../../site/js/components/fonts.js';
 import { initToasts } from '../../site/js/components/toast.js';
+import { drawioFile, htmlFile, serializeSvg } from '../../site/js/utils/exporters.js';
 import { createFontStore } from '../../site/js/storage/fonts.js';
 import {
   FONT_LIMITS,
@@ -22,9 +23,15 @@ import {
 } from '../../site/js/utils/fonts.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
-const bytes = (hex, length = 16) => {
+// A file with a signature and a header that agrees with its size: a WOFF states its length, a TrueType or OpenType file lists one table.
+const bytes = (hex, length = 32) => {
   const data = new Uint8Array(length);
   data.set(Buffer.from(hex, 'hex').subarray(0, length));
+  const view = new DataView(data.buffer);
+  if (length >= 12) {
+    if (hex.startsWith('774f46')) view.setUint32(8, length);
+    else view.setUint16(4, 1);
+  }
   return data.buffer;
 };
 const WOFF2 = '774f4632';
@@ -96,6 +103,39 @@ test('a wrong type, an empty, too large or foreign file is refused with its reas
   assert.equal(checkFontFile({ name: 'a.woff2', bytes: bytes('3c737667') }).reason, 'content');
 });
 
+test('the header must agree with the file: a wrong length, a short file or a wrong table count is refused', () => {
+  const broken = (hex, change) => {
+    const data = bytes(hex);
+    change(new DataView(data));
+    return data;
+  };
+  assert.equal(checkFontFile({ name: 'a.woff2', bytes: broken(WOFF2, (view) => view.setUint32(8, 7)) }).reason, 'content');
+  assert.equal(checkFontFile({ name: 'a.woff', bytes: broken('774f4646', (view) => view.setUint32(8, 99)) }).reason, 'content');
+  assert.equal(checkFontFile({ name: 'a.ttf', bytes: broken('00010000', (view) => view.setUint16(4, 0)) }).reason, 'content');
+  assert.equal(checkFontFile({ name: 'a.otf', bytes: broken('4f54544f', (view) => view.setUint16(4, 300)) }).reason, 'content');
+  assert.equal(checkFontFile({ name: 'a.ttf', bytes: broken('00010000', (view) => view.setUint16(4, 3)) }).reason, 'content');
+  assert.equal(checkFontFile({ name: 'a.ttf', bytes: bytes('00010000', 8) }).reason, 'content');
+});
+
+test('a font is not stored until the license is confirmed, and the exported SVG, PNG source, draw.io and HTML carry it', async () => {
+  const { root, storage, toasts } = settingsPage('en');
+  root.querySelector('[data-font-license]').checked = false;
+  const store = memoryStore();
+  const fonts = initFonts({ root, storage, store, register: async () => {}, createId: () => 'one' });
+  await fonts.ready;
+  await fonts.add(file('a.woff2'));
+  assert.match(toasts(), /Confirm that the font license/);
+  assert.equal(store.records.size, 0);
+
+  const svg = drawing();
+  applyDiagramFont(svg, 'user:one');
+  const copy = await embedFont(svg, { store: { get: async () => ({ format: 'otf', data: bytes('4f54544f') }) }, fetchFile: async () => bytes(WOFF2) });
+  const text = serializeSvg(copy, new JSDOM('').window);
+  assert.match(text, /@font-face\{font-family:'DSLKit User one';[^}]*data:font\/otf;base64,/);
+  assert.match(drawioFile({ title: 't', svgText: text, width: 10, height: 10 }), /image=data:image\/svg\+xml,/);
+  assert.match(htmlFile({ title: 't', svgText: text, source: 's' }), /@font-face/);
+});
+
 test('names, choices and families of fonts', () => {
   assert.equal(fontName('My\u0007 Font.woff2'), 'My Font');
   assert.equal(fontName('.ttf'), 'font');
@@ -150,10 +190,12 @@ test('an exported copy carries the font, the drawing on the canvas is not change
   applyDiagramFont(svg, 'serif');
   assert.equal(await embedFont(svg, sources), svg);
   applyDiagramFont(svg, 'inter');
+  assert.equal(await embedFont(svg, sources), svg);
+  applyDiagramFont(svg, 'jetbrains-mono');
   const copy = await embedFont(svg, sources);
   assert.match(
     copy.querySelector('style').textContent,
-    /@font-face\{font-family:'Inter';font-weight:400;src:url\(data:font\/woff2;base64,d09GMg[^)]*\);unicode-range:U\+0000-00FF/,
+    /@font-face\{font-family:'JetBrains Mono';font-weight:400;src:url\(data:font\/woff2;base64,d09GMg[^)]*\);unicode-range:U\+0000-00FF/,
   );
   assert.equal(svg.querySelector('style'), null);
 });
@@ -178,6 +220,7 @@ test('a missing, refused or full storage is an error', async () => {
 const settingsPage = (lang = 'ru') => {
   const dom = new JSDOM(readFileSync(`site/${lang === 'en' ? 'en/' : ''}app/settings.html`, 'utf8'));
   const root = dom.window.document;
+  root.querySelector('[data-font-license]').checked = true;
   const storage = createStorage(createMemoryBackend());
   initToasts({ root, setTimer: () => 0 });
   const toasts = () => root.body.textContent;
@@ -223,7 +266,7 @@ test('a font is uploaded, offered in both lists, chosen and deleted with the def
   root.querySelector('[data-font-remove]').click();
   await tick();
   assert.equal(store.records.size, 0);
-  assert.deepEqual(storage.get('settings'), { 'ui-font': 'default', 'diagram-font': 'default' });
+  assert.deepEqual(storage.get('settings'), { 'ui-font': 'default', 'diagram-font': 'inter' });
   assert.equal(sans(root), '');
   assert.equal(root.getElementById('ui-font').value, 'default');
   root.querySelector('[data-fonts]').click();
@@ -354,7 +397,7 @@ test('a saved font that is no longer kept shows the default, and a new font gets
   const store = memoryStore();
   const fonts = initFonts({ root, storage, store, register: async () => {} });
   await fonts.ready;
-  assert.equal(root.getElementById('diagram-font').value, 'default');
+  assert.equal(root.getElementById('diagram-font').value, 'inter');
   await fonts.add(file('a.woff2'));
   assert.match([...store.records.keys()][0], /^[0-9a-f-]{36}$/);
 });

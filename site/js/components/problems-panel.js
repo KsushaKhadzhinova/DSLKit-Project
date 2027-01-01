@@ -71,7 +71,13 @@ export const showProblems = ({ root, page, problems, lang, file }) => {
     const here = problems.findIndex((item) => item.line === index + 1 && item.severity === 'error');
     line.id = `line-${index + 1}`;
     line.classList.toggle('code__line--error', here >= 0);
-    if (here >= 0) line.setAttribute('aria-describedby', `problem-${here + 1}`);
-    else line.removeAttribute('aria-describedby');
+    if (here >= 0) {
+      line.setAttribute('aria-describedby', `problem-${here + 1}`);
+      // The text of the error from the rule registry sits on the line itself: it is drawn after the code and read out on the line.
+      line.dataset.message = `${ui('error', {}, lang)}: ${formatProblem(problems[here], lang)}`;
+    } else {
+      line.removeAttribute('aria-describedby');
+      delete line.dataset.message;
+    }
   });
 };

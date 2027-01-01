@@ -67,7 +67,7 @@ export const chatMessages = (body) => {
   if (typeof body.code === 'string' && body.code.trim() !== '') parts.push(dataBlock('diagram', body.code));
   const problems = (body.problems ?? []).map((item) => item.slice(0, CHAT_LIMITS.problem));
   if (problems.length > 0) parts.push(dataBlock('panel_problems', problems.join('\n')));
-  const turn = ({ role, content }) => ({ role, content: role === 'user' ? dataBlock('earlier_message', content) : content });
+  const turn = ({ role, content }) => ({ role, content: dataBlock(role === 'user' ? 'earlier_message' : 'earlier_reply', content) });
   return [...(body.history ?? []).map(turn), { role: 'user', content: parts.join('\n\n') }];
 };
 
