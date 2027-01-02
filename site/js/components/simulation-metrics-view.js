@@ -1,6 +1,7 @@
 import { parseDiagram } from '../notations/index.js';
 import { canSimulate } from '../simulation/engine.js';
 import { calculate } from '../simulation/metrics.js';
+import { findBottleneck } from '../simulation/bottleneck.js';
 import { pick } from '../utils/lang.js';
 
 const TEXTS = {
@@ -27,6 +28,23 @@ const TEXTS = {
   noResources: { ru: 'Ресурсы не заданы: добавьте resource=имя к задачам.', en: 'No resources: add resource=name to the tasks.' },
   limit: { ru: 'Прогон остановлен по лимиту шагов: числа неполные.', en: 'The run stopped at the step limit: the numbers are partial.' },
   deadlock: { ru: 'В прогоне тупик: числа посчитаны до него.', en: 'The run hit a deadlock: the numbers count up to it.' },
+  bottleneck: { ru: 'Узкое место', en: 'Bottleneck' },
+  none: {
+    ru: 'Узкого места нет: у элементов нет времени, ожидания и занятых ресурсов.',
+    en: 'No bottleneck: the elements have no time, no waiting and no busy resources.',
+  },
+  resourceWhy: {
+    ru: 'Ресурс «{name}»: загрузка {load}% (занят {busy} из {cycle} времени цикла при мощности {capacity}), доля в цикле {share}%. Задачи ждут, пока он освободится.',
+    en: 'Resource "{name}": load {load}% (busy {busy} of the {cycle} cycle time at capacity {capacity}), {share}% of the cycle. Tasks wait until it is free.',
+  },
+  waitWhy: {
+    ru: 'Элемент «{name}»: дольше всех ждёт ({wait}), это {share}% времени цикла ({cycle}). Вход приходит позже, чем элемент готов к работе.',
+    en: 'Element "{name}": waits the longest ({wait}), {share}% of the cycle time ({cycle}). Its input arrives later than it is ready to work.',
+  },
+  elementWhy: {
+    ru: 'Элемент «{name}»: самый долгий ({duration}), {share}% времени цикла ({cycle}). Ожидания и нагруженных ресурсов нет.',
+    en: 'Element "{name}": the longest ({duration}), {share}% of the cycle time ({cycle}). There is no waiting and no loaded resource.',
+  },
   ignored: { ru: 'Не число, принято 0: {list}.', en: 'Not a number, taken as 0: {list}.' },
 };
 
@@ -71,6 +89,11 @@ export const renderMetrics = ({ root, lang, code }) => {
   if (result.status === 'limit' || result.status === 'deadlock') section.append(el('p', 'model-panel__note', pick(TEXTS[result.status], lang)));
   if (result.ignored.length > 0)
     section.append(el('p', 'model-panel__note', pick(TEXTS.ignored, lang, { list: result.ignored.map((item) => `${item.id}.${item.attr}`).join(', ') })));
+  const found = findBottleneck(result);
+  section.append(el('h4', 'model-panel__subheading', pick(TEXTS.bottleneck, lang)));
+  section.append(
+    el('p', 'model-panel__note simulation-metrics__bottleneck', found === null ? pick(TEXTS.none, lang) : pick(TEXTS[`${found.kind}Why`], lang, found)),
+  );
   section.append(
     result.resources.length > 0
       ? table(
