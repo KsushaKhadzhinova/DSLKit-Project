@@ -45,6 +45,7 @@ test('every job has a timeout', () => {
 test('only the advisory workflows may ignore a failing step', () => {
   const advisory = [
     'contest-a-round2.yml',
+    'contest-a-round3.yml',
     'contest-d-share-comments.yml',
     'contest-d.yml',
     'contest.yml',

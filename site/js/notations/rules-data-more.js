@@ -1996,6 +1996,76 @@ export const MORE_RULES = [
     fix: { ru: 'Добавьте название: message a -> b "Заказ"', en: 'Add a name: message a -> b "Order"' },
   },
   {
+    id: 'archimate-same-layer',
+    notations: ['archimate'],
+    level: 'warning',
+    source: {
+      doc: 'ArchiMate 3.2 Specification, The Open Group (clause not confirmed; the notation is experimental)',
+      clause: null,
+      verified: false,
+      origin: 'method',
+    },
+    message: {
+      ru: 'Связь «{kind}» {from} → {to} соединяет элементы разных слоёв: состав, агрегация и специализация связывают элементы одного слоя',
+      en: 'The relationship "{kind}" {from} → {to} joins elements of different layers: composition, aggregation and specialization join elements of one layer',
+    },
+    fix: {
+      ru: 'Замените связь на realization или serving, либо переместите элемент в нужный слой',
+      en: 'Use realization or serving, or move the element to the right layer',
+    },
+  },
+  {
+    id: 'archimate-serving-direction',
+    notations: ['archimate'],
+    level: 'warning',
+    source: {
+      doc: 'ArchiMate 3.2 Specification, The Open Group (clause not confirmed; the notation is experimental)',
+      clause: null,
+      verified: false,
+      origin: 'method',
+    },
+    message: {
+      ru: 'Связь serving {from} → {to}: нижний слой обслуживает верхний, а не наоборот',
+      en: 'The serving {from} → {to}: a lower layer serves an upper one, not the other way round',
+    },
+    fix: { ru: 'Поменяйте направление связи', en: 'Reverse the relationship' },
+  },
+  {
+    id: 'archimate-access-target',
+    notations: ['archimate'],
+    level: 'error',
+    source: {
+      doc: 'ArchiMate 3.2 Specification, The Open Group (clause not confirmed; the notation is experimental)',
+      clause: null,
+      verified: false,
+      origin: 'method',
+    },
+    message: {
+      ru: 'Связь access {from} → {to} должна вести к пассивному элементу (бизнес-объект, объект данных, артефакт)',
+      en: 'The access {from} → {to} must end at a passive element (business object, data object, artifact)',
+    },
+    fix: { ru: 'Направьте access на объект или артефакт', en: 'Point access at an object or an artifact' },
+  },
+  {
+    id: 'archimate-behaviour-only',
+    notations: ['archimate'],
+    level: 'warning',
+    source: {
+      doc: 'ArchiMate 3.2 Specification, The Open Group (clause not confirmed; the notation is experimental)',
+      clause: null,
+      verified: false,
+      origin: 'method',
+    },
+    message: {
+      ru: 'Связь {kind} {from} → {to}: триггер и поток соединяют элементы поведения (процессы и услуги)',
+      en: 'The {kind} {from} → {to}: triggering and flow join behaviour elements (processes and services)',
+    },
+    fix: {
+      ru: 'Свяжите процессы или услуги, для остальных используйте serving или realization',
+      en: 'Join processes or services; use serving or realization for the rest',
+    },
+  },
+  {
     id: 'dfd-dup-process',
     notations: ['dfd'],
     level: 'warning',
