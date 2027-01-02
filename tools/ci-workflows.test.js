@@ -49,6 +49,7 @@ test('only the advisory workflows may ignore a failing step', () => {
     'contest-d.yml',
     'contest.yml',
     ...['jscpd', 'knip', 'markdownlint', 'stylelint'].map((n) => `extra-${n}.yml`),
+    'load-smoke.yml',
   ];
   assert.deepEqual(
     files.filter((f) => read(f).includes('continue-on-error')),
