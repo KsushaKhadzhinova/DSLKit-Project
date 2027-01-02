@@ -12,6 +12,13 @@ const ownUser = (u) => ({ id: u.id, email: u.email, displayName: u.displayName, 
 
 const MAIL_DOWN_MS = 5 * 60_000;
 
+// A refusal of one recipient (4xx other than auth, timeout, rate limit) says nothing about the provider itself.
+function isProviderFailure(error) {
+  const status = error?.status;
+  if (!Number.isInteger(status) || status < 400 || status >= 500) return true;
+  return [401, 403, 408, 429].includes(status);
+}
+
 // Status and reason only: never the address, the link or the key.
 function describeMailError(error) {
   const status = Number.isInteger(error?.status) ? error.status : 'none';
@@ -73,7 +80,7 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
         mailDownUntil = 0;
       })
       .catch(async (error) => {
-        mailDownUntil = now() + MAIL_DOWN_MS;
+        if (isProviderFailure(error)) mailDownUntil = now() + MAIL_DOWN_MS;
         logger.error(`${label} mail failed: ${describeMailError(error)}`);
         await onFail?.().catch(() => logger.error(`${label} link could not be revoked`));
       });
@@ -251,7 +258,7 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
           })
           .catch(async (error) => {
             // The link that never left must not stay usable; the provider is marked down for every address alike.
-            mailDownUntil = now() + MAIL_DOWN_MS;
+            if (isProviderFailure(error)) mailDownUntil = now() + MAIL_DOWN_MS;
             logger.error(`Password reset mail failed: ${describeMailError(error)}`);
             await db.PasswordReset.update({ usedAt: new Date(now()) }, { where: { id: row.id, usedAt: null } }).catch(() =>
               logger.error('Password reset link could not be revoked'),
