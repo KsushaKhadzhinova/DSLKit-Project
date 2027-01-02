@@ -1,6 +1,6 @@
 # Предложение: панель экспорта редактора
 
-Статус: **ожидает согласования владельца**. Код и стили не менялись. Основание: UX-аудит (PR 674), правила T58 (законы UX) и T57 (анти-слоп), раздел про закон Хика.
+Статус: **согласован вариант B** (решение владельца: PNG, SVG, PDF сверху, остальные форматы в списке «Ещё форматы…»). Реализация будет отдельным PR. Код и стили не менялись. Основание: UX-аудит (PR 674), правила T58 (законы UX) и T57 (анти-слоп), раздел про закон Хика.
 
 Короткая версия на английском в конце документа.
 
@@ -84,7 +84,7 @@
 
 ## English summary
 
-Status: **awaiting owner approval**. No code or styles were changed.
+Status: **option B approved by the owner** (PNG, SVG, PDF on top, other formats under "More formats..."); implementation in a separate PR. No code or styles were changed.
 
 **Current layout** (`site/app/editor.html`, lines 227-347): one export menu with 7 groups, **16 actions** (SVG, PNG, JPEG, PDF, HTML, ZIP, Markdown, Word, PDF GOST, draw.io, Visio, PlantUML, Mermaid, copy PNG, copy SVG, Print) and **7 settings** (drawing theme, text font/size/color, print sheet/orientation/frame) in a single column. All buttons are `ghost`, with no primary action. The editor has 85 buttons in total. Hick's law flags this as choice overload.
 
