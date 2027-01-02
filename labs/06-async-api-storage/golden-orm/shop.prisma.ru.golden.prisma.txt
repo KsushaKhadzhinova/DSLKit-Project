@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id Int @id
+  email String @unique @db.VarChar(120)
+  first_name String?
+  last_name String?
+  orders Order[]
+  @@unique([first_name, last_name])
+}
+
+model Order {
+  id BigInt @id
+  customer_id Int?
+  total Decimal @db.Decimal(10, 2)
+  paid Boolean?
+  customer Customer? @relation(fields: [customer_id], references: [id])
+  items Item[]
+}
+
+model Item {
+  order_id BigInt
+  line Int
+  sku String?
+  order Order @relation(fields: [order_id], references: [id])
+  @@id([order_id, line])
+}
+
+model Product {
+  id Int @id
+  title String
+  added DateTime?
+  tags Tag[]
+}
+
+model Tag {
+  id Int @id
+  label String? @unique @db.VarChar(30)
+  products Product[]
+}
+
+// связь Item N:M с Customer требует единственных первичных ключей с обеих сторон, связь не создана

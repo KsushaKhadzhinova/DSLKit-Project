@@ -217,7 +217,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   context.document.querySelector('[data-export="svg"]').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(context.saved.length, 1);
-  assert.equal(context.document.querySelectorAll('[data-export]').length, 16);
+  assert.equal(context.document.querySelectorAll('[data-export]').length, 18);
   const english = editor(editorHtmlEn);
   english.remote.hidden = true;
   await english.api.exportAs('svg');
@@ -225,7 +225,7 @@ test('the buttons of the menu start the export and the English page speaks Engli
   draw(english);
   await english.api.exportAs('svg');
   assert.match(english.status.textContent, /^File .*\.svg saved\.$/);
-  assert.equal(english.document.querySelectorAll('[data-export]').length, 16);
+  assert.equal(english.document.querySelectorAll('[data-export]').length, 18);
 });
 
 test('the file is handed to the browser as a download link', () => {
@@ -285,6 +285,23 @@ test('the text formats are switched off with a reason for a notation that has no
   }
   assert.match(context.document.querySelector('[data-export-note]').textContent, /нет точного соответствия/);
   assert.equal(context.document.querySelector('[data-export="puml"]').getAttribute('aria-describedby'), 'export-text-note');
+});
+
+test('the Sequelize and Prisma files are offered for an ER diagram only, with no note for the other diagrams', async () => {
+  const context = editor();
+  const button = (name) => context.document.querySelector(`[data-export="${name}"]`);
+  writeCode(context, TEMPLATES['uml-state']);
+  assert.equal(button('prisma').getAttribute('aria-disabled'), 'true');
+  assert.equal(button('sequelize').getAttribute('aria-disabled'), 'true');
+  assert.match(button('prisma').title, /нет точного соответствия в Prisma/);
+  assert.equal(context.document.querySelector('[data-export-note]').textContent, '');
+  writeCode(context, TEMPLATES.erd);
+  assert.equal(button('prisma').getAttribute('aria-disabled'), 'false');
+  assert.equal(await context.api.exportAs('prisma'), true);
+  assert.equal(await context.api.exportAs('sequelize'), true);
+  assert.match(context.status.textContent, /^Файл .+\.js сохранён\.$/);
+  writeCode(context, TEMPLATES['uml-state']);
+  assert.equal(await context.api.exportAs('prisma'), false);
 });
 
 test('the text formats follow the code: a notation with a mapping switches them on and clears the note', () => {
