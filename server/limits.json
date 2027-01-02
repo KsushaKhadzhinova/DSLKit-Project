@@ -11,6 +11,8 @@
   "bodyBytes": "6200kb",
   "publicBodyBytes": "16kb",
   "projectsPerUser": 500,
+  "lessonProgressRowsPerUser": 2000,
+  "lessonProgressBytesPerUser": 60000,
   "clientProjectsMax": 200,
   "pageSizeDefault": 20,
   "pageSizeMax": 50,

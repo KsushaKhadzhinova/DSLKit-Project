@@ -2758,6 +2758,16 @@
               }
             }
           },
+          "413": {
+            "description": "lesson_progress_quota: the account already holds the most steps or bytes of progress (lessonProgressRowsPerUser, lessonProgressBytesPerUser in limits.json)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "401": {
             "description": "unauthorized",
             "content": {
