@@ -1,6 +1,7 @@
 import { pick } from '../utils/lang.js';
 
 const KEY = 'projects';
+// The same number as `clientProjectsMax` of server/limits.json (a test compares them); the server keeps its own, larger `projectsPerUser`.
 export const LIMIT = 200;
 // The longest name of a project or a template, the same as `titleMax` of the server: a name is never longer here than on another device.
 export const TITLE_MAX = 80;
