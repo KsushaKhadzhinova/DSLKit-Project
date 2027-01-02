@@ -3,7 +3,7 @@
 // A defect found on the way that does not stop the scenario is written as an annotation "defect" (see the report of the run).
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { code, setCode, exportAs } from '../matrix/helpers.js';
+import { code, setCode, exportAs, seed } from '../matrix/helpers.js';
 
 // Test values only: an account made by the scenario itself in the empty browser storage of the run.
 const PASSWORD = 'test-phrase-2026';
@@ -237,5 +237,138 @@ test.describe('account', () => {
     await page.click('#auth-form [type=submit]');
     await page.waitForURL('**/app/dashboard.html');
     await expect(page.locator('body'), 'the dashboard opens after sign in').toBeVisible();
+  });
+});
+
+// Journeys through the whole product: home page -> editor -> export, import and re-upload, language both ways.
+for (const [sizeName, viewport] of SIZES) {
+  test.describe(`journeys, ${sizeName}`, () => {
+    test.use({ viewport });
+    test.beforeEach(async ({ context }) => {
+      await context.addInitScript(() => localStorage.setItem('dslkit.tour-done', 'true'));
+    });
+
+    test('home page -> start page -> editor -> new diagram from the code -> export svg', async ({ page }) => {
+      await page.goto('/');
+      const start = page.locator('a[href="app/editor.html?template=dfd"]').first();
+      await expect(start, 'step 1: the home page links to the editor with a template').toBeAttached();
+      await start.click();
+      await page.waitForURL('**/app/editor.html?template=dfd');
+      await expect(page.locator(SVG), 'step 2: the editor draws the template').toHaveCount(1);
+      await setCode(page, 'diagram dfd "Journey"\nentity Customer\nprocess 1 "Journey step"\nflow Customer -> 1 "data"');
+      await expect(page.locator(SVG), 'step 3: the new diagram is drawn').toContainText('Journey step', { timeout: 20_000 });
+      const data = await download(page, 'svg');
+      expect(data.toString('utf8'), 'step 4: the exported file holds the new diagram').toContain('Journey step');
+    });
+
+    test('import a Mermaid file, then upload the same file again and a DSL file', async ({ page }) => {
+      await page.goto('/app/editor.html?template=dfd');
+      await expect(page.locator(SVG), 'the template is drawn before the import').toHaveCount(1);
+      await page.waitForLoadState('networkidle');
+      const mermaid = { name: 'flow.mmd', mimeType: 'text/plain', buffer: Buffer.from('flowchart TD\n  A[Import start] --> B[Import end]\n') };
+      await page.setInputFiles('.editor-import__file', mermaid);
+      await expect(page.locator(SVG), 'import 1: the imported flowchart is drawn').toContainText('Import start', { timeout: 20_000 });
+      const first = await code(page);
+      expect(first, 'import 1: the code is DSLKit code').toMatch(/^diagram /);
+      await setCode(page, 'diagram dfd "Between"\nentity Customer');
+      await page.setInputFiles('.editor-import__file', mermaid);
+      await expect.poll(() => code(page), { message: 'import 2: the same file can be uploaded again and gives the same code', timeout: 20_000 }).toBe(first);
+      const dsl = {
+        name: 'again.dsl',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('diagram dfd "Again"\nentity Buyer\nprocess 1 "Again step"\nflow Buyer -> 1 "data"\n'),
+      };
+      await page.setInputFiles('.editor-import__file', dsl);
+      await expect(page.locator(SVG), 'import 3: a DSL file replaces the drawing').toContainText('Again step', { timeout: 20_000 });
+      await page.setInputFiles('.editor-import__file', { name: 'bad.txt', mimeType: 'text/plain', buffer: Buffer.from('just words, no diagram') });
+      await expect(page.locator('.canvas__status'), 'import 4: an unknown text is refused with a message').not.toBeEmpty();
+      expect(await code(page), 'import 4: a refused file leaves the code as it was').toContain('Again step');
+    });
+
+    test('language: English editor and back to Russian keep the drawing working', async ({ page }) => {
+      await page.goto('/en/app/editor.html?template=dfd');
+      await expect(page.locator('html'), 'the English page has lang=en').toHaveAttribute('lang', 'en');
+      await expect(page.locator(SVG), 'the English editor draws the template').toHaveCount(1);
+      const russian = await reveal(page, 'a[hreflang="ru"]');
+      await russian.click();
+      await page.waitForURL((url) => url.pathname.endsWith('/app/editor.html') && !url.pathname.startsWith('/en/'));
+      await expect(page.locator('html'), 'back on the Russian page, lang=ru').toHaveAttribute('lang', 'ru');
+      await expect(page.locator(SVG), 'the Russian editor draws the template').toHaveCount(1);
+    });
+  });
+}
+
+// Signed-in scenarios use a seeded account (test values) and a mocked server, so no real server or mail is needed.
+test.describe('signed in, desktop', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('sign out: the session is dropped and the account page asks to sign in again', async ({ page, context }) => {
+    await seed(context);
+    await page.goto('/app/dashboard.html');
+    const out = page.locator('[data-auth-logout]:visible').first();
+    await expect(out, 'the dashboard offers to sign out').toBeVisible();
+    await out.click();
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('dslkit.session')), { message: 'sign out removes the session', timeout: 10_000 })
+      .toBeNull();
+    await page.goto('/app/dashboard.html');
+    await expect(page.locator('[data-auth-logout]:visible'), 'after sign out the sign-out button is gone').toHaveCount(0);
+  });
+
+  test('sharing: invite with a role, change the role, revoke the invitation', async ({ page, context }) => {
+    await context.addInitScript(() => {
+      localStorage.setItem('dslkit.tour-done', 'true');
+      localStorage.setItem(
+        'dslkit.accounts',
+        JSON.stringify([{ id: 'srv-u1', name: 'Owner', email: 'owner@example.com', salt: '00', hash: '00', iterations: 1, role: 'user' }]),
+      );
+      localStorage.setItem('dslkit.session', JSON.stringify({ userId: 'srv-u1' }));
+      localStorage.setItem('dslkit.seeded.srv-u1', 'true');
+      localStorage.setItem('dslkit.server.session', JSON.stringify({ user: { id: 'u1' } }));
+      localStorage.setItem('dslkit.server.map.srv-u1', JSON.stringify({ local1: { id: 'p1' } }));
+    });
+    const members = [{ userId: 'm1', displayName: 'Friend', role: 'viewer' }];
+    let invitations = [];
+    await page.route('**/api/**', async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname.replace(/^.*\/api/, '');
+      const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      if (path === '/auth/refresh') return json(200, { accessToken: 'test-token', expiresIn: 900, user: { id: 'u1' } });
+      if (path === '/projects/p1/members' && request.method() === 'GET') return json(200, { items: members });
+      if (path === '/projects/p1/members/m1' && request.method() === 'PUT') {
+        members[0].role = request.postDataJSON().role;
+        return json(200, {});
+      }
+      if (path === '/projects/p1/invitations' && request.method() === 'GET') return json(200, { items: invitations });
+      if (path === '/projects/p1/invitations' && request.method() === 'POST') {
+        const body = request.postDataJSON();
+        invitations = [{ id: 'i1', email: body.email, role: body.role }];
+        return json(201, { invitation: invitations[0] });
+      }
+      if (path === '/projects/p1/invitations/i1' && request.method() === 'DELETE') {
+        invitations = [];
+        return json(200, {});
+      }
+      return json(404, { error: { code: 'not_found' } });
+    });
+    await page.goto('/app/editor.html?template=dfd&p=local1');
+    await expect(page.locator(SVG), 'the editor draws the project').toHaveCount(1);
+    await (await reveal(page, '[data-action="collab"]')).click();
+    const dialog = page.locator('dialog.share');
+    await expect(dialog, 'the people window opens').toBeVisible();
+    await expect(dialog, 'the window lists the member').toContainText('Friend');
+
+    await dialog.locator('#share-email').fill('guest@example.com');
+    await dialog.locator('.share__form select').selectOption('editor');
+    await dialog.locator('.share__form button[type=submit]').click();
+    await expect(dialog.locator('.share__row', { hasText: 'guest@example.com' }), 'the invitation is listed with its role').toBeVisible();
+    expect(invitations[0], 'the server got the address and the chosen role').toMatchObject({ email: 'guest@example.com', role: 'editor' });
+
+    await dialog.locator('.share__row', { hasText: 'Friend' }).locator('select').selectOption('commenter');
+    await expect.poll(() => members[0].role, { message: 'the new role of the member reaches the server', timeout: 10_000 }).toBe('commenter');
+
+    await dialog.locator('.share__row', { hasText: 'guest@example.com' }).locator('button').click();
+    await expect(dialog.locator('.share__row', { hasText: 'guest@example.com' }), 'the revoked invitation disappears').toHaveCount(0);
+    expect(invitations, 'the server no longer has the invitation').toHaveLength(0);
   });
 });
