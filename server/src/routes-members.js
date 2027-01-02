@@ -7,6 +7,11 @@ const { effectivePlan, limitsFor } = require('./plans');
 
 // Participants of a project: members with a role, and invitations by email that become members once accepted.
 // `load` and `need` are the project lookup and the right check of the project routes, shared so both answer alike.
+// The log keeps the first letter and the domain only: enough to trace a failure, not enough to collect addresses.
+function maskEmail(email) {
+  return `${email[0]}***${email.slice(email.lastIndexOf('@'))}`;
+}
+
 function memberRoutes({ router, db, authenticate, load, need, mailer, logger, siteUrl, limit, limits, now }) {
   const { ProjectMember, ProjectInvitation, Project, User } = db;
   const unconfirmed = () => new HttpError(403, 'email_unconfirmed', 'Confirm your email address first');
@@ -109,7 +114,9 @@ function memberRoutes({ router, db, authenticate, load, need, mailer, logger, si
           role: input.role,
         }),
       )
-      .catch((err) => logger.error(`Invitation letter failed: ${err.message}`));
+      .catch((err) =>
+        logger.error(`Invitation letter failed for ${maskEmail(input.email)}: ${String(err.message).split(input.email).join(maskEmail(input.email))}`),
+      );
     res.status(201).json({ invitation: { id: invitation.id, email: invitation.email, role: invitation.role, expiresAt: invitation.expiresAt } });
   });
 

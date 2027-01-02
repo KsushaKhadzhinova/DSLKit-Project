@@ -52,15 +52,15 @@ function createApp({
   app.use((req, res, next) => (req.path === '/api/ready' ? next() : general(req, res, next)));
   app.use(requireJson);
   // The webhook signature is made over the exact bytes, so its raw body is kept next to the parsed one.
-  app.use(
-    express.json({
-      limit: limits.bodyBytes,
-      strict: true,
-      verify: (req, _res, buf) => {
-        if (req.originalUrl === '/api/billing/webhook') req.rawBody = buf;
-      },
-    }),
-  );
+  const verifyRaw = (req, _res, buf) => {
+    if (req.originalUrl === '/api/billing/webhook') req.rawBody = buf;
+  };
+  // Only saving diagrams and jobs may carry a big body; every other route (sign-in, registration, password reset,
+  // feedback, waitlist...) is cut at a small limit, so an anonymous caller cannot make the server buffer megabytes.
+  const bigBody = express.json({ limit: limits.bodyBytes, strict: true, verify: verifyRaw });
+  const smallBody = express.json({ limit: limits.publicBodyBytes, strict: true, verify: verifyRaw });
+  const takesBigBody = (path) => /^\/api\/(projects|jobs)(\/|$)/.test(path);
+  app.use((req, res, next) => (takesBigBody(req.path) ? bigBody : smallBody)(req, res, next));
 
   const mailConfigured = mailer.configured !== false;
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', mail: mailConfigured }));
