@@ -115,7 +115,7 @@ test('threads, replies, markers and the resolved filter', async () => {
   await open(f2);
   const t = text(f2);
   assert.match(t, /Element A/);
-  assert.match(t, /Whole diagram/);
+  assert.match(t, /On the whole diagram/);
   assert.doesNotMatch(t, /text 3/);
   assert.equal(f2.d.querySelectorAll('.comment-marker').length, 2);
   assert.ok(f2.d.querySelector('.comment-marker--resolved'));
