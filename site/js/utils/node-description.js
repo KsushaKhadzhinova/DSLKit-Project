@@ -1,5 +1,6 @@
 import { languageIndex } from './lang.js';
 import { kindName } from './palette.js';
+import { stripXmlControl } from './xml-chars.js';
 
 const WORDS = {
   type: ['Тип', 'Type'],
@@ -62,7 +63,7 @@ export const describeDrawing = (drawing, model, lang) => {
     if (text === undefined || node.querySelector(':scope > desc')) return;
     const desc = drawing.ownerDocument.createElementNS(svgNs, 'desc');
     desc.id = `node-desc-${index}`;
-    desc.textContent = text;
+    desc.textContent = stripXmlControl(text);
     node.append(desc);
     node.setAttribute('aria-describedby', desc.id);
   });
