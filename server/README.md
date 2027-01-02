@@ -96,6 +96,7 @@ $env:TEST_PG_URL = "postgres://postgres:<пароль>@127.0.0.1:55432/postgres"
 
 - Новых проектов не больше `projectsPerDay` (20) за скользящие сутки на аккаунт, кроме `admin`: 429 `daily_limit` с `Retry-After`. Повтор с тем же `clientId` не считается.
 - Объём текста проектов и их версий не больше `storageBytesPerUser` (50 000 000 знаков) на аккаунт: 413 `storage_quota`.
+- Тело запроса: не больше `publicBodyBytes` (16 КБ) на всех маршрутах, кроме `/api/projects*` и `/api/jobs*` (там `bodyBytes`, 6,2 МБ): 413 `payload_too_large`.
 - `PATCH /projects/:id` без изменений не повышает `rev` и не создаёт версию.
 - `GET /projects` принимает `updatedSince` (ISO-дата) для инкрементальной синхронизации; ответы больше 1 КБ сжимаются gzip, если клиент просит.
 
