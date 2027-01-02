@@ -49,8 +49,23 @@ export const initPasswordReset = ({ root = document, storage, navigate = (url) =
   confirmForm.hidden = token === null;
   if (token !== null) view.history.replaceState(null, '', `${view.location.pathname}${view.location.search}`);
 
-  const show = (form, message, kind = 'error') => {
+  // The field that caused the error is marked and tied to the message, so a screen reader reads the reason with the field.
+  const mark = (form, input) => {
     const line = form.querySelector('[data-reset-message]');
+    form.querySelectorAll('input').forEach((node) => {
+      node.removeAttribute('aria-invalid');
+      const rest = (node.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== line.id);
+      if (rest.length > 0) node.setAttribute('aria-describedby', rest.join(' '));
+      else node.removeAttribute('aria-describedby');
+    });
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), line.id].filter(Boolean).join(' '));
+    }
+  };
+  const show = (form, message, kind = 'error', input = null) => {
+    const line = form.querySelector('[data-reset-message]');
+    mark(form, message === '' || kind !== 'error' ? null : input);
     line.textContent = message;
     line.hidden = message === '';
     line.setAttribute('role', kind === 'error' ? 'alert' : 'status');
@@ -77,7 +92,7 @@ export const initPasswordReset = ({ root = document, storage, navigate = (url) =
   const asked = async () => {
     show(requestForm, '');
     if (!isValidEmail(email.value)) {
-      show(requestForm, text('email'));
+      show(requestForm, text('email'), 'error', email);
       email.focus();
       return;
     }
@@ -98,12 +113,12 @@ export const initPasswordReset = ({ root = document, storage, navigate = (url) =
     show(confirmForm, '');
     const issues = passwordIssues(password.value, {});
     if (issues.length > 0) {
-      show(confirmForm, text('policy', { reasons: issuesText(issues, lang) }));
+      show(confirmForm, text('policy', { reasons: issuesText(issues, lang) }), 'error', password);
       password.focus();
       return;
     }
     if (password.value !== again.value) {
-      show(confirmForm, text('mismatch'));
+      show(confirmForm, text('mismatch'), 'error', again);
       again.focus();
       return;
     }

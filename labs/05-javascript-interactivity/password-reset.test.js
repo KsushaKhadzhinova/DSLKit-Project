@@ -255,3 +255,16 @@ test('both reset pages and both sign-in pages link to each other', () => {
   assert.match(readFileSync('site/app/reset.html', 'utf8'), /href="..\/en\/app\/reset.html"/);
   assert.match(readFileSync('site/en/app/reset.html', 'utf8'), /href="..\/..\/app\/reset.html"/);
 });
+
+test('the field with the error is marked and tied to the message', async () => {
+  const { document } = setup();
+  const email = document.querySelector('#reset-email');
+  email.value = 'nope';
+  await submit(document, 'reset-request');
+  assert.equal(email.getAttribute('aria-invalid'), 'true');
+  assert.match(email.getAttribute('aria-describedby'), /reset-request-message/);
+  email.value = 'a@b.co';
+  await submit(document, 'reset-request');
+  assert.equal(email.hasAttribute('aria-invalid'), false);
+  assert.equal(email.getAttribute('aria-describedby'), 'reset-email-hint');
+});

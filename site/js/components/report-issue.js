@@ -21,9 +21,9 @@ export const TEXTS = {
   consent: { ru: 'Согласен на обработку этих данных', en: 'I agree to processing of this data' },
   send: { ru: 'Отправить', en: 'Send' },
   cancel: { ru: 'Отмена', en: 'Cancel' },
-  needMessage: { ru: 'Опишите проблему.', en: 'Describe the problem.' },
-  needEmail: { ru: 'Проверьте email.', en: 'Check the email.' },
-  needConsent: { ru: 'Нужно согласие.', en: 'Consent is required.' },
+  needMessage: { ru: 'Опишите проблему словами: что сделали и что пошло не так.', en: 'Describe the problem: what you did and what went wrong.' },
+  needEmail: { ru: 'Введите адрес вида name@example.com или оставьте поле пустым.', en: 'Enter an address like name@example.com or leave the field empty.' },
+  needConsent: { ru: 'Отметьте согласие, иначе сообщение не отправить.', en: 'Tick the consent box, otherwise the report cannot be sent.' },
   failed: { ru: 'Не отправлено. Текст сохранён, повторите позже.', en: 'Not sent. Your text is kept, try again later.' },
   done: { ru: 'Спасибо, отправлено.', en: 'Thank you, sent.' },
 };
