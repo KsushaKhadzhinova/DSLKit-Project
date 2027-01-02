@@ -1,0 +1,36 @@
+name: Contest D sharing and comments (optional)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tests/contest-d/**'
+permissions:
+  contents: read
+jobs:
+  contest:
+    name: Known defects (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: server
+      - name: Run the contest tests
+        env:
+          TEST_PG_URL: postgres://postgres@localhost:5432/postgres
+        run: node --test tests/contest-d/share-comments.contest.cjs || echo "Known defects still fail (expected, advisory job)"
