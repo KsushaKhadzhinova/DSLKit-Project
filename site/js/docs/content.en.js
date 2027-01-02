@@ -1426,7 +1426,7 @@ An empty array means a template with no problems.`,
 
 ## renderNotation
 
-\`renderNotation(model)\` calls \`NOTATIONS[key].render(model)\`. \`hasLocalRenderer(model)\` tells whether the model has a notation; bare IDEF0 without a header is drawn by the old layout in local-engine.js.
+\`renderNotation(model)\` calls \`NOTATIONS[key].render(model)\`. \`hasLocalRenderer(model)\` tells whether the model has a notation; bare IDEF0 without a header is drawn by the old layout in local-engine.js. Every drawing gets \`role="img"\`, \`lang\`, \`<title>\` and \`<desc>\` (the name and the number of blocks and links) from \`withAccessibility\` in svg-a11y.js; the ids inside one drawing are unique.
 
 ## svg.js
 

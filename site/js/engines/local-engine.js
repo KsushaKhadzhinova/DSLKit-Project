@@ -1,4 +1,5 @@
 import { hasLocalRenderer, renderNotation } from '../notations/index.js';
+import { withAccessibility } from '../notations/svg-a11y.js';
 
 const PORTS = ['input', 'control', 'output', 'mechanism'];
 const BOX_WIDTH = 200;
@@ -80,9 +81,10 @@ export const renderLocal = (model) => {
     .join('');
 
   const title = model.title ? `<text x="${MARGIN}" y="${MARGIN}" font-size="16" font-weight="700" fill="#0f172a">${escapeXml(model.title)}</text>` : '';
-  return (
+  return withAccessibility(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Helvetica, Arial, sans-serif">` +
-    `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#334155"/></marker></defs>` +
-    `<rect width="${width}" height="${height}" fill="#ffffff"/>${title}${edges}${boxes}</svg>`
+      `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#334155"/></marker></defs>` +
+      `<rect width="${width}" height="${height}" fill="#ffffff"/>${title}${edges}${boxes}</svg>`,
+    model.title,
   );
 };

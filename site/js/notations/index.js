@@ -1,5 +1,6 @@
 import { toDot, toMermaid, toPlantUml } from '../utils/dataParser.js';
 import { normalizeLanguage } from '../utils/lang.js';
+import { withAccessibility } from './svg-a11y.js';
 import { generators as classGenerators, parseClassModel, render as renderClass } from './class.js';
 import { parseHeader, problem, sourceLines } from './common.js';
 import { conformanceProblems } from './conformance.js';
@@ -186,7 +187,7 @@ export const generate = (model, format) => NOTATIONS[keyOf(model)].generators[pi
 
 // Parsed diagrams are drawn by the renderer of their notation; a bare legacy IDEF0 model keeps the original box renderer.
 export const hasLocalRenderer = (model) => model.notation !== undefined;
-export const renderNotation = (model) => NOTATIONS[keyOf(model)].render(model);
+export const renderNotation = (model, lang) => withAccessibility(NOTATIONS[keyOf(model)].render(model), model.title, lang);
 
 export const notationName = (model, lang) => NOTATIONS[keyOf(model)].name[normalizeLanguage(lang)];
 export const notationShort = (model) => NOTATIONS[keyOf(model)].short;

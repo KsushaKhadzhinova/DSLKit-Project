@@ -1425,7 +1425,7 @@ node --input-type=module -e "import('./site/js/notations/index.js').then(m => co
 
 ## renderNotation
 
-\`renderNotation(model)\` вызывает \`NOTATIONS[ключ].render(model)\`. \`hasLocalRenderer(model)\` говорит, есть ли у модели нотация; голый IDEF0 без заголовка рисует старая раскладка в local-engine.js.
+\`renderNotation(model)\` вызывает \`NOTATIONS[ключ].render(model)\`. \`hasLocalRenderer(model)\` говорит, есть ли у модели нотация; голый IDEF0 без заголовка рисует старая раскладка в local-engine.js. Каждый рисунок получает \`role="img"\`, \`lang\`, \`<title>\` и \`<desc>\` (название, число блоков и связей) из \`withAccessibility\` в svg-a11y.js; id внутри одного рисунка уникальны.
 
 ## svg.js
 
