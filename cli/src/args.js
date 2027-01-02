@@ -5,11 +5,12 @@ const VALUES = new Map([
   ['--out', 'out'],
   ['-o', 'out'],
   ['--lang', 'lang'],
+  ['--font', 'font'],
 ]);
 
 // argv (without node and the script) -> { command, file, options } or { error: { key, name } }.
 export const parseArgs = (argv) => {
-  const options = { standard: false, json: false, help: false, version: false, format: '', out: '', lang: 'en' };
+  const options = { standard: false, json: false, help: false, version: false, format: '', out: '', lang: 'en', font: [] };
   const positional = [];
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -17,7 +18,8 @@ export const parseArgs = (argv) => {
     else if (VALUES.has(arg)) {
       const value = argv[i + 1];
       if (value === undefined) return { error: { key: 'missingValue', name: arg } };
-      options[VALUES.get(arg)] = value;
+      if (arg === '--font') options.font.push(value);
+      else options[VALUES.get(arg)] = value;
       i += 1;
     } else if (arg.startsWith('-')) return { error: { key: 'unknownOption', name: arg } };
     else positional.push(arg);

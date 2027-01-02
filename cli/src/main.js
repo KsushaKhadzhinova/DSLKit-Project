@@ -3,16 +3,18 @@ import { drawioFile } from '../../site/js/utils/exporters.js';
 import { NOTATIONS, formatProblem, generate, parseDiagram, pickFormat, renderNotation } from '../../site/js/notations/index.js';
 import { parseArgs } from './args.js';
 import { isSupportedVersion, readDslVersion } from '../../site/js/utils/dsl-version.js';
+import { rasterize } from './png.js';
 import { text } from './texts.js';
 
 const VERSION = '0.1.0';
-const FORMATS = ['svg', 'mermaid', 'plantuml', 'drawio'];
+const FORMATS = ['svg', 'mermaid', 'plantuml', 'drawio', 'png'];
 
 const defaults = {
   read: (path) => readFileSync(path, 'utf8'),
   write: (path, data) => writeFileSync(path, data),
   out: (line) => process.stdout.write(`${line}\n`),
   err: (line) => process.stderr.write(`${line}\n`),
+  png: rasterize,
 };
 
 export const sizeOf = (svg) => {
@@ -62,9 +64,10 @@ const fail = (loaded, options, io) => {
   return 2;
 };
 
-const render = (file, options, io) => {
+const render = async (file, options, io) => {
   if (options.format === '') return fail({ fail: 'noFormat' }, options, io);
   if (!FORMATS.includes(options.format)) return fail({ fail: 'badFormat', name: options.format }, options, io);
+  if (options.format === 'png' && options.out === '') return fail({ fail: 'pngNeedsOut' }, options, io);
   const loaded = load(file, options, io);
   if (loaded.fail) return fail(loaded, options, io);
   const { model } = loaded;
@@ -75,7 +78,13 @@ const render = (file, options, io) => {
     return 1;
   }
   let data;
-  if (options.format === 'svg' || options.format === 'drawio') {
+  if (options.format === 'png') {
+    try {
+      data = await io.png(renderNotation(model), options.font);
+    } catch (error) {
+      return fail({ fail: error.key ?? 'pngFailed', name: error.message }, options, io);
+    }
+  } else if (options.format === 'svg' || options.format === 'drawio') {
     const svg = renderNotation(model);
     data = options.format === 'svg' ? svg : drawioFile({ title: model.title, svgText: svg, source: loaded.source, ...sizeOf(svg) });
   } else {
@@ -117,7 +126,7 @@ export const main = async (argv, io = defaults) => {
     return options.help ? 0 : 2;
   }
   if (command === 'check') return check(file, options, io);
-  if (command === 'render') return render(file, options, io);
+  if (command === 'render') return await render(file, options, io);
   if (command === 'notations') return notations(options, io);
   io.err(text('unknownCommand', options.lang, { name: command }));
   return 2;
