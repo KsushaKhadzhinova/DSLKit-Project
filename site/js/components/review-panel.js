@@ -16,6 +16,7 @@ const TEXTS = {
     aiDone: 'Варианты ИИ добавлены.',
     aiNone: 'ИИ не предложил подходящих вариантов.',
     explain: 'Объяснить простыми словами',
+    otherLang: 'en',
     translate: 'Перевести подписи на английский',
     translating: 'ИИ переводит подписи…',
     translated: 'Перевод ниже: проверьте и примените.',
@@ -65,6 +66,7 @@ const TEXTS = {
     aiDone: 'The AI variants are added.',
     aiNone: 'The AI offered no suitable variants.',
     explain: 'Explain in plain words',
+    otherLang: 'ru',
     translate: 'Translate labels to Russian',
     translating: 'The AI is translating the labels…',
     translated: 'The translation is below: check it and apply.',
@@ -334,7 +336,7 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
       const answer = await call('/api/ai/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, to: lang === 'ru' ? 'en' : 'ru' }),
+        body: JSON.stringify({ code, to: t('otherLang') }),
       });
       const data = await answer.json().catch(() => ({}));
       if (!answer.ok || !('translation' in data)) throw new Error('refused');
