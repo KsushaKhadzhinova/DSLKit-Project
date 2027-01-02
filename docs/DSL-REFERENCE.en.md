@@ -49,7 +49,6 @@ The wizard "Automatic build" takes files up to 10 MB. The format is found by the
 | BPMN 2.0 XML (.bpmn)                                                                   | BPMN with the positions of BPMNShape                           |
 | XMI (.xmi, .uml)                                                                       | UML class diagram                                              |
 | GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links                                 | graph                                                          |
-| CSV and TSV with a plan (columns task, days, depends and others), experimental         | Gantt chart                                                    |
 | Visio (.vdx, .vsdx)                                                                    | GOST flowchart or graph                                        |
 | Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text       | the existing import of flowcharts, sequence and state diagrams |
 | png, jpeg, webp, gif, pdf                                                              | only the AI with a key on the server; BMP is not accepted      |
@@ -438,6 +437,59 @@ entity Товар {
 }
 relationship Клиент 1:N Заказ "оформляет"
 relationship Заказ N:M Товар "содержит"
+```
+
+### ArchiMate 3.2 — enterprise architecture (experimental)
+
+- Header: `diagram archimate`
+- Elements: `business-actor`, `business-role`, `business-process`, `business-service`, `business-object`, `application-component`, `application-service`, `application-interface`, `data-object`, `node`, `system-software`, `technology-service`, `artifact`
+- Links: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`
+- Export: graphviz, mermaid, plantuml
+
+An experimental notation: the rules are named after ArchiMate 3.2 (The Open Group), the clauses are not confirmed. Layers: business (`business-actor`, `business-role`, `business-process`, `business-service`, `business-object`), application (`application-component`, `application-service`, `application-interface`, `data-object`), technology (`node`, `system-software`, `technology-service`, `artifact`). The layer sets the default colour, `color=#rrggbb` changes it.
+
+Relationships: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`. Warnings: composition, aggregation and specialization across layers, serving that points up the stack, triggering or flow not between processes and services. Error: access that does not end at a passive element (business object, data object, artifact).
+
+Example:
+
+```
+diagram archimate "Online order"
+business-actor client "Client"
+business-process order "Handle order"
+business-object invoice "Invoice"
+application-service ordering "Ordering service"
+application-component shop "Shop application"
+data-object orders "Order data"
+node server "Web server"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
+The same example in Russian:
+
+```
+diagram archimate "Онлайн-заказ"
+business-actor client "Клиент"
+business-process order "Оформление заказа"
+business-object invoice "Счёт"
+application-service ordering "Услуга заказа"
+application-component shop "Приложение магазина"
+data-object orders "Данные заказов"
+node server "Веб-сервер"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
 ```
 
 ### BPMN — business processes
@@ -1735,8 +1787,6 @@ flow f3 -> e5
 `group id "Name"` is a group heading, a task joins it with `group=id`. `depends a -> b`: b comes after a.
 
 Errors with line numbers: a loop of dependencies, an end before the start, an unknown task or group, a dependency on a group.
-
-CSV import (experimental): the first row names the columns `task` (or `name`) and at least one of `days`, `start`, `end`, `depends`, `done`, `group`, `milestone`, `id`. One row is one task; `depends` lists the predecessors by id or by title, separated by `;`, a space or `|`; `1`, `yes` in `milestone` makes the row a milestone; `group` creates a group heading. A value that is neither a number nor a date YYYY-MM-DD is skipped with a warning and its line number. A table with the columns `source` and `target` stays a list of graph links.
 
 The axis shows days, or dates when the code has dates. The critical path is highlighted. In the dark theme the canvas adapts the colours, as for the other notations; an export has white paper.
 

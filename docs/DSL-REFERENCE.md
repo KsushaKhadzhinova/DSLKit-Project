@@ -50,7 +50,6 @@ string     = '"' , { char | "\\" , any } , '"' ;
 | BPMN 2.0 XML (.bpmn)                                                                 | BPMN с положениями из BPMNShape                                |
 | XMI (.xmi, .uml)                                                                     | UML, диаграмма классов                                         |
 | GraphML, GEXF, DOT (.dot, .gv), CSV и TSV со связями                                 | граф                                                           |
-| CSV и TSV с планом (столбцы task, days, depends и другие), экспериментально          | диаграмма Ганта                                                |
 | Visio (.vdx, .vsdx)                                                                  | блок-схема ГОСТ или граф                                       |
 | Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), текст    | существующий импорт блок-схем, последовательностей и состояний |
 | png, jpeg, webp, gif, pdf                                                            | только ИИ с ключом на сервере; BMP не принимается              |
@@ -439,6 +438,59 @@ entity Product {
 }
 relationship Customer 1:N Order "places"
 relationship Order N:M Product "contains"
+```
+
+### ArchiMate 3.2 — архитектура предприятия (экспериментальная)
+
+- Заголовок: `diagram archimate`
+- Элементы: `business-actor`, `business-role`, `business-process`, `business-service`, `business-object`, `application-component`, `application-service`, `application-interface`, `data-object`, `node`, `system-software`, `technology-service`, `artifact`
+- Связи: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`
+- Экспорт: graphviz, mermaid, plantuml
+
+Экспериментальная нотация: правила названы по ArchiMate 3.2 (The Open Group), пункты стандарта не подтверждены. Слои: бизнес (`business-actor`, `business-role`, `business-process`, `business-service`, `business-object`), приложение (`application-component`, `application-service`, `application-interface`, `data-object`), технология (`node`, `system-software`, `technology-service`, `artifact`). Слой задаёт цвет по умолчанию, `color=#rrggbb` его меняет.
+
+Связи: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`. Предупреждения: состав, агрегация и специализация между слоями, serving снизу вверх нарушен, триггер и поток не между процессами и услугами. Ошибка: access не к пассивному элементу (бизнес-объект, объект данных, артефакт).
+
+Пример:
+
+```
+diagram archimate "Онлайн-заказ"
+business-actor client "Клиент"
+business-process order "Оформление заказа"
+business-object invoice "Счёт"
+application-service ordering "Услуга заказа"
+application-component shop "Приложение магазина"
+data-object orders "Данные заказов"
+node server "Веб-сервер"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
+Тот же пример на английском:
+
+```
+diagram archimate "Online order"
+business-actor client "Client"
+business-process order "Handle order"
+business-object invoice "Invoice"
+application-service ordering "Ordering service"
+application-component shop "Shop application"
+data-object orders "Order data"
+node server "Web server"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
 ```
 
 ### BPMN — бизнес-процессы
@@ -1736,8 +1788,6 @@ flow f3 -> e5
 `group id "Название"` задаёт заголовок группы, задача входит в неё через `group=id`. `depends a -> b`: b выполняется после a.
 
 Ошибки с номером строки: цикл зависимостей, конец раньше начала, неизвестная задача или группа, зависимость от группы.
-
-Импорт CSV (экспериментально): в первой строке файла названы столбцы `task` (или `name`, `задача`) и хотя бы один из `days`, `start`, `end`, `depends`, `done`, `group`, `milestone`, `id`. Одна строка это одна задача; `depends` перечисляет предшественников по id или названию через `;`, пробел или `|`; в `milestone` значение `1`, `yes`, `да` делает строку вехой; `group` создаёт заголовок группы. Значение не число и не дата YYYY-MM-DD пропускается с предупреждением и номером строки. Таблица со столбцами `source` и `target` остаётся списком связей графа.
 
 Шкала показывает дни, а если в коде есть даты, то даты. Критический путь выделен цветом. В тёмной теме холст подбирает цвета, как у остальных нотаций; в экспорте лист белый.
 
