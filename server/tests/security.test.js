@@ -31,6 +31,7 @@ describe('http security', () => {
     assert.equal(good.status, 204);
     assert.match(good.headers.get('access-control-allow-methods'), /POST/);
     assert.match(good.headers.get('access-control-allow-headers'), /authorization/i);
+    assert.equal(good.headers.get('access-control-expose-headers'), 'Retry-After,X-Request-Id');
     const bad = await pre('http://evil.test');
     assert.equal(bad.status, 204);
     assert.equal(bad.headers.get('access-control-allow-origin'), null);
