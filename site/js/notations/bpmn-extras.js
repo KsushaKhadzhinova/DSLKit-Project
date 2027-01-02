@@ -3,7 +3,7 @@ import { problem } from './common.js';
 // Data objects, boundary events and sub-processes of BPMN.
 // `dataobject` is linked to an activity by `association`, `boundary` sits on an activity named in `on=` and starts its own handler flow.
 export const ACTIVITIES = ['task', 'subprocess'];
-export const BOUNDARY_TYPES = ['timer', 'error', 'message', 'signal', 'escalation', 'cancel', 'compensation', 'conditional'];
+export const BOUNDARY_TYPES = ['timer', 'message', 'signal', 'escalation', 'cancel', 'compensation', 'conditional', 'error'];
 
 const isAssociation = (edge) => edge.kind === 'association';
 const isSequence = (edge) => edge.kind === 'flow';

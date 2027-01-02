@@ -156,7 +156,7 @@ const COUNTS = {
   idef5: 3,
   dfd: 3,
   erd: 1,
-  bpmn: 9,
+  bpmn: 12,
   petri: 2,
   gost: 26,
   graph: 1,
