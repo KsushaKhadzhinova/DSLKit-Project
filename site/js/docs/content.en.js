@@ -1430,6 +1430,8 @@ An empty array means a template with no problems.`,
 
 A source of 15000 characters or more is laid out in a Web Worker (\`workers/render-worker.js\`, loaded lazily by \`utils/heavy-render.js\`), so the page does not freeze. Without \`Worker\` (tests, old browsers) or when it fails, the main thread draws the same SVG.
 
+Input larger than 1 MB (UTF-8) is not accepted: the editor neither parses nor draws such code and says "The code is larger than 1 MB…" in the status line, and the import from a file, the clipboard or a drop rejects the text for the same reason (\`utils/input-limit.js\`). A source of 200000 characters or more is parsed in the same worker (\`parseHeavy\`, operation \`parse\`); without the worker or when it fails, the main thread parses it.
+
 ## svg.js
 
 Shared parts for graph notations: arrow markers (\`arrow\`, \`triangle\`, \`diamond\`, ER cardinality marks), the dictionary of shapes \`SHAPES\` (rect, rounded, circle, diamond, pill, parallelogram, hexagon, cylinder, document and so on), the functions \`text\`, \`sizer\` and \`fixed\`. The width of a label is computed from a table of letter widths (\`textWidth\` in common.js), not from the number of characters; long labels are wrapped by \`wrap\`. Every node gets the attributes \`data-id\`, \`data-cx\`, \`data-cy\` and the class \`notation__node\`: dragging, selection and the palette work through them.

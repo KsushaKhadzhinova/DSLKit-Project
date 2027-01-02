@@ -19,6 +19,10 @@ export const UI = {
   info: { ru: 'Сведения', en: 'Info' },
   banner: { ru: 'Ошибок: {n}', en: 'Errors: {n}' },
   fallback: { ru: 'Выбранный движок не рисует эту нотацию, использован {label}.', en: 'The chosen engine cannot draw this notation, {label} was used.' },
+  tooLarge: {
+    ru: 'Код больше 1 МБ, он не обработан: сократите текст или разбейте диаграмму на части.',
+    en: 'The code is larger than 1 MB and was not processed: shorten the text or split the diagram.',
+  },
   notation: { ru: 'Диаграмма: {name}', en: 'Diagram: {name}' },
   strictness: { ru: 'Строгость проверки', en: 'Check strictness' },
   strict: { ru: 'Строго: ошибки, предупреждения, советы', en: 'Strict: errors, warnings, hints' },

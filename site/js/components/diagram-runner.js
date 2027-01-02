@@ -4,7 +4,8 @@ import { renderDiagram, checkHealth } from '../api/apiService.js';
 import { API_CONFIG } from '../api/config.js';
 import { createCache, createHistory } from '../storage/localStorage.js';
 import { engineForFormat, findEngine } from '../engines/engines.js';
-import { createInputBuilder } from '../utils/heavy-render.js';
+import { createInputBuilder, createModelParser } from '../utils/heavy-render.js';
+import { isTooLarge } from '../utils/input-limit.js';
 import { notationShort, parseDiagram, pickFormat } from '../notations/index.js';
 import { describeDrawing } from '../utils/node-description.js';
 import { ui } from '../notations/messages.js';
@@ -249,9 +250,21 @@ export const initDiagramRunner = ({
   }
 
   const buildInput = createInputBuilder();
+  const parseSource = createModelParser(parseDiagram);
   const runUnsafe = async ({ refresh = false } = {}) => {
     showAction();
-    const model = parseDiagram(source());
+    const text = source();
+    if (isTooLarge(text)) {
+      // A source over the limit is never parsed or drawn; the last good drawing stays.
+      controller?.abort();
+      setBusy(false);
+      setStatus(ui('tooLarge', {}, lang));
+      setState('errors');
+      return false;
+    }
+    const parsed = parseSource(text);
+    const model = parsed instanceof Promise ? await parsed : parsed;
+    if (model === undefined) return false;
     const short = model.notation ? notationShort(model) : '?';
     drawingName = model.title ? `${model.title} (${short})` : short;
     drawingModel = model;

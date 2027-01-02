@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HEAVY_CHARS, createInputBuilder, isHeavy, renderHeavy } from '../../site/js/utils/heavy-render.js';
+import {
+  HEAVY_CHARS,
+  PARSE_CHARS,
+  createInputBuilder,
+  createModelParser,
+  isHeavy,
+  isParseHeavy,
+  parseHeavy,
+  renderHeavy,
+} from '../../site/js/utils/heavy-render.js';
 
 const SRC = 'diagram dfd "T"\nentity A\nprocess p "P"\nflow A -> p "x"';
 
@@ -13,7 +22,7 @@ class Fake {
   }
   postMessage(message) {
     Fake.last = this;
-    if (Fake.mode === 'ok') queueMicrotask(() => this.onmessage({ data: { id: message.id, svg: '<svg>w</svg>' } }));
+    if (Fake.mode === 'ok') queueMicrotask(() => this.onmessage({ data: { id: message.id, svg: '<svg>w</svg>', model: { from: 'worker' } } }));
     if (Fake.mode === 'stale') queueMicrotask(() => this.onmessage({ data: { id: -1, svg: 'x' } }));
     if (Fake.mode === 'error') queueMicrotask(() => this.onerror());
   }
@@ -89,4 +98,35 @@ test('the input builder builds small sources at once and lets a newer run win ov
   assert.equal(older, undefined);
   assert.equal(newer, `m:${big}`);
   assert.equal(typeof createInputBuilder(), 'function');
+});
+
+test('a huge source is parsed in the worker with a main-thread fallback', async () => {
+  assert.equal(isParseHeavy('a'.repeat(PARSE_CHARS - 1)), false);
+  assert.equal(isParseHeavy('a'.repeat(PARSE_CHARS)), true);
+  Fake.mode = 'ok';
+  assert.deepEqual(await parseHeavy(SRC, () => 'main', { WorkerClass: Fake, url: 'u' }), { from: 'worker' });
+  Fake.mode = 'error';
+  assert.equal(await parseHeavy(SRC, () => 'main', { WorkerClass: Fake, url: 'u' }), 'main');
+  assert.equal(await parseHeavy(SRC, () => 'main', { WorkerClass: undefined }), 'main');
+});
+
+test('the worker answers a parse message with the model', async () => {
+  const { renderMessage } = await import('../../site/js/workers/render-worker.js');
+  const answer = renderMessage({ id: 9, source: SRC, op: 'parse' });
+  assert.equal(answer.id, 9);
+  assert.equal(answer.model.notation, 'dfd');
+});
+
+test('the model parser parses small sources at once and lets a newer run win over a huge one', async () => {
+  const parse = (text) => `m:${text.length}`;
+  const run = createModelParser(parse, async (text, fallback) => {
+    await Promise.resolve();
+    return fallback();
+  });
+  assert.equal(run('small'), 'm:5');
+  const big = 'b'.repeat(PARSE_CHARS);
+  const [older, newer] = await Promise.all([run(big), run(big)]);
+  assert.equal(older, undefined);
+  assert.equal(newer, `m:${PARSE_CHARS}`);
+  assert.equal(typeof createModelParser(parse), 'function');
 });
