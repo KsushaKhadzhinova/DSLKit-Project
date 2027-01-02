@@ -35,7 +35,7 @@ const lines = (s) => s.split('\n').filter(Boolean);
 
 export function run(base = 'origin/main', log = console.log) {
   const problems = [];
-  const changed = lines(git('diff', '--name-only', '--diff-filter=ACMR', `${base}...HEAD`)).filter(existsSync);
+  const changed = lines(git('diff', '--name-only', '--diff-filter=d', `${base}...HEAD`)).filter(existsSync);
   const added = lines(git('diff', '--name-only', '--diff-filter=A', `${base}...HEAD`)).filter((f) => /^\.github\/workflows\/.+\.ya?ml$/.test(f));
 
   const pretty = selectFiles(changed, PRETTIER_EXT);
