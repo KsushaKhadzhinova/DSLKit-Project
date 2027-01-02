@@ -41,3 +41,27 @@ test('lesson progress refuses a malformed body', async (t) => {
   for (const body of bad) assert.equal((await put(body)).status, 400, JSON.stringify(body).slice(0, 40));
   assert.equal((await server.api('GET', '/api/lessons/progress', { token: user.token })).body.progress.a, undefined);
 });
+
+test('lesson progress has a ceiling per account: steps and size', async (t) => {
+  const server = await startServer();
+  t.after(() => server.close());
+  const put = (user, progress) => server.api('PUT', '/api/lessons/progress', { token: user.token, body: { progress } });
+  const rowsUser = await server.signup();
+  const block = (from, count) =>
+    Object.fromEntries(Array.from({ length: count / 100 }, (_, i) => [`l${from + i}`, Array.from({ length: 100 }, (_, k) => `s${k}`)]));
+  assert.equal((await put(rowsUser, block(0, 2000))).status, 200);
+  // a step already saved costs nothing, a new one is over the ceiling
+  assert.equal((await put(rowsUser, block(0, 100))).status, 200);
+  const over = await put(rowsUser, { extra: ['one'] });
+  assert.equal(over.status, 413);
+  assert.equal(over.body.error.code, 'lesson_progress_quota');
+  assert.equal((await server.api('GET', '/api/lessons/progress', { token: rowsUser.token })).body.progress.extra, undefined);
+
+  const bytesUser = await server.signup();
+  // ids of 40 characters: 80 bytes a step, so 60000 bytes hold 750 steps, fewer than the step ceiling
+  const ids = (prefix, n) => Array.from({ length: n }, (_, k) => prefix + String(k).padStart(40 - prefix.length, '0'));
+  const lessons = (n) => Object.fromEntries(ids('lesson', n).map((id) => [id, ids('step', 100)]));
+  assert.equal((await put(bytesUser, lessons(7))).status, 200);
+  const status = (await put(bytesUser, { ...lessons(7), [ids('other', 1)[0]]: ids('step', 100) })).status;
+  assert.equal(status, 413);
+});

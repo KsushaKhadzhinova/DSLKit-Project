@@ -10,6 +10,8 @@
   "notationMax": 40,
   "bodyBytes": "6200kb",
   "projectsPerUser": 500,
+  "lessonProgressRowsPerUser": 2000,
+  "lessonProgressBytesPerUser": 60000,
   "pageSizeDefault": 20,
   "pageSizeMax": 50,
   "searchMax": 80,

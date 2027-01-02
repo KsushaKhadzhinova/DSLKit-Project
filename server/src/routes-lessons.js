@@ -1,6 +1,7 @@
 'use strict';
 const { Router } = require('express');
-const { badRequest } = require('./errors');
+const { badRequest, tooLarge } = require('./errors');
+const limits = require('../limits.json');
 
 const ID = /^[a-z0-9-]{1,40}$/;
 const MAX_LESSONS = 50;
@@ -40,6 +41,13 @@ function lessonRoutes({ db, authenticate, now }) {
   router.put('/lessons/progress', authenticate, async (req, res) => {
     const rows = parse(req.body);
     const doneAt = new Date(now());
+    // Ceiling per account: the number of saved steps and the size of their ids (lesson id + step id), new steps included.
+    const saved = await LessonProgress.findAll({ where: { userId: req.user.id }, attributes: ['lessonId', 'stepId'] });
+    const known = new Set(saved.map((r) => `${r.lessonId}/${r.stepId}`));
+    const fresh = rows.filter((r) => !known.has(`${r.lessonId}/${r.stepId}`));
+    const size = (list) => list.reduce((sum, r) => sum + r.lessonId.length + r.stepId.length, 0);
+    if (saved.length + fresh.length > limits.lessonProgressRowsPerUser || size(saved) + size(fresh) > limits.lessonProgressBytesPerUser)
+      throw tooLarge('lesson_progress_quota', 'The lesson progress of the account is over its limit');
     await LessonProgress.bulkCreate(
       rows.map((row) => ({ ...row, userId: req.user.id, doneAt })),
       { ignoreDuplicates: true },
