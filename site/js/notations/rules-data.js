@@ -103,6 +103,7 @@ export const RULE_LIST = [
       'decision',
       'epc',
       'pert',
+      'archimate',
       'wbs',
     ],
     level: 'error',

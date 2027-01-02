@@ -185,6 +185,7 @@ const COUNTS = {
   epc: 5,
   pert: 2,
   raci: 2,
+  archimate: 13,
   wbs: 3,
   gantt: 3,
 };
