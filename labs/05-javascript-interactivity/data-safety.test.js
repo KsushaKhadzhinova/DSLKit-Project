@@ -538,3 +538,13 @@ test('audit: two windows of one project with a full storage keep the text of the
   assert.match(two.api.drafts.get(id).source, /window two/, 'the conflict keeps the text of the second window as a draft');
   assert.match(one.api.store.get(id).source, /window one/, 'the saved text is not overwritten');
 });
+
+test('audit: a list over the limit is never written, and nothing is set aside for it', () => {
+  const storage = memory();
+  const items = Array.from({ length: LIMIT + 1 }, (_, index) => ({ id: `o${index}`, title: 't', notation: 'idef0', source: 's', created: 1, updated: 1 }));
+  storage.set('projects', items);
+  const store = createProjectStore({ storage });
+  assert.equal(store.trash('o0'), false);
+  assert.equal(storage.get('projects').length, LIMIT + 1);
+  assert.equal(storage.get('projects.damaged', null), null);
+});
