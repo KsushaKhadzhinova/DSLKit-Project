@@ -54,13 +54,17 @@ test('G-03 the address is case-insensitive at registration and at sign-in', asyn
   assert.equal((await login(upper, user.password)).status, 200);
 });
 
-test('G-04 a full-width double of a taken address does not become a second account', { todo: 'open: no Unicode normalization (NFKC) of the address' }, async () => {
-  const user = await s.signup();
-  const double = user.email.replace(/^./, (c) => String.fromCodePoint(c.codePointAt(0) + 0xfee0));
-  const before = await s.db.User.count();
-  const res = await register(double);
-  assert.ok(res.status === 400 || (await s.db.User.count()) === before, 'a visually identical address must be rejected or folded onto the existing one');
-});
+test(
+  'G-04 a full-width double of a taken address does not become a second account',
+  { todo: 'open: no Unicode normalization (NFKC) of the address' },
+  async () => {
+    const user = await s.signup();
+    const double = user.email.replace(/^./, (c) => String.fromCodePoint(c.codePointAt(0) + 0xfee0));
+    const before = await s.db.User.count();
+    const res = await register(double);
+    assert.ok(res.status === 400 || (await s.db.User.count()) === before, 'a visually identical address must be rejected or folded onto the existing one');
+  },
+);
 
 test('G-05 an address with a zero-width character is rejected', { todo: 'open: invisible format characters pass the address rule' }, async () => {
   const email = uniqueEmail('zw').replace('@', '\u200b@');
@@ -69,13 +73,17 @@ test('G-05 an address with a zero-width character is rejected', { todo: 'open: i
   assert.equal(await s.db.User.count({ where: { email } }), 0);
 });
 
-test('G-06 a Cyrillic look-alike letter in the local part is rejected or flagged', { todo: 'open: mixed-script look-alike of a taken address is a new account (impersonation in invitations)' }, async () => {
-  const user = await s.signup();
-  const double = user.email.replace(/a/, '\u0430');
-  assert.notEqual(double, user.email, 'the fixture address must contain a Latin a');
-  const res = await register(double);
-  assert.equal(res.status, 400);
-});
+test(
+  'G-06 a Cyrillic look-alike letter in the local part is rejected or flagged',
+  { todo: 'open: mixed-script look-alike of a taken address is a new account (impersonation in invitations)' },
+  async () => {
+    const user = await s.signup();
+    const double = user.email.replace(/a/, '\u0430');
+    assert.notEqual(double, user.email, 'the fixture address must contain a Latin a');
+    const res = await register(double);
+    assert.equal(res.status, 400);
+  },
+);
 
 // ---- 3. E-mail confirmation and reuse of tokens ----
 
