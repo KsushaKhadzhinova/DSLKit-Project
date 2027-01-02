@@ -23,7 +23,17 @@ export const createDraftStore = ({ storage, now = () => Date.now(), owner = null
     const slots = Object.keys(all).sort((a, b) => all[a].at - all[b].at);
     const dropped = slots.slice(0, Math.max(0, slots.length - MAX_DRAFTS));
     dropped.forEach((old) => delete all[old]);
-    const ok = storage.set(key, all);
+    let ok = storage.set(key, all);
+    // The storage is full: the drafts of other diagrams give way, the oldest first, so that the text being typed now is kept.
+    while (!ok) {
+      const other = Object.keys(all)
+        .filter((name) => name !== slot)
+        .sort((a, b) => all[a].at - all[b].at)[0];
+      if (other === undefined) break;
+      delete all[other];
+      dropped.push(other);
+      ok = storage.set(key, all);
+    }
     // The caller is told, so that the oldest draft does not disappear silently.
     if (ok && dropped.length > 0) onEvict?.(dropped);
     return ok;

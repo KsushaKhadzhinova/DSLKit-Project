@@ -455,3 +455,86 @@ test('1: the 31st draft of the editor shows a toast about the removed oldest dra
     );
   }
 });
+
+// ---- data-loss audit (two windows, full storage, a tab closed right after typing) ----
+const capped = (cap) => {
+  const backend = createMemoryBackend();
+  return createStorage({
+    ...backend,
+    setItem(key, value) {
+      if (String(value).length > cap) throw new Error('QuotaExceededError');
+      backend.setItem(key, value);
+    },
+  });
+};
+
+test('audit: an entry the store cannot read is set aside before a save, not erased; the account removes it too', () => {
+  const storage = memory();
+  const odd = { id: 'x1', title: 'From a newer version', source: 5 };
+  storage.set('projects', [odd]);
+  const store = createProjectStore({ storage });
+  assert.deepEqual(store.list(), []);
+  assert.ok(store.save({ title: 'A', notation: 'idef0', source: 'a' }));
+  assert.deepEqual(storage.get('projects.damaged'), [odd]);
+  store.save({ title: 'B', notation: 'idef0', source: 'b' });
+  assert.equal(storage.get('projects.damaged').length, 1, 'set aside once');
+  storage.set('projects', 'not a list');
+  store.save({ title: 'C', notation: 'idef0', source: 'c' });
+  assert.deepEqual(storage.get('projects.damaged'), [odd, 'not a list']);
+  storage.set('projects.damaged', 'broken');
+  storage.set('projects', [odd]);
+  store.save({ title: 'D', notation: 'idef0', source: 'd' });
+  assert.deepEqual(storage.get('projects.damaged'), [odd]);
+  storage.set(
+    'projects',
+    Array.from({ length: 60 }, (_, index) => ({ id: `b${index}` })),
+  );
+  store.save({ title: 'E', notation: 'idef0', source: 'e' });
+  assert.equal(storage.get('projects.damaged').length, 50);
+  storage.set('projects.damaged.u1', [1]);
+  forgetOwnedData(storage, 'u1');
+  assert.equal(storage.get('projects.damaged.u1', null), null);
+});
+
+test('audit: a full storage gives up the drafts of other diagrams, not the text that is typed now', () => {
+  const evicted = [];
+  const storage = capped(400);
+  let t = 0;
+  const drafts = createDraftStore({ storage, now: () => (t += 1), onEvict: (slots) => evicted.push(...slots) });
+  assert.ok(drafts.set('a', 'x'.repeat(100)));
+  assert.ok(drafts.set('b', 'y'.repeat(100)));
+  assert.ok(drafts.set('c', 'z'.repeat(150)));
+  assert.equal(drafts.get('a'), null, 'the oldest went first');
+  assert.ok(drafts.get('c'));
+  assert.deepEqual(evicted, ['a']);
+  assert.equal(drafts.set('c', 'w'.repeat(500)), false, 'a text that alone does not fit is refused');
+  assert.ok(drafts.get('c'), 'the stored draft of the slot stays');
+});
+
+test('audit: a tab that goes to the background writes the pending change, the visible one does not', async () => {
+  const storage = memory();
+  const page = open({ storage, autosave: false });
+  page.type('typed just before the tab was hidden');
+  let state = 'visible';
+  Object.defineProperty(page.document, 'visibilityState', { get: () => state });
+  page.document.dispatchEvent(new page.dom.window.Event('visibilitychange'));
+  assert.equal(page.api.drafts.get('new'), null);
+  state = 'hidden';
+  page.document.dispatchEvent(new page.dom.window.Event('visibilitychange'));
+  assert.equal(page.api.drafts.get('new').source, 'typed just before the tab was hidden');
+});
+
+test('audit: two windows of one project with a full storage keep the text of the window that failed', async () => {
+  const storage = memory();
+  const one = open({ storage, search: '?template=erd' });
+  one.save();
+  const id = one.api.current().id;
+  const two = open({ storage, search: `?p=${id}` });
+  one.type(`${one.code()}\n# window one`);
+  one.save();
+  two.type(`${two.code()}\n# window two`);
+  two.save();
+  await tick();
+  assert.match(two.api.drafts.get(id).source, /window two/, 'the conflict keeps the text of the second window as a draft');
+  assert.match(one.api.store.get(id).source, /window one/, 'the saved text is not overwritten');
+});

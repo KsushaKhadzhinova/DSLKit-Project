@@ -2,6 +2,7 @@ import { pick } from '../utils/lang.js';
 
 const KEY = 'projects';
 export const LIMIT = 200;
+const DAMAGED_MAX = 50;
 // The longest name of a project or a template, the same as `titleMax` of the server: a name is never longer here than on another device.
 export const TITLE_MAX = 80;
 // Trims and cuts a name to the limit; a half of a surrogate pair is not left at the end.
@@ -44,8 +45,22 @@ export const createProjectStore = ({ storage, now = () => Date.now(), owner = nu
     const saved = storage.get(key, []);
     return Array.isArray(saved) ? saved.filter(valid) : [];
   };
+  // What the reader cannot use (a value that is not a list, an entry of a shape it does not know, for instance from a newer version)
+  // is set aside before the list is written over it, so a save never erases it for good. At most 50 are kept, the newest last.
+  const damagedKey = `${key}.damaged`;
+  const setAside = () => {
+    const saved = storage.get(key, []);
+    const bad = Array.isArray(saved) ? saved.filter((item) => !valid(item)) : [saved];
+    if (bad.length === 0) return;
+    const earlier = storage.get(damagedKey, []);
+    storage.set(damagedKey, [...(Array.isArray(earlier) ? earlier : []), ...bad].slice(-DAMAGED_MAX));
+  };
   // The list is never cut: a write that would not fit is refused, so a new project never pushes an older one out.
-  const write = (projects) => projects.length <= LIMIT && storage.set(key, projects);
+  const write = (projects) => {
+    if (projects.length > LIMIT) return false;
+    setAside();
+    return storage.set(key, projects);
+  };
   let counter = 0;
   const makeId = () => `p${now().toString(36)}${(counter++).toString(36)}`;
 
