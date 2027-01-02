@@ -46,6 +46,7 @@
   "feedbackPerUserMax": 10,
   "feedbackRateWindowMinutes": 30,
   "feedbackRetentionDays": 365,
+  "jobsRetentionDays": 7,
   "logPageMax": 200,
   "logRetentionDays": 30,
   "trashDays": 30,
