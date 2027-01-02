@@ -290,3 +290,60 @@ test('leaving and accepting use the browser location when no function is given',
   await tick();
   assert.equal(g.d.querySelectorAll('.share__row').length, 0);
 });
+
+test('a failed load offers to try again: offline and a server error are told apart, and a retry loads the people', async () => {
+  let members = [0, null];
+  const f = await setup({ 'GET /projects/p1/members': () => members, [WAITING[0]]: WAITING[1] });
+  await open(f);
+  assert.match(text(f), /not reachable/);
+  assert.equal(f.d.querySelector('.share__note').getAttribute('role'), 'alert');
+  members = [500, { error: { code: 'x' } }];
+  f.d.querySelector('.share__body button').click();
+  await tick();
+  assert.match(text(f), /did not work/);
+  members = MEMBERS[1];
+  f.d.querySelector('.share__body button').click();
+  await tick();
+  assert.match(text(f), /Ann/);
+  assert.equal(f.d.querySelector('.share__body button.button--primary').textContent, 'Invite');
+});
+
+test('a failed leave offers to try again', async () => {
+  const table = { 'GET /projects/p1/members': [403, { error: { code: 'forbidden' } }] };
+  const f = await setup(table);
+  table[`DELETE /projects/p1/members/${f.user.id.slice(SERVER_PREFIX.length)}`] = [500, { error: { code: 'x' } }];
+  await open(f);
+  f.d.querySelector('.share__body button').click();
+  await tick();
+  assert.match(text(f), /did not work/);
+  f.d.querySelector('.share__body button').click();
+  await tick();
+  assert.match(text(f), /Only the project owner/);
+});
+
+test('the invite button shows the wait and ignores a second press', async () => {
+  const f = await setup({
+    ...owned(),
+    'POST /projects/p1/invitations': [201, { invitation: { id: 'i2', email: 'n@example.test', role: 'viewer', expiresAt: 'x' } }],
+  });
+  let release;
+  const original = f.window.fetch;
+  f.window.fetch = (address, init) =>
+    init?.method === 'POST' && String(address).includes('/invitations')
+      ? new Promise((resolve) => {
+          release = () => resolve(original(address, init));
+        })
+      : original(address, init);
+  await open(f);
+  f.d.querySelector('#share-email').value = 'n@example.test';
+  const submit = f.d.querySelector('.share__form button[type="submit"]');
+  const fire = () => f.d.querySelector('.share__form').dispatchEvent(new f.window.Event('submit', { bubbles: true, cancelable: true }));
+  fire();
+  await tick();
+  assert.equal(submit.disabled, true);
+  assert.equal(submit.getAttribute('aria-busy'), 'true');
+  fire();
+  release();
+  await tick();
+  assert.equal(f.calls.filter((c) => c.key.startsWith('POST')).length, 1);
+});
