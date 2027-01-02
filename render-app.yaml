@@ -7,7 +7,9 @@ services:
     runtime: node
     plan: starter
     buildCommand: npm ci --include=dev && npm run build && npm ci --omit=dev --prefix server
-    startCommand: npm --prefix server run migrate && npm --prefix server start
+    # Migrations run once per deploy before the new version takes traffic (not at every start, so several instances never race).
+    preDeployCommand: npm --prefix server run migrate
+    startCommand: npm --prefix server start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
