@@ -11,6 +11,7 @@ Russian version: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 4. Commits are made as the owner, in English, without tool or AI attribution.
 5. A pull request from the template. When the CI run of the branch is green, auto-merge merges it into `main`.
 6. Secrets only in `.env` on your own machine. Russian and English texts change together.
+7. The number of notations comes from the `NOTATIONS` registry (`site/js/notations/index.js`). Texts that state it (site, `llms*.txt`, docs) are checked by `tests/site/notation-count.test.js`; if it fails, run `node ci/notation-count.mjs --write`. Add a new place that states the number to `PLACES` in `ci/notation-count.mjs`.
 
 What CI checks: [`docs/CI-CHECKS.en.md`](docs/CI-CHECKS.en.md).
 
