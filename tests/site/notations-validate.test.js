@@ -90,6 +90,25 @@ test('IDEF1: keys are advised and entities should have attributes', () => {
   has('diagram idef1\nentity A {\n x: int\n}\nentity B', 'idef1-no-attrs');
 });
 
+test('ERD: weak entities, foreign key types and repeated relationships', () => {
+  const owner = 'entity P {\n id: int pk\n}\n';
+  const weak = 'entity W weak {\n n: int pk\n}\n';
+  has(`diagram erd\n${owner}${weak}`, 'erd-weak-owner');
+  has(`diagram erd\n${weak}entity V weak {\n n: int pk\n}\nrelationship W 1:N V`, 'erd-weak-owner');
+  has(`diagram erd\n${weak}relationship W 1:1 W`, 'erd-weak-owner');
+  lacks(`diagram erd\n${owner}${weak}relationship P 1:N W`, 'erd-weak-owner');
+  lacks(`diagram erd\n${owner}${weak}relationship W N:1 P`, 'erd-weak-owner');
+  has(`diagram erd\n${owner}entity C {\n id: int pk\n p: text fk -> P\n}`, 'erd-fk-type');
+  lacks(`diagram erd\n${owner}entity C {\n id: int pk\n p: INT fk -> P\n}`, 'erd-fk-type');
+  lacks('diagram erd\nentity N {\n x: int\n}\nentity C {\n id: int pk\n p: text fk -> N\n}', 'erd-fk-type');
+  has(`diagram erd\n${owner}entity C {\n id: int pk\n}\nrelationship P 1:N C\nrelationship C N:1 P`, 'erd-dup-relation');
+  lacks(`diagram erd\n${owner}entity C {\n id: int pk\n}\nrelationship P 1:N C`, 'erd-dup-relation');
+  has(`diagram erd\n${owner}${weak}entity C {\n id: int pk\n}\nrelationship P 1:N C`, 'erd-weak-owner');
+  has(`diagram erd\n${weak}relationship W 1:N Ghost`, 'erd-weak-owner');
+  has('diagram erd\nentity C {\n id: int pk\n p: text fk -> Ghost\n}', 'erd-fk-unknown');
+  assert.equal(parseDiagram(`diagram erd\n${weak}`).entities[0].weak, true);
+});
+
 test('IDEF1X: key migration, dependent entities, relationship kinds and categories', () => {
   const parent = 'entity P {\n pid: int pk\n}\n';
   has(`diagram idef1x\n${parent}entity C {\n id: int pk\n}\nidentifying P -> C`, 'idef1x-fk-missing', 'idef1x-child-independent');
@@ -440,4 +459,17 @@ test('BPMN: an intermediate event needs a flow in and a flow out; UML state: the
   const states = 'diagram uml-state\ninitial i "Start"\nstate a "A"\nstate b "B"\nfinal f "End"\n';
   has(`${states}transition i -> a\ntransition i -> b\ntransition a -> f\ntransition b -> f\n`, 'state-initial-branch');
   lacks(`${states}transition i -> a\ntransition a -> b\ntransition b -> f\n`, 'state-initial-branch');
+});
+
+test('T087: DFD, IDEF3 and Petri net rules added to the registry', () => {
+  const dfd = 'diagram dfd\nprocess 1 "Pay"\nprocess 2 "pay"\nentity e "E"\nflow e -> 1 "x"\nflow 1 -> 2 "y"\nflow 2 -> e "z"';
+  has(dfd, 'dfd-dup-process');
+  assert.deepEqual(find(dfd, 'dfd-dup-process').params, { id: '2', other: '1' });
+  lacks(dfd.replace('"pay"', '"Ship"'), 'dfd-dup-process');
+  const idef3 = (second) => `diagram idef3\nuob a "Work"\nuob b "${second}"\nprecedence a -> b`;
+  has(idef3('work'), 'idef3-dup-label');
+  lacks(idef3('Other'), 'idef3-dup-label');
+  const petri = 'diagram petri\nplace p "P"\ntransition t "T"\ntransition u "U"\narc t -> p\narc p -> u';
+  has(petri, 'petri-transition-no-input', 'petri-transition-no-output');
+  lacks('diagram petri\nplace p "P"\nplace q "Q"\ntransition t "T"\narc p -> t\narc t -> q', 'petri-transition-no-input', 'petri-transition-no-output');
 });

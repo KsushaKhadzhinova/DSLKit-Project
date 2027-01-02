@@ -481,6 +481,7 @@ UUIDV
 inproc
 unrevokable
 nonassoc
+archimate
 Goldens
 clob
 floa
@@ -507,3 +508,4 @@ crow
 pert
 gantt
 nocheck
+precheck

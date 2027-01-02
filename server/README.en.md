@@ -21,7 +21,7 @@ PostgreSQL is the only database: the server (`DATABASE_URL`) and the tests both 
 $env:TEST_PG_URL = "postgres://postgres:<password>@127.0.0.1:55432/postgres"; npm test
 ```
 
-`.env` is never committed. All settings: `.env.example`. Limits (lengths, rates, token lifetimes): `limits.json`.
+`.env` is never committed. All settings: `.env.example`. Limits (lengths, rates, token lifetimes): `limits.json`. The browser store limit (200 projects) lives there too as `clientProjectsMax`; the test `tests/site/projects-limit-parity.test.js` compares it with `LIMIT` in `site/js/storage/projects.js`. The server `projectsPerUser` (500, Pro 5000) is larger on purpose: it is another store (the account) and the quota tests rely on it.
 
 ## Run the website and API on one origin
 
@@ -86,7 +86,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 - Permissions are enforced on the server on every request from the role in the database (a role change applies at once). A foreign private project, a missing one and a malformed id all give the same 404.
 - Parallel DELETEs of one project: one answers 204, the rest 404; trash and restore of a deleted project give 404. The member list is capped by `membersMax` (200), the version list by `versionsKept` (30).
 - Email is visible only to its owner and to admins. The log never holds bodies, passwords or tokens.
-- CORS only from the `CORS_ORIGINS` list (no `*`); the access token travels in the `Authorization` header (kept in memory only on the client); the refresh token is in the `dslkit_rt` cookie (HttpOnly, SameSite=Lax, Secure and `Domain=.dslkit.app` in production, path `/api/auth`; the domain is set by `COOKIE_DOMAIN`). CORS sends `Access-Control-Allow-Credentials` to listed origins only. CSRF guard for `/auth/refresh` and `/auth/logout`: a token taken from the cookie needs the header `X-Requested-With: dslkit` (else 403); with that header the refresh token is not repeated in the response body. An older client that sends the token in the body works as before; a session saved in the browser with an old token is used once and then replaced by the cookie. Headers: `nosniff`, `X-Frame-Options`, `no-store`, strict CSP.
+- CORS only from the `CORS_ORIGINS` list (no `*`); the access token travels in the `Authorization` header (kept in memory only on the client); the refresh token is in the `dslkit_rt` cookie (HttpOnly, SameSite=Lax, Secure and `Domain=.dslkit.app` in production, path `/api/auth`; the domain is set by `COOKIE_DOMAIN`). CORS sends `Access-Control-Allow-Credentials` to listed origins only; the `Retry-After` and `X-Request-Id` headers are exposed to the browser (`Access-Control-Expose-Headers`). When an invitation letter fails, the log holds a masked address (`o***@domain`). CSRF guard for `/auth/refresh` and `/auth/logout`: a token taken from the cookie needs the header `X-Requested-With: dslkit` (else 403); with that header the refresh token is not repeated in the response body. An older client that sends the token in the body works as before; a session saved in the browser with an old token is used once and then replaced by the cookie. Headers: `nosniff`, `X-Frame-Options`, `no-store`, strict CSP.
 - Known trade-offs: duplicate registration returns 409 (reveals a taken email); rate limits are shared by all instances (table `rate_limits` in PostgreSQL); set `TRUST_PROXY` (number of proxies) behind a reverse proxy, otherwise the limit is counted per proxy address.
 - HTTPS: the server does not terminate TLS itself, keep it behind a TLS reverse proxy; in production it sends `Strict-Transport-Security`.
 - Retention: the request log is kept `logRetentionDays` (30) days, expired refresh tokens are deleted hourly.
@@ -96,6 +96,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 
 - At most `projectsPerDay` (20) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
 - The text of projects and their versions is at most `storageBytesPerUser` (50,000,000 characters) per account: 413 `storage_quota`.
+- Request body: at most `publicBodyBytes` (16 KB) on every route except `/api/projects*` and `/api/jobs*` (there `bodyBytes`, 6.2 MB): 413 `payload_too_large`.
 - A `PATCH /projects/:id` that changes nothing does not raise `rev` and adds no version.
 - `GET /projects` accepts `updatedSince` (ISO date) for incremental sync; answers over 1 KB are gzip-compressed when the client asks.
 
