@@ -41,7 +41,7 @@
   }
 
   .app-page:not(.app-page--editor) .app-topbar__search {
-    min-inline-size: var(--space-6);
+    min-inline-size: calc(var(--target-size-small) + var(--space-5));
   }
 
   .app-page:not(.app-page--editor) .app-topbar__search-input {
