@@ -5,7 +5,8 @@ import { API_CONFIG } from '../api/config.js';
 import { createCache, createHistory } from '../storage/localStorage.js';
 import { engineForFormat, findEngine } from '../engines/engines.js';
 import { notationShort, parseDiagram, pickFormat } from '../notations/index.js';
-import { describeDrawing, describeStructure } from '../utils/node-description.js';
+import { describeDrawing } from '../utils/node-description.js';
+import { initOutline } from './diagram-outline.js';
 import { ui } from '../notations/messages.js';
 import { STRICTNESS, DEFAULT_STRICTNESS, applyStrictness } from '../notations/rules.js';
 import { sanitizeSvg, sourceKey } from '../utils/dataParser.js';
@@ -118,19 +119,7 @@ export const initDiagramRunner = ({
   };
 
   // What the drawing is, for a screen reader and for the exported file: the title of the diagram and its type, not the engine that drew it.
-  const outline = page.querySelector('.canvas__outline');
-  const writeOutline = (model) => {
-    if (!outline) return;
-    outline.replaceChildren(
-      ...describeStructure(model, lang).map((line) => {
-        const item = root.createElement('p');
-        item.textContent = line;
-        return item;
-      }),
-    );
-  };
-  // The button moves the focus to the text of the structure, so a screen reader starts reading it.
-  page.querySelector('.canvas__describe')?.addEventListener('click', () => outline?.focus());
+  const writeOutline = initOutline(page, root, lang);
   let drawingName = '';
   let drawingModel = null;
   const show = (svgText, note, engine = currentEngine(), tracked = true) => {

@@ -52,8 +52,21 @@ for (const lang of ['ru', 'en']) {
 
 test('a page without the region still runs', async () => {
   const { document } = new JSDOM(readFileSync('site/app/editor.html', 'utf8'), { url: 'http://localhost/' }).window;
-  document.querySelector('.canvas__outline').remove();
   document.querySelector('.canvas__describe').remove();
+  const runner = initDiagramRunner({
+    root: document,
+    storage: createStorage(createMemoryBackend()),
+    logger: { error() {} },
+    autoRun: false,
+    isOnline: () => true,
+  });
+  showCode(document, document.querySelector('.code__lines'), TEMPLATES.idef0);
+  assert.equal(await runner.run(), true);
+});
+
+test('a page without the region but with the button still runs', async () => {
+  const { document } = new JSDOM(readFileSync('site/app/editor.html', 'utf8'), { url: 'http://localhost/' }).window;
+  document.querySelector('.canvas__outline').remove();
   const runner = initDiagramRunner({
     root: document,
     storage: createStorage(createMemoryBackend()),
