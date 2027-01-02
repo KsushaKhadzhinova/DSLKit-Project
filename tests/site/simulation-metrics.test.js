@@ -178,10 +178,44 @@ test('bottleneck: the most loaded resource, then the longest waiting, then the l
   assert.equal(byResource.name, 'r');
   assert.equal(byResource.load, 100);
   assert.equal(byResource.share, 100);
-  const byElement = findBottleneck(calculate(FREE));
+  const byElement = findBottleneck(
+    calculate(model('diagram bpmn "x"', 'start s', 'task a duration=3', 'task b duration=5', 'end e', 'flow s -> a', 'flow a -> b', 'flow b -> e')),
+  );
   assert.equal(byElement.kind, 'element');
   assert.equal(byElement.name, 'b');
-  assert.equal(byElement.share, 100);
+  assert.equal(byElement.share, 63);
+  assert.equal(findBottleneck(calculate(FREE)).kind, 'wait');
+  const ascending = findBottleneck({
+    cycleTime: 10,
+    resources: [
+      { name: 'p', load: 0.2, busy: 1, capacity: 1 },
+      { name: 'q', load: 0.5, busy: 2, capacity: 1 },
+    ],
+    elements: [],
+  });
+  assert.equal(ascending.name, 'q');
+  assert.equal(
+    findBottleneck({
+      cycleTime: 10,
+      resources: [],
+      elements: [
+        { label: 'a', wait: 1, duration: 1 },
+        { label: 'b', wait: 3, duration: 1 },
+      ],
+    }).name,
+    'b',
+  );
+  assert.equal(
+    findBottleneck({
+      cycleTime: 10,
+      resources: [],
+      elements: [
+        { label: 'a', wait: 0, duration: 1 },
+        { label: 'b', wait: 0, duration: 3 },
+      ],
+    }).name,
+    'b',
+  );
   const byWait = findBottleneck({
     cycleTime: 10,
     resources: [],
