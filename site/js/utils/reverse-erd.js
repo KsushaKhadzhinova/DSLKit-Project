@@ -23,13 +23,13 @@ const WORDS = {
   renamed: { ru: 'Имя «{name}» записано как {id}.', en: 'The name "{name}" is written as {id}.' },
   'no-keys': { ru: 'У {table} нет первичного ключа.', en: '{table} has no primary key.' },
 };
-const warn = (warnings, code, lang, params) => warnings.push(pick(WORDS[code], lang, params));
+export const warn = (warnings, code, lang, params) => warnings.push(pick(WORDS[code], lang, params));
 
 const WORD_CHAR = (ch) => (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch === '_' || ch === '$' || ch > '\u007f';
 const SPACE = (ch) => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f';
 
 // A name of the diagram: letters, digits, `_`, `.`, `-`; everything else becomes `_`.
-const safe = (name) => {
+export const safe = (name) => {
   const out = [...String(name)].map((ch) => (WORD_CHAR(ch) || ch === '.' || ch === '-' ? ch : '_')).join('');
   return out === '' || out.startsWith('-') || out.endsWith('-') ? `_${out.replaceAll('-', '_')}` : out;
 };
@@ -489,8 +489,8 @@ const FORMATS = {
   byte: 'bytea',
 };
 
-const refName = (ref) => (typeof ref === 'string' ? ref.slice(ref.lastIndexOf('/') + 1) : '');
-const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const refName = (ref) => (typeof ref === 'string' ? ref.slice(ref.lastIndexOf('/') + 1) : '');
+export const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const link = (model, from, to) => {
   if (!model.links.some((item) => item.from === from && item.to === to)) model.links.push({ from, to, card: '1:N' });
@@ -503,13 +503,13 @@ const propertyType = (schema) => {
 
 // The document (JSON or YAML text, or an object already read) to the code of an ERD: every schema with properties is an entity,
 // a property with $ref is a foreign key column, an array of $ref is a relationship 1:N.
-export const openapiToErd = (input, lang = 'ru', title = 'OpenAPI') => {
-  const warnings = [];
+// The document as an object (JSON or YAML text, or an object already read): { doc } or { failure }, the result to return.
+export const readOpenapi = (input, lang, warnings) => {
   let doc = input;
   if (typeof input === 'string') {
     if (input.length > MAX_INPUT) {
       warn(warnings, 'too-large', lang, { max: MAX_INPUT });
-      return { ok: false, reason: 'too-large', warnings };
+      return { failure: { ok: false, reason: 'too-large', warnings } };
     }
     try {
       doc = input.trimStart().startsWith('{') ? JSON.parse(input) : parseYaml(input);
@@ -517,7 +517,18 @@ export const openapiToErd = (input, lang = 'ru', title = 'OpenAPI') => {
       doc = undefined;
     }
   }
-  const schemas = isObject(doc) ? (doc.components?.schemas ?? doc.definitions) : undefined;
+  if (!isObject(doc)) {
+    warn(warnings, 'syntax', lang, { kind: 'OpenAPI' });
+    return { failure: { ok: false, reason: 'syntax', warnings } };
+  }
+  return { doc };
+};
+
+export const openapiToErd = (input, lang = 'ru', title = 'OpenAPI') => {
+  const warnings = [];
+  const read = readOpenapi(input, lang, warnings);
+  if (read.failure) return read.failure;
+  const schemas = read.doc.components?.schemas ?? read.doc.definitions;
   if (!isObject(schemas)) {
     warn(warnings, 'syntax', lang, { kind: 'OpenAPI' });
     return { ok: false, reason: 'syntax', warnings };
