@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { startServer } = require('./helpers');
+const { purgeOldRecords } = require('../src/retention');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const row = (server, userId, over = {}) =>
@@ -237,4 +238,24 @@ test('a database error while taking a job is logged and does not break the pump'
   await server.db.sequelize.query('ALTER TABLE jobs_gone RENAME TO jobs');
   assert.equal(logged.length, 1);
   assert.match(logged[0], /job queue/);
+});
+
+test('retention removes done and failed jobs older than jobsRetentionDays and keeps the rest', async (t) => {
+  const server = await startServer({ jobHandlers: { echo: async () => 1 } });
+  t.after(() => server.close());
+  const user = await server.signup();
+  const day = 86400_000;
+  const days = server.config.limits.jobsRetentionDays;
+  const old = new Date(server.clock.now - (days + 1) * day);
+  const fresh = new Date(server.clock.now - (days - 1) * day);
+  const oldDone = await row(server, user.id, { status: 'done', finishedAt: old });
+  const oldFailed = await row(server, user.id, { status: 'failed', finishedAt: old });
+  const freshDone = await row(server, user.id, { status: 'done', finishedAt: fresh });
+  const oldQueued = await row(server, user.id, { status: 'queued' });
+  const oldRunning = await row(server, user.id, { status: 'running', lockedUntil: old });
+  const out = await purgeOldRecords({ db: server.db, config: server.config, now: () => server.clock.now });
+  assert.equal(out.jobs, 2);
+  assert.equal(await server.db.Job.findByPk(oldDone.id), null);
+  assert.equal(await server.db.Job.findByPk(oldFailed.id), null);
+  for (const kept of [freshDone, oldQueued, oldRunning]) assert.ok(await server.db.Job.findByPk(kept.id));
 });
