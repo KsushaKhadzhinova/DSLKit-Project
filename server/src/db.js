@@ -115,6 +115,27 @@ function defineModels(sequelize) {
     },
   );
 
+  const ProjectComment = sequelize.define(
+    'ProjectComment',
+    {
+      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+      projectId: { type: DataTypes.UUID, allowNull: false },
+      authorId: { type: DataTypes.UUID, allowNull: false },
+      parentId: { type: DataTypes.UUID, allowNull: true },
+      elementId: { type: DataTypes.STRING(120), allowNull: true },
+      body: { type: DataTypes.STRING(2000), allowNull: false },
+      resolvedAt: { type: DataTypes.DATE, allowNull: true },
+      resolvedById: { type: DataTypes.UUID, allowNull: true },
+    },
+    {
+      tableName: 'project_comments',
+      indexes: [
+        { fields: ['projectId', 'createdAt'], name: 'project_comments_project_created' },
+        { fields: ['parentId'], name: 'project_comments_parent' },
+      ],
+    },
+  );
+
   // Only a hash of the refresh token is stored, so a database leak does not leak sessions.
   const RefreshToken = sequelize.define(
     'RefreshToken',
@@ -205,6 +226,10 @@ function defineModels(sequelize) {
   ProjectInvitation.belongsTo(Project, { as: 'project', foreignKey: 'projectId' });
   User.hasMany(ProjectInvitation, { foreignKey: 'invitedById', onDelete: 'CASCADE' });
   ProjectInvitation.belongsTo(User, { as: 'invitedBy', foreignKey: 'invitedById' });
+  Project.hasMany(ProjectComment, { foreignKey: 'projectId', onDelete: 'CASCADE' });
+  ProjectComment.belongsTo(User, { as: 'author', foreignKey: 'authorId' });
+  User.hasMany(ProjectComment, { foreignKey: 'authorId', onDelete: 'CASCADE' });
+  ProjectComment.hasMany(ProjectComment, { as: 'replies', foreignKey: 'parentId', onDelete: 'CASCADE' });
   User.hasMany(ProjectMember, { foreignKey: 'userId', onDelete: 'CASCADE' });
   ProjectMember.belongsTo(User, { as: 'user', foreignKey: 'userId' });
   User.hasMany(RefreshToken, { foreignKey: 'userId', onDelete: 'CASCADE' });
@@ -269,6 +294,7 @@ function defineModels(sequelize) {
     ProjectVersion,
     ProjectMember,
     ProjectInvitation,
+    ProjectComment,
     RefreshToken,
     PasswordReset,
     EmailConfirmation,

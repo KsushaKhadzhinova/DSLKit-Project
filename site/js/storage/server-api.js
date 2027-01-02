@@ -270,6 +270,20 @@ export const createServerApi = ({
     },
     acceptInvitation: (id) => authed(`/invitations/${encodeURIComponent(id)}/accept`, { method: 'POST' }),
     declineInvitation: (id) => authed(`/invitations/${encodeURIComponent(id)}/decline`, { method: 'POST' }),
+    // Comments on the canvas: a list with what the caller may do, a new comment or reply, resolving, editing and deleting.
+    comments: async (id) => {
+      const result = await authed(`${project(id)}/comments`);
+      return result.ok ? { ok: true, items: result.data.items, canComment: result.data.canComment, canManage: result.data.canManage } : result;
+    },
+    addComment: async (id, { body, elementId, parentId, language }) => {
+      const result = await authed(`${project(id)}/comments`, { method: 'POST', body: { body, elementId, parentId, language } });
+      return result.ok ? { ok: true, comment: result.data.comment } : result;
+    },
+    updateComment: async (id, commentId, fields) => {
+      const result = await authed(`${project(id)}/comments/${encodeURIComponent(commentId)}`, { method: 'PATCH', body: fields });
+      return result.ok ? { ok: true, comment: result.data.comment } : result;
+    },
+    deleteComment: (id, commentId) => authed(`${project(id)}/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' }),
     versions: async (id) => {
       const result = await authed(`${project(id)}/versions`);
       return result.ok ? { ok: true, items: result.data.items } : result;

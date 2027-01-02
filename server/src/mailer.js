@@ -15,6 +15,9 @@ function createLogMailer({ logger, production }) {
     async sendProjectInvitation({ to, link, projectTitle }) {
       logger.info?.(`mail stub: invitation to "${projectTitle}" for ${to}${production ? '' : ` ${link}`}`);
     },
+    async sendCommentNotice({ to, projectTitle }) {
+      logger.info?.(`mail stub: comment in "${projectTitle}" for ${to}`);
+    },
     async sendRegistrationNotice({ to }) {
       logger.info?.(`mail stub: registration attempt notice for ${to}`);
     },

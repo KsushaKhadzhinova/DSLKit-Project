@@ -73,7 +73,23 @@ function inviteLetter({ link, expiresAt, language, projectTitle, inviterName, ro
   return { subject: words.subject(projectTitle), text: words.text(inviterName, projectTitle, words.roles[role], link, expiresAt.toISOString()) };
 }
 
-// The four account letters on top of a plain transport.
+const COMMENT = {
+  ru: {
+    subject: (title) => `DSLKit: новый комментарий в проекте «${title}»`,
+    text: (who, title, excerpt, link) => `${who} оставляет комментарий в проекте «${title}»:\n${excerpt}\nОткрыть проект:\n${link}`,
+  },
+  en: {
+    subject: (title) => `DSLKit: new comment in the project "${title}"`,
+    text: (who, title, excerpt, link) => `${who} commented in the project "${title}":\n${excerpt}\nOpen the project:\n${link}`,
+  },
+};
+
+function commentLetter({ link, language, projectTitle, authorName, excerpt }) {
+  const words = COMMENT[language] ?? COMMENT.ru;
+  return { subject: words.subject(projectTitle), text: words.text(authorName, projectTitle, excerpt, link) };
+}
+
+// The account letters on top of a plain transport.
 function accountMailer(mailer) {
   const post = (letter) => (mail) => mailer.send({ to: mail.to, ...letter(mail) });
   return {
@@ -81,7 +97,8 @@ function accountMailer(mailer) {
     sendEmailConfirmation: post(confirmLetter),
     sendRegistrationNotice: post(noticeLetter),
     sendProjectInvitation: post(inviteLetter),
+    sendCommentNotice: post(commentLetter),
   };
 }
 
-module.exports = { resetLetter, confirmLetter, noticeLetter, inviteLetter, accountMailer };
+module.exports = { resetLetter, confirmLetter, noticeLetter, inviteLetter, commentLetter, accountMailer };

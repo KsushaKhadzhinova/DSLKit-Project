@@ -1,0 +1,105 @@
+/* The comments panel of the editor and the markers on the canvas */
+.comments {
+  position: fixed;
+  inset-block: var(--space-4);
+  inset-inline-end: var(--space-4);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 24rem);
+  padding: var(--space-3);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+}
+
+.comments[hidden] {
+  display: none;
+}
+
+.comments__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.comments__list,
+.comments__replies {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comments__replies {
+  margin-block: var(--space-2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--color-border);
+}
+
+.comments__item {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.comments__item--resolved {
+  opacity: 0.75;
+}
+
+.comments__where {
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.comments__meta,
+.comments__note,
+.comments__status {
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.comments__text {
+  margin: var(--space-1) 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.comments__form {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.comments__form textarea {
+  width: 100%;
+  font: inherit;
+}
+
+.comment-marker {
+  cursor: pointer;
+}
+
+.comment-marker circle {
+  fill: var(--color-accent);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.comment-marker text {
+  fill: var(--color-on-primary);
+  font-size: var(--text-small);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.comment-marker--resolved circle {
+  fill: var(--color-border-strong);
+}
+
+.comment-marker:focus-visible circle {
+  stroke: var(--color-accent-text);
+  stroke-width: 3;
+}
