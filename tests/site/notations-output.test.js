@@ -139,6 +139,7 @@ test('generators write native syntax for each format', () => {
   assert.match(generate(erd, 'plantuml'), /entity "Customer" as e0 \{\n {2}\* id : int\n {2}--/);
   assert.match(generate(erd, 'graphviz'), /<TABLE/);
   assert.match(generate(erd, 'graphviz'), /arrowtail=teetee, arrowhead=crow/);
+  assert.match(generate(parseDiagram('diagram erd\nentity W weak {\n n: int pk\n}'), 'graphviz'), /STYLE="ROUNDED"/);
   const idef1x = model('idef1x');
   assert.match(generate(idef1x, 'mermaid'), /Customer \|\|\.\.o\{ Order/);
   assert.match(generate(idef1x, 'mermaid'), /Order \|\|--\|\{ OrderLine/);
