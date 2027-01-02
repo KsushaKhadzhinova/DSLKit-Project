@@ -68,9 +68,16 @@ const INVITE = {
   },
 };
 
+// A title and a name come from users: line breaks and control characters would split the subject line or fake lines of the text.
+const oneLine = (value) =>
+  String(value)
+    .replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ')
+    .trim();
+
 function inviteLetter({ link, expiresAt, language, projectTitle, inviterName, role }) {
   const words = INVITE[language] ?? INVITE.ru;
-  return { subject: words.subject(projectTitle), text: words.text(inviterName, projectTitle, words.roles[role], link, expiresAt.toISOString()) };
+  const title = oneLine(projectTitle);
+  return { subject: words.subject(title), text: words.text(oneLine(inviterName), title, words.roles[role], link, expiresAt.toISOString()) };
 }
 
 // The four account letters on top of a plain transport.
