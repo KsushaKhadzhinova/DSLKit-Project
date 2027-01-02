@@ -233,7 +233,8 @@ const FIXERS = {
       return fix(`Заменить «${missing}» на «${near}»`, `Replace "${missing}" with "${near}"`, [
         edit.replace(p.line, renameIn(c.lines[p.line - 1], missing, near)),
       ]);
-    const word = plainKeyword(c);
+    // A Petri net alternates places and transitions: a guessed kind would break the arc, so the line goes instead.
+    const word = c.model.notation === 'petri' ? undefined : plainKeyword(c);
     if (word) return fix(`Объявить элемент «${missing}»`, `Declare the element "${missing}"`, [edit.before(p.line, `${word} ${missing}`)]);
     return fix(`Убрать строку с неизвестным «${missing}»`, `Remove the line with the unknown "${missing}"`, removeStatement(c, p.line));
   },

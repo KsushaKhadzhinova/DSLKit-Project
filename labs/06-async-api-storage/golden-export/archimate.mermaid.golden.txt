@@ -1,0 +1,25 @@
+flowchart LR
+  n0["Client"]
+  n1(["Handle order"])
+  n2["Invoice"]
+  n3(["Ordering service"])
+  n4["Shop application"]
+  n5["Order data"]
+  n6["Web server"]
+  n7["shop.war"]
+  style n0 fill:#fff2b3,color:#000000
+  style n1 fill:#fff2b3,color:#000000
+  style n2 fill:#fff2b3,color:#000000
+  style n3 fill:#cfe8ff,color:#000000
+  style n4 fill:#cfe8ff,color:#000000
+  style n5 fill:#cfe8ff,color:#000000
+  style n6 fill:#d4f0cf,color:#000000
+  style n7 fill:#d4f0cf,color:#000000
+  n3 --> n1
+  n4 -.-> n3
+  n1 -.-> n2
+  n4 -.-> n5
+  n6 --> n4
+  n7 -.-> n4
+  n1 --> n0
+  %% dslkit {"notation":"archimate","title":"Online order","nodes":{"n0":{"id":"client","word":"business-actor","color":"#fff2b3"},"n1":{"id":"order","word":"business-process","color":"#fff2b3"},"n2":{"id":"invoice","word":"business-object","color":"#fff2b3"},"n3":{"id":"ordering","word":"application-service","color":"#cfe8ff"},"n4":{"id":"shop","word":"application-component","color":"#cfe8ff"},"n5":{"id":"orders","word":"data-object","color":"#cfe8ff"},"n6":{"id":"server","word":"node","color":"#d4f0cf"},"n7":{"id":"war","word":"artifact","color":"#d4f0cf"}},"edges":["serving","realization","access","access","assignment","realization","serving"]}
