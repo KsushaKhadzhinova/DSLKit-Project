@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { parseArgs } from './args.js';
 import { CURRENT_DSL_VERSION, LEGACY_DSL_VERSION, isSupportedVersion, readDslVersion } from '../../site/js/utils/dsl-version.js';
 import { main, sizeOf } from './main.js';
+import { defaults as pngDefaults, rasterize, resetForTests } from './png.js';
 import { text } from './texts.js';
 import { templateFor } from '../../site/js/notations/index.js';
 
@@ -36,7 +37,7 @@ test('args: flags, values and positional parts', () => {
   const parsed = parseArgs(['render', 'a.dsl', '-f', 'svg', '--out', 'o.svg', '--lang', 'ru', '--json', '--standard']);
   assert.equal(parsed.command, 'render');
   assert.equal(parsed.file, 'a.dsl');
-  assert.deepEqual(parsed.options, { standard: true, json: true, help: false, version: false, format: 'svg', out: 'o.svg', lang: 'ru' });
+  assert.deepEqual(parsed.options, { standard: true, json: true, help: false, version: false, format: 'svg', out: 'o.svg', lang: 'ru', font: [] });
   assert.equal(parseArgs(['--lang', 'xx']).options.lang, 'en');
   assert.equal(parseArgs([]).command, '');
   assert.deepEqual(parseArgs(['--format']).error, { key: 'missingValue', name: '--format' });
@@ -135,7 +136,7 @@ test('render: usage and failure paths', async () => {
   const h = harness({ 'a.dsl': GOOD, 'b.dsl': BAD });
   assert.equal(await main(['render', 'a.dsl'], h.io), 2);
   assert.match(h.err[0], /format is not given/);
-  assert.equal(await main(['render', 'a.dsl', '--format', 'png'], h.io), 2);
+  assert.equal(await main(['render', 'a.dsl', '--format', 'gif'], h.io), 2);
   assert.equal(await main(['render', 'zz.dsl', '--format', 'svg'], h.io), 2);
   assert.equal(await main(['render', 'b.dsl', '--format', 'svg'], h.io), 1);
   assert.match(h.err.at(-1), /Not rendered/);
@@ -181,4 +182,82 @@ test('default io works on real files', async () => {
     process.stderr.write = originalErr;
   }
   assert.ok(lines.length >= 2);
+});
+
+test('render png: bytes from the rasterizer, fonts passed on, -o required', async () => {
+  const h = harness({ 'a.dsl': GOOD });
+  const calls = [];
+  h.io.png = async (svg, fonts) => {
+    calls.push({ svg, fonts });
+    return Buffer.from([137, 80, 78, 71]);
+  };
+  assert.equal(await main(['render', 'a.dsl', '--format', 'png'], h.io), 2);
+  assert.match(h.err.at(-1), /-o/);
+  assert.equal(await main(['render', 'a.dsl', '--format', 'png', '-o', 'o.png', '--font', 'a.ttf', '--font', 'b.ttf'], h.io), 0);
+  assert.deepEqual(h.written['o.png'], Buffer.from([137, 80, 78, 71]));
+  assert.match(calls[0].svg, /^<svg/);
+  assert.deepEqual(calls[0].fonts, ['a.ttf', 'b.ttf']);
+});
+
+test('render png: failures of the rasterizer give exit code 2', async () => {
+  const h = harness({ 'a.dsl': GOOD });
+  h.io.png = async () => {
+    throw Object.assign(new Error('x'), { key: 'pngMissing' });
+  };
+  assert.equal(await main(['render', 'a.dsl', '--format', 'png', '-o', 'o.png', '--lang', 'ru'], h.io), 2);
+  assert.match(h.err.at(-1), /@resvg\/resvg-wasm/);
+  h.io.png = async () => {
+    throw new Error('boom');
+  };
+  assert.equal(await main(['render', 'a.dsl', '--format', 'png', '-o', 'o.png'], h.io), 2);
+  assert.match(h.err.at(-1), /PNG export failed: boom/);
+});
+
+test('rasterize: explicit error without the package, with a bad font; the engine is started once', async () => {
+  resetForTests();
+  await assert.rejects(rasterize('<svg/>', [], { load: async () => Promise.reject(new Error('no')) }), { key: 'pngMissing' });
+  const started = [];
+  class Resvg {
+    constructor(svg, options) {
+      this.options = options;
+    }
+    render() {
+      return { asPng: () => Uint8Array.from([1, 2, 3]) };
+    }
+  }
+  const deps = {
+    load: async () => ({
+      initWasm: async (bytes) => started.push(bytes),
+      Resvg,
+    }),
+    wasm: () => 'wasm',
+    font: (path) => {
+      if (path === 'bad.ttf') throw new Error('missing');
+      return Buffer.from([9]);
+    },
+  };
+  await assert.rejects(rasterize('<svg/>', ['bad.ttf'], deps), { key: 'badFont' });
+  assert.deepEqual(await rasterize('<svg/>', ['ok.ttf'], deps), Uint8Array.from([1, 2, 3]));
+  await rasterize('<svg/>', [], deps);
+  assert.deepEqual(started, ['wasm']);
+  resetForTests();
+});
+
+test('rasterize: the default loader reports a missing package', async () => {
+  resetForTests();
+  await assert.rejects(rasterize('<svg/>'), (error) => error.key === 'pngMissing' || error.key === undefined);
+});
+
+test('rasterize: default readers read real files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dslkit-png-'));
+  const font = join(dir, 'f.ttf');
+  writeFileSync(font, 'abc');
+  assert.equal(pngDefaults.font(font).toString(), 'abc');
+  let wasm = null;
+  try {
+    wasm = pngDefaults.wasm();
+  } catch {
+    wasm = null; // the optional package is not installed here
+  }
+  assert.ok(wasm === null || wasm.length > 0);
 });
