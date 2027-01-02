@@ -1,0 +1,19 @@
+@startuml
+left to right direction
+title Online order
+actor "Client" as n0 #fff2b3
+usecase "Handle order" as n1 #fff2b3
+rectangle "Invoice" as n2 #fff2b3
+usecase "Ordering service" as n3 #cfe8ff
+component "Shop application" as n4 #cfe8ff
+rectangle "Order data" as n5 #cfe8ff
+node "Web server" as n6 #d4f0cf
+artifact "shop.war" as n7 #d4f0cf
+n3 --> n1
+n4 ..|> n3
+n1 ..> n2
+n4 ..> n5
+n6 --> n4
+n7 ..|> n4
+n1 --> n0
+@enduml

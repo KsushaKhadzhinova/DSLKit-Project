@@ -439,6 +439,59 @@ relationship Клиент 1:N Заказ "оформляет"
 relationship Заказ N:M Товар "содержит"
 ```
 
+### ArchiMate 3.2 — enterprise architecture (experimental)
+
+- Header: `diagram archimate`
+- Elements: `business-actor`, `business-role`, `business-process`, `business-service`, `business-object`, `application-component`, `application-service`, `application-interface`, `data-object`, `node`, `system-software`, `technology-service`, `artifact`
+- Links: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`
+- Export: graphviz, mermaid, plantuml
+
+An experimental notation: the rules are named after ArchiMate 3.2 (The Open Group), the clauses are not confirmed. Layers: business (`business-actor`, `business-role`, `business-process`, `business-service`, `business-object`), application (`application-component`, `application-service`, `application-interface`, `data-object`), technology (`node`, `system-software`, `technology-service`, `artifact`). The layer sets the default colour, `color=#rrggbb` changes it.
+
+Relationships: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`. Warnings: composition, aggregation and specialization across layers, serving that points up the stack, triggering or flow not between processes and services. Error: access that does not end at a passive element (business object, data object, artifact).
+
+Example:
+
+```
+diagram archimate "Online order"
+business-actor client "Client"
+business-process order "Handle order"
+business-object invoice "Invoice"
+application-service ordering "Ordering service"
+application-component shop "Shop application"
+data-object orders "Order data"
+node server "Web server"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
+The same example in Russian:
+
+```
+diagram archimate "Онлайн-заказ"
+business-actor client "Клиент"
+business-process order "Оформление заказа"
+business-object invoice "Счёт"
+application-service ordering "Услуга заказа"
+application-component shop "Приложение магазина"
+data-object orders "Данные заказов"
+node server "Веб-сервер"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
 ### BPMN — business processes
 
 - Header: `diagram bpmn`
