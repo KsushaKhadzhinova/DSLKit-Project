@@ -5,10 +5,10 @@ export const createHistory = (max = HISTORY_MAX) => {
   let past = [];
   let future = [];
   return {
-    // Remembers the state before a change; the same state twice in a row is kept once. A new change drops the redo.
+    // Remembers the state before a change; the same state twice in a row is kept once. A new change drops the redo, the same state does not.
     record(snapshot) {
-      future = [];
       if (past[past.length - 1] === snapshot) return;
+      future = [];
       past.push(snapshot);
       if (past.length > max) past = past.slice(past.length - max);
     },

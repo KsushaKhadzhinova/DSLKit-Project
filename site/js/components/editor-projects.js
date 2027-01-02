@@ -468,14 +468,16 @@ export const initEditorProjects = ({
       showTheirs(theirs);
     }
   };
+  // The mode and the text style of the code stay with it when the conflict is answered with "keep mine" or "copy".
+  const keepStyle = ({ source }) => ({ mode: isFreeSource(source) ? 'free' : 'strict', textStyle: page.dataset.textStyle });
   const resolveConflict = async (theirs, mine, remote = null) => {
     if (asking) return;
     const answer = await askConflict(SAFETY.conflict[lang], theirs, mine, project.rev);
     if (answer === 'mine') {
       if (remote) server.sync.rebase(project.id, remote.remoteRev);
-      finish(store.save({ id: project.id, ...mine, force: true }), mine);
+      finish(store.save({ id: project.id, ...mine, ...keepStyle(mine), force: true }), mine);
     } else if (answer === 'copy') {
-      const copy = store.save({ ...mine, title: copyTitle(mine.title, SAFETY.copySuffix[lang]) });
+      const copy = store.save({ ...mine, ...keepStyle(mine), title: copyTitle(mine.title, SAFETY.copySuffix[lang]) });
       if (remote) server.sync.accept(project.id, theirs, remote.remoteRev);
       finish(copy, mine);
     } else if (answer === 'theirs') {

@@ -455,3 +455,11 @@ test('1: the 31st draft of the editor shows a toast about the removed oldest dra
     );
   }
 });
+
+test('2: keep mine and a copy keep the free mode of the code', async () => {
+  const free = 'diagram idef0 "A"\n// dslkit-mode: free\nbox a "A"';
+  const kept = await twoTabs('mine');
+  kept.tab.type(free);
+  await kept.tab.flush();
+  assert.equal(createProjectStore({ storage: kept.storage }).get(kept.id).mode, 'free');
+});
