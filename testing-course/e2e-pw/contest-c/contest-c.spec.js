@@ -1,6 +1,5 @@
 // Contest C (user scenarios). Optional suite: not part of npm test, the device matrix or the default config.
-// Each test describes the behaviour a user expects. test.fail() marks a defect that exists today: when the defect is fixed the
-// test starts to pass, Playwright reports "expected to fail", and the marker is to be removed.
+// Each test describes the behaviour a user expects. the defects found earlier are fixed, so the tests run as ordinary ones.
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ context }) => {
@@ -16,7 +15,7 @@ test.beforeEach(async ({ context }) => {
 // C-01. A guest opens a starter from the home page, edits it, sees "Saved" and reloads the page (F5, or a mobile browser that discarded the tab).
 // The edit is in localStorage (dslkit.drafts, slot "new"), the status says "Saved", but nothing offers it back: offerDraft() in
 // editor-projects.js returns early for every address with ?template=, and every starter link of the site has it.
-test.fail('C-01 an edit of a starter survives a reload, or the draft is offered back', async ({ page }) => {
+test('C-01 an edit of a starter survives a reload, or the draft is offered back', async ({ page }) => {
   await page.goto('/app/editor.html?template=dfd');
   const code = page.locator('textarea.code__input');
   await expect(code).toBeVisible();
@@ -31,7 +30,7 @@ test.fail('C-01 an edit of a starter survives a reload, or the draft is offered 
 });
 
 // C-02. The same in English.
-test.fail('C-02 (en) an edit of a starter survives a reload, or the draft is offered back', async ({ page }) => {
+test('C-02 (en) an edit of a starter survives a reload, or the draft is offered back', async ({ page }) => {
   await page.goto('/en/app/editor.html?template=dfd');
   const code = page.locator('textarea.code__input');
   await expect(code).toBeVisible();

@@ -401,17 +401,21 @@ test('a draft of a template of the user has its own slot, and a project of the o
   assert.equal(createProjectStore({ storage }).get('old').source, 'changed');
 });
 
-test('1: a starter picked in the address (?template=) is not put behind the draft of an earlier new diagram', async () => {
+test('1: a draft of the new slot is offered back for a starter of the address (?template=), never applied silently', async () => {
   const storage = memory();
   createDraftStore({ storage }).set('new', 'left over from before');
-  const page = open({ storage, search: '?template=erd' });
+  const page = open({ storage, search: '?template=erd', answers: ['discard'] });
   await tick();
-  assert.equal(page.asked.length, 0);
+  assert.equal(page.asked.length, 1);
   assert.notEqual(page.code(), 'left over from before');
-  assert.ok(createDraftStore({ storage }).get('new'), 'the draft is not deleted');
-  const plain = open({ storage, answers: ['restore'] });
+  assert.equal(createDraftStore({ storage }).get('new'), null);
+  const restored = (() => {
+    const s = memory();
+    createDraftStore({ storage: s }).set('new', 'left over from before');
+    return open({ storage: s, search: '?template=erd', answers: ['restore'] });
+  })();
   await tick();
-  assert.equal(plain.asked.length, 1);
+  assert.equal(restored.code(), 'left over from before');
 });
 
 test('3: the refusal toast offers the text as a file, so typed code is never lost (UI-12)', async () => {
