@@ -180,6 +180,22 @@ describe('registration with a confirmed email', () => {
     assert.equal((await s.api('POST', '/api/auth/login', { body: { email: body.email, password } })).status, 200);
   });
 
+  test('after a reset confirmed the address, the old confirmation link is dead and gives no session', async () => {
+    const body = sign();
+    await register(body);
+    const confirmToken = tokenOf(mailsTo(body.email, 'confirm')[0]);
+    s.clock.advance(1000);
+    await s.api('POST', '/api/auth/password-reset/request', { body: { email: body.email } });
+    const reset = s.mails.findLast((m) => m.to === body.email);
+    const password = strongPassword();
+    assert.equal((await s.api('POST', '/api/auth/password-reset/confirm', { body: { token: tokenOf(reset), password } })).status, 204);
+    const late = await s.api('POST', CONFIRM, { body: { token: confirmToken, password: strongPassword() } });
+    assert.equal(late.status, 400);
+    assert.equal(late.body.error.code, 'invalid_confirm_token');
+    assert.equal(late.body.accessToken, undefined);
+    assert.equal((await s.api('POST', '/api/auth/login', { body: { email: body.email, password } })).status, 200);
+  });
+
   test('accounts that never confirmed are removed after the days given, with their links', async () => {
     const body = sign();
     await register(body);
