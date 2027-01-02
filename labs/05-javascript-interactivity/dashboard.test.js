@@ -54,7 +54,7 @@ test('every other notation can be chosen from the list, and the list follows the
   initDashboard({ root: document, storage: memory() });
   const others = document.querySelector('#notation-filter');
   const values = [...others.options].map((option) => option.value).filter(Boolean);
-  assert.equal(values.length, 34);
+  assert.equal(values.length, 35);
   assert.ok(!values.includes('erd') && values.includes('uml-class') && values.includes('petri'));
   others.value = 'uml-class';
   others.dispatchEvent(new window.Event('change', { bubbles: true }));

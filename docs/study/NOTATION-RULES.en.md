@@ -123,7 +123,7 @@ Sources: [IBM, data flow diagram](https://www.ibm.com/think/topics/data-flow-dia
 
 **What the editor checks**
 
-- Primary key, repeated attributes, foreign keys, cardinality, unconnected entities.
+- Primary key, repeated attributes, foreign keys (existence and type match with the key), cardinality, repeated relationship, unconnected entities. A weak entity (`entity X weak`) must be related to a strong owner entity.
 
 Sources: [P. Chen, The Entity-Relationship Model, 1976](https://www.comp.nus.edu.sg/~lingtw/papers/tods76.chen.pdf)
 
@@ -475,3 +475,13 @@ Sources: [Nüttgens, Rump: EPC syntax and semantics](https://www.bwl.uni-hamburg
 **What the editor checks**
 
 - One root, one parent per block, loops, blocks outside the tree, effort as a number (errors); parts of a work package, a cut into one part, a deliverable without packages, the sum of effort, the numbering of codes (warnings).
+
+## ArchiMate 3.2 (`archimate`, experimental)
+
+**Rules**
+
+- Source: the ArchiMate 3.2 specification (The Open Group), clauses not confirmed against the text of the standard. Three core layers: business, application, technology; composition, aggregation and specialization stay inside a layer, serving goes from a lower layer to an upper one, access ends at a passive element, triggering and flow join behaviour elements.
+
+**What the editor checks**
+
+- Layers of relationships, direction of serving, target of access, ends of triggering and flow, isolated elements.
