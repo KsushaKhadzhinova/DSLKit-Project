@@ -37,6 +37,7 @@ test('the language follows the title unless it is named', () => {
   assert.equal(languageOf('Заказ'), 'ru');
   assert.equal(languageOf('Order'), 'en');
   assert.equal(languageOf('Order', 'ru'), 'ru');
+  assert.equal(languageOf('Order', 'xx'), 'ru');
   assert.equal(languageOf(undefined), 'en');
 });
 
