@@ -36,7 +36,6 @@ export const initCanvasDrag = ({ root = document } = {}) => {
     page.dispatchEvent(new CustomEvent('dslkit:run', { bubbles: true }));
     return true;
   };
-  const move = (id, x, y) => moveMany([{ id, x, y }]);
   // The blocks that move together with a pressed one: the chosen group when the block belongs to it.
   const groupOf = (node) => {
     const chosen = [...remote.querySelectorAll(`${NODE}.notation__node--picked`)];
@@ -120,5 +119,5 @@ export const initCanvasDrag = ({ root = document } = {}) => {
     refocus = node.dataset.id;
     moveMany(groupOf(node).map((item) => ({ id: item.dataset.id, x: centre(item).x + direction[0] * step, y: centre(item).y + direction[1] * step })));
   });
-  return { move, moveMany, isDragging: () => drag !== null };
+  return { moveMany, isDragging: () => drag !== null };
 };

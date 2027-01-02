@@ -1887,6 +1887,7 @@
   position: fixed;
   z-index: 5;
   border: 1px dashed var(--color-primary);
+  background: transparent;
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
   pointer-events: none;
 }

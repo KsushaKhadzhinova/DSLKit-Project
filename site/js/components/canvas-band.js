@@ -12,7 +12,7 @@ export const initCanvasBand = ({ root, remote, connecting, onBand }) => {
   let swallow = false;
   remote.addEventListener('pointerdown', (/** @type {any} */ event) => {
     swallow = false;
-    const svg = event.target.closest?.('svg');
+    const svg = event.target.closest('svg');
     if (!event.shiftKey || connecting() || event.button > 0 || event.pointerType === 'touch' || remote.dataset.pan || !svg) return;
     if (event.target.closest(`${NODE}, .notation__edge-hit`)) return;
     band = { x: event.clientX, y: event.clientY, box: null };

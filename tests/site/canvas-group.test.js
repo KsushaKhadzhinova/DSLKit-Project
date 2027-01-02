@@ -306,3 +306,15 @@ test('with Space held a Shift drag still pans the canvas, and does not draw a fr
   fire(remote, 'keyup', { key: ' ', code: 'Space' });
   assert.equal(document.querySelector('.canvas__band'), null);
 });
+
+test('Delete on a block outside the group removes only that block; Alt or Meta with Shift+arrow is not the selection', () => {
+  const ctx = setup();
+  group(ctx);
+  ctx.fire(ctx.node('s'), 'keydown', { key: 'ArrowRight', shiftKey: true, altKey: true });
+  ctx.fire(ctx.node('s'), 'keydown', { key: 'ArrowRight', shiftKey: true, metaKey: true });
+  ctx.fire(ctx.node('s'), 'keydown', { key: 'a', shiftKey: true });
+  assert.deepEqual(ctx.picked(), ['s', 't']);
+  ctx.fire(ctx.node('e'), 'keydown', { key: 'Delete' });
+  assert.ok(!ctx.code().includes('end e'));
+  assert.ok(ctx.code().includes('start s'));
+});
