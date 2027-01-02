@@ -34,7 +34,13 @@ function cors(allowed) {
     // The value sent back is the configured entry itself, never the text of the request header.
     const origin = allowed.find((entry) => entry === req.headers.origin);
     const ok = origin !== undefined;
-    if (ok) res.set({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true' });
+    if (ok)
+      res.set({
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Credentials': 'true',
+        // Without this the browser hides these headers from the page script on cross-origin responses.
+        'Access-Control-Expose-Headers': 'Retry-After,X-Request-Id',
+      });
     if (req.method === 'OPTIONS' && req.headers['access-control-request-method']) {
       if (ok) {
         res.set({
