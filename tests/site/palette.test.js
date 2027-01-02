@@ -189,7 +189,7 @@ const COUNTS = {
   gantt: 3,
 };
 
-test('the palette of every one of the 39 notations has the expected number of cards, each with a Russian and an English name', () => {
+test('the palette of every one of the notations has the expected number of cards, each with a Russian and an English name', () => {
   assert.deepEqual(Object.keys(COUNTS).sort(), Object.keys(NOTATIONS).sort());
   Object.entries(COUNTS).forEach(([key, count]) => {
     const items = paletteFor(key);
