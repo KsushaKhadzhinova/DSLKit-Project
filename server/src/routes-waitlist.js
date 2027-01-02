@@ -3,7 +3,7 @@ const { randomUUID } = require('node:crypto');
 const { Router } = require('express');
 const { badRequest } = require('./errors');
 const { requireAction } = require('./middleware');
-const { parseListQuery } = require('./schema');
+const { parseListQuery, hasControl } = require('./schema');
 
 const NOTATIONS = new Set(['idef0', 'dfd', 'erd', 'bpmn', 'uml', 'petri']);
 const LANGUAGES = new Set(['ru', 'en']);
@@ -24,6 +24,8 @@ function input(body) {
     team > 500 ||
     typeof comment !== 'string' ||
     comment.length > 500 ||
+    hasControl(comment, 'text') ||
+    hasControl(email) ||
     consent !== true ||
     !LANGUAGES.has(language)
   ) {

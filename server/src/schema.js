@@ -8,6 +8,11 @@ const NOTATION_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const CONTROL_RE = /[\p{C}]/u;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// NUL is never accepted: Postgres rejects it in text columns and the request would end in a 500.
+// 'line' (default): no control characters; 'text': \n \r \t allowed (diagram text); 'nul': only NUL is refused (passwords).
+const CONTROL = { line: /\p{Cc}/u, text: /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/u, nul: /\u0000/ };
+const hasControl = (v, mode = 'line') => CONTROL[mode].test(v);
+
 const bytes = (s) => Buffer.byteLength(s, 'utf8');
 
 const email = (v) => {
@@ -56,8 +61,8 @@ const SCHEMAS = {
   },
   login: { email: { rule: plain(limits.emailMax), required: true }, password: { rule: plain(200), required: true } },
   resetRequest: { email: { rule: email, required: true }, language: { rule: oneOf('ru', 'en'), default: 'ru' } },
-  resetConfirm: { token: { rule: plain(200), required: true }, password: { rule: password, required: true } },
-  confirmEmail: { token: { rule: plain(200), required: true }, password: { rule: password, required: true } },
+  resetConfirm: { token: { rule: plain(200), required: true }, password: { rule: password, ctl: 'nul', required: true } },
+  confirmEmail: { token: { rule: plain(200), required: true }, password: { rule: password, ctl: 'nul', required: true } },
   confirmResend: { email: { rule: email, required: true }, language: { rule: oneOf('ru', 'en'), default: 'ru' } },
   deleteAccount: { password: { rule: plain(200), required: true } },
   token: { refreshToken: { rule: plain(200) } },
@@ -67,8 +72,8 @@ const SCHEMAS = {
     mode: { rule: oneOf('strict', 'free'), default: 'strict' },
     textStyle: { rule: textStyle },
     kind: { rule: oneOf('diagram', 'board'), default: 'diagram' },
-    description: { rule: free(limits.descriptionMax), default: '' },
-    source: { rule: free(limits.boardSourceMax), default: '' },
+    description: { rule: free(limits.descriptionMax), ctl: 'text', default: '' },
+    source: { rule: free(limits.boardSourceMax), ctl: 'text', default: '' },
     visibility: { rule: oneOf('private', 'shared'), default: 'private' },
     clientId: { rule: plain(64) },
   },
@@ -77,8 +82,8 @@ const SCHEMAS = {
     notation: { rule: notation },
     mode: { rule: oneOf('strict', 'free') },
     textStyle: { rule: textStyle },
-    description: { rule: free(limits.descriptionMax) },
-    source: { rule: free(limits.boardSourceMax) },
+    description: { rule: free(limits.descriptionMax), ctl: 'text' },
+    source: { rule: free(limits.boardSourceMax), ctl: 'text' },
     visibility: { rule: oneOf('private', 'shared') },
     baseRev: { integer: true },
   },
@@ -108,6 +113,7 @@ function validateBody(body, schemaName, { requireAny = false } = {}) {
       if (Number.isSafeInteger(raw) && raw >= 0) value[field] = raw;
       else details.push({ field, message: 'must be a non-negative integer' });
     } else if (typeof raw !== 'string') details.push({ field, message: 'must be a string' });
+    else if (hasControl(raw, def.ctl)) details.push({ field, message: 'contains forbidden control characters' });
     else {
       const res = def.rule(raw);
       if (res.error) details.push({ field, message: res.error });
@@ -141,6 +147,7 @@ function parseListQuery(query, { sorts = [], extra = [], pageSizeMax = limits.pa
   const pageSize = intParam(query.pageSize, 'pageSize', 1, pageSizeMax, Math.min(limits.pageSizeDefault, pageSizeMax));
   single('q');
   const q = typeof query.q === 'string' ? query.q : '';
+  if (hasControl(q)) throw bad('q', 'contains forbidden control characters');
   if (q.length > limits.searchMax) throw bad('q', `at most ${limits.searchMax} characters`);
   const sort = single('sort') ?? sorts[0];
   if (sorts.length && !sorts.includes(sort)) throw bad('sort', `one of ${sorts.join(', ')}`);
@@ -151,4 +158,4 @@ function parseListQuery(query, { sorts = [], extra = [], pageSizeMax = limits.pa
 
 const isUuid = (v) => typeof v === 'string' && UUID_RE.test(v);
 
-module.exports = { validateBody, parseListQuery, isUuid, rules: { email, password } };
+module.exports = { validateBody, parseListQuery, isUuid, hasControl, rules: { email, password } };
