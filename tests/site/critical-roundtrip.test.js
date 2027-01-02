@@ -17,7 +17,7 @@ const entities = (model) =>
 const links = (model) => (model.edges ?? model.messages ?? []).map((item) => `${item.from}>${item.to}`).length;
 
 test('the site offers 39 notations', () => {
-  assert.equal(NOTATION_KEYS.length, 39);
+  assert.equal(NOTATION_KEYS.length, 40);
 });
 
 for (const key of NOTATION_KEYS) {
