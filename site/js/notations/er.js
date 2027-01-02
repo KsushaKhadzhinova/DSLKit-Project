@@ -43,7 +43,14 @@ export const parseEr = (lines, header, cfg) => {
     } else if ((match = ENTITY.exec(line))) {
       const flags = match[3].split(/\s+/).filter(Boolean);
       const known = model.entities.find((entity) => entity.id === match[1]);
-      const entity = { id: match[1], label: unquote(match[2] ?? match[1]), attrs: [], dependent: flags.includes('dependent'), line: n };
+      const entity = {
+        id: match[1],
+        label: unquote(match[2] ?? match[1]),
+        attrs: [],
+        dependent: flags.includes('dependent'),
+        weak: flags.includes('weak'),
+        line: n,
+      };
       if (match[4]) entity.pos = match[4].trim().slice(4);
       if (flags.some((flag) => !cfg.flags.includes(flag))) model.problems.push(problem(n, 'error', 'syntax', { text: line }));
       else if (known) model.problems.push(problem(n, 'error', 'duplicate', { id: match[1], first: known.line }));
@@ -99,7 +106,7 @@ const toDot = (model) => {
   if (model.title) lines.push(`  label=${quoteDot(model.title)};`, '  labelloc=t;');
   model.entities.forEach((entity) => {
     const rows = entity.attrs.map((attr) => `<TR><TD ALIGN="LEFT">${escapeXml(rowText(attr))}</TD></TR>`).join('');
-    const style = entity.dependent ? ' STYLE="ROUNDED"' : '';
+    const style = entity.dependent || entity.weak ? ' STYLE="ROUNDED"' : '';
     lines.push(
       `  ${alias.get(entity.id)} [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0"${style}><TR><TD BGCOLOR="#e2e8f0"><B>${escapeXml(entity.label)}</B></TD></TR>${rows}</TABLE>>];`,
     );
@@ -253,12 +260,49 @@ const erStatement = (line, n, model) => {
   return true;
 };
 
+// A weak entity (flag `weak`) is identified through its owner: it needs a relationship to a strong entity.
+const weakOwner = (model) =>
+  model.entities
+    .filter((entity) => entity.weak)
+    .filter(
+      (entity) =>
+        !model.relations.some((relation) => {
+          const other = relation.from === entity.id ? relation.to : relation.to === entity.id ? relation.from : null;
+          return other !== null && other !== entity.id && !model.entities.find((item) => item.id === other)?.weak;
+        }),
+    )
+    .map((entity) => problem(entity.line, 'error', 'erd-weak-owner', { id: entity.id }));
+
+// A foreign key takes the type of the single primary key it points to.
+const fkTypes = (model) =>
+  model.entities.flatMap((entity) =>
+    entity.attrs
+      .filter((attr) => attr.ref)
+      .flatMap((attr) => {
+        const keys = keysOf(model.entities.find((item) => item.id === attr.ref) ?? { attrs: [] });
+        return keys.length === 1 && keys[0].type.toLowerCase() !== attr.type.toLowerCase()
+          ? [problem(attr.line, 'warning', 'erd-fk-type', { id: entity.id, name: attr.name, ref: attr.ref, type: keys[0].type })]
+          : [];
+      }),
+  );
+
+// Two relationships between the same pair of entities (in either direction) are usually a slip.
+const repeated = (model) => {
+  const seen = new Set();
+  return model.relations.flatMap((relation) => {
+    const key = [relation.from, relation.to].sort().join('\n');
+    const again = seen.has(key);
+    seen.add(key);
+    return again ? [problem(relation.line, 'warning', 'erd-dup-relation', { from: relation.from, to: relation.to })] : [];
+  });
+};
+
 export const erd = (lines, header) =>
   parseEr(lines, header, {
     notation: 'erd',
-    flags: [],
+    flags: ['weak'],
     statement: erStatement,
-    validate: (model) => [...noKey(model, 'error'), ...idle(model)],
+    validate: (model) => [...noKey(model, 'error'), ...weakOwner(model), ...fkTypes(model), ...repeated(model), ...idle(model)],
   });
 
 // IDEF1 keeps the information model light: keys are advised, not required.
