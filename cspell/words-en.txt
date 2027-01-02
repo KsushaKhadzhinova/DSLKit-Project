@@ -487,3 +487,4 @@ floa
 doub
 upsert
 dateonly
+precheck

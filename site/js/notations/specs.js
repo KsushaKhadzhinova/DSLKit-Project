@@ -45,6 +45,19 @@ export const isolated = (model, skip) => {
 
 export const kindMap = (model) => new Map(model.nodes.map((node) => [node.id, node.kind]));
 
+// Warns about every element of a kind whose label repeats that of an earlier element of the same kind.
+const duplicates = (model, kind, code) => {
+  const seen = new Map();
+  return model.nodes
+    .filter((node) => node.kind === kind)
+    .flatMap((node) => {
+      const key = node.label.trim().toLowerCase();
+      const first = seen.get(key);
+      seen.set(key, first ?? node.id);
+      return first === undefined ? [] : [problem(node.line, 'warning', code, { id: node.id, other: first })];
+    });
+};
+
 // ---------- DFD (Yourdon / Gane-Sarson) ----------
 const PROCESS_NUMBER = /^\d+(?:\.\d+)*$/;
 const STORE_NUMBER = /^D\d+$/;
@@ -90,6 +103,7 @@ export const dfd = defineGraph({
         if (ins === 0 && outs > 0) out.push(problem(node.line, 'error', 'dfd-miracle', { id: node.id }));
         if (outs === 0 && ins > 0) out.push(problem(node.line, 'error', 'dfd-black-hole', { id: node.id }));
       });
+    out.push(...duplicates(model, 'process', 'dfd-dup-process'));
     return [...out, ...isolated(model, [])];
   },
 });
@@ -237,6 +251,14 @@ export const petri = defineGraph({
     model.nodes
       .filter((node) => 'tokens' in node.attrs && !/^\d+$/.test(String(node.attrs.tokens)))
       .forEach((node) => out.push(problem(node.line, 'error', 'petri-tokens', { id: node.id, value: node.attrs.tokens })));
+    const deg = degrees(model);
+    model.nodes
+      .filter((node) => node.kind === 'transition')
+      .forEach((node) => {
+        const { in: ins, out: outs } = deg.get(node.id);
+        if (ins === 0 && outs > 0) out.push(problem(node.line, 'info', 'petri-transition-no-input', { id: node.id }));
+        if (outs === 0 && ins > 0) out.push(problem(node.line, 'info', 'petri-transition-no-output', { id: node.id }));
+      });
     return [...out, ...isolated(model, [])];
   },
 });
@@ -464,6 +486,7 @@ export const idef3 = defineGraph({
       flow.filter((edge) => edge.from === current && !reached.has(edge.to)).forEach((edge) => (reached.add(edge.to), queue.push(edge.to)));
     }
     if (model.nodes.some((node) => node.kind !== 'referent') && starts.length === 0) out.push(problem(1, 'error', 'idef3-no-start', {}));
+    out.push(...duplicates(model, 'uob', 'idef3-dup-label'));
     model.nodes
       .filter((node) => node.kind !== 'referent' && !reached.has(node.id))
       .forEach((node) => out.push(problem(node.line, 'error', 'flow-unreachable', { id: node.id })));
