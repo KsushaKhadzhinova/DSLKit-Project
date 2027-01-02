@@ -230,3 +230,20 @@ test('a DSLKit text with an unknown notation is refused, a known one passes (sec
   assert.deepEqual(importDiagram('diagram nonsense "x"\na -> b'), { ok: false, reason: 'bad-header' });
   assert.equal(importDiagram('diagram bpmn "x"\nstart s').ok, true);
 });
+
+test('sequence import of 4000 lines with many participants stays linear', () => {
+  const build = (head, tail) => {
+    const rows = [head];
+    for (let i = 0; i < 4000; i += 1) rows.push(`P${i} ->> Q${i}: m${i}`);
+    return rows.concat(tail).join('\n');
+  };
+  const cases = [build('sequenceDiagram', []), build('@startuml', ['@enduml'])];
+  cases.forEach((text) => {
+    const started = Date.now();
+    const result = importDiagram(text);
+    const elapsed = Date.now() - started;
+    assert.equal(result.ok, true);
+    // Quadratic code needed 25 s for this input; a linear pass is several times faster, so 15 s leaves room for a slow CI runner.
+    assert.ok(elapsed < 15000, `import took ${elapsed} ms`);
+  });
+});

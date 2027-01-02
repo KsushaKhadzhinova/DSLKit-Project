@@ -12,6 +12,8 @@ const SKIPPED_FLOW = /^(subgraph|end|classDef|class|style|linkStyle|click|direct
 const SKIPPED_STATE = /^(note|direction|hide|skinparam|--|state\s+\S+\s*\{|.*<<.*>>)/i;
 const PARTICIPANT_WORD = '(participant|actor|boundary|control|entity|database|collections|queue)';
 
+const PARTICIPANT_LINE = new RegExp(`^${PARTICIPANT_WORD}\\s+(.+)$`, 'i');
+
 const sanitizeId = (raw) => {
   const id = String(raw)
     .replace(/^"|"$/g, '')
@@ -326,16 +328,35 @@ const importSequence = (lines, dialect) => {
   const participants = new Map();
   const messages = [];
   const skipped = [];
+  // label -> ids in declaration order: keeps the lookup of a quoted name constant instead of a scan of all participants.
+  const byLabel = new Map();
+  const order = new Map();
+  const index = (label, id) => {
+    const ids = byLabel.get(label) ?? [];
+    ids.push(id);
+    ids.sort((x, y) => order.get(x) - order.get(y));
+    byLabel.set(label, ids);
+  };
   const declare = (id, label, kind) => {
     const known = participants.get(id);
-    if (!known) participants.set(id, { label: label || id, kind });
-    else if (label) known.label = label;
+    if (!known) {
+      participants.set(id, { label: label || id, kind });
+      order.set(id, order.size);
+      index(label || id, id);
+    } else if (label && label !== known.label) {
+      byLabel.set(
+        known.label,
+        byLabel.get(known.label).filter((item) => item !== id),
+      );
+      known.label = label;
+      index(label, id);
+    }
   };
   // A quoted name that was declared with a short name means that participant.
   const resolve = (name) => {
     const label = cleanText(unquoted(name));
-    const declared = [...participants].find(([, item]) => item.label === label);
-    return { id: declared ? declared[0] : sanitizeId(name), label };
+    const declared = byLabel.get(label)?.[0];
+    return { id: declared ?? sanitizeId(name), label };
   };
   const stack = [];
   // A participant that is named in a statement without a declaration is declared on the spot.
@@ -349,7 +370,7 @@ const importSequence = (lines, dialect) => {
     // Mermaid declares a created participant in the line "create participant X": here it is a plain declaration.
     const line = source.replace(/^create\s+(?=(?:participant|actor)\b)/i, '');
     if (/^(sequenceDiagram|title\b)/i.test(line)) return;
-    const word = new RegExp(`^${PARTICIPANT_WORD}\\s+(.+)$`, 'i').exec(line);
+    const word = PARTICIPANT_LINE.exec(line);
     if (word) {
       const kind = word[1].toLowerCase() === 'actor' ? 'actor' : 'participant';
       const rest = word[2].trim();
