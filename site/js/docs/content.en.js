@@ -23,7 +23,8 @@ Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML
 kinds (class, object, component, deployment, package, use case, activity,
 state, sequence, communication, timing and others), node trees, mind maps,
 organisation charts, C4, network diagrams, decision trees, PERT, RACI
-matrices, WBS and eEPC.
+matrices, WBS, Gantt
+charts and eEPC.
 
 ## What the code looks like
 
@@ -1186,6 +1187,40 @@ slots.
 - An arc to an unknown element: "Unknown element".
 - A transition without incoming arcs is a source of tokens: check that this
   is intended.`,
+    },
+    {
+      id: 'gantt-plan',
+      title: 'A Gantt chart',
+      body: `## Goal
+
+Plan a release with dependent tasks and a milestone.
+
+## Steps
+
+1. Tasks are declared with \`task\`, the length is \`days=N\`, the progress is \`done=0..100\`.
+2. A group is \`group\`; a task joins it with \`group=name\`.
+3. A milestone is \`milestone\`, a dependency is \`depends a -> b\`.
+
+\`\`\`
+diagram gantt "Release plan"
+group prep "Preparation"
+task design "Design" days=5 done=100 group=prep
+task build "Build" days=10 done=40 group=prep
+task test "Test" days=6
+milestone release "Release"
+depends design -> build
+depends build -> test
+depends test -> release
+\`\`\`
+
+## Expected result
+
+Task bars on a time scale: "Build" starts after "Design", the milestone "Release" stands at the end.
+
+## Typical mistakes
+
+- A dependency on an unknown task: "Unknown element".
+- A cycle of dependencies: the plan cannot be built.`,
     },
     {
       id: 'gost-flowchart',
