@@ -8,6 +8,7 @@ Russian version: [`CONTRIBUTING.md`](CONTRIBUTING.md).
    If the look of the diagrams changed, refresh the golden files in `labs/06-async-api-storage/golden/` and `golden-export/` with `UPDATE_GOLDEN=1 npm run test:golden` (review the diff).
    Parser property tests (fast-check, fixed seed) are in `labs/06-async-api-storage/notations-fuzz.test.js`; to go deeper locally: `FUZZ_RUNS=2000 FUZZ_SEED=<number> node --test <file>`.
    Property tests of the file importers (draw.io, Mermaid, Visio, JSON and others): `labs/05-javascript-interactivity/import-fuzz.test.js`, same `FUZZ_RUNS` and `FUZZ_SEED`.
+   Quick check with no heavy runs: `node ci/pr-precheck.mjs` (Prettier and `node --check` on changed files, LF endings, new workflows listed in `tools/ci-workflows.test.js`, notation count, AI marks in commits).
 4. Commits are made as the owner, in English, without tool or AI attribution.
 5. A pull request from the template. When the CI run of the branch is green, auto-merge merges it into `main`.
 6. Secrets only in `.env` on your own machine. Russian and English texts change together.
