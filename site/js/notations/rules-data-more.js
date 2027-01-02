@@ -314,6 +314,42 @@ export const MORE_RULES = [
     fix: { ru: 'Используйте 1:1, 1:N, N:1 или N:M', en: 'Use 1:1, 1:N, N:1 or N:M' },
   },
   {
+    id: 'erd-weak-owner',
+    notations: ['erd'],
+    level: 'error',
+    source: { doc: 'ERD: Chen 1976 (weak entity)', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Слабая сущность «{id}» не связана с сильной сущностью-владельцем',
+      en: 'Weak entity "{id}" is not related to a strong owner entity',
+    },
+    fix: {
+      ru: 'Добавьте связь слабой сущности с владельцем (без weak)',
+      en: 'Add a relationship from the weak entity to its owner (an entity without weak)',
+    },
+  },
+  {
+    id: 'erd-fk-type',
+    notations: ['erd'],
+    level: 'warning',
+    source: { doc: 'ERD: Chen 1976; relational model', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Тип внешнего ключа «{name}» в «{id}» не совпадает с ключом «{ref}» ({type})',
+      en: 'Type of foreign key "{name}" in "{id}" differs from the key of "{ref}" ({type})',
+    },
+    fix: { ru: 'Сделайте тип внешнего ключа таким же, как у первичного', en: 'Give the foreign key the type of the primary key' },
+  },
+  {
+    id: 'erd-dup-relation',
+    notations: ['erd'],
+    level: 'warning',
+    source: { doc: 'ERD: Chen 1976', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Связь между «{from}» и «{to}» объявлена повторно',
+      en: 'The relationship between "{from}" and "{to}" is declared again',
+    },
+    fix: { ru: 'Удалите повторную связь или объедините их', en: 'Remove the repeated relationship or merge them' },
+  },
+  {
     id: 'idef1-no-attrs',
     notations: ['idef1'],
     level: 'warning',
