@@ -2,6 +2,7 @@
 const { randomUUID } = require('node:crypto');
 const { Router } = require('express');
 const { badRequest, tooMany } = require('./errors');
+const { hasControl } = require('./schema');
 
 const KINDS = new Set(['bug', 'idea', 'question']);
 const LANGUAGES = new Set(['ru', 'en']);
@@ -18,7 +19,7 @@ function cleanTech(tech) {
   for (const key of TECH_KEYS) {
     const value = tech[key];
     if (value === undefined) continue;
-    if (typeof value !== 'string' || value.length > 200) throw badRequest('validation_failed', 'Invalid report');
+    if (typeof value !== 'string' || value.length > 200 || hasControl(value)) throw badRequest('validation_failed', 'Invalid report');
     kept[key] = value;
   }
   return JSON.stringify(kept);
@@ -32,11 +33,13 @@ function input(body) {
     typeof message !== 'string' ||
     message.trim().length < 1 ||
     message.length > MESSAGE_MAX ||
+    hasControl(message, 'text') ||
+    hasControl(mail) ||
     (email !== undefined && email !== null && typeof email !== 'string') ||
     (mail && (mail.length > 120 || !ADDRESS.test(mail))) ||
     consent !== true ||
     !LANGUAGES.has(language) ||
-    (diagram !== undefined && diagram !== null && (typeof diagram !== 'string' || diagram.length > DIAGRAM_MAX))
+    (diagram !== undefined && diagram !== null && (typeof diagram !== 'string' || diagram.length > DIAGRAM_MAX || hasControl(diagram, 'text')))
   ) {
     throw badRequest('validation_failed', 'Invalid report');
   }
