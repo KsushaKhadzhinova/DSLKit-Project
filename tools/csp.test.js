@@ -42,6 +42,8 @@ test('the local server, render.yaml and the headers of every static service send
   }
   assert.ok(site.includes('value: strict-origin-when-cross-origin'));
   assert.ok(site.includes('value: same-origin'));
+  assert.equal(SECURITY_HEADERS['Permissions-Policy'], 'camera=(), microphone=(), geolocation=(), payment=()');
+  assert.ok(site.includes(`value: ${SECURITY_HEADERS['Permissions-Policy']}`));
   assert.ok(site.includes('value: max-age=31536000; includeSubDomains'));
 });
 

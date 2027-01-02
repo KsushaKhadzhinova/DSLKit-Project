@@ -79,6 +79,7 @@ Once a month (on the 1st) the owner runs a restore-check: takes a fresh dump, re
 - Neon: check the history depth, extend it if wanted (paid), keep the connection string only in panels.
 - Render: Rollback and Manual Deploy, variable values (`DATABASE_URL`, `JWT_SECRET`, `RESEND_API_KEY`, `ADMIN_*`). The agent neither reads nor changes them.
 - Cloudflare: header rules for `dslkit.app`, DNS, cache (see `docs/audit/SERVER-HEADERS-2026-12-19.md`, a local document).
+- T024 (headers): on 2027-01-01 `dslkit.app` sends HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, but no `Content-Security-Policy` and no `Cross-Origin-Opener-Policy`, although `render.yaml` (service `dslkit-site`) sets them. Owner: in Render open dslkit-site, Settings, Headers, compare with `render.yaml` (Blueprint sync) and run Manual Deploy; then purge the Cloudflare cache (Purge Everything) and check `curl -sI https://dslkit.app/`. If Cloudflare strips or overrides the headers, add a Transform Rule with the CSP and COOP from `tools/csp.js`. The API (`api.dslkit.app`) now also sends COOP, CORP and Permissions-Policy.
 - GitHub: ruleset and Actions secrets.
 
 ## Plans, no paid feature enabled
