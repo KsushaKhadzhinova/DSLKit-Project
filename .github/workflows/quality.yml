@@ -3,6 +3,7 @@ name: Quality
 # The main checks stay in ci.yml; this file is separate so that the two can change independently.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 # The token of the workflow may only read the code: a compromised step cannot push or change settings.

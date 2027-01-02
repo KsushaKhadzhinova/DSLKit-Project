@@ -2,6 +2,7 @@ name: Guard
 # Nothing unclear gets in: no secrets, personal or generated files, no huge blobs, no tool or AI attribution in commit messages.
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
