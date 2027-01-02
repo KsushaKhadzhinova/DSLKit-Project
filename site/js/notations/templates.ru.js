@@ -436,6 +436,22 @@ answer q1 -> q2 "да"
 answer q1 -> sqlite "нет"
 answer q2 -> pg "да"
 answer q2 -> mongo "нет"`,
+  archimate: `diagram archimate "Онлайн-заказ"
+business-actor client "Клиент"
+business-process order "Оформление заказа"
+business-object invoice "Счёт"
+application-service ordering "Услуга заказа"
+application-component shop "Приложение магазина"
+data-object orders "Данные заказов"
+node server "Веб-сервер"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client`,
   epc: `diagram epc "Обработка заказа"
 event e1 "Заказ получен"
 function f1 "Проверить заказ"
