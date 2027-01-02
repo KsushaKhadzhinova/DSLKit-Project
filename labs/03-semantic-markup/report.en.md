@@ -291,8 +291,15 @@ Semantic markup is created for the DSLKit home page and the related pages: Russi
               <a class="card__link" href="app/editor.html?template=petri">Открыть сеть Петри</a>
             </article>
           </li>
+          <li class="cards__item" data-status="beta">
+            <article class="card">
+              <h3 class="card__title">DMN: Требования к решениям</h3>
+              <p class="card__text">Решения, входные данные, модели знаний (экспериментальная).</p>
+              <a class="card__link" href="app/editor.html?template=dmn">Открыть DMN</a>
+            </article>
+          </li>
         </ul>
-        <p class="section__more"><a class="card__link" href="app/docs.html">Все 39 нотаций</a></p>
+        <p class="section__more"><a class="card__link" href="app/docs.html">Все 40 нотаций</a></p>
       </section>
 
       <section class="section" id="how" aria-labelledby="how-title">

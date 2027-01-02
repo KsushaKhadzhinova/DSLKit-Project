@@ -42,6 +42,7 @@
     "idef",
     "startuml",
     "nodetree",
-    "dateonly"
+    "dateonly",
+    "dmn"
   ]
 }

@@ -178,6 +178,7 @@ const COUNTS = {
   mindmap: 2,
   orgchart: 2,
   nodetree: 2,
+  dmn: 4,
   c4: 9,
   network: 6,
   decision: 3,

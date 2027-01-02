@@ -1,0 +1,16 @@
+flowchart LR
+  n0(["Application"])
+  n1(["Credit history"])
+  n2["Assess risk"]
+  n3["Check for fraud"]
+  n4["Approve the loan"]
+  n5[/"Lending policy"\]
+  n6>"Bank regulation"]
+  n0 --> n2
+  n1 --> n2
+  n0 --> n3
+  n2 --> n4
+  n3 --> n4
+  n5 -.-> n4
+  n6 -.-> n5
+  %% dslkit {"notation":"dmn","title":"Loan approval","nodes":{"n0":{"id":"app","word":"input"},"n1":{"id":"history","word":"input"},"n2":{"id":"risk","word":"decision"},"n3":{"id":"fraud","word":"decision"},"n4":{"id":"verdict","word":"decision"},"n5":{"id":"policy","word":"bkm"},"n6":{"id":"rules","word":"source"}},"edges":["info","info","info","info","info","knowledge","authority"]}

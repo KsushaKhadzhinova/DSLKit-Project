@@ -392,6 +392,21 @@ decomposes A0 -> A4
 decomposes A1 -> A11
 decomposes A1 -> A12
 decomposes A1 -> A13`,
+  dmn: `diagram dmn "Выдача кредита"
+input app "Заявка"
+input history "Кредитная история"
+decision risk "Оценить риск"
+decision fraud "Проверить на мошенничество"
+decision verdict "Принять решение о кредите"
+bkm policy "Кредитная политика"
+source rules "Регламент банка"
+info app -> risk
+info history -> risk
+info app -> fraud
+info risk -> verdict
+info fraud -> verdict
+knowledge policy -> verdict
+authority rules -> policy`,
   orgchart: `diagram orgchart "Команда проекта"
 person head "Руководитель проекта"
 unit dev "Разработка"

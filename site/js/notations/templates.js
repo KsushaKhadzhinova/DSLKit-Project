@@ -390,6 +390,21 @@ decomposes A0 -> A4
 decomposes A1 -> A11
 decomposes A1 -> A12
 decomposes A1 -> A13`,
+  dmn: `diagram dmn "Loan approval"
+input app "Application"
+input history "Credit history"
+decision risk "Assess risk"
+decision fraud "Check for fraud"
+decision verdict "Approve the loan"
+bkm policy "Lending policy"
+source rules "Bank regulation"
+info app -> risk
+info history -> risk
+info app -> fraud
+info risk -> verdict
+info fraud -> verdict
+knowledge policy -> verdict
+authority rules -> policy`,
   orgchart: `diagram orgchart "Project team"
 person head "Head of project"
 unit dev "Development"
@@ -546,6 +561,6 @@ export const KEYWORDS = new Set(
     'alt opt loop par else create destroy activate deactivate ' +
     'precedence relational objectflow kind individual isa partof instanceof relation predefined io preparation manual document connector offpage storage display keyboard stored memory sequential card papertape transfer channel skip loopstart loopend concurrent ' +
     'business-actor business-role business-process business-service business-object application-component application-service application-interface data-object system-software technology-service composition aggregation assignment realization serving influence triggering specialization association ' +
-    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes role responsible accountable consulted informed deliverable work contains inclusive choice chance pool lane'
+    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes role responsible accountable consulted informed deliverable work contains inclusive choice chance pool lane bkm source info knowledge authority'
   ).split(' '),
 );
