@@ -1,4 +1,3 @@
-// @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { readCode, showCode } from './code-lines.js';
 import { pageLanguage } from '../utils/lang.js';
 
@@ -7,6 +6,7 @@ export const MAX_RUN_DELAY_MS = 2500;
 const DELAY_PER_LINE_MS = 0.6;
 // Drawing a large diagram blocks the page for a second or more, so the pause that starts it grows with the code: a short stop between
 // two words must not start it. Run and Ctrl+Enter still draw at once.
+/** @param {string} text */
 export const runDelay = (text) => Math.min(MAX_RUN_DELAY_MS, Math.max(RUN_DELAY_MS, Math.round(text.split('\n').length * DELAY_PER_LINE_MS)));
 
 const INDENT = '  ';
@@ -19,14 +19,16 @@ const CURSOR_PATTERN = { ru: /стр\. \d+, стлб\. \d+/, en: /line \d+, col\
 
 // The code of the editor is typed into a text field that lies over the coloured lines: the field is what the user edits, the lines are what the user sees.
 // Both always hold the same text, so templates, import, undo and the palette (which write the lines) change the field too.
+/** @param {{ root?: Document, setTimer?: (handler: () => void, delay: number) => any, clearTimer?: (id: any) => void }} [options] */
 export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTimer = clearTimeout } = {}) => {
   const page = root.querySelector('.app-page--editor');
-  const input = page?.querySelector('.code__input');
-  const codeLines = page?.querySelector('.code__lines');
+  const input = /** @type {HTMLTextAreaElement | null} */ (page?.querySelector('.code__input'));
+  const codeLines = /** @type {HTMLElement | null} */ (page?.querySelector('.code__lines'));
   if (!input || !codeLines) return null;
-  const view = root.defaultView;
+  const view = /** @type {Window & typeof globalThis} */ (root.defaultView);
   const lang = pageLanguage(root);
-  const cursor = page.querySelector('.editor-status__cursor');
+  const cursor = /** @type {HTMLElement | null} */ (page.querySelector('.editor-status__cursor'));
+  /** @type {any} */
   let timer = null;
 
   const fit = () => {
@@ -43,11 +45,14 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
   const remote = page.querySelector('.canvas__remote');
   const markLinked = () => {
     const { line } = position();
-    remote?.querySelectorAll('[data-line]').forEach((item) => item.classList.toggle('notation__item--linked', item.dataset.line === String(line)));
+    remote
+      ?.querySelectorAll('[data-line]')
+      .forEach((/** @type {HTMLElement} */ item) => item.classList.toggle('notation__item--linked', item.dataset.line === String(line)));
   };
   // The cursor came to a line with an error: the text of the error is read out through the live status of the problems panel.
+  /** @param {number} line */
   const announceError = (line) => {
-    const message = codeLines.children[line - 1]?.dataset.message;
+    const message = /** @type {HTMLElement | undefined} */ (codeLines.children[line - 1])?.dataset.message;
     const status = page.querySelector('.problems__status');
     if (message && status && status.textContent !== message) status.textContent = message;
   };
@@ -97,6 +102,7 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
   });
 
   // Tab writes an indent, Enter keeps the indent of the line and adds one more after an opening brace.
+  /** @param {string} text */
   const insert = (text) => {
     input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
     change();
@@ -155,7 +161,7 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
 
   // A link of the problems panel puts the cursor on the line of the problem.
   page.addEventListener('click', (event) => {
-    const link = event.target.closest('.problems__location');
+    const link = /** @type {Element} */ (event.target).closest('.problems__location');
     const line = /#line-(\d+)/.exec(link?.getAttribute('href') ?? '')?.[1];
     if (!line) return;
     event.preventDefault();

@@ -314,6 +314,42 @@ export const MORE_RULES = [
     fix: { ru: 'Используйте 1:1, 1:N, N:1 или N:M', en: 'Use 1:1, 1:N, N:1 or N:M' },
   },
   {
+    id: 'erd-weak-owner',
+    notations: ['erd'],
+    level: 'error',
+    source: { doc: 'ERD: Chen 1976 (weak entity)', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Слабая сущность «{id}» не связана с сильной сущностью-владельцем',
+      en: 'Weak entity "{id}" is not related to a strong owner entity',
+    },
+    fix: {
+      ru: 'Добавьте связь слабой сущности с владельцем (без weak)',
+      en: 'Add a relationship from the weak entity to its owner (an entity without weak)',
+    },
+  },
+  {
+    id: 'erd-fk-type',
+    notations: ['erd'],
+    level: 'warning',
+    source: { doc: 'ERD: Chen 1976; relational model', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Тип внешнего ключа «{name}» в «{id}» не совпадает с ключом «{ref}» ({type})',
+      en: 'Type of foreign key "{name}" in "{id}" differs from the key of "{ref}" ({type})',
+    },
+    fix: { ru: 'Сделайте тип внешнего ключа таким же, как у первичного', en: 'Give the foreign key the type of the primary key' },
+  },
+  {
+    id: 'erd-dup-relation',
+    notations: ['erd'],
+    level: 'warning',
+    source: { doc: 'ERD: Chen 1976', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Связь между «{from}» и «{to}» объявлена повторно',
+      en: 'The relationship between "{from}" and "{to}" is declared again',
+    },
+    fix: { ru: 'Удалите повторную связь или объедините их', en: 'Remove the repeated relationship or merge them' },
+  },
+  {
     id: 'idef1-no-attrs',
     notations: ['idef1'],
     level: 'warning',
@@ -1994,6 +2030,76 @@ export const MORE_RULES = [
       en: 'The message flow "{from}" → "{to}" has no message name',
     },
     fix: { ru: 'Добавьте название: message a -> b "Заказ"', en: 'Add a name: message a -> b "Order"' },
+  },
+  {
+    id: 'archimate-same-layer',
+    notations: ['archimate'],
+    level: 'warning',
+    source: {
+      doc: 'ArchiMate 3.2 Specification, The Open Group (clause not confirmed; the notation is experimental)',
+      clause: null,
+      verified: false,
+      origin: 'method',
+    },
+    message: {
+      ru: 'Связь «{kind}» {from} → {to} соединяет элементы разных слоёв: состав, агрегация и специализация связывают элементы одного слоя',
+      en: 'The relationship "{kind}" {from} → {to} joins elements of different layers: composition, aggregation and specialization join elements of one layer',
+    },
+    fix: {
+      ru: 'Замените связь на realization или serving, либо переместите элемент в нужный слой',
+      en: 'Use realization or serving, or move the element to the right layer',
+    },
+  },
+  {
+    id: 'archimate-serving-direction',
+    notations: ['archimate'],
+    level: 'warning',
+    source: {
+      doc: 'ArchiMate 3.2 Specification, The Open Group (clause not confirmed; the notation is experimental)',
+      clause: null,
+      verified: false,
+      origin: 'method',
+    },
+    message: {
+      ru: 'Связь serving {from} → {to}: нижний слой обслуживает верхний, а не наоборот',
+      en: 'The serving {from} → {to}: a lower layer serves an upper one, not the other way round',
+    },
+    fix: { ru: 'Поменяйте направление связи', en: 'Reverse the relationship' },
+  },
+  {
+    id: 'archimate-access-target',
+    notations: ['archimate'],
+    level: 'error',
+    source: {
+      doc: 'ArchiMate 3.2 Specification, The Open Group (clause not confirmed; the notation is experimental)',
+      clause: null,
+      verified: false,
+      origin: 'method',
+    },
+    message: {
+      ru: 'Связь access {from} → {to} должна вести к пассивному элементу (бизнес-объект, объект данных, артефакт)',
+      en: 'The access {from} → {to} must end at a passive element (business object, data object, artifact)',
+    },
+    fix: { ru: 'Направьте access на объект или артефакт', en: 'Point access at an object or an artifact' },
+  },
+  {
+    id: 'archimate-behaviour-only',
+    notations: ['archimate'],
+    level: 'warning',
+    source: {
+      doc: 'ArchiMate 3.2 Specification, The Open Group (clause not confirmed; the notation is experimental)',
+      clause: null,
+      verified: false,
+      origin: 'method',
+    },
+    message: {
+      ru: 'Связь {kind} {from} → {to}: триггер и поток соединяют элементы поведения (процессы и услуги)',
+      en: 'The {kind} {from} → {to}: triggering and flow join behaviour elements (processes and services)',
+    },
+    fix: {
+      ru: 'Свяжите процессы или услуги, для остальных используйте serving или realization',
+      en: 'Join processes or services; use serving or realization for the rest',
+    },
   },
   {
     id: 'dfd-dup-process',
