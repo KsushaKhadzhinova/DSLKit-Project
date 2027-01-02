@@ -2,6 +2,7 @@ import { importDiagram } from '../utils/import-diagram.js';
 import { showCode } from './code-lines.js';
 import { notify } from './toast.js';
 import { pageLanguage } from '../utils/lang.js';
+import { isTooLarge } from '../utils/input-limit.js';
 
 const KINDS = {
   ru: { flowchart: 'блок-схема', sequence: 'диаграмма последовательности', state: 'диаграмма состояний', dsl: 'код DSLKit' },
@@ -16,6 +17,7 @@ const TEXT = {
     'too-long': 'Текст слишком большой для импорта: не больше 200 000 знаков и 2 000 знаков в строке.',
     unsupported: (name) => `Диаграмма «${name}» пока не поддерживается: импортируются блок-схемы, диаграммы последовательности и состояний.`,
     'bad-header': 'Заголовок «diagram …» не распознан: такой нотации нет, код не заменён.',
+    'too-large': 'Файл или текст больше 1 МБ: импорт отклонён, сократите текст или разбейте диаграмму.',
     unreadable: 'Не удалось прочитать файл или буфер обмена.',
   },
   en: {
@@ -26,6 +28,7 @@ const TEXT = {
     'too-long': 'The text is too large to import: at most 200,000 characters, and 2,000 characters in a line.',
     unsupported: (name) => `The diagram "${name}" is not supported yet: flowcharts, sequence diagrams and state diagrams are imported.`,
     'bad-header': 'The "diagram …" header is not recognised: there is no such notation, the code was not replaced.',
+    'too-large': 'The file or text is larger than 1 MB: the import was rejected, shorten the text or split the diagram.',
     unreadable: 'The file or the clipboard could not be read.',
   },
 };
@@ -48,6 +51,10 @@ export const initImport = ({ root = document, readClipboard } = {}) => {
   };
 
   const load = (source) => {
+    if (isTooLarge(source)) {
+      say(words['too-large'], 'error');
+      return false;
+    }
     const result = importDiagram(source, { lang });
     if (!result.ok) {
       say(result.reason === 'unsupported' ? words.unsupported(result.name) : words[result.reason], 'error');

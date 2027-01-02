@@ -34,6 +34,17 @@ test('text from the clipboard replaces the code, asks for a run and reports what
   assert.equal(context.status.textContent, 'Импортировано: диаграмма последовательности. Не перенесено: Note.');
 });
 
+test('text over 1 MB is refused with its own message in both languages', () => {
+  const big = `graph LR\n${'A --> B\n'.repeat(140000)}`;
+  const ru = setup(html);
+  assert.equal(ru.api.load(big), false);
+  assert.match(ru.status.textContent, /больше 1 МБ/);
+  const en = setup(htmlEn);
+  assert.equal(en.api.load(big), false);
+  assert.match(en.status.textContent, /larger than 1 MB/);
+  assert.deepEqual(en.runs, []);
+});
+
 test('a clean import says only what was imported', async () => {
   const context = setup(html);
   assert.equal(context.api.load('graph LR\nA --> B'), true);
