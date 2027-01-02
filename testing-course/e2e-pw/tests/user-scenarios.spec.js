@@ -41,6 +41,9 @@ const download = async (page, format) => {
 };
 const blockCentre = async (page, index = 0) => {
   const node = page.locator(`${SVG} .notation__node[data-id]`).nth(index);
+  // On a phone one pane shows at a time (typing the code leaves the code pane open): tap the canvas view, as a person would.
+  if (!(await node.isVisible())) await page.locator('[data-view="canvas"]:visible').first().click();
+  await expect(node, 'a block of the drawing is on screen').toBeVisible();
   const box = await node.boundingBox();
   expect(box, 'a block of the drawing has a size on screen').not.toBeNull();
   return { node, x: box.x + box.width / 2, y: box.y + box.height / 2 };
