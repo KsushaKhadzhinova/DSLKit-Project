@@ -143,11 +143,12 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
         const [won] = await db.EmailConfirmation.update({ usedAt: new Date(now()) }, { where: { id: row.id, usedAt: null }, transaction });
         if (won !== 1) return false;
         await db.EmailConfirmation.update({ usedAt: new Date(now()) }, { where: { userId: row.userId, usedAt: null }, transaction });
-        await db.User.update(
+        // An address already confirmed some other way (a password reset) takes no password and gives no session from an old link.
+        const [changed] = await db.User.update(
           { passwordHash, passwordChangedAt: new Date(now()), emailVerifiedAt: new Date(now()) },
           { where: { id: row.userId, emailVerifiedAt: null }, transaction, hooks: false },
         );
-        return true;
+        return changed === 1;
       });
       const user = done && (await db.User.findByPk(row.userId));
       if (!user) throw bad();
@@ -281,6 +282,7 @@ function authRoutes({ loginLock, config, db, tokens, now, limit, authenticate, m
         );
         // The letter reached the mailbox of the owner, so it also confirms the address.
         await db.User.update({ emailVerifiedAt: new Date(now()) }, { where: { id: row.userId, emailVerifiedAt: null }, transaction, hooks: false });
+        await db.EmailConfirmation.update({ usedAt: new Date(now()) }, { where: { userId: row.userId, usedAt: null }, transaction });
         await tokens.revokeAllRefresh(row.userId, transaction);
         loginLock.clear(row.userId);
         return true;
