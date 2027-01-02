@@ -441,3 +441,16 @@ test('BPMN: an intermediate event needs a flow in and a flow out; UML state: the
   has(`${states}transition i -> a\ntransition i -> b\ntransition a -> f\ntransition b -> f\n`, 'state-initial-branch');
   lacks(`${states}transition i -> a\ntransition a -> b\ntransition b -> f\n`, 'state-initial-branch');
 });
+
+test('T087: DFD, IDEF3 and Petri net rules added to the registry', () => {
+  const dfd = 'diagram dfd\nprocess 1 "Pay"\nprocess 2 "pay"\nentity e "E"\nflow e -> 1 "x"\nflow 1 -> 2 "y"\nflow 2 -> e "z"';
+  has(dfd, 'dfd-dup-process');
+  assert.deepEqual(find(dfd, 'dfd-dup-process').params, { id: '2', other: '1' });
+  lacks(dfd.replace('"pay"', '"Ship"'), 'dfd-dup-process');
+  const idef3 = (second) => `diagram idef3\nuob a "Work"\nuob b "${second}"\nprecedence a -> b`;
+  has(idef3('work'), 'idef3-dup-label');
+  lacks(idef3('Other'), 'idef3-dup-label');
+  const petri = 'diagram petri\nplace p "P"\ntransition t "T"\ntransition u "U"\narc t -> p\narc p -> u';
+  has(petri, 'petri-transition-no-input', 'petri-transition-no-output');
+  lacks('diagram petri\nplace p "P"\nplace q "Q"\ntransition t "T"\narc p -> t\narc t -> q', 'petri-transition-no-input', 'petri-transition-no-output');
+});

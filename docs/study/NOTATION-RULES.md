@@ -485,3 +485,10 @@
 **Что проверяет редактор**
 
 - Слои связей, направление serving, цель access, участники triggering и flow, изолированные элементы.
+
+## T087: новые правила / New rules
+
+- `dfd-dup-process`, `idef3-dup-label`: повторяющиеся названия процессов и работ (предупреждение). / Duplicate process and unit names (warning).
+- `petri-transition-no-input`, `petri-transition-no-output`: переход-источник или сток (совет). / Source or sink transition (hint).
+
+Все четыре: `verified:false`, сверка с источником не выполнена. / All four: `verified:false`, not checked against the source.
