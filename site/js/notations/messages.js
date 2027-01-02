@@ -35,6 +35,10 @@ export const UI = {
   softShow: { ru: 'Подсказки правил: {n}', en: 'Rule hints: {n}' },
   tab: { ru: 'Проблемы: {n}', en: 'Problems: {n}' },
   template: { ru: 'Шаблон диаграммы', en: 'Diagram template' },
+  tooLarge: {
+    ru: 'Код слишком большой ({kb} КБ): разбор отключён, чтобы вкладка не зависла. Предел — {max} КБ, разделите диаграмму на части.',
+    en: 'The code is too large ({kb} KB): parsing is off so the tab does not freeze. The limit is {max} KB, split the diagram into parts.',
+  },
   drawFailed: { ru: 'Не удалось построить изображение диаграммы.', en: 'The diagram image could not be built.' },
 };
 

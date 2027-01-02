@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { ApiError } from '../../site/js/api/apiService.js';
 import { showCode } from '../../site/js/components/code-lines.js';
 import { TEMPLATES } from '../../site/js/notations/index.js';
-import { initDiagramRunner } from '../../site/js/components/diagram-runner.js';
+import { initDiagramRunner, MAX_SOURCE_CHARS } from '../../site/js/components/diagram-runner.js';
 import { formatDateTime } from '../../site/js/utils/lang.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
 
@@ -522,4 +522,19 @@ test('a drawing over 200 KB is not cached, so the cache never takes the room of 
   run(window);
   await flush();
   assert.equal(storage.get('diagram_cache'), null);
+});
+
+test('a text over the limit (about 1 MB) is not parsed: the status says why, no request is made, the buttons stay free', async () => {
+  const { window, api, logger, $ } = setup();
+  showCode(window.document, $('.code__lines'), `flowchart\n${'  node a "x"\n'.repeat(Math.ceil(1_000_000 / 14))}`);
+  const started = performance.now();
+  run(window);
+  await flush();
+  assert.ok(performance.now() - started < 2000);
+  assert.match($('.canvas__status').textContent, /слишком большой|too large/);
+  assert.equal($('.canvas__status').dataset.state, 'note');
+  assert.equal(api.renderDiagram.mock.callCount(), 0);
+  assert.equal(logger.error.mock.callCount(), 0);
+  assert.equal($('.canvas').getAttribute('aria-busy'), 'false');
+  assert.ok(MAX_SOURCE_CHARS < 1_000_000);
 });

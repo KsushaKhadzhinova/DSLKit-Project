@@ -23,6 +23,8 @@ A mind map has exactly one `root`. A second root is refused with: "A mind map ne
 
 - Mermaid import: a link without an arrow (`---`, `===`, `-.-`) gives an undirected graph (`mode undirected`) when all edges are such; mixed with arrows, the arrows stay and `---` is listed as skipped. A two-way arrow (`<-->`) gives two edges. A line with a node whose id cannot be read (for example an emoji) is listed as skipped. A PlantUML diagram of blocks (`rectangle`, `node` and so on) is not imported as a sequence diagram.
 
+- Code size: a text longer than 200,000 characters (about 200 KB) is not parsed. Parsing runs in the main thread (about 1 s per 50 KB and about 8 s per 1 MB), so a bigger text does not redraw the canvas and the status line says the size and the limit. Split the diagram into parts.
+
 ## Checks
 
 - `testing-course/full/palette-all-e2e.py` clicks every palette button of every notation (Russian and English starters), then selects, moves, deletes the new element and reloads the saved project.
