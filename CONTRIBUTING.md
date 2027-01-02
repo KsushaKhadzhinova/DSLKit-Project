@@ -8,6 +8,7 @@
    Если изменился вид диаграмм, золотые файлы в `labs/06-async-api-storage/golden/` и `golden-export/` (SVG, Graphviz, Mermaid, PlantUML, draw.io, HTML) обновляются командой `UPDATE_GOLDEN=1 npm run test:golden` (разницу в diff нужно просмотреть).
    Свойства парсеров (fast-check, фиксированный seed) лежат в `labs/06-async-api-storage/notations-fuzz.test.js`; глубже локально: `FUZZ_RUNS=2000 FUZZ_SEED=<число> node --test <файл>`.
    Свойства импортёров файлов (draw.io, Mermaid, Visio, JSON и др.): `labs/05-javascript-interactivity/import-fuzz.test.js`, те же `FUZZ_RUNS` и `FUZZ_SEED`.
+   Быстрая проверка без тяжёлых запусков: `node ci/pr-precheck.mjs` (Prettier и `node --check` по изменённым файлам, LF, новые workflow в списке `tools/ci-workflows.test.js`, число нотаций, пометки ИИ в коммитах).
 4. Коммиты от имени владельца, на английском, без подписей инструментов и ИИ.
 5. Pull request по шаблону. Когда CI на ветке зелёный, автослияние само вливает ветку в `main`.
 6. Секреты только в `.env` на своей машине. Тексты на русском и английском меняются вместе.
