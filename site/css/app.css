@@ -1379,3 +1379,28 @@
     break-inside: avoid;
   }
 }
+
+/* Traceability matrix on the projects page */
+.trace {
+  margin-block: var(--space-3);
+}
+.trace__lead {
+  margin-block: var(--space-2);
+}
+.trace__summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.trace__scroll {
+  overflow-x: auto;
+  margin-block-start: 0.75rem;
+}
+.trace__table {
+  border-collapse: collapse;
+}
+.trace__table th,
+.trace__table td {
+  border: 1px solid currentColor;
+  padding: 0.25rem 0.5rem;
+  text-align: start;
+}
