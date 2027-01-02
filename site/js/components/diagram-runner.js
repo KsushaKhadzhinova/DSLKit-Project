@@ -4,6 +4,7 @@ import { renderDiagram, checkHealth } from '../api/apiService.js';
 import { API_CONFIG } from '../api/config.js';
 import { createCache, createHistory } from '../storage/localStorage.js';
 import { engineForFormat, findEngine } from '../engines/engines.js';
+import { createInputBuilder } from '../utils/heavy-render.js';
 import { notationShort, parseDiagram, pickFormat } from '../notations/index.js';
 import { describeDrawing } from '../utils/node-description.js';
 import { ui } from '../notations/messages.js';
@@ -247,6 +248,7 @@ export const initDiagramRunner = ({
     page.querySelector('.problems__tabs').append(freeButton, softButton, modeNote);
   }
 
+  const buildInput = createInputBuilder();
   const runUnsafe = async ({ refresh = false } = {}) => {
     showAction();
     const model = parseDiagram(source());
@@ -292,7 +294,9 @@ export const initDiagramRunner = ({
     const format = viaKroki ? pickFormat(model, wanted.type) : null;
     const engine = viaKroki && format !== wanted.type ? engineForFormat(format) : wanted;
     const fallback = engine === wanted ? '' : ` ${ui('fallback', { label: tr(engine.label) }, lang)}`;
-    const input = engine.build(model, source());
+    const built = buildInput(engine, model, source());
+    const input = built instanceof Promise ? await built : built;
+    if (input === undefined) return false;
     controller?.abort();
     // The own engine draws in the browser: no request, no cache, and it works offline.
     if (!engine.type) {

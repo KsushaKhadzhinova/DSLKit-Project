@@ -1427,6 +1427,8 @@ node --input-type=module -e "import('./site/js/notations/index.js').then(m => co
 
 \`renderNotation(model)\` вызывает \`NOTATIONS[ключ].render(model)\`. \`hasLocalRenderer(model)\` говорит, есть ли у модели нотация; голый IDEF0 без заголовка рисует старая раскладка в local-engine.js.
 
+Исходник от 15000 символов раскладывается в Web Worker (\`workers/render-worker.js\`, грузится лениво через \`utils/heavy-render.js\`), поэтому страница не зависает. Без \`Worker\` (тесты, старые браузеры) или при его сбое тот же SVG рисует главный поток.
+
 ## svg.js
 
 Общие элементы для графовых нотаций: маркеры стрелок (\`arrow\`, \`triangle\`, \`diamond\`, значки кратности ER), словарь фигур \`SHAPES\` (rect, rounded, circle, diamond, pill, parallelogram, hexagon, cylinder, document и т. д.), функции \`text\`, \`sizer\` и \`fixed\`. Ширина подписи считается по таблице ширин букв (\`textWidth\` в common.js), а не по числу символов; длинные подписи переносятся функцией \`wrap\`. Каждый узел получает атрибуты \`data-id\`, \`data-cx\`, \`data-cy\` и класс \`notation__node\`: по ним работают перетаскивание, выбор и палитра.
