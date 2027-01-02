@@ -224,6 +224,45 @@ function defineModels(sequelize) {
 
   const WaitlistRequest = sequelize.define('WaitlistRequest', require('./waitlist-model').columns, { tableName: 'waitlist_requests', timestamps: false });
   const FeedbackReport = sequelize.define('FeedbackReport', require('./feedback-model').columns, { tableName: 'feedback_reports', timestamps: false });
+  const LessonProgress = sequelize.define(
+    'LessonProgress',
+    {
+      userId: { type: DataTypes.UUID, primaryKey: true },
+      lessonId: { type: DataTypes.STRING(40), primaryKey: true },
+      stepId: { type: DataTypes.STRING(40), primaryKey: true },
+      doneAt: { type: DataTypes.DATE, allowNull: false },
+    },
+    { tableName: 'lesson_progress', timestamps: false },
+  );
+  User.hasMany(LessonProgress, { foreignKey: 'userId', onDelete: 'CASCADE' });
+
+  const Job = sequelize.define(
+    'Job',
+    {
+      id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+      userId: { type: DataTypes.UUID, allowNull: false },
+      kind: { type: DataTypes.STRING(40), allowNull: false },
+      payload: { type: DataTypes.JSONB, allowNull: false },
+      idempotencyKey: { type: DataTypes.STRING(100), allowNull: true },
+      status: { type: DataTypes.STRING(10), allowNull: false },
+      attempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      maxAttempts: { type: DataTypes.INTEGER, allowNull: false },
+      runAfter: { type: DataTypes.DATE, allowNull: false },
+      lockedUntil: { type: DataTypes.DATE, allowNull: true },
+      result: { type: DataTypes.JSONB, allowNull: true },
+      error: { type: DataTypes.STRING(40), allowNull: true },
+      finishedAt: { type: DataTypes.DATE, allowNull: true },
+    },
+    {
+      tableName: 'jobs',
+      indexes: [
+        { name: 'jobs_status_run_after', fields: ['status', 'runAfter'] },
+        { name: 'jobs_user_idempotency', fields: ['userId', 'idempotencyKey'], unique: true },
+      ],
+    },
+  );
+  User.hasMany(Job, { foreignKey: 'userId', onDelete: 'CASCADE' });
+
   return {
     User,
     Project,
@@ -240,6 +279,8 @@ function defineModels(sequelize) {
     RateLimit,
     WaitlistRequest,
     FeedbackReport,
+    LessonProgress,
+    Job,
   };
 }
 

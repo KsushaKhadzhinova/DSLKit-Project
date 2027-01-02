@@ -440,6 +440,59 @@ relationship Customer 1:N Order "places"
 relationship Order N:M Product "contains"
 ```
 
+### ArchiMate 3.2 — архитектура предприятия (экспериментальная)
+
+- Заголовок: `diagram archimate`
+- Элементы: `business-actor`, `business-role`, `business-process`, `business-service`, `business-object`, `application-component`, `application-service`, `application-interface`, `data-object`, `node`, `system-software`, `technology-service`, `artifact`
+- Связи: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`
+- Экспорт: graphviz, mermaid, plantuml
+
+Экспериментальная нотация: правила названы по ArchiMate 3.2 (The Open Group), пункты стандарта не подтверждены. Слои: бизнес (`business-actor`, `business-role`, `business-process`, `business-service`, `business-object`), приложение (`application-component`, `application-service`, `application-interface`, `data-object`), технология (`node`, `system-software`, `technology-service`, `artifact`). Слой задаёт цвет по умолчанию, `color=#rrggbb` его меняет.
+
+Связи: `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`. Предупреждения: состав, агрегация и специализация между слоями, serving снизу вверх нарушен, триггер и поток не между процессами и услугами. Ошибка: access не к пассивному элементу (бизнес-объект, объект данных, артефакт).
+
+Пример:
+
+```
+diagram archimate "Онлайн-заказ"
+business-actor client "Клиент"
+business-process order "Оформление заказа"
+business-object invoice "Счёт"
+application-service ordering "Услуга заказа"
+application-component shop "Приложение магазина"
+data-object orders "Данные заказов"
+node server "Веб-сервер"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
+Тот же пример на английском:
+
+```
+diagram archimate "Online order"
+business-actor client "Client"
+business-process order "Handle order"
+business-object invoice "Invoice"
+application-service ordering "Ordering service"
+application-component shop "Shop application"
+data-object orders "Order data"
+node server "Web server"
+artifact war "shop.war"
+serving ordering -> order
+realization shop -> ordering
+access order -> invoice
+access shop -> orders
+assignment server -> shop
+realization war -> shop
+serving order -> client
+```
+
 ### BPMN — бизнес-процессы
 
 - Заголовок: `diagram bpmn`

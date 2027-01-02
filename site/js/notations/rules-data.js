@@ -102,6 +102,7 @@ export const RULE_LIST = [
       'decision',
       'epc',
       'pert',
+      'archimate',
       'wbs',
     ],
     level: 'error',
@@ -449,6 +450,50 @@ export const RULE_LIST = [
     source: { doc: 'IDEF0: FIPS PUB 183', clause: '3.2.2.3, rule 1', verified: true, origin: 'standard' },
     message: { ru: 'У блока {id} нет названия функции', en: 'Box {id} has no function name' },
     fix: { ru: 'Назовите функцию глагольной фразой', en: 'Name the function with a verb phrase' },
+  },
+  {
+    id: 'idef0-icom-name',
+    notations: ['idef0'],
+    level: 'warning',
+    source: { doc: 'IDEF0: FIPS PUB 183', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'У блока {id} одно имя «{name}» стоит в разделах {port} и {other}: роль стрелки (ICOM) неясна',
+      en: 'Box {id} has the name "{name}" in both {port} and {other}: the ICOM role of the arrow is unclear',
+    },
+    fix: { ru: 'Оставьте имя в одном разделе или переименуйте стрелку', en: 'Keep the name in one section or rename the arrow' },
+  },
+  {
+    id: 'idef0-balance-in',
+    notations: ['idef0'],
+    level: 'warning',
+    source: { doc: 'IDEF0: FIPS PUB 183', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Вход «{name}» ({port}) блока {id} не приходит от соседей и не указан у родителя {parent}: баланс уровней нарушен',
+      en: 'The {port} "{name}" of box {id} comes from no sibling and is not on the parent {parent}: the levels are unbalanced',
+    },
+    fix: { ru: 'Добавьте стрелку родителю или соедините её с соседним блоком', en: 'Add the arrow to the parent or join it to a sibling box' },
+  },
+  {
+    id: 'idef0-balance-out',
+    notations: ['idef0'],
+    level: 'warning',
+    source: { doc: 'IDEF0: FIPS PUB 183', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Выход «{name}» блока {id} не используется соседями и не указан у родителя {parent}: баланс уровней нарушен',
+      en: 'The output "{name}" of box {id} is used by no sibling and is not on the parent {parent}: the levels are unbalanced',
+    },
+    fix: { ru: 'Добавьте выход родителю или направьте его соседнему блоку', en: 'Add the output to the parent or send it to a sibling box' },
+  },
+  {
+    id: 'idef0-balance-unused',
+    notations: ['idef0'],
+    level: 'warning',
+    source: { doc: 'IDEF0: FIPS PUB 183', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Стрелка «{name}» ({port}) родителя {id} не встречается на декомпозиции: баланс уровней нарушен',
+      en: 'The {port} "{name}" of parent {id} appears nowhere in the decomposition: the levels are unbalanced',
+    },
+    fix: { ru: 'Покажите стрелку у одного из дочерних блоков или уберите её у родителя', en: 'Show the arrow on a child box or remove it from the parent' },
   },
   {
     id: 'idef0-same-name',

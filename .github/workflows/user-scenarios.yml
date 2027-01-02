@@ -1,0 +1,42 @@
+name: User scenarios
+# Click-through scenarios of a person (guest: template, code, drag, rename, undo, zoom, save, export, language, theme, share, lessons, sign in) at 375 and 1440 px.
+# A red run keeps a screenshot and a trace of every failed scenario in the artifact.
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'testing-course/e2e-pw/**'
+      - '.github/workflows/user-scenarios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: user-scenarios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scenarios:
+    name: User scenarios (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: testing-course/e2e-pw/package-lock.json
+      - run: npm ci
+        working-directory: testing-course/e2e-pw
+      - run: npx playwright install --with-deps chromium
+        working-directory: testing-course/e2e-pw
+      - name: Run the scenarios
+        run: npx playwright test tests/user-scenarios.spec.js --project=chromium --trace=retain-on-failure --retries=1
+        working-directory: testing-course/e2e-pw
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: user-scenarios-results
+          path: reports/e2e-pw
+          if-no-files-found: ignore

@@ -43,7 +43,7 @@ const HIGH_LIMITS = {
   passwordResetConfirmRateMax: 100000,
 };
 
-async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger, readyTimeoutMs, failInvitations = false } = {}) {
+async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger, readyTimeoutMs, failInvitations = false, jobHandlers, jobOptions } = {}) {
   const mails = [];
   const letters = [];
   const clock = {
@@ -74,7 +74,7 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
       letters.push({ ...mail, kind: 'invite' });
     },
   };
-  const { app, quotaFor, confirmed } = createApp({
+  const { app, jobs, quotaFor, confirmed } = createApp({
     config,
     db,
     now: () => clock.now,
@@ -82,6 +82,8 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
     mailer: mailer ?? capture,
     billingFetch,
     readyTimeoutMs,
+    jobHandlers,
+    jobOptions,
   });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -98,7 +100,7 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
     }
     const res = await fetch(base + path, init);
     const text = await res.text();
-    let json = null;
+    let json;
     try {
       json = text ? JSON.parse(text) : null;
     } catch {
@@ -131,7 +133,7 @@ async function startServer({ env = {}, limits = {}, mailer, billingFetch, logger
     await db.sequelize.close().catch(() => {});
     if (pg) await pg.drop();
   };
-  return { api, app, base, clock, config, db, mails, letters, quotaFor, confirmed, signup, confirmToken, close };
+  return { api, app, base, clock, config, db, jobs, mails, letters, quotaFor, confirmed, signup, confirmToken, close };
 }
 
 const validProject = (over = {}) => ({ title: 'Flow', description: 'demo', notation: 'flowchart', source: 'a -> b', visibility: 'private', ...over });
