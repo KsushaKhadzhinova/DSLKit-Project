@@ -24,6 +24,7 @@ Errors: `400 unsupported_kind` (no handler for the kind), `400 validation_failed
 - **Timeout.** A handler gets `timeoutMs` (default 60 000 ms). A job whose worker died stays `running` until `lockedUntil` and is then taken again.
 - **Retries.** A failed or timed-out job returns to `queued` with a delay `retryBaseMs * 2^(attempt-1)` (2 s, 4 s, ...). After `maxAttempts` (default 3) it becomes `failed`.
 - **Late answers.** A handler that answers after its job was taken over does not overwrite the new state.
+- **Cleanup.** `done` and `failed` jobs older than `jobsRetentionDays` (`server/limits.json`, default 7) are deleted by the regular cleanup (`server/src/retention.js`). `queued` and `running` jobs are never deleted. Clients must fetch the result before that.
 
 ## Connecting a handler
 
@@ -33,4 +34,4 @@ A handler must not put secrets into `result`, because the client reads it.
 
 ## Tests
 
-`server/tests/jobs.test.js`: API and validation, idempotency (also in parallel), result, retries with delay, timeout, takeover of a dead worker, parallel claim by many workers (no job is taken twice), the parallelism limit, the worker loop.
+`server/tests/jobs.test.js`: API and validation, idempotency (also in parallel), result, retries with delay, timeout, takeover of a dead worker, parallel claim by many workers (no job is taken twice), the parallelism limit, the worker loop, retention of finished jobs.
