@@ -103,9 +103,9 @@ test('without texts the page loads the ones of its language by itself, and only 
   assert.equal(Object.keys(await loadDocs('ru')).join(), 'ru');
 });
 
-const open = ({ lang = 'ru', search = '', storage = createStorage(createMemoryBackend()), developerHash } = {}) => {
+const open = ({ lang = 'ru', search = '', hash = '', storage = createStorage(createMemoryBackend()), developerHash } = {}) => {
   const page = lang === 'ru' ? 'site/app/docs.html' : 'site/en/app/docs.html';
-  const window = new JSDOM(readFileSync(page, 'utf8'), { url: `http://localhost/app/docs.html${search}` }).window;
+  const window = new JSDOM(readFileSync(page, 'utf8'), { url: `http://localhost/app/docs.html${search}${hash}` }).window;
   window.Element.prototype.scrollIntoView = () => {};
   const api = initDocs({ root: window.document, storage, developerHash, defaults: { ru: RU, en: EN } });
   const $ = (selector) => window.document.querySelector(selector);
@@ -261,4 +261,45 @@ test('a texts chunk that does not load shows a reason and a retry button that lo
   initDocs({ root: ru.document, storage, load: async () => Promise.reject(new Error('x')) });
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.match(ru.document.querySelector('.docs__article').textContent, /Не удалось загрузить документацию/);
+});
+
+test('the first screen of the help has no quota and no role form; the form opens by #developer or for a developer', async () => {
+  for (const lang of ['ru', 'en']) {
+    const plain = open({ lang });
+    assert.equal(plain.$('.app-nav__quota'), null);
+    assert.equal(plain.$('.docs__role-fold').hidden, true);
+    const linked = open({ lang, hash: '#developer' });
+    assert.equal(linked.$('.docs__role-fold').hidden, false);
+    assert.equal(linked.$('.docs__role-fold').open, true);
+    linked.window.location.hash = '';
+    linked.window.dispatchEvent(new linked.window.HashChangeEvent('hashchange'));
+    assert.equal(linked.$('.docs__role-fold').hidden, true);
+  }
+  const storage = createStorage(createMemoryBackend());
+  await createAccountStore({ storage }).register({ name: 'Dev', email: 'f@example.com', password: 'correct horse' });
+  const t = open({ storage, hash: '#developer', developerHash: hashCode('team-code') });
+  t.$('.docs__role-input').value = 'team-code';
+  t.$('[data-docs-role]').dispatchEvent(new t.window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(t, 'Роль «разработчик» включена.');
+  assert.equal(t.$('.docs__role-fold').hidden, false);
+});
+
+test('a line of the documentation text is at most 75 characters, outside code blocks', () => {
+  for (const docs of [RU, EN]) {
+    for (const section of Object.values(docs).flat()) {
+      let code = false;
+      for (const line of section.body.split('\n')) {
+        if (line.trim().startsWith('```')) code = !code;
+        else if (!code) assert.ok(line.length <= 75, `${section.id}: ${line}`);
+      }
+    }
+  }
+});
+
+test('a wrapped line of a list item continues the item instead of starting a paragraph', () => {
+  const box = html('- first line\n  second line with **bold\n  text**\n- next\n\nplain');
+  const items = box.querySelectorAll('li');
+  assert.equal(items.length, 2);
+  assert.equal(items[0].textContent, 'first line second line with bold text');
+  assert.equal(box.querySelectorAll('p').length, 1);
 });
