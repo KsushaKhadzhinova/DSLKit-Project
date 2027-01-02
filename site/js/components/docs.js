@@ -270,7 +270,12 @@ const mountDocs = ({ root, storage, developerHash, adminHash, defaults }) => {
     roleForm.querySelector('.docs__role-input').hidden = on;
     roleForm.querySelector('.docs__role-label').hidden = on;
     editButton.hidden = !on || current === null;
+    // The role form is not on the first screen: it shows for a developer, or when the address ends with #developer.
+    const fold = root.querySelector('.docs__role-fold');
+    fold.hidden = !on && view.location.hash !== '#developer';
+    fold.open = view.location.hash === '#developer';
   };
+  view.addEventListener('hashchange', () => syncRole());
   roleForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const field = roleForm.querySelector('.docs__role-input');
