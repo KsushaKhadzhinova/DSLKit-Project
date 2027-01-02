@@ -36,4 +36,4 @@ jobs:
         working-directory: server
         env:
           TEST_PG_URL: postgres://postgres@localhost:5432/postgres
-        run: node --test tests/contest-g/
+        run: node --test "tests/contest-g/*.contest.js"

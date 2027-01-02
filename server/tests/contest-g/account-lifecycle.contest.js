@@ -1,6 +1,6 @@
 'use strict';
 // Contest G (account lifecycle): optional suite, not part of `npm test`. Needs TEST_PG_URL (a throw-away test database only).
-// Run: TEST_PG_URL=postgres://postgres@localhost:5432/postgres node --test tests/contest-g/
+// Run: TEST_PG_URL=postgres://postgres@localhost:5432/postgres node --test "tests/contest-g/*.contest.js"
 // A test is marked `todo` while the weakness is open: it asserts the SAFE behaviour, so it fails today and turns into a
 // normal pass after the fix. Tests without `todo` pin behaviour that is correct today (regression guards).
 const { test, before, after } = require('node:test');
