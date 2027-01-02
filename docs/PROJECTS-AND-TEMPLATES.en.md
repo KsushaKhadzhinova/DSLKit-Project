@@ -30,3 +30,7 @@ Nothing is deleted. Examples that an older version added (`seed: true`) stay in 
 
 - Unit tests: `projects-seed.test.js`, `projects.test.js`, `quota-welcome.test.js`, `home-user-paths.test.js` (coverage 100 %).
 - E2E: `testing-course/full/auth-e2e.py`, checks `AUTH-*-05` and `AUTH-*-05b` (a new account: zero projects, the empty state, both buttons through `click_ui`).
+
+## Where used in other projects and the IDEF0 A0 ↔ A1 link
+
+Below the "Where used" list, the block properties panel (T029, minimal version) shows "In other projects": projects of the same notation whose code names the same identifier, with the line and a `?p=<id>` link. In IDEF0 the link goes by names: the diagram named like a box (A1) is its decomposition; the parent of an A0 box is the diagram that has a box named like this diagram. Nothing is stored: the links are read from the code of the projects.
