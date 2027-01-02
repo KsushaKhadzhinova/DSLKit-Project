@@ -222,13 +222,9 @@ test('D-14 the count of notations in the current docs and pages equals the regis
   assert.deepEqual(wrong, []);
 });
 
-test(
-  'D-15 the list of notation names in the docs of the editor covers every notation of the registry',
-  { todo: 'open: the Gantt chart is missing from the list of names' },
-  () => {
-    const text = readFileSync(root('site/js/docs/content.en.js'), 'utf8');
-    const line = text.split('\n').find((item) => /^\d+ notations:/.test(item)) ?? '';
-    const missing = NOTATION_KEYS.map((key) => NOTATIONS[key].short.split(' ')[0].toLowerCase()).filter((word) => !line.toLowerCase().includes(word));
-    assert.deepEqual([...new Set(missing)], []);
-  },
-);
+test('D-15 the list of notation names in the docs of the editor covers every notation of the registry', () => {
+  const text = readFileSync(root('site/js/docs/content.en.js'), 'utf8');
+  const line = text.split('\n').find((item) => /^\d+ notations:/.test(item)) ?? '';
+  const missing = NOTATION_KEYS.map((key) => NOTATIONS[key].short.split(' ')[0].toLowerCase()).filter((word) => !line.toLowerCase().includes(word));
+  assert.deepEqual([...new Set(missing)], []);
+});
