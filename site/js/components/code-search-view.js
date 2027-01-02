@@ -1,4 +1,3 @@
-// @ts-nocheck -- DOM component, covered by its test
 import { blockRanges } from '../utils/format-code.js';
 import { findMatches, innermostBlock, replaceMatches } from '../utils/code-search.js';
 import { pageLanguage } from '../utils/lang.js';
@@ -20,13 +19,25 @@ const TEXTS = {
 };
 
 // The panel with its fields, checkboxes and buttons.
+/**
+ * @param {Document} root
+ * @param {(key: string, ...args: any[]) => any} text
+ */
 const buildPanel = (root, text) => {
+  /**
+   * @template {keyof HTMLElementTagNameMap} K
+   * @param {K} tag
+   * @param {string} [className]
+   * @param {string} [content]
+   * @returns {HTMLElementTagNameMap[K]}
+   */
   const make = (tag, className, content) => {
     const element = root.createElement(tag);
     if (className) element.className = className;
     if (content !== undefined) element.textContent = content;
     return element;
   };
+  /** @param {string} key */
   const field = (key) => {
     const item = make('input', 'code-search__field');
     item.type = 'text';
@@ -34,6 +45,7 @@ const buildPanel = (root, text) => {
     item.placeholder = text(key);
     return item;
   };
+  /** @param {string} key */
   const check = (key) => {
     const label = make('label', 'code-search__check');
     const box = make('input');
@@ -41,6 +53,7 @@ const buildPanel = (root, text) => {
     label.append(box, text(key));
     return { label, box };
   };
+  /** @param {string} key */
   const button = (key) => {
     const item = make('button', 'code-search__button', text(key));
     item.type = 'button';
@@ -142,14 +155,19 @@ const createSearch = ({ view, input, codeLines, fields, text }) => {
 
 // Find and replace (Ctrl+F, Ctrl+H) and folding of blocks (Ctrl+Shift+[ folds the block of the cursor, Ctrl+Shift+] unfolds all).
 // Folding only hides lines of the drawing of the code and locks the field; the text itself is never changed by it.
+/** @param {{ root?: Document }} [options] */
 export const initCodeSearch = ({ root = document } = {}) => {
   const page = root.querySelector('.app-page--editor');
-  const input = page?.querySelector('.code__input');
-  const code = page?.querySelector('.code');
-  const codeLines = page?.querySelector('.code__lines');
+  const input = /** @type {HTMLTextAreaElement | null} */ (page?.querySelector('.code__input'));
+  const code = /** @type {HTMLElement | null} */ (page?.querySelector('.code'));
+  const codeLines = /** @type {HTMLElement | null} */ (page?.querySelector('.code__lines'));
   if (!input || !code || !codeLines) return null;
-  const view = root.defaultView;
+  const view = /** @type {Window & typeof globalThis} */ (root.defaultView);
   const lang = pageLanguage(root);
+  /**
+   * @param {string} key
+   * @param {...any} args
+   */
   const text = (key, ...args) => {
     const value = TEXTS[key][lang];
     return typeof value === 'function' ? value(...args) : value;
