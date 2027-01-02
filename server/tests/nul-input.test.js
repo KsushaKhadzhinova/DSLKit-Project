@@ -18,7 +18,7 @@ test('hasControl: NUL always refused, \\n \\t \\r only in text mode, passwords r
 
 const failed = (res) => {
   assert.equal(res.status, 400, res.text);
-  assert.equal(res.body.code, 'validation_failed');
+  assert.equal(res.body.error.code, 'validation_failed');
 };
 
 test('NUL in any accepted string is a 400 validation_failed, not a 500', async (t) => {
