@@ -65,7 +65,7 @@ export const poolProblems = (model) => {
   }
   const between = model.edges.filter((edge) => !isContainer(byId.get(edge.from)) && !isContainer(byId.get(edge.to)));
   between
-    .filter((edge) => edge.kind !== 'message')
+    .filter((edge) => edge.kind === 'flow')
     .forEach((edge) => {
       const a = homeOf(byId.get(edge.from), byId).pool;
       const b = homeOf(byId.get(edge.to), byId).pool;
@@ -101,7 +101,7 @@ export const withoutContainers = (model) => {
 };
 
 // Only the sequence flows: message flows leave the control flow, so the flow checks do not count them.
-export const sequenceOnly = (model) => ({ ...model, edges: model.edges.filter((edge) => edge.kind !== 'message') });
+export const sequenceOnly = (model) => ({ ...model, edges: model.edges.filter((edge) => edge.kind === 'flow') });
 
 const band = ({ id, x, y, w, h, label, strip }) =>
   `<g class="notation__frame" data-id="${escapeXml(id)}"><rect x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}" fill="none" stroke="${INK}" stroke-width="1.5"/>` +

@@ -495,13 +495,15 @@ serving order -> client
 ### BPMN — business processes
 
 - Header: `diagram bpmn`
-- Elements: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`
-- Links: `flow`, `message`
+- Elements: `pool`, `lane`, `start`, `end`, `intermediate`, `task`, `exclusive`, `inclusive`, `parallel`, `dataobject`, `subprocess`, `boundary`
+- Links: `flow`, `message`, `association`
 - Export: graphviz, mermaid, plantuml
 
 `pool id "Name"` declares a pool (a participant), `lane id "Name" pool=p` a lane of a pool. An element names its home with an attribute: `lane=l` (the pool is taken from the lane) or `pool=p` (a pool without lanes). A pool is drawn as a frame with its name on the left, the lanes inside. A flow does not end at a pool or a lane and does not cross the boundary of a pool. The text exports (Graphviz, Mermaid, PlantUML) carry only the elements of the process.
 
 `message a -> b "Name"` declares a message flow: a dashed line between pools. An end may be a whole pool (a black box) but not a lane or a gateway. A message flow does not run inside one pool, out of a start event or into an end event, and it takes no part in the sequence flow checks.
+
+`dataobject id "Name"` declares a data object, `association d -> t` joins it to a task with a dotted line without an arrow; a data object takes no part in the sequence flow. `subprocess id "Name"` declares a sub-process (a box with a marker). `boundary id "Name" on=t type=timer` declares a boundary event on a task or a sub-process; types: timer, error, message, signal, escalation, cancel, compensation, conditional. The flow that leaves a boundary event is its handler; nothing flows into it. The items are not checked against the OMG text (`verified: false`).
 
 Example:
 

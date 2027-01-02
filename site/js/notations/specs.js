@@ -1,6 +1,7 @@
 import { problem, textWidth, wrap } from './common.js';
 import { checkFlow, defineGraph, plain } from './graph.js';
 import { fixed, sizer } from './svg.js';
+import { extraProblems, flowModel } from './bpmn-extras.js';
 import { hasContainers, poolProblems, renderPools, sequenceOnly, withoutContainers } from './bpmn-pools.js';
 
 const still = (look) => () => look;
@@ -130,8 +131,11 @@ const bpmnGraph = defineGraph({
     exclusive: 'exclusive',
     inclusive: 'inclusive',
     parallel: 'parallel',
+    dataobject: 'dataobject',
+    subprocess: 'subprocess',
+    boundary: 'boundary',
   },
-  edges: { flow: 'flow', message: 'message' },
+  edges: { flow: 'flow', message: 'message', association: 'association' },
   kinds: {
     pool: { shape: 'rect', size: sizer(120, 60, 'box', 18), text: plain, dot: 'shape=box, style=bold', mermaid: ['[', ']'], plantuml: 'rectangle' },
     lane: { shape: 'rect', size: sizer(120, 50, 'box', 18), text: plain, dot: 'shape=box', mermaid: ['[', ']'], plantuml: 'rectangle' },
@@ -146,6 +150,23 @@ const bpmnGraph = defineGraph({
     },
     end: { shape: 'event-end', size: fixed(36, 36, 'ellipse', 14), text: plain, dot: 'shape=circle, penwidth=3', mermaid: ['([', '])'], plantuml: 'usecase' },
     task: { shape: 'rounded', size: sizer(110, 50, 'box', 16), text: plain, dot: 'shape=box, style=rounded', mermaid: ['(', ')'], plantuml: 'rectangle' },
+    dataobject: { shape: 'document', size: sizer(90, 56, 'box', 16), text: plain, dot: 'shape=note', mermaid: ['[/', '/]'], plantuml: 'file' },
+    subprocess: {
+      shape: 'predefined',
+      size: sizer(130, 60, 'box', 16),
+      text: plain,
+      dot: 'shape=box, style="rounded,bold"',
+      mermaid: ['[[', ']]'],
+      plantuml: 'rectangle',
+    },
+    boundary: {
+      shape: 'event-middle',
+      size: fixed(36, 36, 'ellipse', 14),
+      text: plain,
+      dot: 'shape=doublecircle, style=dashed',
+      mermaid: ['(((', ')))'],
+      plantuml: 'interface',
+    },
     exclusive: { shape: 'diamond-x', size: fixed(44, 44, 'diamond', 14), text: plain, dot: 'shape=diamond', mermaid: ['{', '}'], plantuml: 'diamond' },
     inclusive: {
       shape: 'diamond-o',
@@ -167,6 +188,7 @@ const bpmnGraph = defineGraph({
   edgeKinds: {
     flow: { look: ARROW, dot: 'arrowhead=normal', mermaid: '-->', plantuml: '-->' },
     message: { look: still({ end: 'open', dash: true }), dot: 'style=dashed, arrowhead=onormal', mermaid: '-.->', plantuml: '..>' },
+    association: { look: still({ dash: true }), dot: 'style=dotted, arrowhead=none', mermaid: '-.-', plantuml: '..' },
   },
   validate: (whole) => {
     const model = sequenceOnly(withoutContainers(whole));
@@ -177,7 +199,7 @@ const bpmnGraph = defineGraph({
     const middle = model.nodes
       .filter((node) => node.kind === 'intermediate' && (count.get(node.id).in === 0 || count.get(node.id).out === 0))
       .map((node) => problem(node.line, 'warning', 'bpmn-intermediate-flow', { id: node.id }));
-    return [...checkFlow(model, BPMN_FLOW), ...split, ...middle, ...poolProblems(whole)];
+    return [...checkFlow(flowModel(model), BPMN_FLOW), ...split, ...middle, ...poolProblems(whole), ...extraProblems(whole)];
   },
 });
 

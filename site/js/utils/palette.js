@@ -14,6 +14,9 @@ const NAMES = {
   end: ['Конец', 'End'],
   task: ['Задача', 'Task'],
   intermediate: ['Промежуточное событие', 'Intermediate event'],
+  dataobject: ['Объект данных', 'Data object'],
+  subprocess: ['Подпроцесс', 'Sub-process'],
+  boundary: ['Граничное событие', 'Boundary event'],
   exclusive: ['Исключающий шлюз', 'Exclusive gateway'],
   parallel: ['Параллельный шлюз', 'Parallel gateway'],
   place: ['Позиция', 'Place'],
@@ -237,7 +240,9 @@ export const paletteFor = (notation, lang = 'en') => {
     make:
       keyword === 'port'
         ? (id, code) => `port ${id} "${nameOf(keyword)[at]}" of=${OWNERS.exec(code)?.[1] ?? id}`
-        : (id) => `${keyword} ${id} "${nameOf(keyword)[at]}"`,
+        : keyword === 'boundary'
+          ? (id, code) => `boundary ${id} "${nameOf(keyword)[at]}" on=${/^\s*(?:task|subprocess)\s+(\S+)/m.exec(code)?.[1] ?? id}`
+          : (id) => `${keyword} ${id} "${nameOf(keyword)[at]}"`,
   }));
 };
 

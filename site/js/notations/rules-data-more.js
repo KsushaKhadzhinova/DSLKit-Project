@@ -2032,6 +2032,75 @@ export const MORE_RULES = [
     fix: { ru: 'Добавьте название: message a -> b "Заказ"', en: 'Add a name: message a -> b "Order"' },
   },
   {
+    id: 'bpmn-boundary-host',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), boundary events', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Граничное событие «{id}» не привязано к задаче или подпроцессу: укажите on=',
+      en: 'The boundary event "{id}" is not attached to a task or a sub-process: give on=',
+    },
+    fix: { ru: 'Добавьте on=<задача>', en: 'Add on=<task>' },
+  },
+  {
+    id: 'bpmn-boundary-incoming',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), boundary events', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'В граничное событие «{id}» не входит поток: оно только начинает обработчик',
+      en: 'Nothing flows into the boundary event "{id}": it only starts a handler',
+    },
+    fix: { ru: 'Уберите входящий поток; обработчик идёт из события', en: 'Remove the incoming flow; the handler leaves the event' },
+  },
+  {
+    id: 'bpmn-boundary-type',
+    notations: ['bpmn'],
+    level: 'warning',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), boundary events', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'У граничного события «{id}» неизвестный тип «{value}»',
+      en: 'The boundary event "{id}" has an unknown type "{value}"',
+    },
+    fix: {
+      ru: 'Допустимо: timer, error, message, signal, escalation, cancel, compensation, conditional',
+      en: 'Allowed: timer, error, message, signal, escalation, cancel, compensation, conditional',
+    },
+  },
+  {
+    id: 'bpmn-data-unlinked',
+    notations: ['bpmn'],
+    level: 'warning',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), data objects', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Объект данных «{id}» не связан с задачей ассоциацией',
+      en: 'The data object "{id}" is not associated with any task',
+    },
+    fix: { ru: 'Добавьте association a -> b', en: 'Add association a -> b' },
+  },
+  {
+    id: 'bpmn-association-ends',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), data objects', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Ассоциация «{from}» → «{to}» должна соединять объект данных и задачу или подпроцесс',
+      en: 'The association "{from}" → "{to}" must join a data object and a task or a sub-process',
+    },
+    fix: { ru: 'Соедините объект данных с задачей', en: 'Join the data object to a task' },
+  },
+  {
+    id: 'bpmn-data-flow',
+    notations: ['bpmn'],
+    level: 'error',
+    source: { doc: 'BPMN 2.0.2 (ISO/IEC 19510), data objects', clause: null, verified: false, origin: 'method' },
+    message: {
+      ru: 'Поток управления «{from}» → «{to}» касается объекта данных: данные связывают ассоциацией',
+      en: 'The sequence flow "{from}" → "{to}" touches a data object: data is joined by an association',
+    },
+    fix: { ru: 'Замените flow на association', en: 'Replace flow with association' },
+  },
+  {
     id: 'archimate-same-layer',
     notations: ['archimate'],
     level: 'warning',
