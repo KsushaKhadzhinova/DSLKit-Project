@@ -2,6 +2,7 @@
 // A new per-account key must be added here, or its data stays behind after the account is deleted.
 export const OWNED_KEYS = [
   'projects',
+  'projects.damaged',
   'templates',
   'seeded',
   'drafts',

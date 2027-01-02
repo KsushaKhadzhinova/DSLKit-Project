@@ -540,10 +540,15 @@ export const initEditorProjects = ({
   });
   // A click on a language link or on "sign out" leaves the page before the autosave timer fires; pagehide
   // flushes the pending change first so the last second of editing is never lost.
-  view.addEventListener?.('pagehide', () => {
+  const flushPending = () => {
     if (timer !== null) clearTimer(timer);
     timer = null;
     maybeSave();
+  };
+  view.addEventListener?.('pagehide', flushPending);
+  // A phone may close a hidden tab without pagehide: the change is written when the tab goes to the background.
+  root.addEventListener('visibilitychange', () => {
+    if (root.visibilityState === 'hidden') flushPending();
   });
   page.addEventListener('click', (event) => {
     if (event.target.closest('[data-action="save-template"]')) reportTemplate(templates.save(describe()));
