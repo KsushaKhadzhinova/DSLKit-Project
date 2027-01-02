@@ -6,7 +6,7 @@ const smoke = process.env.MATRIX === 'smoke';
 const port = 5189;
 
 const full = [
-  { name: 'chromium', testMatch: /(scenarios|conditions|layout|i18n|pointer)\.spec/, use: { ...devices['Desktop Chrome'] } },
+  { name: 'chromium', testMatch: /(scenarios|conditions|layout|i18n|pointer|responsive)\.spec/, use: { ...devices['Desktop Chrome'] } },
   { name: 'edge', testMatch: /(scenarios|conditions|layout|i18n|pointer)\.spec/, use: { ...devices['Desktop Edge'], channel: 'msedge' } },
   { name: 'firefox', testMatch: /(scenarios|conditions|i18n)\.spec/, use: { ...devices['Desktop Firefox'] } },
   { name: 'webkit', testMatch: /(scenarios|conditions|i18n|pointer)\.spec/, use: { ...devices['Desktop Safari'] } },
