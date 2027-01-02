@@ -48,6 +48,7 @@ test('only the advisory workflows may ignore a failing step', () => {
     'contest-a-round3.yml',
     'contest-b-round3.yml',
     'contest-d.yml',
+    'contest-d4.yml',
     'contest.yml',
     ...['jscpd', 'knip', 'markdownlint', 'stylelint'].map((n) => `extra-${n}.yml`),
   ];
