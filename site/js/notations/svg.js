@@ -209,6 +209,10 @@ const LABEL_SPOTS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
 const round = (value) => Math.round(value * 10) / 10;
 const pairKey = (edge) => [edge.from, edge.to].sort().join('\u0000');
 
+const edgeAttrs = (look) =>
+  `fill="none" stroke="${INK}" stroke-width="${look.width ?? 1.5}"${look.dash ? ' stroke-dasharray="6 4"' : ''}` +
+  `${look.start ? ` marker-start="url(#m-${look.start})"` : ''}${look.end ? ` marker-end="url(#m-${look.end})"` : ''}`;
+
 export const edgeMarkup = (placed, edges, style, labelOf) => {
   const blocks = [...placed.values()];
   const used = new Map();
@@ -223,9 +227,7 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
       const order = used.get(key) ?? 0;
       used.set(key, order + 1);
       const look = style(edge, source, target);
-      const attrs =
-        `fill="none" stroke="${INK}" stroke-width="1.5"${look.dash ? ' stroke-dasharray="6 4"' : ''}` +
-        `${look.start ? ` marker-start="url(#m-${look.start})"` : ''}${look.end ? ` marker-end="url(#m-${look.end})"` : ''}`;
+      const attrs = edgeAttrs(look);
       let d;
       let lx;
       let ly;

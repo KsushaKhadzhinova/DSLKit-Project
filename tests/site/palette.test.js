@@ -187,6 +187,7 @@ const COUNTS = {
   archimate: 13,
   wbs: 3,
   gantt: 3,
+  bsc: 2,
 };
 
 test('the palette of every one of the notations has the expected number of cards, each with a Russian and an English name', () => {

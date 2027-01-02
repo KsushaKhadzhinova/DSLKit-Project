@@ -1,6 +1,7 @@
 import { normalizeLanguage } from '../utils/lang.js';
 import { RULE_LIST } from './rules-data.js';
 import { MORE_RULES } from './rules-data-more.js';
+import { BSC_RULES } from './rules-data-bsc.js';
 import { SIM_RULES } from './rules-data-sim.js';
 
 // The registry of notation rules. A rule has one shape everywhere:
@@ -66,7 +67,7 @@ export const buildRegistry = (list) => {
   return registry;
 };
 
-export const RULES = buildRegistry([...RULE_LIST, ...MORE_RULES, ...SIM_RULES]);
+export const RULES = buildRegistry([...RULE_LIST, ...MORE_RULES, ...BSC_RULES, ...SIM_RULES]);
 
 export const ruleOf = (id) => RULES.get(id);
 

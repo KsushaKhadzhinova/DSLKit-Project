@@ -21,6 +21,7 @@ const NO_SELF_LOOP = new Set([
   'network',
   'decision',
   'epc',
+  'bsc',
   'pert',
   'archimate',
   'wbs',

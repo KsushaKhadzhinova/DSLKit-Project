@@ -535,6 +535,22 @@ depends design -> build
 depends build -> test
 depends test -> release
 depends docs -> release`,
+  bsc: `diagram bsc "Strategy map"
+goal f1 "Grow revenue" perspective=finance
+goal c1 "Retain customers" perspective=customer
+goal p1 "Deliver faster" perspective=process
+goal l1 "Train the staff" perspective=learning
+measure m1 "Revenue growth, %" type=lag
+measure m2 "Repeat purchases, %" type=lag
+measure m3 "Delivery time, days" type=lead
+measure m4 "Training hours per person" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4`,
 };
 
 export const KEYWORDS = new Set(
@@ -546,6 +562,6 @@ export const KEYWORDS = new Set(
     'alt opt loop par else create destroy activate deactivate ' +
     'precedence relational objectflow kind individual isa partof instanceof relation predefined io preparation manual document connector offpage storage display keyboard stored memory sequential card papertape transfer channel skip loopstart loopend concurrent ' +
     'business-actor business-role business-process business-service business-object application-component application-service application-interface data-object system-software technology-service composition aggregation assignment realization serving influence triggering specialization association ' +
-    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes role responsible accountable consulted informed deliverable work contains inclusive choice chance pool lane'
+    'comment note mode vertex edge path root topic branch unit person leads system external container database uses cloud router switch server client question outcome answer event function task milestone depends group activity precedes role responsible accountable consulted informed deliverable work contains inclusive choice chance pool lane goal measure influence measuredby perspective weight'
   ).split(' '),
 );

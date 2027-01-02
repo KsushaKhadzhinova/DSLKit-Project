@@ -101,6 +101,7 @@ export const RULE_LIST = [
       'network',
       'decision',
       'epc',
+      'bsc',
       'pert',
       'archimate',
       'wbs',

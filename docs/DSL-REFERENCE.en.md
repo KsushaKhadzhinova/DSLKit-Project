@@ -27,31 +27,31 @@ string     = '"' , { char | "\\" , any } , '"' ;
 
 ## API
 
-| Method | Path                       | Body and answer                                                                                   |
-| ------ | -------------------------- | ------------------------------------------------------------------------------------------------- |
-| GET    | `/api/notations`           | { notations: [{ id, short, name, header, formats, nodes, edges }] }                               |
-| GET    | `/api/grammar`             | { grammar, header }                                                                               |
-| GET    | `/api/engines`             | { own, external: [{ id, endpoint }] }                                                             |
-| POST   | `/api/validate`            | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] }            |
-| POST   | `/api/parse`               | { source, lang } -> { notation, valid, problems, model }                                          |
-| POST   | `/api/generate`            | { source, format, lang } -> { notation, format, text }                                            |
-| POST   | `/api/render`              | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
-| POST   | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL)                           |
+| Method | Path | Body and answer |
+| --- | --- | --- |
+| GET | `/api/notations` | { notations: [{ id, short, name, header, formats, nodes, edges }] } |
+| GET | `/api/grammar` | { grammar, header } |
+| GET | `/api/engines` | { own, external: [{ id, endpoint }] } |
+| POST | `/api/validate` | { source, lang } -> { notation, valid, problems: [{ line, severity, code, message }] } |
+| POST | `/api/parse` | { source, lang } -> { notation, valid, problems, model } |
+| POST | `/api/generate` | { source, format, lang } -> { notation, format, text } |
+| POST | `/api/render` | { source, lang } -> { notation, valid, problems, svg } (Accept: image/svg+xml gives the bare SVG) |
+| POST | `/api/external/<language>` | { source } -> SVG of the external service (Kroki-compatible, KROKI_URL) |
 
 ## Importing files and pictures
 
 The wizard "Automatic build" takes files up to 10 MB. The format is found by the content first, then by the extension. Structured formats are read by the deterministic importer without an AI key (site/js/utils/diagram-file-import.js); pictures and PDF are read only by the AI of the server. Mermaid links of every form (`--o`, `--x`, `<-->`, `==>`, `-.->`) become plain links: the arrowhead and the double direction are not carried over. CSV is read by RFC 4180. Labels cut to 80 characters, nodes with a repeated id and an unclosed CSV quote are listed in the notes.
 
-| Format                                                                                 | Result                                                         |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| draw.io (.drawio, .dio, compressed or not), SVG (export of draw.io, Graphviz, Mermaid) | GOST flowchart, BPMN or graph, positions pos=XxY are kept      |
-| JSON (nodes and edges, Cytoscape, Excalidraw, Lucid)                                   | graph or GOST flowchart                                        |
-| BPMN 2.0 XML (.bpmn)                                                                   | BPMN with the positions of BPMNShape                           |
-| XMI (.xmi, .uml)                                                                       | UML class diagram                                              |
-| GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links                                 | graph                                                          |
-| Visio (.vdx, .vsdx)                                                                    | GOST flowchart or graph                                        |
-| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text       | the existing import of flowcharts, sequence and state diagrams |
-| png, jpeg, webp, gif, pdf                                                              | only the AI with a key on the server; BMP is not accepted      |
+| Format | Result |
+| --- | --- |
+| draw.io (.drawio, .dio, compressed or not), SVG (export of draw.io, Graphviz, Mermaid) | GOST flowchart, BPMN or graph, positions pos=XxY are kept |
+| JSON (nodes and edges, Cytoscape, Excalidraw, Lucid) | graph or GOST flowchart |
+| BPMN 2.0 XML (.bpmn) | BPMN with the positions of BPMNShape |
+| XMI (.xmi, .uml) | UML class diagram |
+| GraphML, GEXF, DOT (.dot, .gv), CSV and TSV with links | graph |
+| Visio (.vdx, .vsdx) | GOST flowchart or graph |
+| Mermaid (.mmd, .md), PlantUML (.puml, .plantuml, .pu, .wsd), DSLKit (.dsl), text | the existing import of flowcharts, sequence and state diagrams |
+| png, jpeg, webp, gif, pdf | only the AI with a key on the server; BMP is not accepted |
 
 ## Notations
 
@@ -1818,4 +1818,53 @@ depends design -> build
 depends build -> test
 depends test -> release
 depends docs -> release
+```
+
+### BSC — balanced scorecard
+
+- Header: `diagram bsc`
+- Elements: `goal`, `measure`
+- Links: `influence`, `measuredby`
+- Export: graphviz, mermaid, plantuml
+
+Example:
+
+```
+diagram bsc "Strategy map"
+goal f1 "Grow revenue" perspective=finance
+goal c1 "Retain customers" perspective=customer
+goal p1 "Deliver faster" perspective=process
+goal l1 "Train the staff" perspective=learning
+measure m1 "Revenue growth, %" type=lag
+measure m2 "Repeat purchases, %" type=lag
+measure m3 "Delivery time, days" type=lead
+measure m4 "Training hours per person" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4
+```
+
+The same example in Russian:
+
+```
+diagram bsc "Стратегическая карта"
+goal f1 "Рост выручки" perspective=finance
+goal c1 "Удержание клиентов" perspective=customer
+goal p1 "Быстрая доставка" perspective=process
+goal l1 "Обучение персонала" perspective=learning
+measure m1 "Рост выручки, %" type=lag
+measure m2 "Повторные покупки, %" type=lag
+measure m3 "Срок доставки, дней" type=lead
+measure m4 "Часов обучения на человека" type=lead
+influence l1 -> p1 weight=1
+influence p1 -> c1 weight=2
+influence c1 -> f1 weight=4
+measuredby f1 -> m1
+measuredby c1 -> m2
+measuredby p1 -> m3
+measuredby l1 -> m4
 ```

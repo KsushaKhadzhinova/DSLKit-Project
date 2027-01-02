@@ -15,6 +15,7 @@ import { renderIdef0 } from './idef0-render.js';
 import { generators as sequenceGenerators, parseSequence, render as renderSequence } from './sequence.js';
 import { activity, bpmn, dfd, gostFlow, idef3, petri, state, usecase } from './specs.js';
 import { gantt } from './specs-gantt.js';
+import { bsc } from './specs-bsc.js';
 import { pert } from './pert.js';
 import { wbs } from './wbs.js';
 import { raci } from './raci.js';
@@ -128,6 +129,7 @@ export const NOTATIONS = {
   wbs: entry('WBS', 'WBS — иерархическая структура работ', 'WBS — work breakdown structure', fromSpec(wbs)),
   epc: entry('eEPC', 'eEPC — цепочка процессов по событиям', 'eEPC — event-driven process chain', fromSpec(epc)),
   gantt: entry('Gantt', 'Диаграмма Ганта', 'Gantt chart', gantt),
+  bsc: entry('BSC', 'ССП — сбалансированная система показателей', 'BSC — balanced scorecard', fromSpec(bsc)),
 };
 
 export const NOTATION_KEYS = Object.keys(NOTATIONS);
