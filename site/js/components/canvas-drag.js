@@ -11,7 +11,10 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 // Converts a point of the screen into the units of the drawing, whatever the zoom of the canvas is.
 export const pointInDrawing = (svg, clientX, clientY) => {
   const rect = svg.getBoundingClientRect();
-  const [, , width, height] = (svg.getAttribute('viewBox') ?? `0 0 ${rect.width} ${rect.height}`).split(/\s+/).map(Number);
+  const [, , width, height] = (svg.getAttribute('viewBox') ?? `0 0 ${rect.width} ${rect.height}`)
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
   return { x: ((clientX - rect.left) * width) / (rect.width || 1), y: ((clientY - rect.top) * height) / (rect.height || 1) };
 };
 

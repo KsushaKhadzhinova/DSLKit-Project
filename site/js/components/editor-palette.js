@@ -8,7 +8,7 @@ import { parseDiagram } from '../notations/index.js';
 import { addElement, connectElements, gate, glyphFor, labelOf, linksFor, paletteFor, removeElement, renameElement, renameId } from '../utils/palette.js';
 import { setNodePosition } from '../utils/node-position.js';
 import { arrangeCode } from '../utils/node-align.js';
-import { copyElement } from '../utils/node-copy.js';
+import { clipboardAction, copyElement } from '../utils/node-copy.js';
 import { languageIndex, pageLanguage } from '../utils/lang.js';
 
 const TEXTS = {
@@ -504,13 +504,14 @@ export const initEditorPalette = ({ root = document } = {}) => {
   };
   remote.addEventListener('keydown', (event) => {
     const node = event.target.closest?.(NODE);
-    if (connecting() || !(event.ctrlKey || event.metaKey)) return;
-    if (node && event.key.toLowerCase() === 'c') {
+    const action = connecting() ? null : clipboardAction(event);
+    if (!action) return;
+    if (node && action === 'copy') {
       event.preventDefault();
       copied = node.dataset.id;
       say(t('copied', { id: copied }));
     }
-    if (event.key.toLowerCase() === 'v') {
+    if (action === 'paste') {
       event.preventDefault();
       paste();
     }

@@ -25,3 +25,11 @@ export const copyElement = (code, id) => {
   if (!place) return { code: text, id: fresh };
   return { code: setNodePosition(text, fresh, Number(place[1]) + SHIFT, Number(place[2]) + SHIFT), id: fresh };
 };
+
+// The clipboard action of Ctrl+C or Ctrl+V: 'copy', 'paste' or null. The physical key counts too, so a Russian layout works.
+export const clipboardAction = (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return null;
+  const key = event.key?.toLowerCase();
+  if (event.code === 'KeyC' || key === 'c') return 'copy';
+  return event.code === 'KeyV' || key === 'v' ? 'paste' : null;
+};

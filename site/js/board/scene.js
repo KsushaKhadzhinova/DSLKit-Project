@@ -114,13 +114,13 @@ export const zoomView = (view, k, sx, sy) => {
   return { x: sx - at.x * next, y: sy - at.y * next, k: next };
 };
 
-// The smallest rectangle around the known items, or null for an empty board.
+// The smallest rectangle around the known items (turned ones included), or null for an empty board.
 export const boundsOf = (items) => {
-  const known = items.filter((item) => SIZES[item.type]);
-  if (known.length === 0) return null;
-  const x = Math.min(...known.map((item) => item.x));
-  const y = Math.min(...known.map((item) => item.y));
-  return { x, y, w: Math.max(...known.map((item) => item.x + item.w)) - x, h: Math.max(...known.map((item) => item.y + item.h)) - y };
+  const boxes = items.filter((item) => SIZES[item.type]).map(boxOf);
+  if (boxes.length === 0) return null;
+  const x = Math.min(...boxes.map((box) => box.left));
+  const y = Math.min(...boxes.map((box) => box.top));
+  return { x, y, w: Math.max(...boxes.map((box) => box.right)) - x, h: Math.max(...boxes.map((box) => box.bottom)) - y };
 };
 
 // Breaks a text into lines of at most `chars` characters, between words where it can. Line breaks of the text are kept.
@@ -146,6 +146,9 @@ export const wrapText = (text, chars) => {
   });
 };
 
+// A wheel step in pixels: a mouse of Firefox reports lines (1) or pages (2) instead of pixels.
+export const wheelPixels = (delta, mode) => (mode === 1 ? delta * 16 : mode === 2 ? delta * 400 : delta);
+
 export const MIN_SIZE = 24;
 export const ROTATE_STEP = 15;
 const turn = (x, y, degrees) => {
@@ -166,8 +169,9 @@ export const resizeFrame = (start, dx, dy) => {
   const centre = { x: start.x + half.x, y: start.y + half.y };
   const corner = turn(-half.x, -half.y, start.rot);
   const pull = turn(dx, dy, -start.rot);
-  const w = Math.max(MIN_SIZE, start.w + pull.x);
-  const h = Math.max(MIN_SIZE, start.h + pull.y);
+  // An item already smaller than the minimum is never made bigger by a shrink.
+  const w = Math.max(Math.min(MIN_SIZE, start.w), start.w + pull.x);
+  const h = Math.max(Math.min(MIN_SIZE, start.h), start.h + pull.y);
   const shift = turn(w / 2, h / 2, start.rot);
   const middle = { x: centre.x + corner.x + shift.x, y: centre.y + corner.y + shift.y };
   return { x: round(middle.x - w / 2), y: round(middle.y - h / 2), w: round(w), h: round(h) };
