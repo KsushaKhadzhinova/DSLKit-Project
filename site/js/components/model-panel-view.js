@@ -5,6 +5,7 @@ import { describeRule } from '../notations/rules.js';
 import { pick } from '../utils/lang.js';
 import { renderSimulation } from './simulation-view.js';
 import { renderMetrics } from './simulation-metrics-view.js';
+import { renderCompare } from './simulation-compare-view.js';
 
 const TEXTS = {
   metrics: { ru: 'Метрики модели', en: 'Model metrics' },
@@ -85,6 +86,7 @@ export const render = ({ root, lang, body, code, showLine, highlight }) => {
       checkSection({ el, lang, code, showLine }),
       renderSimulation({ root, lang, code, highlight }).section,
       renderMetrics({ root, lang, code }),
+      renderCompare({ root, lang, code }),
     ].filter(Boolean),
   );
   return metrics;
