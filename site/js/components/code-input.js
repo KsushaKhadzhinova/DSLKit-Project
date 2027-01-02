@@ -159,6 +159,7 @@ export const initCodeInput = ({ root = document, setTimer = setTimeout, clearTim
     const line = /#line-(\d+)/.exec(link?.getAttribute('href') ?? '')?.[1];
     if (!line) return;
     event.preventDefault();
+    page.dispatchEvent(new view.CustomEvent('dslkit:show-code'));
     const offset =
       input.value
         .split('\n')
