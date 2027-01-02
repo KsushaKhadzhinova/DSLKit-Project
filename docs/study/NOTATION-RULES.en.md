@@ -123,7 +123,7 @@ Sources: [IBM, data flow diagram](https://www.ibm.com/think/topics/data-flow-dia
 
 **What the editor checks**
 
-- Primary key, repeated attributes, foreign keys, cardinality, unconnected entities.
+- Primary key, repeated attributes, foreign keys (existence and type match with the key), cardinality, repeated relationship, unconnected entities. A weak entity (`entity X weak`) must be related to a strong owner entity.
 
 Sources: [P. Chen, The Entity-Relationship Model, 1976](https://www.comp.nus.edu.sg/~lingtw/papers/tods76.chen.pdf)
 
