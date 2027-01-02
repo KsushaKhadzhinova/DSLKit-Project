@@ -10,6 +10,7 @@ import { ui } from '../notations/messages.js';
 import { STRICTNESS, DEFAULT_STRICTNESS, applyStrictness } from '../notations/rules.js';
 import { sanitizeSvg, sourceKey } from '../utils/dataParser.js';
 import { applyDiagramFont, parseTextStyle, settingsTextStyle } from '../utils/fonts.js';
+import { stripXmlControl } from '../utils/xml-chars.js';
 import { createTranslator } from '../utils/i18n.js';
 import { showProblems } from './problems-panel.js';
 import { showCode } from './code-lines.js';
@@ -126,7 +127,7 @@ export const initDiagramRunner = ({
     if (!svg) return false;
     // A group, not an image: the blocks inside are focusable buttons, and an image may not contain interactive controls.
     svg.setAttribute('role', 'group');
-    svg.setAttribute('aria-label', tr(`Диаграмма: ${drawingName}`));
+    svg.setAttribute('aria-label', stripXmlControl(tr(`Диаграмма: ${drawingName}`)));
     remote.dataset.engine = engine.id;
     const drawing = root.importNode(svg, true);
     const settings = storage.get(scopedKey(storage, 'settings'), {});
