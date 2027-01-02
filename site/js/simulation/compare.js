@@ -10,12 +10,7 @@ export const compareValue = (key, before, after) => {
   return { key, before, after, delta, percent: before === 0 ? null : percentRound((delta / before) * 100) };
 };
 
-const TOTALS = [
-  ['cycleTime', (r) => r.cycleTime],
-  ['waitTime', (r) => r.waitTime],
-  ['cost', (r) => r.cost],
-  ['steps', (r) => r.steps],
-];
+const TOTALS = ['cycleTime', 'waitTime', 'cost', 'steps'];
 
 // The load of a resource is a share (0..1); a resource missing from one version counts as 0 there.
 const compareResources = (a, b) => {
@@ -29,7 +24,7 @@ const compareResources = (a, b) => {
 
 // Compares two finished calculations (the results of `calculate`).
 export const compareResults = (base, variant) => ({
-  totals: TOTALS.map(([key, read]) => compareValue(key, read(base), read(variant))),
+  totals: TOTALS.map((key) => compareValue(key, base[key], variant[key])),
   resources: compareResources(base, variant),
   statuses: [base.status, variant.status],
   ignored: [base.ignored, variant.ignored],

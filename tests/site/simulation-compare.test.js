@@ -38,6 +38,8 @@ test('compareModels: a faster task shortens the cycle and shows in percent', () 
 test('compareResults: a resource only in one version counts as 0 in the other', () => {
   const diff = compareModels(parseDiagram(code(4, 4)), parseDiagram(code(4, 4).replace(' resource=r', '')));
   assert.deepEqual([diff.resources[0].inBase, diff.resources[0].inVariant, diff.resources[0].after], [true, false, 0]);
+  const added = compareModels(parseDiagram(code(4, 4).replace(' resource=r', '')), parseDiagram(code(4, 4)));
+  assert.deepEqual([added.resources[0].inBase, added.resources[0].inVariant, added.resources[0].before, added.resources[0].percent], [false, true, 0, null]);
   const same = compareModels(parseDiagram(code(1, 1)), parseDiagram(code(1, 1)));
   assert.ok(same.totals.every((row) => row.delta === 0));
   assert.equal(typeof compareResults, 'function');

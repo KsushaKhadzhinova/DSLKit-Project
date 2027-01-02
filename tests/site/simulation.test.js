@@ -264,7 +264,7 @@ test('the model tab draws the simulation under the metrics, and the shell passes
   const body = root.createElement('div');
   const code = lines('diagram bpmn "x"', 'start s', 'task a', 'end e', 'flow s -> a', 'flow a -> e');
   render({ root, lang: 'en', body, code });
-  assert.equal(body.querySelectorAll('section').length, 4);
+  assert.equal(body.querySelectorAll('section').length, 5);
   const marks = [];
   const panel = createModelPanel({ root, lang: 'en', getCode: () => code, highlight: (holders) => marks.push(holders) });
   assert.equal(await panel.refresh(), true);
