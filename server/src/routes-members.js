@@ -1,5 +1,5 @@
 'use strict';
-const { Op, UniqueConstraintError } = require('sequelize');
+const { Op } = require('sequelize');
 const { validateBody, isUuid } = require('./schema');
 const { HttpError, badRequest, conflict, notFound } = require('./errors');
 const { legacyAccess } = require('./permissions');
@@ -87,18 +87,13 @@ function memberRoutes({ router, db, authenticate, load, need, mailer, logger, si
         (await ProjectMember.count({ where: { projectId: project.id }, transaction })) +
         (await ProjectInvitation.count({ where: { projectId: project.id }, transaction }));
       if (taken >= cap) throw conflict('members_limit', 'The limit of participants of this project is reached');
-      try {
-        // A savepoint keeps the transaction usable after a unique violation.
-        return await db.transaction({ transaction }, (inner) =>
-          ProjectInvitation.create(
-            { projectId: project.id, invitedById: req.user.id, email: input.email, role: input.role, expiresAt: expiry() },
-            { transaction: inner },
-          ),
-        );
-      } catch (err) {
-        if (err instanceof UniqueConstraintError) throw conflict('already_invited', 'This address is already invited');
-        throw err;
-      }
+      // The project row is locked, so no parallel request can add the same address between this check and the insert.
+      if (await ProjectInvitation.findOne({ where: { projectId: project.id, email: input.email }, transaction }))
+        throw conflict('already_invited', 'This address is already invited');
+      return ProjectInvitation.create(
+        { projectId: project.id, invitedById: req.user.id, email: input.email, role: input.role, expiresAt: expiry() },
+        { transaction },
+      );
     });
     const base = `${siteUrl}${input.language === 'en' ? '/en' : ''}/app`;
     // The letter goes after the answer; if it fails the invitation stays and shows in the list, where it can be revoked.
