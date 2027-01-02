@@ -1,0 +1,6 @@
+{
+  "golden": { "ext": ".golden.svg", "min": 122 },
+  "golden-code": { "ext": ".golden.txt", "min": 8 },
+  "golden-ddl": { "ext": ".golden.sql", "min": 4 },
+  "golden-export": { "ext": ".golden.", "min": 139 }
+}

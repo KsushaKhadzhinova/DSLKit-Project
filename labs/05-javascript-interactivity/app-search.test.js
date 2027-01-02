@@ -71,6 +71,6 @@ test('the help promises Ctrl+K only where the box exists: the editor has no sear
   ]) {
     assert.equal(new JSDOM(readFileSync(file, 'utf8')).window.document.querySelector('#app-search'), null);
     const { DOCS } = await import(`../../site/js/docs/content.${lang}.js`);
-    assert.match(JSON.stringify(DOCS), new RegExp(saying));
+    assert.match(JSON.stringify(DOCS).replace(/\\n\s*/g, ' '), new RegExp(saying));
   }
 });
