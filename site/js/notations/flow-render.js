@@ -1,5 +1,6 @@
 import { escapeXml, textWidth } from './common.js';
 import { INK, MUTED, applyPositions, lineAttr, paint, svgDocument } from './svg.js';
+import { gridOf } from './grid.js';
 import { crosses, placeLabels, polyline, segmentsOf } from './routing.js';
 import { BAND_GAP, wrapRanks } from './wrap.js';
 import { backEdgesOf, edgesAmong, rankOf } from './layers.js';
@@ -123,32 +124,6 @@ const candidatesOf = (a, b, off, ctx) => {
 // Wider than any margin of a block and than the tolerance of crosses(): a run farther than this from a block cannot touch it.
 const REACH = 8;
 
-// A uniform grid over boxes: a query gives every box that may touch the asked one (callers still test exactly), so the cost of a route
-// depends on its neighbours and not on the size of the whole diagram. Every cost term is an integer, so the order of the sum does not matter.
-const CELL = 240;
-const gridOf = () => {
-  const cells = new Map();
-  const span = (lo, hi) => [Math.floor(lo / CELL), Math.floor(hi / CELL)];
-  const each = (x0, y0, x1, y1, visit) => {
-    const [i0, i1] = span(x0, x1);
-    const [j0, j1] = span(y0, y1);
-    for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) visit(i * 65536 + j);
-  };
-  return {
-    add: (entry, x0, y0, x1, y1) =>
-      each(x0, y0, x1, y1, (key) => {
-        const list = cells.get(key);
-        if (list) list.push(entry);
-        else cells.set(key, [entry]);
-      }),
-    near: (x0, y0, x1, y1) => {
-      const found = new Set();
-      each(x0, y0, x1, y1, (key) => (cells.get(key) ?? []).forEach((entry) => found.add(entry)));
-      return found;
-    },
-  };
-};
-
 const costOf = (route, a, b, ctx) => {
   const runs = runsOf(route.points);
   let cost = 0;
@@ -241,9 +216,11 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
     const cy = MARGIN + TITLE_BAND + pad.y + (direction === 'TB' ? main : cross);
     placed.set(node.id, { ...item, x: cx - item.w / 2, y: cy - item.h / 2, cx, cy });
   });
+  const firstEdge = new Map();
+  known.forEach((edge) => [edge.from, edge.to].forEach((id) => firstEdge.has(id) || firstEdge.set(id, edge)));
   nodes.filter(attached).forEach((node) => {
     const item = sizes.get(node.id);
-    const host = known.find((edge) => edge.from === node.id || edge.to === node.id);
+    const host = firstEdge.get(node.id);
     const target = placed.get(host?.from === node.id ? host.to : host?.from);
     const x = target ? target.x + target.w + 48 : MARGIN;
     const cy = target ? target.cy : MARGIN + TITLE_BAND + item.h / 2;

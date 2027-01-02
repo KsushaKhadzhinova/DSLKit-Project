@@ -27,3 +27,4 @@ A mind map has exactly one `root`. A second root is refused with: "A mind map ne
 
 - `testing-course/full/palette-all-e2e.py` clicks every palette button of every notation (Russian and English starters), then selects, moves, deletes the new element and reloads the saved project.
 - `labs/08-frontend-testing/template-layout.test.js` checks that blocks do not overlap and that no edge label lies over a block, for the English and Russian templates.
+- `tests/site/large-diagram-bench.test.js` reads DSL with 1000 and 10,000 blocks (2000 and 20,000 links) under a time ceiling and checks that edge labels find neighbours through a grid, not by scanning every block (grid answer counter).
