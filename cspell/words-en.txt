@@ -489,3 +489,5 @@ doub
 upsert
 dateonly
 precheck
+sequelize
+prisma

@@ -1,0 +1,66 @@
+import { DataTypes } from 'sequelize';
+
+export default function defineModels(sequelize) {
+  const Customer = sequelize.define(
+    'Customer',
+    {
+    id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+    email: { type: DataTypes.STRING(120), allowNull: false, unique: true },
+    first_name: { type: DataTypes.STRING, allowNull: true },
+    last_name: { type: DataTypes.STRING, allowNull: true },
+    },
+    { tableName: 'Customer', timestamps: false, indexes: [{ unique: true, fields: ['first_name', 'last_name'] }] },
+  );
+
+  const Order = sequelize.define(
+    'Order',
+    {
+    id: { type: DataTypes.BIGINT, primaryKey: true, allowNull: false },
+    customer_id: { type: DataTypes.INTEGER, allowNull: true },
+    total: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
+    paid: { type: DataTypes.BOOLEAN, allowNull: true },
+    },
+    { tableName: 'Order', timestamps: false },
+  );
+
+  const Item = sequelize.define(
+    'Item',
+    {
+    order_id: { type: DataTypes.BIGINT, primaryKey: true, allowNull: false },
+    line: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+    sku: { type: DataTypes.STRING, allowNull: true },
+    },
+    { tableName: 'Item', timestamps: false },
+  );
+
+  const Product = sequelize.define(
+    'Product',
+    {
+    id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+    title: { type: DataTypes.TEXT, allowNull: false },
+    added: { type: DataTypes.DATE, allowNull: true },
+    },
+    { tableName: 'Product', timestamps: false },
+  );
+
+  const Tag = sequelize.define(
+    'Tag',
+    {
+    id: { type: DataTypes.INTEGER, primaryKey: true, allowNull: false },
+    label: { type: DataTypes.STRING(30), allowNull: true, unique: true },
+    },
+    { tableName: 'Tag', timestamps: false },
+  );
+
+  // associations
+  Order.belongsTo(Customer, { foreignKey: 'customer_id', targetKey: 'id' });
+  Customer.hasMany(Order, { foreignKey: 'customer_id', sourceKey: 'id' });
+  Item.belongsTo(Order, { foreignKey: 'order_id', targetKey: 'id' });
+  Order.hasMany(Item, { foreignKey: 'order_id', sourceKey: 'id' });
+  Product.belongsToMany(Tag, { through: 'Product_Tag', foreignKey: 'product_id', otherKey: 'tag_id' });
+  Tag.belongsToMany(Product, { through: 'Product_Tag', foreignKey: 'tag_id', otherKey: 'product_id' });
+
+  return { Customer, Order, Item, Product, Tag };
+}
+
+// связь Item N:M с Customer требует единственных первичных ключей с обеих сторон, связь не создана

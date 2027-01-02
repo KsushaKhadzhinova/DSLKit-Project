@@ -1,5 +1,6 @@
 import { NOTATIONS, parseDiagram } from '../notations/index.js';
 import { isColor, normalizeColor } from '../utils/color.js';
+import { erdToOrm } from '../utils/erd-orm.js';
 import { encodeSource } from '../utils/embedded-source.js';
 
 // The text formats the editor can export a diagram to. The converters are the generators that every notation already owns
@@ -7,6 +8,12 @@ import { encodeSource } from '../utils/embedded-source.js';
 export const TEXT_FORMATS = {
   plantuml: { extension: 'puml', mime: 'text/plain;charset=utf-8' },
   mermaid: { extension: 'mmd', mime: 'text/plain;charset=utf-8' },
+};
+
+// Code of the data model of an ERD (Sequelize models, Prisma schema): only for the ER diagram, with notes in the language of the page.
+export const ORM_FORMATS = {
+  sequelize: { extension: 'js', mime: 'text/javascript;charset=utf-8' },
+  prisma: { extension: 'prisma', mime: 'text/plain;charset=utf-8' },
 };
 
 // Notations with a faithful mapping to both languages: flowchart and activity style (GOST, UML activity, BPMN, IDEF3, DFD),
@@ -35,10 +42,17 @@ const withSource = (text, format, source) => {
 const refuse = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 
 // The text of a diagram in a format, or a refusal: 'format', 'empty', 'errors', 'notation' (no faithful mapping).
-export const exportText = (source, format) => {
-  if (!Object.hasOwn(TEXT_FORMATS, format)) return refuse('format');
+export const exportText = (source, format, lang = 'ru') => {
+  const orm = Object.hasOwn(ORM_FORMATS, format);
+  if (!orm && !Object.hasOwn(TEXT_FORMATS, format)) return refuse('format');
   const model = parseDiagram(source);
   if (model.empty || !model.notation) return refuse('empty');
+  if (orm) {
+    if (model.notation !== 'erd') return refuse('notation', { notation: model.notation });
+    if (model.problems.some((item) => item.severity === 'error')) return refuse('errors', { notation: model.notation });
+    const { code } = erdToOrm(source, format, lang);
+    return { ok: true, colorIgnored: false, notationLost: false, text: `${code}\n`, notation: 'erd', ...ORM_FORMATS[format] };
+  }
   if (!SUPPORTED_NOTATIONS.includes(model.notation)) return refuse('notation', { notation: model.notation });
   if (model.problems.some((item) => item.severity === 'error')) return refuse('errors', { notation: model.notation });
   const text = NOTATIONS[model.notation].generators[format](model);

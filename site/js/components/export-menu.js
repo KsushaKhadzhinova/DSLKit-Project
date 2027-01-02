@@ -1,6 +1,6 @@
 // @ts-nocheck -- type-check debt: remove this line when the file passes npm run typecheck
 import { NOTATIONS, parseDiagram } from '../notations/index.js';
-import { exportText } from '../export/text-formats.js';
+import { ORM_FORMATS, exportText } from '../export/text-formats.js';
 import { drawioFile, fileName, htmlFile, rasterize, serializeSvg, sizeOf } from '../utils/exporters.js';
 import { createFontStore } from '../storage/fonts.js';
 import { embedFont } from '../utils/fonts.js';
@@ -64,7 +64,7 @@ const browserStorage = (root) => {
 const DEFAULT_THEME = 'light';
 const THEME_IDS = ['light', 'dark', 'gost', 'print'];
 const THEME_KEY = 'dslkit.export-theme';
-const LANGUAGE_NAME = { plantuml: 'PlantUML', mermaid: 'Mermaid' };
+const LANGUAGE_NAME = { plantuml: 'PlantUML', mermaid: 'Mermaid', sequelize: 'Sequelize', prisma: 'Prisma' };
 
 // The browser downloads a file when a link to a temporary address of the data is clicked.
 // The temporary address lives a little longer than the click: some browsers start reading the data after it, and a revoked address gives a failed download.
@@ -209,6 +209,8 @@ const FORMATS = {
   },
   puml: { text: 'plantuml' },
   mmd: { text: 'mermaid' },
+  sequelize: { text: 'sequelize' },
+  prisma: { text: 'prisma' },
   html: {
     extension: 'html',
     make: ({ svg, window, title, source, lang, background }) =>
@@ -301,15 +303,17 @@ export const initExport = ({
     let shown = '';
     textButtons.forEach((button) => {
       const format = FORMATS[button.dataset.export].text;
-      const reason = reasonFor(exportText(source, format), format);
+      const reason = reasonFor(exportText(source, format, lang), format);
       button.setAttribute('aria-disabled', String(reason !== ''));
       button.title = reason;
-      shown ||= reason;
+      // The code of a data model is offered for an ERD only: for other diagrams it is just switched off, without a note.
+      if (!Object.hasOwn(ORM_FORMATS, format)) shown ||= reason;
     });
     // Not an error: the file is made, only the colour is left out, so the note says it in advance.
-    const dropsColor = shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text).colorIgnored);
+    const dropsColor = shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text, lang).colorIgnored);
     if (dropsColor) shown = TEXT[lang].colorNote;
-    else if (shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text).notationLost)) shown = TEXT[lang].typeNote;
+    else if (shown === '' && textButtons.some((button) => exportText(source, FORMATS[button.dataset.export].text, lang).notationLost))
+      shown = TEXT[lang].typeNote;
     shown = kept === null ? shown : `${TEXT[lang].lastGood} ${shown}`.trim();
     if (note) note.textContent = shown;
     // Every button of the drawing (SVG, PNG and the rest) carries the same label before the click, not only after the file is made.
@@ -328,7 +332,7 @@ export const initExport = ({
 
   const exportTextFile = async (format) => {
     const source = exportSource();
-    const result = exportText(source, FORMATS[format].text);
+    const result = exportText(source, FORMATS[format].text, lang);
     if (!result.ok) {
       say(reasonFor(result, FORMATS[format].text));
       return false;
