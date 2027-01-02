@@ -74,6 +74,13 @@ export const renderMarkdown = (root, source) => {
       const item = root.createElement('li');
       inline(root, item, match[2]);
       list.node.append(item);
+      list.item = item;
+      list.text = match[2];
+    } else if (list && /^\s+\S/.test(line)) {
+      // A wrapped line of a list item: it is indented and continues the item above.
+      list.text = `${list.text} ${line.trim()}`;
+      list.item.replaceChildren();
+      inline(root, list.item, list.text);
     } else if (line.trim() === '') flush();
     else {
       if (list) list = null;

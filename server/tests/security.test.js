@@ -31,6 +31,7 @@ describe('http security', () => {
     assert.equal(good.status, 204);
     assert.match(good.headers.get('access-control-allow-methods'), /POST/);
     assert.match(good.headers.get('access-control-allow-headers'), /authorization/i);
+    assert.equal(good.headers.get('access-control-expose-headers'), 'Retry-After,X-Request-Id');
     const bad = await pre('http://evil.test');
     assert.equal(bad.status, 204);
     assert.equal(bad.headers.get('access-control-allow-origin'), null);
@@ -60,6 +61,17 @@ describe('http security', () => {
     const res = await s.api('POST', '/api/auth/login', { body: { email: 'x'.repeat(6500 * 1024), password: 'y' } });
     assert.equal(res.status, 413);
     assert.equal(res.body.error.code, 'payload_too_large');
+  });
+
+  test('public routes have a small body limit, saving diagrams keeps the big one', async () => {
+    for (const path of ['/api/auth/login', '/api/auth/register', '/api/feedback', '/api/waitlist']) {
+      const res = await s.api('POST', path, { body: { email: 'x'.repeat(20 * 1024), password: 'y' } });
+      assert.equal(res.status, 413, path);
+      assert.equal(res.body.error.code, 'payload_too_large');
+    }
+    const u = await s.signup();
+    const big = await s.api('POST', '/api/projects', { token: u.token, body: { title: 'big', source: 'x'.repeat(100 * 1024) } });
+    assert.notEqual(big.status, 413);
   });
 
   test('unknown routes and wrong methods are uniform 404 and 405-free of internals', async () => {
