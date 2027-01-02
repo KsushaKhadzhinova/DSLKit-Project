@@ -51,6 +51,40 @@ describe('password reset when the mail provider refuses (T022)', () => {
   });
 });
 
+describe('a refusal of one recipient does not switch mail off for everyone', () => {
+  const cases = [
+    [422, 'recipient refused', 202],
+    [404, 'recipient refused', 202],
+    [500, 'provider failure', 503],
+    [429, 'provider rate limit', 503],
+    [undefined, 'network failure', 503],
+  ];
+  for (const [status, label, expected] of cases) {
+    test(`status ${status} (${label}) leaves password reset ${expected === 202 ? 'open' : 'paused'}`, async () => {
+      const mailer = {
+        sendEmailConfirmation: async () => {},
+        sendPasswordReset: async () => {
+          throw Object.assign(new Error('x'), { name: 'MailProviderRefused', status });
+        },
+      };
+      const s = await startServer({ mailer });
+      try {
+        const user = await s.signup();
+        assert.equal((await s.api('POST', REQUEST, { body: { email: user.email } })).status, 202);
+        // The failure handler runs after the answer; wait until the link is revoked.
+        for (let i = 0; i < 100; i += 1) {
+          if ((await s.db.PasswordReset.count({ where: { userId: user.id, usedAt: null } })) === 0) break;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        const other = await s.signup();
+        assert.equal((await s.api('POST', REQUEST, { body: { email: other.email } })).status, expected);
+      } finally {
+        await s.close();
+      }
+    });
+  }
+});
+
 describe('log of the failure', () => {
   test('carries status and reason, never the address, the link or the key', async () => {
     const lines = [];
