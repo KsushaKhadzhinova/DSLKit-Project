@@ -124,16 +124,20 @@ export const createServerApi = ({
     storage.set(SESSION, { user: data.user });
   };
 
+  const endsSession = (result) => result.status === 401;
+
   const authed = async (path, options) => {
     if (!saved()) return { ok: false, error: 'unauthorized', status: 401 };
     if (access === null || now() >= accessUntil) {
       const result = await refresh();
-      if (!result.ok) return result.error === 'offline' ? result : { ok: false, error: 'unauthorized', status: 401 };
+      // Only a refusal of the session ends it; a server error or a timeout of the refresh stays what it is, so the user is not told to sign in again.
+      if (!result.ok) return endsSession(result) ? { ok: false, error: 'unauthorized', status: 401 } : result;
     }
     let result = await call(path, { ...options, token: access });
     if (result.status === 401) {
       const again = await refresh();
       if (again.ok) result = await call(path, { ...options, token: access });
+      else if (!endsSession(again)) return again;
     }
     return result.status === 401 ? { ok: false, error: 'unauthorized', status: 401 } : result;
   };

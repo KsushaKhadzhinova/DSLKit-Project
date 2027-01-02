@@ -7,7 +7,7 @@ import { ESLint } from 'eslint';
 
 const baselineFile = new URL('baseline.json', import.meta.url);
 const eslint = new ESLint({ overrideConfigFile: 'ci/regex-lint/eslint.config.js', allowInlineConfig: false });
-const results = await eslint.lintFiles(['site', 'server/src', 'tools']);
+const results = await eslint.lintFiles(['site', 'server/src', 'server/migrations', 'cli', 'tools']);
 
 const found = {};
 for (const result of results) {

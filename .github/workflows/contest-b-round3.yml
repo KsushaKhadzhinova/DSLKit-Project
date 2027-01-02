@@ -1,0 +1,51 @@
+name: Contest B round 3 (optional)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tests/contest-b3/**'
+      - 'server/tests/contest-b/round3.contest.js'
+permissions:
+  contents: read
+jobs:
+  client:
+    name: Parsers and fonts (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/contest-b3/parsers.contest.mjs || echo "Known defects still fail (expected, advisory job)"
+  server:
+    name: Server on a local PostgreSQL (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: contest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+        working-directory: server
+      - run: node --test tests/contest-b/round3.contest.js || echo "Known defects still fail (expected, advisory job)"
+        working-directory: server
+        env:
+          TEST_PG_URL: postgres://postgres:contest@127.0.0.1:5432/postgres

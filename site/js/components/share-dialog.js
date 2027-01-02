@@ -49,6 +49,7 @@ export const TEXTS = {
   already_invited: { ru: 'Этот адрес уже приглашён.', en: 'This address is already invited.' },
   email_unconfirmed: { ru: 'Сначала подтвердите свою почту.', en: 'Confirm your own email first.' },
   failed: { ru: 'Не получилось. Повторите позже.', en: 'It did not work. Try again later.' },
+  retry: { ru: 'Повторить', en: 'Try again' },
   from: { ru: 'приглашает {name}', en: 'invited by {name}' },
   joined: { ru: 'Вы в проекте «{title}».', en: 'You joined "{title}".' },
 };
@@ -85,15 +86,8 @@ const roleSelect = (root, t, value, label) => {
 const inviteForm = ({ root, t, lang, body }, api, id, status, again) => {
   const email = el(root, 'input', { type: 'email', id: 'share-email', autocomplete: 'off', maxlength: '254', required: '' });
   const role = roleSelect(root, t, 'viewer', t('role'));
-  const form = el(
-    root,
-    'form',
-    { class: 'share__form', novalidate: '' },
-    el(root, 'label', { for: 'share-email', text: t('email') }),
-    email,
-    role,
-    el(root, 'button', { type: 'submit', class: 'button button--primary', text: t('invite') }),
-  );
+  const submit = el(root, 'button', { type: 'submit', class: 'button button--primary', text: t('invite') });
+  const form = el(root, 'form', { class: 'share__form', novalidate: '' }, el(root, 'label', { for: 'share-email', text: t('email') }), email, role, submit);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const address = email.value.trim();
@@ -101,7 +95,13 @@ const inviteForm = ({ root, t, lang, body }, api, id, status, again) => {
       status.textContent = t('needEmail');
       return;
     }
+    // The button shows the wait and ignores a second press, so a slow server does not get the same invitation twice.
+    if (submit.disabled) return;
+    submit.disabled = true;
+    submit.setAttribute('aria-busy', 'true');
     const result = await api.invite(id, { email: address, role: role.value, language: lang });
+    submit.disabled = false;
+    submit.removeAttribute('aria-busy');
     if (!result.ok) {
       status.textContent = messageFor(result, t);
       return;
@@ -136,7 +136,13 @@ export const initShareDialog = ({ root = document, storage, navigate, connect = 
     root.body.append(dialog);
   };
 
-  const note = (text) => body.replaceChildren(el(root, 'p', { class: 'share__note', text }));
+  const note = (text) => body.replaceChildren(el(root, 'p', { class: 'share__note', role: 'status', text }));
+  // A failure of the whole window says what did not work and offers to try again; a network failure is told apart from a server one.
+  const failure = (result, retry) => {
+    const again = button(t('retry'), retry);
+    again.classList.remove('button--ghost');
+    body.replaceChildren(el(root, 'p', { class: 'share__note', role: 'alert', text: messageFor(result, t) }), again);
+  };
 
   const row = (label, controls) => el(root, 'li', { class: 'share__row' }, el(root, 'span', { class: 'share__who', text: label }), ...controls);
   const button = (label, onClick) => {
@@ -151,7 +157,7 @@ export const initShareDialog = ({ root = document, storage, navigate, connect = 
     leave.addEventListener('click', async () => {
       const left = await api.removeMember(id, user.id.slice(SERVER_PREFIX.length));
       if (left.ok) go('dashboard.html');
-      else note(messageFor(left, t));
+      else failure(left, () => showLeave(api, user, id));
     });
     body.replaceChildren(el(root, 'p', { class: 'share__note', text: t('readOnly') }), leave);
   };
@@ -161,7 +167,7 @@ export const initShareDialog = ({ root = document, storage, navigate, connect = 
     const members = await api.members(id);
     if (!members.ok && members.status === 403) return showLeave(api, user, id);
     const invitations = members.ok ? await api.invitations(id) : members;
-    if (!invitations.ok) return note(messageFor(invitations, t));
+    if (!invitations.ok) return failure(invitations, () => render(api, user, id));
 
     const status = el(root, 'p', { class: 'share__status', role: 'status', 'aria-live': 'polite' });
     const again = () => render(api, user, id);

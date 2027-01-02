@@ -47,7 +47,8 @@ const mutants = [];
 original.split('\n').forEach((line, index) => {
   const trimmed = line.trim();
   if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*') || trimmed === '') return;
-  const code = line.replace(/\/\/.*$/, '');
+  const comment = line.indexOf('//');
+  const code = comment < 0 ? line : line.slice(0, comment);
   for (const [from, to] of swaps) {
     let at = code.indexOf(from);
     while (at >= 0) {

@@ -56,6 +56,13 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
   const REFUSED = new Set(['validation_failed', 'payload_too_large', 'project_limit', 'daily_limit', 'storage_quota', 'forbidden']);
   const failure = (result) => ({ ok: false, error: REFUSED.has(result.error) ? 'rejected' : result.error });
 
+  const sameText = (remote, wanted) =>
+    remote.title === wanted.title &&
+    remote.notation === wanted.notation &&
+    remote.source === wanted.source &&
+    remote.mode === wanted.mode &&
+    remote.textStyle === (wanted.textStyle ?? '');
+
   const push = async (localId, { force = false } = {}) => {
     const project = store.raw(localId);
     if (!project || project.seed || project.trashedAt !== undefined) return { ok: true };
@@ -83,8 +90,15 @@ export const createSync = ({ api, store, storage, owner, now = Date.now }) => {
       remember(localId, { id: entry.id, rev: result.project.rev });
       return { ok: true };
     }
-    if (result.error === 'rev_conflict')
-      return { ok: false, error: 'conflict', remote: localShape(result.data.current, localId, project), remoteRev: result.data.current.rev };
+    if (result.error === 'rev_conflict') {
+      const { current } = result.data;
+      // The answer of the earlier save was lost: the server already holds this very text, so there is nothing to choose; only the revision is taken over.
+      if (sameText(current, body(project))) {
+        remember(localId, { id: entry.id, rev: current.rev });
+        return { ok: true };
+      }
+      return { ok: false, error: 'conflict', remote: localShape(current, localId, project), remoteRev: current.rev };
+    }
     if (result.error === 'not_found' && !force) return { ok: false, error: 'gone', gone: 'deleted' };
     if (result.error === 'not_found') {
       forget(localId);

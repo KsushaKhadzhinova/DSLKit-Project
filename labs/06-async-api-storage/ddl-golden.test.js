@@ -35,10 +35,11 @@ for (const dialect of ['postgres', 'sqlite']) {
       const { ok, ddl } = erdToDdl(SOURCE, lang, dialect);
       assert.equal(ok, true);
       const file = new URL(`shop.${dialect}.${lang}.golden.sql`, DIR);
-      if (process.env.UPDATE_GOLDEN || !existsSync(file)) {
+      if (process.env.UPDATE_GOLDEN === '1') {
         mkdirSync(DIR, { recursive: true });
         writeFileSync(file, `${ddl}\n`);
       }
+      assert.ok(existsSync(file), `${dialect}.${lang} golden file is missing: run UPDATE_GOLDEN=1`);
       assert.equal(`${ddl}\n`, readFileSync(file, 'utf8'));
     });
   }
