@@ -299,7 +299,9 @@ export const stampPage = (html, path, config = CONFIG) => {
   text = text.replace(/[ \t]*<meta name="theme-color"[^>]*>\n?/g, (tag) => (seenColor ? '' : ((seenColor = true), tag)));
   const lines = indexed
     ? headBlock({ path, lang, title, description })
-    : [`<meta name="robots" content="noindex" />`, `<link rel="canonical" href="${urlOf(path)}" />`];
+    : path === '404.html'
+      ? [`<meta name="robots" content="noindex" />`]
+      : [`<meta name="robots" content="noindex" />`, `<link rel="canonical" href="${urlOf(path)}" />`];
   if (indexed && path.endsWith('index.html'))
     for (const [engine, name] of Object.entries(VERIFICATION_NAMES))
       if (config.verification?.[engine]) lines.push(`<meta name="${name}" content="${escapeAttr(config.verification[engine])}" />`);
