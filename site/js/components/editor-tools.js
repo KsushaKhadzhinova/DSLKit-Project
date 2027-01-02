@@ -30,6 +30,7 @@ const TEXTS = {
   changes: { ru: 'Изменений с последнего коммита: +{add} −{del}', en: 'Changes since the last commit: +{add} −{del}' },
   clean: { ru: 'Рабочая копия совпадает с последним коммитом.', en: 'The working copy equals the last commit.' },
   autoCommit: { ru: 'Сохранение', en: 'Save' },
+  noMessage: { ru: 'Без сообщения', en: 'No message' },
   autoVersion: { ru: 'Автосохранение', en: 'Autosave' },
   untracked: { ru: 'Коммитов нет, весь код не отслеживается.', en: 'No commits, all the code is untracked.' },
   diff: { ru: 'Сравнить', en: 'Compare' },
@@ -245,7 +246,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     showSummary();
   };
   const commit = () => {
-    const result = addCommit(commits(), code(), messageBox.value, now());
+    const result = addCommit(commits(), code(), messageBox.value.trim() || t('noMessage'), now());
     if (!result.added) return tell(t('unchanged'));
     if (!keep(result.commits)) return tell(t('full'));
     messageBox.value = '';

@@ -21,7 +21,7 @@ PostgreSQL is the only database: the server (`DATABASE_URL`) and the tests both 
 $env:TEST_PG_URL = "postgres://postgres:<password>@127.0.0.1:55432/postgres"; npm test
 ```
 
-`.env` is never committed. All settings: `.env.example`. Limits (lengths, rates, token lifetimes): `limits.json`.
+`.env` is never committed. All settings: `.env.example`. Limits (lengths, rates, token lifetimes): `limits.json`. The browser store limit (200 projects) lives there too as `clientProjectsMax`; the test `tests/site/projects-limit-parity.test.js` compares it with `LIMIT` in `site/js/storage/projects.js`. The server `projectsPerUser` (500, Pro 5000) is larger on purpose: it is another store (the account) and the quota tests rely on it.
 
 ## Run the website and API on one origin
 

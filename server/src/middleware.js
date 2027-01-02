@@ -2,6 +2,7 @@
 const { HttpError, unauthorized, forbidden, notFound } = require('./errors');
 const { randomUUID } = require('node:crypto');
 const { can } = require('./permissions');
+const { ConnectionError, TimeoutError } = require('sequelize');
 
 // Every request gets an id: the caller's X-Request-Id when it is short and plain, else a new one. It goes back in the
 // response header and into the log line, so one report from a user finds the line of the server.
@@ -165,6 +166,12 @@ function errorHandler(logger) {
     } else if (err.status >= 400 && err.status < 500) {
       status = err.status;
       body = { code: 'bad_request', message: 'Bad request' };
+    } else if (err instanceof ConnectionError || err instanceof TimeoutError) {
+      // The database is down or too slow: a 503 with a pause tells the client to keep its data and ask again, a 500 would look like a bug of the request.
+      logger.error(err);
+      status = 503;
+      body = { code: 'service_unavailable', message: 'The service is temporarily unavailable, try again in a few seconds' };
+      res.set('Retry-After', '5');
     } else logger.error(err);
     res.status(status).json({ error: body });
   };

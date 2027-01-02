@@ -68,9 +68,36 @@ const candidatesFor = (run, width, height, gap) => {
 
 // Puts a label beside a line of an arrow, on the first spot that touches no block, no other label and no other line.
 // wanted: [{ points, lines }]; fixed: rectangles that must stay clear; returns label blocks ready to be written.
+// A uniform grid over rectangles: answers "does any stored rectangle satisfy test" looking only at nearby cells.
+const CELL = 64;
+const cellsOf = (rect) => {
+  const cells = [];
+  const [a, b] = [Math.floor(rect.x0 / CELL), Math.floor(rect.x1 / CELL)];
+  const [c, d] = [Math.floor(rect.y0 / CELL), Math.floor(rect.y1 / CELL)];
+  for (let i = a; i <= b; i += 1) for (let j = c; j <= d; j += 1) cells.push(`${i}:${j}`);
+  return cells;
+};
+const makeGrid = (rects) => {
+  const cells = new Map();
+  const add = (rect) =>
+    cellsOf(rect).forEach((key) => {
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(rect);
+    });
+  rects.forEach(add);
+  return { add, some: (area, test) => cellsOf(area).some((key) => (cells.get(key) ?? []).some(test)) };
+};
+const runBox = (run) => ({
+  x0: Math.min(run.a.x, run.b.x) - 0.2,
+  x1: Math.max(run.a.x, run.b.x) + 0.2,
+  y0: Math.min(run.a.y, run.b.y) - 0.2,
+  y1: Math.max(run.a.y, run.b.y) + 0.2,
+});
+
 export const placeLabels = (wanted, fixed, { size, lineHeight, near = false }) => {
-  const taken = [...fixed];
+  const taken = makeGrid(fixed);
   const runs = wanted.flatMap((item) => lengthsOf(item.points));
+  const runGrid = makeGrid(runs.map((run) => ({ ...runBox(run), run })));
   const out = [];
   wanted.forEach((item) => {
     if (item.lines.length === 0) return;
@@ -80,9 +107,9 @@ export const placeLabels = (wanted, fixed, { size, lineHeight, near = false }) =
     const byPath = (a, b) => Number(a.length < 24) - Number(b.length < 24);
     const mine = lengthsOf(item.points).sort(near ? byPath : byLength);
     const spots = mine.flatMap((run) => candidatesFor(run, width, height, 3));
-    const free = (spot) => !taken.some((rect) => hits(spot, rect)) && !runs.some((run) => crosses(run.a, run.b, spot, 0));
+    const free = (spot) => !taken.some(spot, (rect) => hits(spot, rect)) && !runGrid.some(spot, (box) => crosses(box.run.a, box.run.b, spot, 0));
     const spot = spots.find(free) ?? spots[0];
-    taken.push(spot);
+    taken.add(spot);
     out.push({ lines: item.lines, x: spot.x0, y: spot.y0 + lineHeight - 3, anchor: 'start', width, height });
   });
   return out;
