@@ -8,7 +8,7 @@ The code is read by `parseDiagram(source, 'study')`, the strict study mode: the 
 
 ## Progress
 
-In the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] }`. There are no grades and no teacher mode.
+A guest keeps the progress in the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] }`. A signed-in person keeps it on the server too (table `lesson_progress`, `GET` and `PUT /api/lessons/progress`). When the page opens, the local and the server progress are merged both ways: a step done in either place stays done and lands in both. Steps are only added, never removed. A finished lesson shows a "✓ Done" badge. There are no grades and no teacher mode.
 
 ## The IDEF0 lesson
 
@@ -16,6 +16,14 @@ In the browser only, key `dslkit.lessons`: `{ "idef0": ["context", "decompose"] 
 2. Decomposition A1…A6: numbering from A1, 3 to 6 boxes.
 3. ICOM arrows: an output of one box enters an input or a control of another.
 4. Errors: the first box is not A1, names like "Process" or "Function" (FIPS PUB 183, 3.3.3).
+
+## The ERD lesson
+
+1. Entities and attributes: an entity Order with attributes.
+2. Keys: a pk in every entity, an fk to Customer.
+3. Relationships and cardinality: 1:N between Customer and Order.
+4. Normalization: an N:M link is replaced by an entity OrderItem with two fks.
+5. Errors: no pk, a repeated attribute, an fk to an unknown entity, a cardinality outside the list.
 
 ## The UML class diagram lesson
 
@@ -39,3 +47,12 @@ A step is checked by the `uml-class` rule registry: members, stereotypes, visibi
 Add a file `site/js/lessons/<notation>.js` with the data (steps: `title`, `text`, `task`, `hint`, `start`, `test`, texts in ru and en) and list it in `LESSONS` in `site/js/lessons/engine.js`. Write the step test in `tests/site/lessons.test.js`.
 
 Accessibility: the list and the steps work with the Tab key, the current step has `aria-current="step"`, the result is read through `role="status"`.
+
+## The DFD lesson
+
+File `site/js/lessons/dfd.js`, Yourdon / Gane-Sarson notation.
+
+1. Context diagram: one process 0, two external entities, flows into the system and out of it.
+2. Decomposition: processes 1, 2, 3; a flow has a process at one end at least; a flow has a label.
+3. Data stores D1, D2: a process writes and reads.
+4. Errors: a flow between stores, an unlabelled flow, a "miracle" and a "black hole".

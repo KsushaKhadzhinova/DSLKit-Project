@@ -51,7 +51,28 @@ After any restore check: `/api/health`, sign-in, the project list, the user coun
 1. Render Dashboard, the service, Events (or Deploys): find the last good deploy.
 2. Press Rollback on it: Render starts the old build without rebuilding. Auto-deploy is paused until a new deploy is made or it is turned on again.
 3. If a migration already changed the schema, rolling back the code without the database may break the service: Neon first (section above), then code. Write migrations in `server/migrations` so that the old code works with the new schema (add, do not drop).
+   Migrations run once per deploy through `preDeployCommand` (`render-app.yaml`), not at every start, so several instances never race.
 4. After the rollback check `/api/health` and sign-in; then fix the cause in a new small PR instead of reverting `main` by hand.
+
+## Restore to a staging database
+
+Checking a copy without risk to the live database: the dump is restored not into the live database but into a separate Neon branch or project (staging).
+
+1. In Neon create a branch `restore-check` (or a separate project) and take its connection string from the panel; it never goes to chat or the repository.
+2. Restore the latest dump with `pg_restore` from the "Restore" section, Option B, using the staging string.
+3. Start the server locally or on a Render staging service with `DATABASE_URL` pointing to the `restore-check` branch.
+4. Run the post-restore check (next section).
+5. Delete the `restore-check` branch and keep the dump file in storage outside the repository.
+
+## Post-restore check
+
+1. `GET /api/health` answers `{"status":"ok", ...}`: the process runs.
+2. `GET /api/ready` answers `{"status":"ready","database":"ok"}`: the database is reachable. Code 503 with `"database":"down"` means the server cannot reach the database.
+3. Sign-in of an existing account, the project list, and the user count in `/api/admin` match the expected values.
+
+## Monthly restore check
+
+Once a month (on the 1st) the owner runs a restore-check: takes a fresh dump, restores it to staging (section "Restore to a staging database"), goes through the "Post-restore check" and records the date and result in a log outside the repository. If a step fails, fixing the backup takes priority over a new release. No secrets go into the log.
 
 ## What the owner does in the panels
 

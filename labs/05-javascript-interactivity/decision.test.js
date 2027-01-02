@@ -421,3 +421,20 @@ test('localShares: a column of zeros shares equally, equal non-positive scores s
   assert.deepEqual(localShares([-2, 2], 'max'), { shares: [0, 1], fallback: true });
   assert.deepEqual(localShares([0, 4], 'min'), { shares: [1, 0], fallback: true });
 });
+
+test('T101: values near the limit of numbers give no NaN in the weighted sum and AHP', () => {
+  const huge = {
+    criteria: [
+      { name: 'a', weight: 1, direction: 'max' },
+      { name: 'b', weight: 1, direction: 'max' },
+    ],
+    alternatives: [
+      { name: 'X', scores: [1e308, 1e308] },
+      { name: 'Y', scores: [1e308, -1e308] },
+    ],
+  };
+  assert.deepEqual(weightedSum(huge), [1, 0.5]);
+  assert.deepEqual(solve(huge, 'ahp').scores, [0.75, 0.25]);
+  assert.deepEqual(localShares([1e308, 1e308], 'max').shares, [0.5, 0.5]);
+  assert.deepEqual(localShares([5e-324, 1], 'min'), { shares: [1, 0], fallback: true });
+});

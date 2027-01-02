@@ -1,11 +1,12 @@
 import { SVG_SOURCE_ATTRIBUTE, SVG_TEXT_ATTRIBUTE, DRAWIO_SOURCE_ATTRIBUTE, encodeSource, signature } from './embedded-source.js';
 import { normalizeLanguage, pick } from './lang.js';
+import { stripXmlControl } from './xml-chars.js';
 
 const CODE_TITLE = { ru: 'Код диаграммы', en: 'Diagram code' };
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const DEFAULT_SIZE = { width: 800, height: 600 };
 
-const escapeXml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escapeXml = (text) => stripXmlControl(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // A readable file name from the title of the diagram: letters, marks and digits of any language, parts joined by a hyphen.
 // Combining marks stay (Devanagari and Arabic words are not split), the cut never lands inside a surrogate pair,
@@ -74,7 +75,7 @@ export const serializeSvg = (svg, window, source) => {
       ),
     );
   }
-  return `<?xml version="1.0" encoding="UTF-8"?>\n${new window.XMLSerializer().serializeToString(copy)}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${stripXmlControl(new window.XMLSerializer().serializeToString(copy))}`;
 };
 
 // A browser gives no image for a canvas that is too long or too large, so a big drawing is saved at a smaller scale.

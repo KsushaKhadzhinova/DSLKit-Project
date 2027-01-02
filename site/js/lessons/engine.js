@@ -1,11 +1,13 @@
 import { parseDiagram } from '../notations/index.js';
 import { formatProblem } from '../notations/messages.js';
 import { BPMN_LESSON } from './bpmn.js';
+import { DFD_LESSON } from './dfd.js';
+import { ERD_LESSON } from './erd.js';
 import { IDEF0_LESSON } from './idef0.js';
 import { UML_CLASS_LESSON } from './uml-class.js';
 
-// The lessons in the order of the list; the next ones (ERD, DFD) are added here.
-export const LESSONS = [IDEF0_LESSON, UML_CLASS_LESSON, BPMN_LESSON];
+// The lessons in the order of the list; the next one is added here.
+export const LESSONS = [IDEF0_LESSON, UML_CLASS_LESSON, BPMN_LESSON, DFD_LESSON, ERD_LESSON];
 export const STORAGE_KEY = 'lessons';
 const SHOWN = 3;
 
@@ -36,5 +38,18 @@ export const markDone = (storage, lesson, stepId) => {
   storage.set(STORAGE_KEY, { ...progress, [lesson.id]: next });
   return next;
 };
+
+// The union of two progress maps: a step done in either place stays done (the order of the lesson decides the order of the steps).
+export const mergeProgress = (first, second) => {
+  const merged = {};
+  for (const lesson of LESSONS) {
+    const ids = new Set([...doneSteps(first, lesson), ...doneSteps(second, lesson)]);
+    const steps = lesson.steps.filter((step) => ids.has(step.id)).map((step) => step.id);
+    if (steps.length > 0) merged[lesson.id] = steps;
+  }
+  return merged;
+};
+
+export const writeProgress = (storage, progress) => storage.set(STORAGE_KEY, progress);
 
 export const isLessonDone = (progress, lesson) => doneSteps(progress, lesson).length === lesson.steps.length;

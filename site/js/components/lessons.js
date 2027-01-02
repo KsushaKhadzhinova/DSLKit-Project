@@ -1,6 +1,7 @@
 import { pageLanguage } from '../utils/lang.js';
 import { getStorage } from '../utils/storage.js';
-import { LESSONS, checkStep, doneSteps, isLessonDone, markDone, readProgress } from '../lessons/engine.js';
+import { createServerApi, resolveBase } from '../storage/server-api.js';
+import { LESSONS, checkStep, doneSteps, isLessonDone, markDone, mergeProgress, readProgress, writeProgress } from '../lessons/engine.js';
 
 const UI = {
   ru: {
@@ -65,8 +66,34 @@ const stepNav = (root, { lesson, index, finished, lang }, open) => {
   return { nav, mark: () => jumps[index].textContent.endsWith('✓') || (jumps[index].textContent += ' ✓') };
 };
 
-/** @param {{ root?: Document, storage?: any }} [options] */
-export const initLessons = ({ root = document, storage = getStorage() } = {}) => {
+// A guest keeps the progress in the browser only; a signed-in account also keeps it on the server (steps are only added, never removed).
+const createSync = ({ api, storage, get, set, refresh }) => {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const push = async () => {
+    if (!api.signedIn()) return;
+    await api.saveLessonProgress(get());
+  };
+  const pull = async () => {
+    if (!api.signedIn()) return;
+    const result = await api.lessonProgress();
+    if (!result.ok) return;
+    const merged = mergeProgress(get(), result.progress);
+    if (!same(merged, get())) {
+      writeProgress(storage, merged);
+      set(merged);
+      refresh();
+    }
+    if (!same(merged, mergeProgress({}, result.progress))) await api.saveLessonProgress(merged);
+  };
+  return { push, pull };
+};
+
+/** @param {{ root?: Document, storage?: any, api?: any }} [options] */
+export const initLessons = ({
+  root = document,
+  storage = getStorage(),
+  api = createServerApi({ storage, fetchImpl: root.defaultView.fetch?.bind(root.defaultView), base: resolveBase(root.defaultView) }),
+} = {}) => {
   const page = root.querySelector('[data-lessons]');
   if (!page) return null;
   const lang = pageLanguage(root);
@@ -75,14 +102,19 @@ export const initLessons = ({ root = document, storage = getStorage() } = {}) =>
   const view = /** @type {HTMLElement} */ (page.querySelector('.lessons__view'));
   let progress = readProgress(storage);
 
+  const { push, pull } = createSync({ api, storage, get: () => progress, set: (value) => (progress = value), refresh: () => !list.hidden && showList() });
+
   const showList = () => {
     view.hidden = true;
     list.hidden = false;
     list.replaceChildren(
       ...LESSONS.map((lesson) => {
-        const state = isLessonDone(progress, lesson) ? t.done : t.progress(doneSteps(progress, lesson).length, lesson.steps.length);
+        const finished = isLessonDone(progress, lesson);
+        const state = finished
+          ? [make(root, 'span', { className: 'lessons__badge' }, `✓ ${t.done}`)]
+          : [t.progress(doneSteps(progress, lesson).length, lesson.steps.length)];
         const open = button(root, t.open, () => showLesson(lesson));
-        return make(root, 'li', { className: 'lessons__item' }, make(root, 'span', {}, `${lesson.title[lang]} · ${state}`), open);
+        return make(root, 'li', { className: 'lessons__item' }, make(root, 'span', {}, `${lesson.title[lang]} · `, ...state), open);
       }),
     );
     list.querySelector('button')?.focus();
@@ -109,6 +141,7 @@ export const initLessons = ({ root = document, storage = getStorage() } = {}) =>
         }
         markDone(storage, lesson, step.id);
         progress = readProgress(storage);
+        push();
         mark();
         status.textContent = isLessonDone(progress, lesson) ? `${t.ok} ${t.finished}` : t.ok;
         next.hidden = false;
@@ -145,5 +178,6 @@ export const initLessons = ({ root = document, storage = getStorage() } = {}) =>
   };
 
   showList();
-  return { showList, showLesson };
+  const synced = pull();
+  return { showList, showLesson, synced };
 };

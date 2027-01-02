@@ -57,7 +57,7 @@ test('undo and redo walk through the states of the code', async () => {
   assert.equal(note(), 'Возвращать нечего.');
 });
 
-test('Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo from the canvas, but not inside the code field', async () => {
+test('Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo from the canvas, and the code field (it shares the one history)', async () => {
   const { window, document, code, write, note } = setup();
   const first = code();
   await write('diagram idef0 "One"');
@@ -76,7 +76,10 @@ test('Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y undo and redo from the canvas, but not ins
   assert.equal(code(), 'diagram idef0 "One"');
   assert.match(note(), /возвращено/);
   const field = document.querySelector('.code__input');
-  assert.equal(key(field, { key: 'z' }).defaultPrevented, false);
+  assert.equal(key(field, { key: 'z' }).defaultPrevented, true);
+  const search = document.createElement('input');
+  document.body.append(search);
+  assert.equal(key(search, { key: 'z' }).defaultPrevented, false);
   assert.equal(key(canvas, { key: 'z', altKey: true }).defaultPrevented, false);
   assert.equal(key(canvas, { key: 'q' }).defaultPrevented, false);
 });
@@ -228,7 +231,7 @@ test('zoom buttons change the scale of the drawing within the limits and Fit res
   assert.equal(remote.style.getPropertyValue('--canvas-zoom'), String(ZOOM_STEP));
   for (let index = 0; index < 30; index += 1) press('[data-action="zoom-in"]');
   assert.equal(api.zoom(), ZOOM_MAX);
-  assert.ok(ZOOM_MAX >= 4 && ZOOM_MAX <= 8);
+  assert.ok(ZOOM_MAX >= 16 && ZOOM_MAX <= 64);
   press('[data-action="zoom-fit"]');
   assert.equal(api.zoom(), 1);
   assert.equal('zoom' in remote.dataset, false);
@@ -721,6 +724,39 @@ test('zoom keys: + and Ctrl+= zoom in, - and Ctrl+- zoom out, Ctrl+0 fits; only 
   assert.equal(key({ key: '+' }).defaultPrevented, false);
 });
 
+test('the zoom goes up to 32 times, shows its percentage, and the 100 % button, Ctrl+1 return to the natural size', async () => {
+  const { window, document, api, press, remote } = await drawn();
+  const value = document.querySelector('[data-zoom-value]');
+  assert.equal(ZOOM_MAX, 32);
+  assert.equal(value.textContent, `${Math.round(api.zoom() * 100)}%`);
+  press('[data-action="zoom-in"]');
+  assert.equal(value.textContent, `${Math.round(api.zoom() * 100)}%`);
+  press('[data-action="zoom-reset"]');
+  assert.equal(api.zoom(), 1);
+  assert.equal(value.textContent, '100%');
+  press('[data-action="zoom-in"]');
+  key(window, remote, 'keydown', { key: '1', ctrlKey: true });
+  assert.equal(api.zoom(), 1, 'Ctrl+1 is 100 %');
+});
+
+test('the hand button and the H key switch the hand on, so a block is not dragged but the view', async () => {
+  const { window, document, press, remote } = await drawn();
+  const svg = remote.querySelector('svg');
+  svg.innerHTML = '<g class="notation__node" data-cx="1" data-cy="1"><rect></rect></g>';
+  const node = svg.querySelector('g');
+  const button = document.querySelector('[data-action="hand"]');
+  press('[data-action="hand"]');
+  assert.equal(button.getAttribute('aria-pressed'), 'true');
+  assert.equal(remote.dataset.pan, 'ready');
+  assert.equal(pointer(window, node, 'pointerdown', { button: 0 }).defaultPrevented, true);
+  pointer(window, remote, 'pointerup');
+  assert.equal(key(window, remote, 'keydown', { key: 'h' }).defaultPrevented, true);
+  assert.equal(button.getAttribute('aria-pressed'), 'false');
+  assert.equal('pan' in remote.dataset, false);
+  assert.equal(pointer(window, node, 'pointerdown', { button: 0 }).defaultPrevented, false);
+  assert.equal(key(window, remote, 'keydown', { key: 'h', ctrlKey: true }).defaultPrevented, false, 'Ctrl+H is not the hand');
+});
+
 test('a finger held still on the canvas sends a contextmenu event, as the right button does; a move or a second finger cancels it', async () => {
   const { window, remote } = await drawn();
   const svg = remote.querySelector('svg');
@@ -750,4 +786,32 @@ test('a finger held still on the canvas sends a contextmenu event, as the right 
   touch('pointerup', 1, 10, 10);
   await wait();
   assert.equal(menus.length, 1, 'a move, a second finger and a short tap send nothing');
+});
+
+test('a burst of typing in the code field is one step of the history, a pause or another source starts a new step', async () => {
+  let now = 1000;
+  const clock = mock.method(Date, 'now', () => now);
+  try {
+    const { window, document, api, write } = setup();
+    const field = document.querySelector('.code__input');
+    const type = async (target, text) => {
+      target.dispatchEvent(new window.Event('input', { bubbles: true }));
+      await write(text);
+    };
+    await write('diagram idef0 "A"');
+    assert.equal(api.states().length, 2);
+    await type(field, 'diagram idef0 "AB"');
+    assert.equal(api.states().length, 3, 'the first letter of a burst is a step');
+    now += 100;
+    await type(field, 'diagram idef0 "ABC"');
+    assert.equal(api.states().length, 3, 'a quick letter joins the step');
+    now += 5000;
+    await type(field, 'diagram idef0 "ABCD"');
+    assert.equal(api.states().length, 4, 'a letter after a pause is a new step');
+    now += 100;
+    await type(document, 'diagram idef0 "ABCDE"');
+    assert.equal(api.states().length, 5, 'an input that is not in the code field is never merged');
+  } finally {
+    clock.mock.restore();
+  }
 });
