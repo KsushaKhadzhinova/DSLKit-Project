@@ -132,7 +132,7 @@ const mermaidNames = (model) => {
 
 const toMermaid = (model) => {
   const name = mermaidNames(model);
-  const lines = ['erDiagram'];
+  const lines = [...(model.title ? ['---', `title: ${model.title.replace(/\r?\n/g, ' ')}`, '---'] : []), 'erDiagram'];
   model.entities.forEach((entity) => {
     lines.push(`  ${name(entity.id)} {`);
     entity.attrs.forEach((attr) => {

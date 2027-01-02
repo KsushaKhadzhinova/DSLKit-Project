@@ -298,8 +298,8 @@ test('code in another language is imported, a file name tells the format when th
   assert.equal(buildFromCode('diagram graph "G"' + NL + 'vertex A').format, 'dsl');
   assert.equal(buildFromCode('hello', { fileName: 'x.mmd' }).format, 'mermaid');
   assert.equal(buildFromCode('hello', { fileName: 'x.PUML' }).reason, 'unknown');
-  const refused = buildFromCode('erDiagram' + NL + 'A ||--o{ B : has');
-  assert.deepEqual([refused.ok, refused.reason, refused.name], [false, 'unsupported', 'erDiagram']);
+  const refused = buildFromCode('gantt' + NL + 'title T');
+  assert.deepEqual([refused.ok, refused.reason, refused.name], [false, 'unsupported', 'gantt']);
   assert.equal(buildFromCode('').reason, 'empty');
   assert.equal(buildFromCode(undefined).reason, 'empty');
   assert.equal(detectFormat('digraph G {' + NL + 'a -> b' + NL + '}'), 'dot');

@@ -246,7 +246,7 @@ const chainOf = (statement) => {
 };
 
 // Mermaid flowchart: nodes with a shape and a label, links with an optional label.
-const importFlowchart = (lines, text = '') => {
+const importFlowchart = (lines, text = '', title = '') => {
   const nodes = new Map();
   const edges = [];
   const skipped = [];
@@ -286,7 +286,7 @@ const importFlowchart = (lines, text = '') => {
   // `A --- B` has no arrow: when every link is such, the graph is undirected; a mix cannot be kept, so the arrows are given and the lines are reported.
   const undirected = edges.length > 0 && edges.every((edge) => edge.plain);
   if (!undirected && edges.some((edge) => edge.plain)) addUnique(skipped, '---');
-  const out = ['diagram graph "Imported flowchart"', `mode ${undirected ? 'undirected' : 'directed'}`];
+  const out = [`diagram graph "${title || 'Imported flowchart'}"`, `mode ${undirected ? 'undirected' : 'directed'}`];
   nodes.forEach((label, id) => out.push(label && label !== id ? `vertex ${id} "${label}"` : `vertex ${id}`));
   edges.forEach(({ from, to, label }) => out.push(`edge ${from} ${undirected ? '--' : '->'} ${to}${label ? ` "${label}"` : ''}`));
   return { kind: 'flowchart', dsl: out.join('\n'), skipped, empty: nodes.size === 0 };
@@ -426,7 +426,226 @@ const importState = (lines) => {
   return { kind: 'state', dsl: out.join('\n'), skipped, empty: states.size === 0 && !initial && !final };
 };
 
-const UNSUPPORTED = /^(classDiagram|erDiagram|gantt|pie|journey|gitGraph|mindmap|timeline|quadrantChart|requirementDiagram|C4Context|sankey|xychart|block)\b/;
+// Mermaid front matter: the title of the diagram stands in `---` lines before its first word.
+const FRONT = /^\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+const splitFront = (text) => {
+  const found = FRONT.exec(text);
+  if (!found) return { body: text, title: '' };
+  const line = /^title:[ \t]*(.*)$/m.exec(found[1]);
+  const value = line ? line[1].trim().replace(/^(["'])(.*)\1$/, '$2') : '';
+  return { body: text.slice(found[0].length), title: cleanText(value) };
+};
+
+// Mermaid class diagrams: classes with members, and relations with multiplicity at the ends.
+const CNAME = `[${CH}.]+`;
+const CLASS_ARROWS = {
+  '<|--': { kind: 'inheritance', swap: true },
+  '--|>': { kind: 'inheritance' },
+  '<|..': { kind: 'realization', swap: true },
+  '..|>': { kind: 'realization' },
+  '*--': { kind: 'composition' },
+  '--*': { kind: 'composition', swap: true },
+  'o--': { kind: 'aggregation' },
+  '--o': { kind: 'aggregation', swap: true },
+  '-->': { kind: 'association', directed: true },
+  '<--': { kind: 'association', directed: true, swap: true },
+  '--': { kind: 'association', directed: false },
+  '..>': { kind: 'dependency' },
+  '<..': { kind: 'dependency', swap: true },
+};
+const CLASS_TOKENS = { inheritance: '--|>', realization: '..|>', composition: '*--', aggregation: 'o--', dependency: '..>' };
+const CLASS_REL = new RegExp(
+  `^(${CNAME})(?:\\s+"([^"]*)")?\\s+(<\\|--|<\\|\\.\\.|--\\|>|\\.\\.\\|>|\\*--|--\\*|o--|--o|-->|<--|\\.\\.>|<\\.\\.|--)\\s+(?:"([^"]*)"\\s+)?(${CNAME})(?:\\s*:\\s*(.*))?$`,
+  'u',
+);
+const CLASS_HEAD = new RegExp(`^class\\s+(${CNAME})(?:~[^~]*~)?(?:\\["([^"]*)"\\]|\\[([^\\]"]*)\\])?\\s*(\\{)?$`, 'u');
+const CLASS_NOTE = new RegExp(`^<<([^<>]+)>>(?:\\s+(${CNAME}))?$`, 'u');
+const CLASS_OWN = new RegExp(`^(${CNAME})\\s*:\\s*(.+)$`, 'u');
+const METHOD = new RegExp(`^([+\\-#~])?\\s*([\\p{L}_][${CH}]*)\\s*\\(([^()]*)\\)([$*]*)(?:\\s+(.+?))?([$*]*)$`, 'u');
+const MEMBER_NAME = new RegExp(`^[\\p{L}_][${CH}]*$`, 'u');
+const MULT = /^(?:\d+|\*|[nm])(?:\.\.(?:\d+|\*|[nm]))?(?:,(?:\d+|\*|[nm])(?:\.\.(?:\d+|\*|[nm]))?)*$/i;
+
+const typeText = (raw) =>
+  cleanText(raw)
+    .replace(/~([^~]*)~/g, '<$1>')
+    .replace(/[[\]=]/g, '');
+
+const modifiers = (mods) => `${mods.includes('$') ? '{static} ' : ''}${mods.includes('*') ? '{abstract} ' : ''}`;
+
+// One line of a class body, in the form of the DSL; null when the line is not a member.
+const classMember = (text) => {
+  const method = METHOD.exec(text);
+  if (method) {
+    const type = typeText(method[5] ?? '');
+    return `${modifiers(`${method[4]}${method[6]}`)}${method[1] ?? '+'}${method[2]}(${cleanText(method[3])})${type ? `: ${type}` : ''}`;
+  }
+  const vis = /^[+\-#~]/.exec(text)?.[0] ?? '';
+  const [, body, mods] = /^(.*?)([$*]*)$/.exec(text.slice(vis.length).trim());
+  const colon = body.indexOf(':');
+  const words = colon < 0 ? body.trim().split(/\s+/) : [body.slice(0, colon).trim()];
+  const name = colon < 0 ? words.pop() : words[0];
+  const type = typeText(colon < 0 ? words.join(' ') : body.slice(colon + 1));
+  if (!MEMBER_NAME.test(name)) return null;
+  return `${modifiers(mods)}${vis || '+'}${name}${type ? `: ${type}` : ''}`;
+};
+
+// `buyer 1..*` is the role and the multiplicity of one end.
+const classEnd = (raw) => {
+  const words = cleanText(raw ?? '')
+    .split(' ')
+    .filter(Boolean);
+  const mult = words.length > 0 && MULT.test(words.at(-1)) ? words.pop() : '';
+  const role = words.join(' ');
+  return mult || role ? `"${mult}${role ? ` : ${role}` : ''}" ` : '';
+};
+
+const importClass = (lines, title) => {
+  const classes = new Map();
+  const relations = [];
+  const skipped = [];
+  let open = null;
+  const ensure = (name) => {
+    const id = sanitizeId(name);
+    if (!classes.has(id)) classes.set(id, { label: id, stereotype: 'class', tag: '', members: [] });
+    return classes.get(id);
+  };
+  const stereotype = (cls, word) => {
+    const low = word.trim().toLowerCase();
+    if (low === 'interface') cls.stereotype = 'interface';
+    else if (low === 'abstract') cls.stereotype = 'abstract class';
+    else cls.tag = cleanText(word).replace(/[<>]/g, '');
+  };
+  const member = (cls, text) => {
+    const line = classMember(text);
+    if (line) cls.members.push(line);
+    else addUnique(skipped, text.split(/\s+/)[0]);
+  };
+  lines.forEach((line) => {
+    if (/^(classDiagram|title\b|direction\b)/.test(line)) return;
+    if (open && line === '}') {
+      open = null;
+      return;
+    }
+    const note = CLASS_NOTE.exec(line);
+    if (note) {
+      const target = note[2] ? ensure(note[2]) : open;
+      if (target) stereotype(target, note[1]);
+      return;
+    }
+    if (open) return member(open, line);
+    const head = CLASS_HEAD.exec(line);
+    if (head) {
+      const cls = ensure(head[1]);
+      cls.label = cleanText(head[2] ?? head[3] ?? '') || sanitizeId(head[1]);
+      if (head[4]) open = cls;
+      return;
+    }
+    const rel = CLASS_REL.exec(line);
+    if (rel) {
+      const [, left, leftEnd, arrow, rightEnd, right, label] = rel;
+      const { swap, ...kind } = CLASS_ARROWS[arrow];
+      ensure(left);
+      ensure(right);
+      const ids = [sanitizeId(left), sanitizeId(right)];
+      const ends = [classEnd(leftEnd), classEnd(rightEnd)];
+      relations.push({
+        ...kind,
+        from: ids[swap ? 1 : 0],
+        to: ids[swap ? 0 : 1],
+        fromEnd: ends[swap ? 1 : 0],
+        toEnd: ends[swap ? 0 : 1],
+        label: cleanText(label),
+      });
+      return;
+    }
+    const own = CLASS_OWN.exec(line);
+    if (own) return member(ensure(own[1]), own[2].trim());
+    addUnique(skipped, line.split(/\s+/)[0]);
+  });
+  const out = [`diagram uml class "${title || titleOf(lines, 'Imported class diagram')}"`];
+  classes.forEach((cls, id) => {
+    const word = `${cls.stereotype} ${id}${cls.label && cls.label !== id ? ` "${cls.label}"` : ''}${cls.tag ? ` <<${cls.tag}>>` : ''}`;
+    if (cls.members.length === 0) return out.push(word);
+    out.push(`${word} {`, ...cls.members.map((line) => `  ${line}`), '}');
+  });
+  relations.forEach(({ kind, directed, from, to, fromEnd, toEnd, label }) => {
+    const token = kind === 'association' ? (directed ? '-->' : '--') : CLASS_TOKENS[kind];
+    out.push(`${from} ${fromEnd}${token} ${toEnd}${to}${label ? ` : ${label}` : ''}`);
+  });
+  return { kind: 'class', dsl: out.join('\n'), skipped, empty: classes.size === 0 };
+};
+
+// Mermaid entity-relationship diagrams: entities with typed attributes and keys, relations with the ends of the crow's foot.
+const ER_NAME = `("[^"]+"|[${CH}.-]+)`;
+const ER_LEFT = { '||': '1', 'o|': '1', '}o': 'N', '}|': 'N' };
+const ER_RIGHT = { '||': '1', '|o': '1', 'o{': 'N', '|{': 'N' };
+const ER_REL = new RegExp(`^${ER_NAME}\\s+(\\|\\||\\}o|o\\||\\}\\|)(--|\\.\\.)(\\|\\||o\\{|\\|o|\\|\\{)\\s+${ER_NAME}(?:\\s*:\\s*(.*))?$`, 'u');
+const ER_HEAD = new RegExp(`^${ER_NAME}(?:\\["([^"]*)"\\]|\\[([^\\]"]*)\\])?\\s*(\\{)?$`, 'u');
+const ER_ATTR = /^(\S+)\s+(\S+)(?:\s+((?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*))?(?:\s+"[^"]*")?$/;
+const erName = (raw) => sanitizeId(raw.replace(/^"|"$/g, ''));
+
+const importEr = (lines, title) => {
+  const entities = new Map();
+  const relations = [];
+  const skipped = [];
+  let open = null;
+  const ensure = (name) => {
+    const id = erName(name);
+    if (!entities.has(id)) entities.set(id, { label: id, attrs: [] });
+    return entities.get(id);
+  };
+  lines.forEach((line) => {
+    if (/^(erDiagram|title\b|direction\b)/.test(line)) return;
+    if (open && line === '}') {
+      open = null;
+      return;
+    }
+    if (open) {
+      const attr = ER_ATTR.exec(line);
+      const name = attr && attr[2].replace(/[^\p{L}\p{M}\p{N}_]+/gu, '_');
+      if (!attr) return void addUnique(skipped, line.split(/\s+/)[0]);
+      const type = attr[1].replace(/[^\w\u00C0-\u024F\u0400-\u04FF()[\],.]+/g, '_');
+      const keys = (attr[3] ?? '').split(/\s*,\s*/).filter(Boolean);
+      const flags = [keys.includes('PK') && 'pk', keys.includes('FK') && 'fk', keys.includes('UK') && 'unique'].filter(Boolean);
+      open.attrs.push(`${name}: ${type}${flags.length ? ` ${flags.join(' ')}` : ''}`);
+      return;
+    }
+    const rel = ER_REL.exec(line);
+    if (rel) {
+      const [, left, leftEnd, link, rightEnd, right, label] = rel;
+      ensure(left);
+      ensure(right);
+      if (link === '..') addUnique(skipped, '..');
+      if (leftEnd === 'o|' || rightEnd === '|o') addUnique(skipped, 'o|');
+      if (leftEnd === '}|' || rightEnd === '|{') addUnique(skipped, '|{');
+      relations.push({
+        from: erName(left),
+        to: erName(right),
+        card: ER_LEFT[leftEnd] === 'N' && ER_RIGHT[rightEnd] === 'N' ? 'N:M' : `${ER_LEFT[leftEnd]}:${ER_RIGHT[rightEnd]}`,
+        label: cleanText(unquoted(label ?? '')),
+      });
+      return;
+    }
+    const head = ER_HEAD.exec(line);
+    if (head) {
+      const entity = ensure(head[1]);
+      entity.label = cleanText(head[2] ?? head[3] ?? '') || erName(head[1]);
+      if (head[4]) open = entity;
+      return;
+    }
+    addUnique(skipped, line.split(/\s+/)[0]);
+  });
+  const out = [`diagram erd "${title || titleOf(lines, 'Imported ER diagram')}"`];
+  entities.forEach((entity, id) => {
+    const word = `entity ${id}${entity.label !== id ? ` "${entity.label}"` : ''}`;
+    if (entity.attrs.length === 0) return out.push(word);
+    out.push(`${word} {`, ...entity.attrs.map((line) => `  ${line}`), '}');
+  });
+  relations.forEach(({ from, to, card, label }) => out.push(`relationship ${from} ${card} ${to}${label ? ` "${label}"` : ''}`));
+  return { kind: 'er', dsl: out.join('\n'), skipped, empty: entities.size === 0 };
+};
+
+const UNSUPPORTED = /^(gantt|pie|journey|gitGraph|mindmap|timeline|quadrantChart|requirementDiagram|C4Context|sankey|xychart|block)\b/;
 
 // A text or a line this long is refused before any pattern runs on it, so a crafted file cannot freeze the page.
 export const MAX_TEXT = 200000;
@@ -443,12 +662,20 @@ const TITLES = {
     'Imported flowchart': 'Импортированная схема',
     'Imported sequence': 'Импортированная диаграмма последовательности',
     'Imported state diagram': 'Импортированная диаграмма состояний',
+    'Imported class diagram': 'Импортированная диаграмма классов',
+    'Imported ER diagram': 'Импортированная ER-диаграмма',
   },
-  en: { 'Imported flowchart': 'Imported flowchart', 'Imported sequence': 'Imported sequence', 'Imported state diagram': 'Imported state diagram' },
+  en: {
+    'Imported flowchart': 'Imported flowchart',
+    'Imported sequence': 'Imported sequence',
+    'Imported state diagram': 'Imported state diagram',
+    'Imported class diagram': 'Imported class diagram',
+    'Imported ER diagram': 'Imported ER diagram',
+  },
 };
 const localized = (result, lang) => {
   const table = TITLES[lang] ?? TITLES.en;
-  return { ...result, dsl: result.dsl.replace(/"(Imported [a-z ]+)"/, (all, title) => `"${table[title] ?? title}"`) };
+  return { ...result, dsl: result.dsl.replace(/"(Imported [A-Za-z ]+)"/, (all, title) => `"${table[title] ?? title}"`) };
 };
 
 // PlantUML shapes that are not a sequence of participants are refused with the name of what they are.
@@ -470,8 +697,10 @@ export const importDiagram = (source, { lang = 'en' } = {}) => {
   const stored = embeddedResult(STORED.exec(text)?.[1]);
   if (stored) return { ok: true, kind: 'dsl', dsl: stored.code, skipped: [] };
   if (text.split(/\r?\n/).some((line) => line.length > MAX_LINE)) return { ok: false, reason: 'too-long' };
-  const lines = linesOf(text);
+  const front = splitFront(text);
+  const lines = linesOf(front.body);
   if (lines.length === 0) return { ok: false, reason: 'empty' };
+  const titled = front.title ? [...lines, `title ${front.title}`] : lines;
   const first = lines[0];
   // A DSLKit text with a header nobody knows must not replace the code of the editor and be reported as imported.
   if (/^diagram\s+/.test(first))
@@ -480,10 +709,12 @@ export const importDiagram = (source, { lang = 'en' } = {}) => {
   if (unsupported) return { ok: false, reason: 'unsupported', name: unsupported[1] };
   const plantuml = /@startuml/i.test(text);
   let result;
-  if (/^(graph|flowchart)\b/.test(first)) result = importFlowchart(lines, text);
-  else if (/^sequenceDiagram\b/.test(first)) result = importSequence(lines, 'mermaid');
+  if (/^(graph|flowchart)\b/.test(first)) result = importFlowchart(lines, text, front.title);
+  else if (/^sequenceDiagram\b/.test(first)) result = importSequence(titled, 'mermaid');
+  else if (/^classDiagram/.test(first)) result = importClass(lines, front.title);
+  else if (/^erDiagram/.test(first)) result = importEr(lines, front.title);
   else if (/^stateDiagram/.test(first) || (plantuml && (lines.some((line) => line.includes('[*]')) || lines.some((line) => /^state\s/i.test(line)))))
-    result = importState(lines);
+    result = importState(titled);
   else if (plantuml && plantumlRefusal(lines)) return { ok: false, reason: 'unsupported', name: plantumlRefusal(lines) };
   else if (plantuml && lines.some((line) => new RegExp(`^${PARTICIPANT_WORD}\\s`, 'i').test(line) || MESSAGE.test(line)))
     result = importSequence(lines, 'plantuml');

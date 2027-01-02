@@ -37,14 +37,15 @@ for (const [language, templates] of [
   }
 }
 
-test('the text without the stored code still gives a diagram with the same labels; class, ER and PlantUML flowcharts are refused, not guessed', () => {
+test('the text without the stored code still gives a diagram with the same labels; PlantUML class, ER and flowcharts are refused, not guessed', () => {
   for (const format of ['mermaid', 'plantuml']) {
     KEYS.forEach((key) => {
       const model = parseDiagram(TEMPLATES[key]);
       const text = withoutStored(exportText(TEMPLATES[key], format).text);
       const back = importDiagram(text);
-      // Losses found by this test: class and ER are refused in both formats; PlantUML flowcharts (blocks joined by arrows) are refused too.
-      const refused = key === 'uml-class' || key === 'erd' || (format === 'plantuml' && model.nodes && !['uml-state'].includes(key));
+      // PlantUML class and ER are refused; PlantUML flowcharts (blocks joined by arrows) are refused too. Mermaid class and ER come back (below).
+      const refused =
+        (format === 'plantuml' && (key === 'uml-class' || key === 'erd')) || (format === 'plantuml' && model.nodes && !['uml-state'].includes(key));
       if (refused) {
         assert.deepEqual([back.ok, back.reason], [false, 'unsupported'], `${format} ${key}`);
         return;

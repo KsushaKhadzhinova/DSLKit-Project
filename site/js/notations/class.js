@@ -234,7 +234,7 @@ const toDot = (model) => {
 };
 
 const toMermaid = (model) => {
-  const lines = ['classDiagram'];
+  const lines = [...(model.title ? ['---', `title: ${model.title.replace(/\r?\n/g, ' ')}`, '---'] : []), 'classDiagram'];
   const name = uniqueNames(model.classes.map((cls) => cls.id));
   model.classes.forEach((cls) => {
     lines.push(`  class ${name(cls.id)}["${cls.label.replace(/"/g, "'")}"] {`);
