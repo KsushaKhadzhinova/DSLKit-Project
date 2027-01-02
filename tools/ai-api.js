@@ -1,6 +1,7 @@
 import { NOTATION_KEYS, formatProblem, parseDiagram } from '../site/js/notations/index.js';
 import { handleChat } from './ai-chat.js';
 import { handleExplain } from './ai-explain.js';
+import { handleTranslate } from './ai-translate.js';
 import { handleClarify } from './ai-questions.js';
 import { PROVIDERS, checkBaseUrl, createAsk } from './ai-provider.js';
 import {
@@ -146,6 +147,9 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 // `quotaFor(user)` gives `{plan, aiPerDay, aiPerMinute}`; the limits of a Pro account replace the defaults.
 // `usage.take(user, limit)` keeps the requests of each account per day in the database (see server/src/ai-usage.js); without it only the limits in memory apply.
 // A request is counted right before the provider is called, and `usage.refund(user, day)` gives it back when the provider did not answer.
+// The modes that need only the shared quota and limits.
+const QUOTA_MODES = { '/api/ai/explain': handleExplain, '/api/ai/translate': handleTranslate };
+
 export const createAiHandler = ({
   env = process.env,
   fetchImpl = globalThis.fetch,
@@ -425,7 +429,7 @@ export const createAiHandler = ({
       };
       if (pathname === '/api/ai/clarify') return viaQuota(handleClarify, { system: (lang) => buildSystemPrompt(safeReference(), lang) });
       if (pathname === '/api/ai/chat') return viaQuota(handleChat, {});
-      if (pathname === '/api/ai/explain') return viaQuota(handleExplain, {});
+      if (Object.hasOwn(QUOTA_MODES, pathname)) return viaQuota(QUOTA_MODES[pathname], {});
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
       if (config.key === '') return fail(res, 503, 'no-key', 'The AI is not connected: the server has no AI provider key');

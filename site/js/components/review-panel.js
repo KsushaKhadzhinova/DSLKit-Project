@@ -16,6 +16,15 @@ const TEXTS = {
     aiDone: 'Варианты ИИ добавлены.',
     aiNone: 'ИИ не предложил подходящих вариантов.',
     explain: 'Объяснить простыми словами',
+    otherLang: 'en',
+    translate: 'Перевести подписи на английский',
+    translating: 'ИИ переводит подписи…',
+    translated: 'Перевод ниже: проверьте и примените.',
+    translateFailed: 'ИИ недоступен или перевод не прошёл проверку: текст не изменён.',
+    translateNone: 'Подписей для перевода нет или ИИ не предложил безопасного перевода.',
+    translateTitle: 'Перевод подписей',
+    translateApply: 'Применить перевод',
+    translateApplied: 'Перевод применён: ошибок {e}, предупреждений {w}.',
     explaining: 'ИИ объясняет нарушения…',
     explained: 'Объяснения ИИ ниже.',
     explainFailed: 'ИИ недоступен, объяснения по правилам показаны выше.',
@@ -57,6 +66,15 @@ const TEXTS = {
     aiDone: 'The AI variants are added.',
     aiNone: 'The AI offered no suitable variants.',
     explain: 'Explain in plain words',
+    otherLang: 'ru',
+    translate: 'Translate labels to Russian',
+    translating: 'The AI is translating the labels…',
+    translated: 'The translation is below: check it and apply.',
+    translateFailed: 'The AI is not available or the translation failed the check: the text is unchanged.',
+    translateNone: 'There are no labels to translate or the AI offered no safe translation.',
+    translateTitle: 'Translation of the labels',
+    translateApply: 'Apply the translation',
+    translateApplied: 'The translation is applied: {e} errors, {w} warnings.',
     explaining: 'The AI is explaining the violations…',
     explained: 'The AI explanations are below.',
     explainFailed: 'The AI is not available, the explanations by rules are shown above.',
@@ -137,7 +155,9 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
   aiButton.hidden = true;
   const explainButton = button(t('explain'));
   explainButton.hidden = true;
-  actions.append(againButton, explainButton, aiButton);
+  const translateButton = button(t('translate'));
+  translateButton.hidden = true;
+  actions.append(againButton, explainButton, translateButton, aiButton);
   const issuesTitle = el('h3', 'review__subtitle', t('issues'));
   const issuesList = el('ul', 'review__list');
   const variantsTitle = el('h3', 'review__subtitle', t('variants'));
@@ -291,6 +311,51 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
     explainBox.hidden = false;
   };
 
+  // The translation of the labels: the server keeps the keywords and the structure of the text as they are; the text is replaced only by a click.
+  const showTranslation = (translation) => {
+    const list = el('ul', 'review__changes');
+    list.append(...translation.changes.map((change) => el('li', '', `${change.from} → ${change.to}`)));
+    const apply = button(t('translateApply'), 'button button--primary review__apply');
+    apply.dataset.translateApply = 'ai';
+    apply.addEventListener('click', () => {
+      showCode(root, codeLines, translation.source);
+      page.dispatchEvent(new view.CustomEvent('dslkit:run', { bubbles: true }));
+      show(readCode(codeLines), reviewCode(readCode(codeLines), { lang }));
+      notify(root, t('translateApplied', { e: translation.errors, w: translation.warnings }), 'success');
+    });
+    explainBox.replaceChildren(el('h3', 'review__subtitle', t('translateTitle')), list, apply);
+    explainBox.hidden = false;
+  };
+
+  const askTranslate = async () => {
+    const code = readCode(codeLines);
+    status.textContent = t('translating');
+    panel.setAttribute('aria-busy', 'true');
+    translateButton.disabled = true;
+    try {
+      const answer = await call('/api/ai/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, to: t('otherLang') }),
+      });
+      const data = await answer.json().catch(() => ({}));
+      if (!answer.ok || !('translation' in data)) throw new Error('refused');
+      if (data.translation === null || data.translation.changes.length === 0) {
+        explainBox.hidden = true;
+        status.textContent = t('translateNone');
+      } else {
+        showTranslation(data.translation);
+        status.textContent = t('translated');
+      }
+    } catch {
+      status.textContent = t('translateFailed');
+    } finally {
+      panel.setAttribute('aria-busy', 'false');
+      translateButton.disabled = false;
+    }
+    return status.textContent;
+  };
+
   const askExplain = async () => {
     const code = readCode(codeLines);
     status.textContent = t('explaining');
@@ -324,6 +389,7 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
     }
     aiButton.hidden = !aiAvailable;
     explainButton.hidden = !aiAvailable;
+    translateButton.hidden = !aiAvailable;
     return aiAvailable;
   };
 
@@ -343,7 +409,8 @@ export const initReviewPanel = ({ root = document, fetchImpl } = {}) => {
   againButton.addEventListener('click', check);
   aiButton.addEventListener('click', askAi);
   explainButton.addEventListener('click', askExplain);
+  translateButton.addEventListener('click', askTranslate);
   closeButton.addEventListener('click', close);
   root.querySelectorAll('[data-review-open]').forEach((node) => node.addEventListener('click', open));
-  return { open, close, check, askAi, askExplain, refreshAi, current: () => current };
+  return { open, close, check, askAi, askExplain, askTranslate, refreshAi, current: () => current };
 };

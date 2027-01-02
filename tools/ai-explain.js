@@ -74,7 +74,7 @@ export const explainMessages = (code, violations) => [
 
 const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
-const parseJson = (text) => {
+export const parseJson = (text) => {
   const body = /```(?:json)?\r?\n([\s\S]*?)```/.exec(text)?.[1] ?? text;
   try {
     return JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1));
