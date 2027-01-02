@@ -5,7 +5,7 @@ import regexp from 'eslint-plugin-regexp';
 export default [
   { ignores: ['**/node_modules/**', '**/dist/**'] },
   {
-    files: ['site/**/*.js', 'server/src/**/*.js', 'tools/**/*.js', 'tools/**/*.mjs'],
+    files: ['site/**/*.js', 'server/src/**/*.js', 'server/migrations/**/*.js', 'cli/**/*.js', 'tools/**/*.{js,mjs,cjs}'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
     linterOptions: { reportUnusedDisableDirectives: 'off' },
     plugins: { regexp },

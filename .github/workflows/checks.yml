@@ -3,6 +3,7 @@ name: Checks
 # A separate workflow on purpose: auto-merge waits for the "CI" workflow only, so these block a merge only when the ruleset lists them as required.
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: '7 4 * * 1'
@@ -117,6 +118,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
       - run: npm ci
         working-directory: server
       - run: node ci/load-smoke.mjs
