@@ -16,7 +16,11 @@ async function purgeOldRecords({ db, config, now }) {
   const waitlist = await db.WaitlistRequest.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.waitlistRetentionDays * 86400_000) } } });
   await db.FeedbackReport.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.feedbackRetentionDays * 86400_000) } } });
   await db.ProjectAuditLog.destroy({ where: { createdAt: { [Op.lt]: new Date(t - config.limits.auditRetentionDays * 86400_000) } } });
-  return { logs, tokens, resets, trashed, waitlist };
+  // Finished background jobs (done or failed) are kept for a while so clients can read the result.
+  const jobs = await db.Job.destroy({
+    where: { status: { [Op.in]: ['done', 'failed'] }, finishedAt: { [Op.lt]: new Date(t - config.limits.jobsRetentionDays * 86400_000) } },
+  });
+  return { logs, tokens, resets, trashed, waitlist, jobs };
 }
 
 module.exports = { purgeOldRecords };
