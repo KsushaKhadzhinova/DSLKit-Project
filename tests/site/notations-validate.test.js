@@ -103,6 +103,9 @@ test('ERD: weak entities, foreign key types and repeated relationships', () => {
   lacks('diagram erd\nentity N {\n x: int\n}\nentity C {\n id: int pk\n p: text fk -> N\n}', 'erd-fk-type');
   has(`diagram erd\n${owner}entity C {\n id: int pk\n}\nrelationship P 1:N C\nrelationship C N:1 P`, 'erd-dup-relation');
   lacks(`diagram erd\n${owner}entity C {\n id: int pk\n}\nrelationship P 1:N C`, 'erd-dup-relation');
+  has(`diagram erd\n${owner}${weak}entity C {\n id: int pk\n}\nrelationship P 1:N C`, 'erd-weak-owner');
+  has(`diagram erd\n${weak}relationship W 1:N Ghost`, 'erd-weak-owner');
+  has('diagram erd\nentity C {\n id: int pk\n p: text fk -> Ghost\n}', 'erd-fk-unknown');
   assert.equal(parseDiagram(`diagram erd\n${weak}`).entities[0].weak, true);
 });
 
