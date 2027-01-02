@@ -1,6 +1,6 @@
 import { escapeXml, textWidth } from './common.js';
 import { INK, MUTED, applyPositions, lineAttr, paint, svgDocument } from './svg.js';
-import { crosses, hits, placeLabels, polyline, segmentsOf } from './routing.js';
+import { crosses, placeLabels, polyline, segmentsOf } from './routing.js';
 import { BAND_GAP, wrapRanks } from './wrap.js';
 import { backEdgesOf, edgesAmong, rankOf } from './layers.js';
 
@@ -120,39 +120,53 @@ const candidatesOf = (a, b, off, ctx) => {
   return found;
 };
 
-// The runs of an arrow and the box round them: two arrows whose boxes are apart neither cross nor lie on each other.
-const traceOf = (points) => ({
-  runs: runsOf(points),
-  x0: Math.min(...points.map((point) => point.x)) - 1,
-  y0: Math.min(...points.map((point) => point.y)) - 1,
-  x1: Math.max(...points.map((point) => point.x)) + 1,
-  y1: Math.max(...points.map((point) => point.y)) + 1,
-});
-// Wider than any margin of a block and than the tolerance of crosses().
+// Wider than any margin of a block and than the tolerance of crosses(): a run farther than this from a block cannot touch it.
 const REACH = 8;
-const near = (trace, x, y, w, h) => x - REACH < trace.x1 && x + w + REACH > trace.x0 && y - REACH < trace.y1 && y + h + REACH > trace.y0;
+
+// A uniform grid over boxes: a query gives every box that may touch the asked one (callers still test exactly), so the cost of a route
+// depends on its neighbours and not on the size of the whole diagram. Every cost term is an integer, so the order of the sum does not matter.
+const CELL = 240;
+const gridOf = () => {
+  const cells = new Map();
+  const span = (lo, hi) => [Math.floor(lo / CELL), Math.floor(hi / CELL)];
+  const each = (x0, y0, x1, y1, visit) => {
+    const [i0, i1] = span(x0, x1);
+    const [j0, j1] = span(y0, y1);
+    for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) visit(i * 65536 + j);
+  };
+  return {
+    add: (entry, x0, y0, x1, y1) =>
+      each(x0, y0, x1, y1, (key) => {
+        const list = cells.get(key);
+        if (list) list.push(entry);
+        else cells.set(key, [entry]);
+      }),
+    near: (x0, y0, x1, y1) => {
+      const found = new Set();
+      each(x0, y0, x1, y1, (key) => (cells.get(key) ?? []).forEach((entry) => found.add(entry)));
+      return found;
+    },
+  };
+};
 
 const costOf = (route, a, b, ctx) => {
-  const trace = traceOf(route.points);
-  const { runs } = trace;
+  const runs = runsOf(route.points);
   let cost = 0;
-  ctx.items.forEach((item) => {
-    if (!near(trace, item.x, item.y, item.w, item.h)) return;
-    const own = item === a || item === b;
-    const shell = boundsOf(item, own ? -2 : 4);
-    runs.forEach(([p, q], index) => {
+  // Only a run that touches a block or another run can add to the cost, so every run asks the grids about its own thin box.
+  runs.forEach(([p, q], index) => {
+    const x0 = Math.min(p.x, q.x);
+    const y0 = Math.min(p.y, q.y);
+    const x1 = Math.max(p.x, q.x);
+    const y1 = Math.max(p.y, q.y);
+    ctx.itemGrid.near(x0 - REACH, y0 - REACH, x1 + REACH, y1 + REACH).forEach((item) => {
+      const own = item === a || item === b;
       const touches = own ? index !== 0 && index !== runs.length - 1 : true;
-      if (touches && crosses(p, q, shell, 0)) cost += 1000;
+      if (touches && crosses(p, q, boundsOf(item, own ? -2 : 4), 0)) cost += 1000;
     });
-  });
-  ctx.routes.forEach((other) => {
-    if (!hits(trace, other)) return;
-    runs.forEach(([p, q]) =>
-      other.runs.forEach(([r, s]) => {
-        if (cuts(p, q, r, s)) cost += 6;
-        if (shares(p, q, r, s)) cost += 40;
-      }),
-    );
+    ctx.runGrid.near(x0 - 1, y0 - 1, x1 + 1, y1 + 1).forEach(([r, s]) => {
+      if (cuts(p, q, r, s)) cost += 6;
+      if (shares(p, q, r, s)) cost += 40;
+    });
   });
   const length = runs.reduce((sum, [p, q]) => sum + Math.abs(p.x - q.x) + Math.abs(p.y - q.y), 0);
   return cost + length / 100;
@@ -244,7 +258,8 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
   const view = (item) => (direction === 'TB' ? item : turned(item));
   const items = [...placed.values()].map(view);
   const byId = new Map(items.map((item) => [item.node.id, item]));
-  const ctx = { items, routes: [], lanes: new Map() };
+  const ctx = { items, itemGrid: gridOf(), runGrid: gridOf(), lanes: new Map() };
+  items.forEach((item) => ctx.itemGrid.add(item, item.x, item.y, item.x + item.w, item.y + item.h));
   const exits = new Map();
   const used = new Set();
   const linked = new Set(known.map((edge) => `${edge.from}\u0000${edge.to}`));
@@ -279,7 +294,10 @@ export const renderFlow = ({ title, nodes, edges, size, draw, look, labelOf, dir
     });
     const best = options.reduce((one, two) => (two.cost < one.cost ? two : one));
     used.add(best.exitKey).add(best.enterKey);
-    ctx.routes.push(traceOf(best.points));
+    runsOf(best.points).forEach((run) => {
+      const [p, q] = run;
+      ctx.runGrid.add(run, Math.min(p.x, q.x), Math.min(p.y, q.y), Math.max(p.x, q.x), Math.max(p.y, q.y));
+    });
     return { edge, points: best.points };
   });
   const real = routed.map(({ edge, points }) => ({ edge, points: direction === 'TB' ? points : points.map(flip) }));

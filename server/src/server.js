@@ -16,7 +16,7 @@ async function main() {
   const boot = await bootstrapAdmin({ db, config, email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
   if (boot.created) console.log('First administrator created');
   const passwordMailer = mailer && accountMailer(mailer);
-  const { app, identify, confirmed, quotaFor, aiUsage, aiSpend } = createApp({ config, db, mailer: passwordMailer || undefined });
+  const { app, jobs, identify, confirmed, quotaFor, aiUsage, aiSpend } = createApp({ config, db, mailer: passwordMailer || undefined });
   if (config.production && !mailer) console.warn('RESEND_API_KEY is not set: password reset and application letters are not sent');
   const purge = () =>
     purgeOldRecords({ db, config, now: Date.now })
@@ -28,6 +28,7 @@ async function main() {
   const timers = [setInterval(purge, 3600_000).unref()];
   if (mailer) timers.push(setInterval(() => deliverWaitlist({ db, mailer }).catch(() => console.error('Waitlist mail failed')), 60_000).unref());
   if (mailer) timers.push(setInterval(() => deliverFeedback({ db, mailer }).catch(() => console.error('Feedback mail failed')), 60_000).unref());
+  jobs.start();
   const siteRoot = process.env.SITE_ROOT;
   let server;
   if (siteRoot) {
@@ -38,7 +39,7 @@ async function main() {
   server.listen(config.port, config.host, () => console.log(`DSLKit server listening on ${config.host}:${server.address().port}`));
   const stop = () => {
     timers.forEach(clearInterval);
-    server.close(() => db.sequelize.close().then(() => process.exit(0)));
+    jobs.stop().then(() => server.close(() => db.sequelize.close().then(() => process.exit(0))));
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
