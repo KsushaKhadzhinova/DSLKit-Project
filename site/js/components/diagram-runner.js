@@ -6,6 +6,7 @@ import { createCache, createHistory } from '../storage/localStorage.js';
 import { engineForFormat, findEngine } from '../engines/engines.js';
 import { notationShort, parseDiagram, pickFormat } from '../notations/index.js';
 import { describeDrawing } from '../utils/node-description.js';
+import { initOutline } from './diagram-outline.js';
 import { ui } from '../notations/messages.js';
 import { STRICTNESS, DEFAULT_STRICTNESS, applyStrictness } from '../notations/rules.js';
 import { sanitizeSvg, sourceKey } from '../utils/dataParser.js';
@@ -118,6 +119,7 @@ export const initDiagramRunner = ({
   };
 
   // What the drawing is, for a screen reader and for the exported file: the title of the diagram and its type, not the engine that drew it.
+  const writeOutline = initOutline(page, root, lang);
   let drawingName = '';
   let drawingModel = null;
   const show = (svgText, note, engine = currentEngine(), tracked = true) => {
@@ -253,6 +255,7 @@ export const initDiagramRunner = ({
     const short = model.notation ? notationShort(model) : '?';
     drawingName = model.title ? `${model.title} (${short})` : short;
     drawingModel = model;
+    writeOutline(model);
     const free = isFreeSource(source());
     syncMode(free);
     const problems = free ? applyFreeMode(model.problems) : applyStrictness(model.problems, strictness());
