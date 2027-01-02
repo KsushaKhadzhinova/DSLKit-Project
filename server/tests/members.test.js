@@ -324,7 +324,8 @@ describe('invitations', () => {
     const sent = await t.api('POST', `/api/projects/${p.id}/invitations`, { token: o.token, body: { email: 'z@example.test', role: 'viewer' } });
     assert.equal(sent.status, 201);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    assert.ok(lines.some((l) => l.includes('Invitation letter failed')));
+    assert.ok(lines.some((l) => l.includes('Invitation letter failed for z***@example.test: down')));
+    assert.ok(!lines.some((l) => l.includes('z@example.test')));
     await t.close();
   });
 
