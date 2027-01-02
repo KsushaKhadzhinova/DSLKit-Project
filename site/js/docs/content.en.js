@@ -14,7 +14,7 @@ export const DOCS = {
 
 ## What is supported
 
-38 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), node trees, mind maps, organisation charts, C4, network diagrams, decision trees, PERT, RACI matrices, WBS and eEPC.
+39 notations: IDEF0, IDEF1, IDEF1X, IDEF3, IDEF4, IDEF5, DFD, ERD, BPMN, Petri nets, GOST 19.701-90 flowcharts, graphs and DAGs, all the main UML kinds (class, object, component, deployment, package, use case, activity, state, sequence, communication, timing and others), node trees, mind maps, organisation charts, C4, network diagrams, decision trees, PERT, RACI matrices, WBS and eEPC.
 
 ## What the code looks like
 
@@ -197,7 +197,7 @@ The activity bar: Files (the explorer with the project list and the quota), Temp
 - **Output**: the log of runs (the last 50).
 - **Versions**: the history of the diagram. A version is kept by every Save, by the Commit button and by the autosave (at most once in five minutes); the button **Restore** brings the code of that version back.
 
-While you type, a small list of suggestions appears under the line: keywords at the start of a line, names already used in the code further on. **Tab** inserts the first suggestion, **Arrow keys** choose another one and **Enter** inserts it; **Enter** alone is still a line break; **Esc** closes.
+While you type, a small list of suggestions appears under the line: keywords of the notation from the diagram header at the start of a line, notation names after \`diagram\`, the nodes of the diagram after a link keyword or \`->\`, and names from the code elsewhere. A screen reader announces the list, and on a narrow screen it spans the full width. **Tab** inserts the first suggestion, **Arrow keys** choose another one and **Enter** inserts it; **Enter** alone is still a line break; **Esc** closes.
 
 The **What's new** item of the menu lists the latest changes of the editor; a dot on it shows notes you have not read yet.
 
