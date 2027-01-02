@@ -61,14 +61,15 @@ describe('a refusal of one recipient does not switch mail off for everyone', () 
   ];
   for (const [status, label, expected] of cases) {
     test(`status ${status} (${label}) leaves password reset ${expected === 202 ? 'open' : 'paused'}`, async () => {
-      let s;
+      const ref = {};
       const mailer = {
-        sendEmailConfirmation: async (mail) => void s.letters.push({ ...mail, kind: 'confirm' }),
+        sendEmailConfirmation: async (mail) => void ref.s.letters.push({ ...mail, kind: 'confirm' }),
         sendPasswordReset: async () => {
           throw Object.assign(new Error('x'), { name: 'MailProviderRefused', status });
         },
       };
-      s = await startServer({ mailer });
+      const s = await startServer({ mailer });
+      ref.s = s;
       try {
         const user = await s.signup();
         assert.equal((await s.api('POST', REQUEST, { body: { email: user.email } })).status, 202);
