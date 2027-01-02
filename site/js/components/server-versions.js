@@ -19,7 +19,7 @@ const TEXTS = {
 const fill = (text, params = {}) => text.replace(/\{(\w+)\}/g, (_, name) => params[name]);
 
 // The versions of an open project that the server keeps: the list, the comparison of two of them (through the diff view) and the restore.
-export const createServerVersions = ({ root, lang, api, serverId, getCode, setCode, notify = () => {}, editorPanel = null }) => {
+export const createServerVersions = ({ root, lang, api, serverId, getCode, setCode, notify = (text) => void text, editorPanel = null }) => {
   const t = (key, params) => fill(TEXTS[key][lang], params);
   const el = (tag, className, text) => {
     const node = root.createElement(tag);
