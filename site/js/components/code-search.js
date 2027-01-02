@@ -1,8 +1,8 @@
-// @ts-nocheck -- DOM component, covered by its test
 // Find and replace and folding live in their own chunk (code-search-view.js), fetched the first time one of their keys is pressed,
 // so the editor pays for them only when they are used.
 const KEYS = { f: (api) => api.open(false), h: (api) => api.open(true), '[': (api) => api.foldBlock(), ']': (api) => api.unfoldAll() };
 
+/** @param {KeyboardEvent} event */
 const wanted = (event) => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return null;
   const key = event.key.toLowerCase();
@@ -11,10 +11,12 @@ const wanted = (event) => {
   return key === ']' || key === '}' ? ']' : null;
 };
 
+/** @param {{ root?: Document, load?: () => Promise<{ initCodeSearch: (options: { root: Document }) => any }> }} [options] */
 export const initCodeSearch = ({ root = document, load = () => import('./code-search-view.js') } = {}) => {
-  const input = root.querySelector('.app-page--editor .code__input');
+  const input = /** @type {HTMLTextAreaElement | null} */ (root.querySelector('.app-page--editor .code__input'));
   if (!input) return null;
   let busy = false;
+  /** @param {KeyboardEvent} event */
   const onKey = async (event) => {
     const action = wanted(event);
     if (action === null) return;
