@@ -267,11 +267,6 @@
       "count": 1
     }
   },
-  "site/js/utils/import-diagram.js": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "tools/ai-api.js": {
     "complexity": {
       "count": 2
