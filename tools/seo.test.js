@@ -71,6 +71,12 @@ test('the home pages get Organization and WebSite, the editor gets SoftwareAppli
   assert.equal(english.querySelector('link[rel="canonical"]').href, `${ORIGIN}/en/app/editor.html`);
 });
 
+test('the error page is noindex and names no canonical address', () => {
+  const document = parse(stampPage(head(), '404.html'));
+  assert.equal(document.querySelector('meta[name="robots"]').content, 'noindex');
+  assert.equal(document.querySelector('link[rel="canonical"]'), null);
+});
+
 test('a private page is marked noindex with a canonical address and keeps no social tags', () => {
   const document = parse(stampPage(head(), 'app/login.html'));
   assert.equal(document.querySelector('meta[name="robots"]').content, 'noindex');
