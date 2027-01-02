@@ -1,6 +1,7 @@
 import { NOTATION_KEYS, formatProblem, parseDiagram } from '../site/js/notations/index.js';
 import { handleChat } from './ai-chat.js';
 import { handleExplain } from './ai-explain.js';
+import { handleTranslate } from './ai-translate.js';
 import { handleClarify } from './ai-questions.js';
 import { PROVIDERS, checkBaseUrl, createAsk } from './ai-provider.js';
 import {
@@ -426,6 +427,7 @@ export const createAiHandler = ({
       if (pathname === '/api/ai/clarify') return viaQuota(handleClarify, { system: (lang) => buildSystemPrompt(safeReference(), lang) });
       if (pathname === '/api/ai/chat') return viaQuota(handleChat, {});
       if (pathname === '/api/ai/explain') return viaQuota(handleExplain, {});
+      if (pathname === '/api/ai/translate') return viaQuota(handleTranslate, {});
       if (pathname !== '/api/ai/generate') return fail(res, 404, 'not-found', `Unknown endpoint ${pathname}`);
       if (req.method !== 'POST') return fail(res, 405, 'method', 'Use POST', {}, { Allow: 'POST' });
       if (config.key === '') return fail(res, 503, 'no-key', 'The AI is not connected: the server has no AI provider key');

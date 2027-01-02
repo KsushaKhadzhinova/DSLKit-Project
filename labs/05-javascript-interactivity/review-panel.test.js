@@ -268,3 +268,40 @@ test('without a fix the panel says so, a refusal and a lost connection are told 
   const broken = await setup({ lang: 'en', fetchImpl: withAi(() => ({ ok: true, json: async () => Promise.reject(new Error('x')) })) });
   assert.match(await broken.api.askExplain(), /not available/);
 });
+
+const TRANSLATION = { source: CLEAN, changes: [{ from: 'Старт', to: 'Start' }], errors: 0, warnings: 0 };
+const withTranslate = (translate) => async (url) => (url === '/api/ai/status' ? answer({ available: true }) : translate());
+
+test('the translate button lists the pairs and applies the text only after a click', async () => {
+  const { $, click, api, document, code } = await setup({ lang: 'ru', fetchImpl: withTranslate(() => answer({ translation: TRANSLATION })) });
+  click('[data-review-open]');
+  await tick();
+  const button = [...document.querySelectorAll('.review__actions button')].find((node) => node.textContent === 'Перевести подписи на английский');
+  assert.equal(button.hidden, false);
+  await api.askTranslate();
+  assert.match($('.review__explain').textContent, /Старт → Start/);
+  assert.equal(code(), BROKEN);
+  click('[data-translate-apply]');
+  assert.equal(code(), CLEAN);
+  assert.match($('.review__status').textContent, /ошибок 0|Ошибок и предупреждений нет/);
+});
+
+test('an empty or refused translation leaves the text as it is and says so', async () => {
+  const none = await setup({ lang: 'en', fetchImpl: withTranslate(() => answer({ translation: null, reason: 'rejected' })) });
+  assert.match(await none.api.askTranslate(), /no labels|no safe translation/);
+  assert.equal(none.$('.review__explain').hidden, true);
+  const same = await setup({ lang: 'en', fetchImpl: withTranslate(() => answer({ translation: { ...TRANSLATION, changes: [] } })) });
+  assert.match(await same.api.askTranslate(), /no safe translation/);
+  const refused = await setup({ lang: 'en', fetchImpl: withTranslate(() => answer({}, false)) });
+  assert.match(await refused.api.askTranslate(), /unchanged/);
+  const lost = await setup({
+    lang: 'en',
+    fetchImpl: withTranslate(() => {
+      throw new Error('offline');
+    }),
+  });
+  assert.match(await lost.api.askTranslate(), /unchanged/);
+  const broken = await setup({ lang: 'en', fetchImpl: withTranslate(() => ({ ok: true, json: async () => Promise.reject(new Error('x')) })) });
+  assert.match(await broken.api.askTranslate(), /unchanged/);
+  assert.equal(broken.document.querySelector('.review').getAttribute('aria-busy'), 'false');
+});
