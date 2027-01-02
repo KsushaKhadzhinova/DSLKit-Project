@@ -2,11 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { declaredNames, matrixToCsv, traceMatrix, usedInOthers } from '../../site/js/utils/trace-matrix.js';
+import { declaredNames, matrixToCsv, traceMatrix } from '../../site/js/utils/trace-matrix.js';
 import { initTracePanel } from '../../site/js/components/trace-panel.js';
-import { initEditorProperties } from '../../site/js/components/editor-properties.js';
 import { createMemoryBackend, createStorage } from '../../site/js/utils/storage.js';
-import { showCode } from '../../site/js/components/code-lines.js';
 import { createProjectStore } from '../../site/js/storage/projects.js';
 
 const A = { id: 'a', title: 'Process', source: 'diagram dfd "A"\nprocess pay "Pay"\nprocess ship "Ship"\nflow pay -> ship\n# note x\n' };
@@ -17,13 +15,6 @@ test('declaredNames reads identifiers once, skipping header, comments, links and
   assert.deepEqual(declaredNames(A.source), ['pay', 'ship']);
   assert.deepEqual(declaredNames('process p\nprocess P\n// x\n\n'), ['p']);
   assert.deepEqual(declaredNames(''), []);
-});
-
-test('usedInOthers skips the open diagram and prefers a declaration', () => {
-  assert.deepEqual(usedInOthers([A, B, C], 'a', 'pay'), [{ id: 'b', title: 'Data, "B"', role: 'declaration', line: 2 }]);
-  assert.deepEqual(usedInOthers([A, B], 'a', 'nothing'), []);
-  const user = { id: 'u', title: 'U', source: 'flow ship -> z' };
-  assert.equal(usedInOthers([user], null, 'ship')[0].role, 'use');
 });
 
 test('traceMatrix keeps elements met in two diagrams and sorts them', () => {
@@ -72,6 +63,8 @@ for (const [path, head, none] of [
     assert.equal(document.querySelectorAll('.trace__table tbody tr').length, 2);
     document.querySelector('#trace-panel').open = true;
     document.querySelector('#trace-panel').dispatchEvent(new window.Event('toggle'));
+    document.querySelector('#trace-panel').open = false;
+    document.querySelector('#trace-panel').dispatchEvent(new window.Event('toggle'));
     document.querySelector('[data-trace-csv]').click();
     assert.equal(saved[0][1], 'traceability-matrix.csv');
   });
@@ -79,17 +72,4 @@ for (const [path, head, none] of [
 
 test('trace panel is absent without its markup', () => {
   assert.equal(initTracePanel({ root: new JSDOM('<body></body>').window.document }), null);
-});
-
-test('properties list other diagrams that name the element, in both languages', () => {
-  ['site/app/editor.html', 'site/en/app/editor.html'].forEach((file, index) => {
-    const { document, CustomEvent } = new JSDOM(readFileSync(file, 'utf8'), { url: 'http://localhost/app/editor.html?p=none' }).window;
-    showCode(document, document.querySelector('.code__lines'), 'diagram dfd "T"\nprocess ship "S"\n');
-    initEditorProperties({ root: document, storage: filled() });
-    document.querySelector('.app-page--editor').dispatchEvent(new CustomEvent('dslkit:pick', { bubbles: true, detail: { id: 'ship' } }));
-    const links = [...document.querySelectorAll('.props__used-link')].slice(1);
-    assert.equal(links.length, 2);
-    assert.match(links[0].getAttribute('href'), /^editor\.html\?p=.+#line-2$/);
-    assert.match(links[0].textContent, index === 0 ? /^В диаграмме «/ : /^In the diagram "/);
-  });
 });

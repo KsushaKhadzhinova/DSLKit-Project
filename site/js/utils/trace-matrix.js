@@ -18,17 +18,6 @@ export const declaredNames = (code) => {
   return [...found.values()];
 };
 
-// Where the name is met in the other diagrams: [{ id, title, role: 'declaration' | 'use', line }]. A declaration outranks a use.
-export const usedInOthers = (projects, currentId, name) =>
-  projects.flatMap((project) => {
-    if (project.id === currentId) return [];
-    const own = declaredNames(project.source).find((item) => key(item) === key(name));
-    const hits = whereUsed(project.source, own ?? name);
-    if (hits.length === 0) return [];
-    const best = hits.find((hit) => hit.role === 'declaration') ?? hits[0];
-    return [{ id: project.id, title: project.title, role: best.role, line: best.line }];
-  });
-
 // Rows are elements named in two diagrams or more (one diagram traces to nothing), columns are diagrams: a cell is '', 'use' or 'declaration'.
 export const traceMatrix = (projects) => {
   const names = new Map();
@@ -38,7 +27,7 @@ export const traceMatrix = (projects) => {
       const cells = projects.map((project) => {
         const own = declaredNames(project.source).find((item) => key(item) === key(name));
         const hits = whereUsed(project.source, own ?? name);
-        if (own !== undefined && hits.some((hit) => hit.role === 'declaration')) return 'declaration';
+        if (hits.some((hit) => hit.role === 'declaration')) return 'declaration';
         return hits.length > 0 ? 'use' : '';
       });
       return { name, cells, count: cells.filter((cell) => cell !== '').length };

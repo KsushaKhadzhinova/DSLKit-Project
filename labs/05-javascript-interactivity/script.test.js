@@ -31,6 +31,7 @@ test('the dashboard, the settings and the editor start their own components', ()
     'initAuthGate',
     'initAuthMenu',
     'initDashboard',
+    'initTracePanel',
     'initQuota',
     'initAppSearch',
     'initTour',

@@ -17,19 +17,19 @@ const TEXTS = {
 };
 
 // The traceability matrix of the saved diagrams: elements by rows, diagrams by columns, built in the browser from the local store.
+/** @param {{ root?: Document, storage?: any, now?: () => number, save?: (blob: Blob, name: string) => void }} [options] */
 export const initTracePanel = ({ root = document, storage, now = () => Date.now(), save = download(root) } = {}) => {
-  const panel = root.querySelector('#trace-panel');
+  const panel = /** @type {HTMLDetailsElement | null} */ (root.querySelector('#trace-panel'));
   if (!panel) return null;
   const lang = pageLanguage(root);
   const user = currentUser(storage);
   const store = createProjectStore({ storage, now, owner: user?.id ?? null, unlimited: can(user, 'diagram.unlimited') });
   const body = panel.querySelector('[data-trace-body]');
-  const exportButton = panel.querySelector('[data-trace-csv]');
+  const exportButton = /** @type {HTMLButtonElement} */ (panel.querySelector('[data-trace-csv]'));
   let matrix = { diagrams: [], rows: [] };
-  const el = (tag, text, className) => {
+  const el = (tag, text) => {
     const node = root.createElement(tag);
     node.textContent = text;
-    if (className) node.className = className;
     return node;
   };
   const render = () => {

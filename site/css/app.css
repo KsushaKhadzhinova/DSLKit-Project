@@ -1382,7 +1382,10 @@
 
 /* Traceability matrix on the projects page */
 .trace {
-  margin-block: 1rem;
+  margin-block: var(--space-3);
+}
+.trace__lead {
+  margin-block: var(--space-2);
 }
 .trace__summary {
   cursor: pointer;

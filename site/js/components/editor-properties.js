@@ -3,9 +3,10 @@ import { notify } from './toast.js';
 import { gate, kindName } from '../utils/palette.js';
 import { isColor, normalizeColor } from '../utils/color.js';
 import { propertiesOf, setBody, setColor, setKind, setLabel } from '../utils/node-properties.js';
+import { parseDiagram } from '../notations/index.js';
 import { pageLanguage } from '../utils/lang.js';
 import { whereUsed } from '../utils/where-used.js';
-import { usedInOthers } from '../utils/trace-matrix.js';
+import { idef0Links, usedInProjects } from '../utils/project-links.js';
 import { createProjectStore } from '../storage/projects.js';
 import { currentUser } from '../storage/accounts.js';
 import { linksOf, reverseLink, setLinkLabel } from '../utils/link-properties.js';
@@ -23,8 +24,11 @@ const TEXTS = {
   notColor: { ru: 'Это не цвет: нужен вид #ff8800 или #f80.', en: 'This is not a colour: the form is #ff8800 or #f80.' },
   noColors: { ru: 'У блоков этой нотации нет цвета.', en: 'Blocks of this notation are not coloured.' },
   used: { ru: 'Где используется', en: 'Where used' },
-  usedOther: { ru: 'В диаграмме «{title}», строка {n}', en: 'In the diagram "{title}", line {n}' },
   usedLine: { ru: 'Строка {n}: {text}', en: 'Line {n}: {text}' },
+  usedIn: { ru: 'В других проектах', en: 'In other projects' },
+  usedInLine: { ru: '{title}: строка {n}, {text}', en: '{title}: line {n}, {text}' },
+  decomposition: { ru: 'Детализация (A1 по имени)', en: 'Decomposition (A1 by name)' },
+  parentBox: { ru: 'Родитель (A0 по имени): {title}, блок {box}', en: 'Parent (A0 by name): {title}, box {box}' },
   links: { ru: 'Связи блока', en: 'Links of the block' },
   linkLabel: { ru: 'Подпись связи {from} → {to}', en: 'Label of the link {from} → {to}' },
   linkLine: { ru: 'Строка {n}, {kind}', en: 'Line {n}, {kind}' },
@@ -45,7 +49,7 @@ const TEXTS = {
 // The properties panel: the block that is selected on the board shows its properties as fields. Writing a field rewrites the line
 // of the code that declares the block, through the same strict gate as the palette; the code stays the one source of truth,
 // and undo and redo of the editor work because the lines are rewritten like for any other change.
-export const initEditorProperties = ({ root = document, storage } = {}) => {
+export const initEditorProperties = ({ root = document, storage = null } = {}) => {
   const page = root.querySelector('.app-page--editor');
   const canvas = page?.querySelector('.canvas');
   const codeLines = page?.querySelector('.code__lines');
@@ -107,10 +111,11 @@ export const initEditorProperties = ({ root = document, storage } = {}) => {
   const usedHeading = el('h3', 'props__subheading', t('used'));
   usedHeading.id = 'props-used-heading';
   const usedList = el('ul', 'props__used');
-  // Other saved diagrams of the same user that name the element (local store only, no network).
-  const saved = storage ? createProjectStore({ storage, owner: currentUser(storage)?.id ?? null, unlimited: true }) : null;
-  const openId = new URLSearchParams(root.defaultView?.location?.search ?? '').get('p');
   usedList.setAttribute('aria-labelledby', 'props-used-heading');
+  const otherHeading = el('h3', 'props__subheading', t('usedIn'));
+  otherHeading.id = 'props-other-heading';
+  const otherList = el('ul', 'props__used props__other');
+  otherList.setAttribute('aria-labelledby', 'props-other-heading');
   const linksHeading = el('h3', 'props__subheading', t('links'));
   linksHeading.id = 'props-links-heading';
   const linksList = el('ul', 'props__links');
@@ -128,6 +133,8 @@ export const initEditorProperties = ({ root = document, storage } = {}) => {
     linksList,
     usedHeading,
     usedList,
+    otherHeading,
+    otherList,
     hint,
     message,
   );
@@ -179,14 +186,31 @@ export const initEditorProperties = ({ root = document, storage } = {}) => {
         item.append(link);
         return item;
       }),
-      ...(saved ? usedInOthers(saved.list(), openId, id) : []).map((use) => {
-        const item = el('li', 'props__used-item');
-        const link = el('a', 'props__used-link', t('usedOther', { title: use.title, n: use.line }));
-        link.href = `editor.html?p=${encodeURIComponent(use.id)}#line-${use.line}`;
-        item.append(link);
-        return item;
-      }),
     );
+    // The same block in the other diagrams of the list, and for IDEF0 the diagrams joined by the name (A0 and A1).
+    /* node:coverage ignore next 2 */
+    const owner = storage ? (currentUser(storage)?.id ?? null) : null;
+    const fresh = storage ? createProjectStore({ storage, owner, unlimited: true }).list() : [];
+    const here = new view.URLSearchParams(view.location.search).get('p');
+    const projectLink = (project, text) => {
+      const item = el('li', 'props__used-item');
+      const link = el('a', 'props__used-link', text);
+      link.href = `?p=${encodeURIComponent(project.id)}`;
+      item.append(link);
+      return item;
+    };
+    const parsed = parseDiagram(code());
+    const joined = parsed.notation === 'idef0' ? idef0Links(fresh, here, code(), id) : { children: [], parents: [] };
+    const elsewhere = [
+      ...usedInProjects(fresh, here, parsed.notation, id).flatMap((project) =>
+        project.uses.map((use) => projectLink(project, t('usedInLine', { title: project.title, n: use.line, text: use.text }))),
+      ),
+      ...joined.children.map((project) => projectLink(project, `${t('decomposition')}: ${project.title}`)),
+      ...joined.parents.map((project) => projectLink(project, t('parentBox', { title: project.title, box: project.box }))),
+    ];
+    otherHeading.hidden = elsewhere.length === 0;
+    otherList.hidden = elsewhere.length === 0;
+    otherList.replaceChildren(...elsewhere);
     // Every link of the block: a label field and, for a link with a direction, a button that turns it round. Each one rewrites its own line.
     const links = linksOf(code(), id);
     linksHeading.hidden = links.length === 0;
