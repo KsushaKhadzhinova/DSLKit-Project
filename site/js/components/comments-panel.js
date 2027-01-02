@@ -1,6 +1,6 @@
 import { createServerApi, resolveBase } from '../storage/server-api.js';
 import { currentUser, isServerUser, SERVER_PREFIX } from '../storage/accounts.js';
-import { pageLanguage, pick } from '../utils/lang.js';
+import { formatDateTime, pageLanguage, pick } from '../utils/lang.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const NODE = '.notation__node[data-id]';
@@ -69,8 +69,8 @@ const button = (root, label, onClick) => {
 };
 
 const when = (iso, lang) => {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+  const ms = new Date(iso).getTime();
+  return Number.isNaN(ms) ? '' : formatDateTime(ms, lang);
 };
 
 // One marker on a block: the number of the threads tied to it; it opens the panel at the first of them.

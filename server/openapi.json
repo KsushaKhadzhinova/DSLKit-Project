@@ -90,16 +90,6 @@
               }
             }
           },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "rate_limited",
             "content": {
@@ -175,16 +165,6 @@
               }
             }
           },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "rate_limited",
             "content": {
@@ -242,16 +222,6 @@
           },
           "400": {
             "description": "validation_failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -345,16 +315,6 @@
               }
             }
           },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "rate_limited",
             "content": {
@@ -437,16 +397,6 @@
               }
             }
           },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "rate_limited",
             "content": {
@@ -515,16 +465,6 @@
                 }
               }
             }
-          },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
           }
         },
         "parameters": [
@@ -573,16 +513,6 @@
           },
           "400": {
             "description": "validation_failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -643,16 +573,6 @@
           },
           "400": {
             "description": "validation_failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1824,16 +1744,6 @@
                 }
               }
             }
-          },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
           }
         }
       }
@@ -1968,16 +1878,6 @@
           },
           "400": {
             "description": "validation_failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2212,16 +2112,6 @@
               }
             }
           },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "503": {
             "description": "Error",
             "content": {
@@ -2254,16 +2144,6 @@
           },
           "400": {
             "description": "validation_failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2760,16 +2640,6 @@
           },
           "401": {
             "description": "unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "payload_too_large: the body is over 16 KB (only saving diagrams and jobs take up to 6.2 MB)",
             "content": {
               "application/json": {
                 "schema": {
