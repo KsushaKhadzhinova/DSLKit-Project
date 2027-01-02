@@ -22,6 +22,7 @@ import {
   TEXT_MAX,
   toBoard,
   TYPES,
+  wheelPixels,
   zoomView,
 } from '../board/scene.js';
 import { createInserter } from '../board/insert.js';
@@ -437,10 +438,11 @@ export const initBoard = ({
   };
   const wheel = (event) => {
     event.preventDefault();
+    const [dx, dy] = [wheelPixels(event.deltaX, event.deltaMode), wheelPixels(event.deltaY, event.deltaMode)];
     if (event.ctrlKey || event.metaKey) {
       const at = point(event);
-      scene.view = zoomView(scene.view, scene.view.k * Math.exp(-event.deltaY * WHEEL_SPEED), at.x, at.y);
-    } else scene.view = panView(scene.view, -event.deltaX, -event.deltaY);
+      scene.view = zoomView(scene.view, scene.view.k * Math.exp(-dy * WHEEL_SPEED), at.x, at.y);
+    } else scene.view = panView(scene.view, -dx, -dy);
     applyView();
   };
 
