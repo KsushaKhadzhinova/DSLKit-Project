@@ -9,6 +9,8 @@ import { addElement, connectElements, gate, glyphFor, labelOf, linksFor, palette
 import { setNodePosition } from '../utils/node-position.js';
 import { arrangeCode } from '../utils/node-align.js';
 import { copyElement } from '../utils/node-copy.js';
+import { neighbour, removeNodes } from '../utils/node-group.js';
+import { initCanvasBand } from './canvas-band.js';
 import { languageIndex, pageLanguage } from '../utils/lang.js';
 
 const TEXTS = {
@@ -57,6 +59,9 @@ const TEXTS = {
   'spread-y': { ru: 'Распределить по вертикали', en: 'Spread vertically' },
   copied: { ru: 'Скопирован блок {id}. Ctrl+V вставит копию.', en: 'Block {id} is copied. Ctrl+V pastes a copy.' },
   pasted: { ru: 'Вставлена копия блока {from}: {id}.', en: 'A copy of {from} is pasted: {id}.' },
+  groupRemoved: { ru: 'Удалено блоков: {count}, связей: {links}.', en: 'Removed blocks: {count}, links: {links}.' },
+  groupKept: { ru: ' Оставлены, так как от них зависят другие: {ids}.', en: ' Kept because others depend on them: {ids}.' },
+  noNeighbour: { ru: 'В эту сторону блоков нет.', en: 'No block in that direction.' },
   nothingCopied: { ru: 'Сначала скопируйте блок: выберите его и нажмите Ctrl+C.', en: 'Copy a block first: select it and press Ctrl+C.' },
 };
 // The ways to link blocks have short technical names; the list shows a plain phrase and keeps the name as a tooltip.
@@ -78,6 +83,7 @@ const MOVE_TO_DRAG = 4;
 const NEW_WIDTH = 100;
 const NEW_HEIGHT = 60;
 const MAX_NUDGES = 8;
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 // The elements the user can put on the board by hand: drag an item of the palette onto the drawing, or press it.
 // The Connect mode joins two blocks. Every change passes the strict gate: the notation must not report a new error.
@@ -417,6 +423,22 @@ export const initEditorPalette = ({ root = document } = {}) => {
   const markGroup = () => {
     remote.querySelectorAll(NODE).forEach((node) => node.classList.toggle('notation__node--picked', chosen.has(node.dataset.id)));
     arrangeButtons.forEach((button) => button.setAttribute('aria-disabled', String(chosen.size < (button.dataset.mode.startsWith('spread') ? 3 : 2))));
+    if (chosen.size > 1) enableTools(true);
+  };
+  // Delete takes the whole group with the links in one write, so one Undo brings it back.
+  const removeGroup = () => {
+    const result = removeNodes(code(), [...chosen]);
+    if (result === null) return say(t('nothingPicked'));
+    write(result.code);
+    const kept = result.kept.length > 0 ? t('groupKept', { ids: result.kept.join(', ') }) : '';
+    return say(t('groupRemoved', { count: result.removed.length, links: result.links }) + kept);
+  };
+  const chooseMany = (ids) => {
+    ids.forEach((id) => chosen.add(id));
+    picked = null;
+    markPicked();
+    markGroup();
+    return say(t('multi', { count: chosen.size }));
   };
   const arrange = (mode) => {
     const nodes = [...remote.querySelectorAll(NODE)]
@@ -446,6 +468,17 @@ export const initEditorPalette = ({ root = document } = {}) => {
       enableTools(true);
     },
   });
+  // Shift and a drag over an empty place add the blocks the frame touches to the group (canvas-band.js).
+  initCanvasBand({
+    root,
+    remote,
+    connecting,
+    onBand: (ids) => {
+      edges.clear();
+      if (picked !== null) chosen.add(picked);
+      chooseMany(ids);
+    },
+  });
   remote.addEventListener('click', (event) => {
     if (connecting()) return;
     const link = event.target.closest('.notation__edge-hit');
@@ -457,10 +490,7 @@ export const initEditorPalette = ({ root = document } = {}) => {
       if (picked !== null) chosen.add(picked);
       if (chosen.has(id)) chosen.delete(id);
       else chosen.add(id);
-      picked = null;
-      markPicked();
-      markGroup();
-      return say(t('multi', { count: chosen.size }));
+      return chooseMany([]);
     }
     chosen.clear();
     arrangeButtons.forEach((button) => button.setAttribute('aria-disabled', 'true'));
@@ -474,12 +504,27 @@ export const initEditorPalette = ({ root = document } = {}) => {
       say(t('picked', { id: picked }));
     }
   });
+  // Shift+arrow adds the nearest block in that direction to the group: the keyboard way to the frame.
+  const extendByKey = (event, node) => {
+    const direction = ARROWS[event.key];
+    if (!direction || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    const nodes = [...remote.querySelectorAll(NODE)].filter((item) => item.dataset.cx !== undefined);
+    const places = nodes.map((item) => ({ id: item.dataset.id, cx: Number(item.dataset.cx), cy: Number(item.dataset.cy) }));
+    const next = neighbour(places, node.dataset.id, ...direction);
+    if (next === null) return say(t('noNeighbour'));
+    chosen.add(node.dataset.id);
+    chooseMany([next]);
+    nodes.find((item) => item.dataset.id === next).focus({ preventScroll: true });
+  };
   remote.addEventListener('keydown', (event) => {
     const node = event.target.closest?.(NODE);
     if (!connecting() && node && (event.key === 'Delete' || event.key === 'Backspace')) {
       event.preventDefault();
-      removeSelected(node.dataset.id);
+      if (chosen.size > 1 && chosen.has(node.dataset.id)) removeGroup();
+      else removeSelected(node.dataset.id);
     }
+    if (!connecting() && node && event.shiftKey) extendByKey(event, node);
     // F2 renames the focused block, the same as a double click (a link has its own F2 in editor-edges.js).
     if (!connecting() && node && event.key === 'F2') {
       event.preventDefault();
@@ -488,7 +533,11 @@ export const initEditorPalette = ({ root = document } = {}) => {
       rename(picked);
     }
   });
-  removeButton.addEventListener('click', () => (edges.selected() ? edges.remove() : removeSelected(picked)));
+  removeButton.addEventListener('click', () => {
+    if (edges.selected()) edges.remove();
+    else if (chosen.size > 1) removeGroup();
+    else removeSelected(picked);
+  });
 
   // Copy and paste: Ctrl+C remembers the selected block, Ctrl+V writes a copy of it (without its links) under a new identifier.
   let copied = null;
@@ -545,11 +594,20 @@ export const initEditorPalette = ({ root = document } = {}) => {
     rename(picked);
   });
 
+  // A moved group stays chosen after the diagram is drawn again (canvas-drag.js announces it).
+  let keep = null;
+  page.addEventListener('dslkit:keep-group', (event) => {
+    keep = event.detail.ids;
+  });
+  new view.MutationObserver(() => markGroup()).observe(remote, { childList: true });
   page.addEventListener('dslkit:run', () => {
     chosen.clear();
+    keep?.forEach((id) => chosen.add(id));
+    keep = null;
     clearSelection();
     refresh();
     markPicked();
+    markGroup();
     if (edges.sync()) enableTools(true);
   });
   refresh();

@@ -1,4 +1,4 @@
-import { setNodePosition } from '../utils/node-position.js';
+import { moveNodes } from '../utils/node-group.js';
 import { readCode, showCode } from './code-lines.js';
 
 const NODE = '.notation__node[data-cx]';
@@ -25,12 +25,22 @@ export const initCanvasDrag = ({ root = document } = {}) => {
   let drag = null;
   let refocus = null;
 
-  const move = (id, x, y) => {
-    const next = setNodePosition(readCode(codeLines), id, x, y);
+  // Several blocks are written in one step, so undo takes the whole group back at once.
+  const moveMany = (moves) => {
+    const next = moveNodes(readCode(codeLines), moves);
     if (next === null) return false;
+    const { CustomEvent } = root.defaultView;
+    // The editor keeps the group selected after the diagram is drawn again.
+    if (moves.length > 1) page.dispatchEvent(new CustomEvent('dslkit:keep-group', { detail: { ids: moves.map((item) => item.id) } }));
     showCode(root, codeLines, next);
-    page.dispatchEvent(new root.defaultView.CustomEvent('dslkit:run', { bubbles: true }));
+    page.dispatchEvent(new CustomEvent('dslkit:run', { bubbles: true }));
     return true;
+  };
+  const move = (id, x, y) => moveMany([{ id, x, y }]);
+  // The blocks that move together with a pressed one: the chosen group when the block belongs to it.
+  const groupOf = (node) => {
+    const chosen = [...remote.querySelectorAll(`${NODE}.notation__node--picked`)];
+    return chosen.length > 1 && chosen.includes(node) ? chosen : [node];
   };
   const centre = (node) => ({ x: Number(node.dataset.cx), y: Number(node.dataset.cy) });
 
@@ -74,8 +84,8 @@ export const initCanvasDrag = ({ root = document } = {}) => {
     const svg = node?.closest('svg');
     // With Space held the hand of the canvas takes the drag (canvas-view.js), the block stays where it is.
     if (!node || !svg || event.button > 0 || remote.dataset.pan) return;
-    drag = { node, svg, start: pointInDrawing(svg, event.clientX, event.clientY), from: centre(node), dx: 0, dy: 0, id: node.dataset.id };
-    node.classList.add('notation__node--dragging');
+    drag = { node, svg, start: pointInDrawing(svg, event.clientX, event.clientY), dx: 0, dy: 0, group: groupOf(node) };
+    drag.group.forEach((item) => item.classList.add('notation__node--dragging'));
     node.setPointerCapture?.(event.pointerId);
     event.preventDefault();
   });
@@ -84,15 +94,18 @@ export const initCanvasDrag = ({ root = document } = {}) => {
     const point = pointInDrawing(drag.svg, event.clientX, event.clientY);
     drag.dx = point.x - drag.start.x;
     drag.dy = point.y - drag.start.y;
-    drag.node.setAttribute('transform', `translate(${drag.dx} ${drag.dy})`);
+    drag.group.forEach((item) => item.setAttribute('transform', `translate(${drag.dx} ${drag.dy})`));
   });
   const finish = (commit) => {
     if (!drag) return;
-    const { node, id, from, dx, dy } = drag;
+    const { group, dx, dy } = drag;
     drag = null;
-    node.classList.remove('notation__node--dragging');
-    node.removeAttribute('transform');
-    if (commit && Math.hypot(dx, dy) >= MIN_MOVE) move(id, from.x + dx, from.y + dy);
+    const moves = group.map((item) => ({ id: item.dataset.id, x: centre(item).x + dx, y: centre(item).y + dy }));
+    group.forEach((item) => {
+      item.classList.remove('notation__node--dragging');
+      item.removeAttribute('transform');
+    });
+    if (commit && Math.hypot(dx, dy) >= MIN_MOVE) moveMany(moves);
   };
   remote.addEventListener('pointerup', () => finish(true));
   remote.addEventListener('pointercancel', () => finish(false));
@@ -100,12 +113,12 @@ export const initCanvasDrag = ({ root = document } = {}) => {
   remote.addEventListener('keydown', (/** @type {any} */ event) => {
     const node = event.target.closest?.(NODE);
     const direction = ARROWS[event.key];
-    if (!node || !direction) return;
-    const step = event.shiftKey ? BIG_STEP : STEP;
-    const from = centre(node);
+    // Shift+arrow widens the selection (editor-palette.js), Alt+arrow is the big step.
+    if (!node || !direction || event.shiftKey) return;
+    const step = event.altKey ? BIG_STEP : STEP;
     event.preventDefault();
     refocus = node.dataset.id;
-    move(node.dataset.id, from.x + direction[0] * step, from.y + direction[1] * step);
+    moveMany(groupOf(node).map((item) => ({ id: item.dataset.id, x: centre(item).x + direction[0] * step, y: centre(item).y + direction[1] * step })));
   });
-  return { move, isDragging: () => drag !== null };
+  return { move, moveMany, isDragging: () => drag !== null };
 };

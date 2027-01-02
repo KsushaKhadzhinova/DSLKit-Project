@@ -1882,6 +1882,15 @@
   stroke-width: 3;
 }
 
+/* The frame of the rubber band that chooses blocks */
+.canvas__band {
+  position: fixed;
+  z-index: 5;
+  border: 1px dashed var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  pointer-events: none;
+}
+
 /* Board tools in the toolbar: add (a menu of shapes), connect, rename, delete */
 .board-tools {
   position: relative;
