@@ -27,7 +27,7 @@ test('the chosen view is remembered and both switches show it', () => {
 });
 
 test('a template keeps the view that is open', () => {
-  const { doc, editor } = open();
+  const { editor } = open();
   editor.showView('code');
   editor.loadTemplate('bpmn');
   assert.equal(editor.view(), 'code');
