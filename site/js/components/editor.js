@@ -174,7 +174,15 @@ const initViews = ({ page, storage }) => {
   const wide = win?.matchMedia?.('(min-width: 1100px)');
   const split = win?.matchMedia?.('(min-width: 576px), (orientation: landscape) and (max-height: 500px)');
   const storageKey = () => (wide?.matches ? 'editor-view-wide' : 'editor-view');
+  // A hidden pane (display none) loses its scroll, so the scroll of the code and of the drawing is kept while the other view is shown.
+  const scrollers = ['.editor-panel', '.code textarea', '.canvas__remote'].map((selector) => page.querySelector(selector)).filter(Boolean);
+  const memory = new Map();
   const apply = (view) => {
+    if (main && main.dataset.view !== view) {
+      scrollers.forEach((node) => {
+        if (node.clientHeight > 0 || node.clientWidth > 0) memory.set(node, [node.scrollTop, node.scrollLeft]);
+      });
+    }
     if (main) main.dataset.view = view;
     // The commands of the header menu follow the view: zoom and layout belong to the canvas, formatting to the code.
     page.dataset.view = view;
@@ -184,6 +192,11 @@ const initViews = ({ page, storage }) => {
         button.setAttribute('aria-checked', String(on));
         button.tabIndex = on ? 0 : -1;
       } else button.setAttribute('aria-pressed', String(on));
+    });
+    scrollers.forEach((node) => {
+      const [top, left] = memory.get(node) ?? [0, 0];
+      node.scrollTop = top;
+      node.scrollLeft = left;
     });
   };
   const showView = (view) => {
@@ -205,6 +218,10 @@ const initViews = ({ page, storage }) => {
     next.focus();
     showView(next.dataset.view);
   });
+  // A link of the problems panel or a failed run needs the code on the screen: the view changes for the moment, the saved choice stays.
+  page.addEventListener('dslkit:show-code', () => {
+    if (main?.dataset.view === 'canvas') apply('code');
+  });
   wide?.addEventListener('change', restore);
   split?.addEventListener('change', restore);
   restore();
@@ -217,6 +234,7 @@ const initRun = ({ page, root }) => {
   const run = (event) => {
     event.preventDefault();
     if (runButtons.some((button) => button.getAttribute('aria-disabled') === 'true')) {
+      page.dispatchEvent(new page.ownerDocument.defaultView.CustomEvent('dslkit:show-code'));
       page.querySelector('.problems__location')?.focus();
       return false;
     }
