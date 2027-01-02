@@ -39,6 +39,7 @@ const TABLES = [
   'billing_events',
   'lesson_progress',
   'rate_limits',
+  'jobs',
 ];
 
 async function shape(sequelize) {
