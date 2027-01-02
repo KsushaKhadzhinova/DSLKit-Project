@@ -131,8 +131,8 @@ describe('audit log of a project', () => {
     await s.db.User.destroy({ where: { id: editor.id } });
     const rows = (await read(owner.token, '?pageSize=200')).body.items;
     assert.ok(rows.some((r) => r.actorId === null && r.actorName === null));
-    s.clock.advance(s.config.limits.auditRetentionDays * 86400_000 + 1000);
-    await purgeOldRecords({ db: s.db, config: s.config, now: () => s.clock.now });
+    // The purge runs on a later clock; the server clock stays, so the tokens of the test do not expire.
+    await purgeOldRecords({ db: s.db, config: s.config, now: () => s.clock.now + (s.config.limits.auditRetentionDays * 86400_000 + 1000) });
     assert.equal(await s.db.ProjectAuditLog.count(), 0);
     const other = (await s.api('POST', '/api/projects', { token: owner.token, body: validProject({ title: 'Other' }) })).body.project;
     assert.equal(await s.db.ProjectAuditLog.count({ where: { projectId: other.id } }), 1);
