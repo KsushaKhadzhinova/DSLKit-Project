@@ -1,5 +1,5 @@
 'use strict';
-const { Op, UniqueConstraintError } = require('sequelize');
+const { Op } = require('sequelize');
 const { validateBody, isUuid } = require('./schema');
 const { HttpError, badRequest, conflict, notFound } = require('./errors');
 const { legacyAccess } = require('./permissions');
@@ -79,27 +79,27 @@ function memberRoutes({ router, db, authenticate, load, need, mailer, logger, si
     if (project.deletedAt) throw conflict('project_trashed', 'The project is in the trash, restore it first');
     const owner = await User.findByPk(project.ownerId);
     if (owner.email === input.email) throw badRequest('validation_failed', 'The owner is already a member', [{ field: 'email', message: 'is the owner' }]);
-    const known = await User.findOne({ where: { email: input.email } });
-    if (known && (await ProjectMember.findOne({ where: { projectId: project.id, userId: known.id } })))
-      throw conflict('already_member', 'This person is already a member');
     // Free plan: the limit counts members and invitations that wait, and is the plan of the owner.
     const cap = limitsFor(limits, effectivePlan(owner, now())).membersPerProject;
-    const taken = (await ProjectMember.count({ where: { projectId: project.id } })) + (await ProjectInvitation.count({ where: { projectId: project.id } }));
-    await ProjectInvitation.destroy({ where: { projectId: project.id, email: input.email, expiresAt: { [Op.lt]: new Date(now()) } } });
-    if (taken >= cap) throw conflict('members_limit', 'The limit of participants of this project is reached');
-    let invitation;
-    try {
-      invitation = await ProjectInvitation.create({
-        projectId: project.id,
-        invitedById: req.user.id,
-        email: input.email,
-        role: input.role,
-        expiresAt: expiry(),
-      });
-    } catch (err) {
-      if (err instanceof UniqueConstraintError) throw conflict('already_invited', 'This address is already invited');
-      throw err;
-    }
+    // The project row is locked for the check and the insert, so parallel invitations queue up and cannot pass the limit together.
+    const invitation = await db.transaction(async (transaction) => {
+      await Project.findByPk(project.id, { transaction, lock: transaction.LOCK.UPDATE });
+      const known = await User.findOne({ where: { email: input.email }, transaction });
+      if (known && (await ProjectMember.findOne({ where: { projectId: project.id, userId: known.id }, transaction })))
+        throw conflict('already_member', 'This person is already a member');
+      await ProjectInvitation.destroy({ where: { projectId: project.id, email: input.email, expiresAt: { [Op.lt]: new Date(now()) } }, transaction });
+      const taken =
+        (await ProjectMember.count({ where: { projectId: project.id }, transaction })) +
+        (await ProjectInvitation.count({ where: { projectId: project.id }, transaction }));
+      if (taken >= cap) throw conflict('members_limit', 'The limit of participants of this project is reached');
+      // The project row is locked, so no parallel request can add the same address between this check and the insert.
+      if (await ProjectInvitation.findOne({ where: { projectId: project.id, email: input.email }, transaction }))
+        throw conflict('already_invited', 'This address is already invited');
+      return ProjectInvitation.create(
+        { projectId: project.id, invitedById: req.user.id, email: input.email, role: input.role, expiresAt: expiry() },
+        { transaction },
+      );
+    });
     const base = `${siteUrl}${input.language === 'en' ? '/en' : ''}/app`;
     // The letter goes after the answer; if it fails the invitation stays and shows in the list, where it can be revoked.
     Promise.resolve()

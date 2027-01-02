@@ -231,6 +231,15 @@ describe('invitations', () => {
     assert.equal((await invite({ email: 'three@example.test', role: 'viewer' }, owner, p.id)).status, 201);
   });
 
+  test('parallel invitations cannot pass the limit: exactly the limit is accepted', async () => {
+    const p = (await s.api('POST', '/api/projects', { token: owner.token, body: validProject() })).body.project;
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => invite({ email: `par${i}@example.test`, role: 'viewer' }, owner, p.id)));
+    const codes = results.map((r) => r.status);
+    assert.equal(codes.filter((c) => c === 201).length, 2);
+    assert.equal(codes.filter((c) => c === 409).length, 8);
+    assert.equal((await s.api('GET', `/api/projects/${p.id}/invitations`, { token: owner.token })).body.items.length, 2);
+  });
+
   test('revoking removes the invitation; a missing or foreign id is 404', async () => {
     const p = (await s.api('POST', '/api/projects', { token: owner.token, body: validProject() })).body.project;
     const sent = (await invite({ email: 'rev@example.test', role: 'viewer' }, owner, p.id)).body.invitation;
