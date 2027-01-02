@@ -111,7 +111,7 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={"width": 1366, "height": 800}, locale="ru-RU")
         ctx.add_init_script("(" + SIGN_IN + ")()")
         # The draft of the earlier opening is offered back on the next one; these scenarios begin each opening without it.
-        ctx.add_init_script("localStorage.removeItem('dslkit.drafts')")
+        ctx.add_init_script("Object.keys(localStorage).filter((k) => k.startsWith('dslkit.drafts')).forEach((k) => localStorage.removeItem(k))")
         ctx.add_init_script(CLOCK)
         return ctx
 

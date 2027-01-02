@@ -48,7 +48,7 @@ with sync_playwright() as p:
         localStorage.setItem('dslkit.session', JSON.stringify({ userId: 'e2e0000000000001' }));
         localStorage.setItem('dslkit.seeded.e2e0000000000001', 'true'); } } catch (e) { /* storage unavailable */ } }""" + ")()")
     # The draft of the earlier opening is offered back on the next one; each opening of a starter begins without it.
-    ctx.add_init_script("localStorage.removeItem('dslkit.drafts')")
+    ctx.add_init_script("Object.keys(localStorage).filter((k) => k.startsWith('dslkit.drafts')).forEach((k) => localStorage.removeItem(k))")
     page = ctx.new_page()
     PAGE[0] = page
     page.set_default_timeout(8000)
