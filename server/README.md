@@ -21,7 +21,7 @@ PostgreSQL — единственная СУБД: и сервер (`DATABASE_URL
 $env:TEST_PG_URL = "postgres://postgres:<пароль>@127.0.0.1:55432/postgres"; npm test
 ```
 
-`.env` в репозиторий не попадает. Все настройки: `.env.example`. Пределы (длины, лимиты, время жизни токенов): `limits.json`.
+`.env` в репозиторий не попадает. Все настройки: `.env.example`. Пределы (длины, лимиты, время жизни токенов): `limits.json`. Предел браузерного хранилища (200 проектов) задан там же как `clientProjectsMax`; тест `tests/site/projects-limit-parity.test.js` сверяет его с `LIMIT` в `site/js/storage/projects.js`. Серверный `projectsPerUser` (500, у Pro 5000) больше: это другое хранилище (аккаунт), и тесты квот опираются на него.
 
 ## Сайт и API на одном адресе
 

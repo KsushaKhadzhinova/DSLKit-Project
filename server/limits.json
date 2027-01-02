@@ -10,6 +10,7 @@
   "notationMax": 40,
   "bodyBytes": "6200kb",
   "projectsPerUser": 500,
+  "clientProjectsMax": 200,
   "pageSizeDefault": 20,
   "pageSizeMax": 50,
   "searchMax": 80,
