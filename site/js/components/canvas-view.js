@@ -213,6 +213,8 @@ export const createCanvasView = ({ root, page }) => {
     }
     if (event.button !== 0 || !remote.querySelector('svg')) return;
     if (event.target.closest?.('.notation__node, .notation__edge-hit') && !spaceHeld && !handMode) return;
+    // Shift and a drag over an empty place draw the frame that chooses blocks (editor-palette.js), not the hand.
+    if (event.shiftKey && !spaceHeld && !handMode) return;
     hand = { x: event.clientX, y: event.clientY, left: remote.scrollLeft, top: remote.scrollTop, moved: false };
     remote.dataset.panning = '';
     remote.setPointerCapture?.(event.pointerId);

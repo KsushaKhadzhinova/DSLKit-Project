@@ -385,6 +385,7 @@ picture always agree.
   lines that declare it and the links it takes part in; a click on a line
   goes to it in the code. Mentions in labels and message texts do not
   count.
+- **A group of blocks.** Shift-click blocks or hold Shift and drag a frame over an empty place of the canvas (a plain drag pans the canvas): every block the frame touches joins the group. The chosen group can be dragged with the mouse or moved with the arrows, and Delete or the Delete button removes it with its links (blocks that others depend on stay, the status line says so). Moving or deleting a group is one history entry: one press of Undo brings everything back. From the keyboard, Shift+arrow adds the nearest block in that direction. Align and spread work on the same group.
 
 Every change passes a strict gate: if it would create a new error of the
 notation it is refused, and the status line tells why.
@@ -393,7 +394,7 @@ notation it is refused, and the status line tells why.
 ## Dragging blocks
 
 The blocks of the own engine can be moved with the mouse, a finger or the
-arrow keys: an arrow moves by 10 units, Shift+arrow by 50. The new place is
+arrow keys: an arrow moves by 10 units, Alt+arrow by 50. The new place is
 written to the code as \`pos=120x80\`. "Auto layout" in the "⋯" menu
 removes all \`pos=\` and brings back the automatic layout. Dragging works
 only for the own engine.`,
@@ -416,7 +417,8 @@ only for the own engine.`,
 - **Esc**: close the search or Git panel, cancel the Connect mode, close
   the rename field or the tour.
 - **Delete / Backspace** on a selected block: delete the block.
-- **Arrows** on a block: move by 10, **Shift+arrows**: by 50.
+- **Arrows** on a block or a group: move by 10, **Alt+arrows**: by 50.
+- **Shift+arrows** on a block: add the nearest block in that direction to the group.
 - **Enter / Space** on a block in the Connect mode: pick the block.
 - **Left/Right arrows, Home, End** on the file tabs: switch tabs.
 
@@ -1462,7 +1464,7 @@ Build a diagram with the mouse without typing the code by hand.
    process. The mode is highlighted, Esc leaves it.
 4. Press a block (it gets selected), then **Rename** or double-click: type
    "Accept order" and Enter.
-5. Move a block with the mouse or the keyboard arrows (Shift for a big
+5. Move a block with the mouse or the keyboard arrows (Alt for a big
    step).
 6. Select a spare block and press **Delete**: its links disappear too.
 7. Look at the code: every action added or changed lines; the places are
@@ -1597,8 +1599,8 @@ Work in the editor with the keyboard only.
    with Enter or Space.
 5. The blocks of the diagram are reachable by keyboard: on the canvas Tab
    moves between blocks (each has the role "button" and its id as a label),
-   **arrows** move a block by 10, **Shift+arrows** by 50, **Delete**
-   removes it.
+   **arrows** move a block by 10, **Alt+arrows** by 50, **Shift+arrows**
+   add the neighbouring block to the group, **Delete** removes it.
 6. Linking: turn on "Connect", press Enter or Space on the first block,
    move to the second and press Enter again. Esc leaves the mode.
 7. File tabs: arrows, Home, End.

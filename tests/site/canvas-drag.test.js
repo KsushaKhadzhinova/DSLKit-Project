@@ -169,7 +169,7 @@ test('only the main button on a block starts a drag, moves and releases without 
   assert.equal(node().getAttribute('transform'), null);
 });
 
-test('arrow keys move a focused block by 10 units, with Shift by 50', () => {
+test('arrow keys move a focused block by 10 units, with Alt by 50', () => {
   const { send, node, code, runs } = setup();
   assert.equal(node().getAttribute('tabindex'), '0');
   assert.equal(node().getAttribute('role'), 'button');
@@ -177,7 +177,7 @@ test('arrow keys move a focused block by 10 units, with Shift by 50', () => {
   const right = send(node(), 'keydown', { key: 'ArrowRight' });
   assert.equal(right.defaultPrevented, true);
   assert.match(code(), /^task t "Work" pos=110x50$/m);
-  send(node(), 'keydown', { key: 'ArrowDown', shiftKey: true });
+  send(node(), 'keydown', { key: 'ArrowDown', altKey: true });
   assert.match(code(), /^task t "Work" pos=100x100$/m, 'the keys move from the place of the drawing');
   const other = send(node(), 'keydown', { key: 'a' });
   assert.equal(other.defaultPrevented, false);
