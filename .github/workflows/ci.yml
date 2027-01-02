@@ -58,6 +58,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
+          cache: npm
       # The report tests of the folders use the tools of the repository root.
       - run: npm ci
       - name: Install the folder
@@ -93,6 +94,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
       - name: Install the server
         working-directory: server
         run: npm ci
