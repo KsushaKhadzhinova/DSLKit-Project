@@ -14,6 +14,8 @@ const { waitlistRoutes } = require('./routes-waitlist');
 const { feedbackRoutes } = require('./routes-feedback');
 const { adminRoutes } = require('./routes-admin');
 const { lessonRoutes } = require('./routes-lessons');
+const { jobRoutes } = require('./routes-jobs');
+const { createJobQueue } = require('./jobs');
 const { billingRoutes } = require('./routes-billing');
 const { createProvider } = require('./billing/provider');
 const { effectivePlan, limitsFor } = require('./plans');
@@ -26,6 +28,8 @@ function createApp({
   mailer = createLogMailer({ logger, production: config.production }),
   billingFetch,
   readyTimeoutMs = 2000,
+  jobHandlers = {},
+  jobOptions = {},
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -93,6 +97,8 @@ function createApp({
   const provider = createProvider(config.billing, config.siteUrl, billingFetch);
   app.use('/api', billingRoutes({ config, db, authenticate: auth, limit, now, provider, logger }));
   app.use('/api', lessonRoutes({ db, authenticate: auth, now }));
+  const jobs = createJobQueue({ db, now, logger, handlers: jobHandlers, ...jobOptions });
+  app.use('/api', jobRoutes({ jobs, authenticate: auth }));
   app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
   app.use(
     '/api',
@@ -122,7 +128,7 @@ function createApp({
     const { aiPerDay, aiPerMinute } = limitsFor(limits, plan);
     return { plan, aiPerDay, aiPerMinute };
   };
-  return { app, identify, confirmed, quotaFor, aiUsage: createAiUsage({ db, now }), aiSpend: createAiSpend({ db }) };
+  return { app, jobs, identify, confirmed, quotaFor, aiUsage: createAiUsage({ db, now }), aiSpend: createAiSpend({ db }) };
 }
 
 module.exports = { createApp };
