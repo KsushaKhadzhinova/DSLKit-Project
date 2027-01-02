@@ -236,8 +236,8 @@ export const checkFlow = (model, cfg) => {
 
   const reached = new Set(starts.map((node) => node.id));
   const queue = [...reached];
-  while (queue.length > 0) {
-    outgoing.get(queue.shift()).forEach(({ to }) => {
+  for (let next = 0; next < queue.length; next += 1) {
+    outgoing.get(queue[next]).forEach(({ to }) => {
       if (!reached.has(to)) {
         reached.add(to);
         queue.push(to);

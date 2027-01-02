@@ -62,9 +62,11 @@ const graphRules = (notation, model) => {
     seen.add(key(edge));
     if (edge.from === edge.to && NO_SELF_LOOP.has(notation)) out.push(ruleProblem('strict-self-loop', edge.line, { id: edge.from }));
   });
+  const fanOut = new Map();
+  model.edges.forEach((edge) => fanOut.set(edge.from, (fanOut.get(edge.from) ?? 0) + 1));
   model.nodes.forEach((node) => {
     if (node.label.length > LONG_LABEL) out.push(ruleProblem('typical-long-label', node.line, { id: node.id, n: node.label.length }));
-    const outs = model.edges.filter((edge) => edge.from === node.id).length;
+    const outs = fanOut.get(node.id) ?? 0;
     if (outs > MAX_FAN_OUT) out.push(ruleProblem('typical-fan-out', node.line, { id: node.id, n: outs, max: MAX_FAN_OUT }));
   });
   const kinds = new Set(model.edges.map(key));
@@ -79,11 +81,17 @@ const graphRules = (notation, model) => {
   });
   if (notation === 'dfd') {
     const kinds = new Map(model.nodes.map((node) => [node.id, node.kind]));
+    const written = new Map();
+    const read = new Map();
+    model.edges.forEach((edge) => {
+      if (kinds.get(edge.from) === 'process') written.set(edge.to, (written.get(edge.to) ?? 0) + 1);
+      if (kinds.get(edge.to) === 'process') read.set(edge.from, (read.get(edge.from) ?? 0) + 1);
+    });
     model.nodes
       .filter((node) => node.kind === 'store')
       .forEach((node) => {
-        const ins = model.edges.filter((edge) => edge.to === node.id && kinds.get(edge.from) === 'process').length;
-        const outs = model.edges.filter((edge) => edge.from === node.id && kinds.get(edge.to) === 'process').length;
+        const ins = written.get(node.id) ?? 0;
+        const outs = read.get(node.id) ?? 0;
         if (ins > 0 && outs === 0) out.push(ruleProblem('strict-store-write-only', node.line, { id: node.id }));
         if (outs > 0 && ins === 0) out.push(ruleProblem('strict-store-read-only', node.line, { id: node.id }));
       });

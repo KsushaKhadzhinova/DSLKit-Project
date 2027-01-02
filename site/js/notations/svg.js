@@ -2,6 +2,7 @@ import { escapeXml, textWidth, wrap } from './common.js';
 import { inkOn, isColor, normalizeColor } from '../utils/color.js';
 import { BAND_GAP, wrapRanks } from './wrap.js';
 import { backEdgesOf, edgesAmong, rankOf } from './layers.js';
+import { gridOf } from './grid.js';
 
 export const INK = '#1e293b';
 export const MUTED = '#475569';
@@ -210,7 +211,8 @@ const round = (value) => Math.round(value * 10) / 10;
 const pairKey = (edge) => [edge.from, edge.to].sort().join('\u0000');
 
 export const edgeMarkup = (placed, edges, style, labelOf) => {
-  const blocks = [...placed.values()];
+  const blocks = gridOf();
+  placed.forEach((item) => blocks.add(item, item.x, item.y, item.x + item.w, item.y + item.h));
   const used = new Map();
   const total = new Map();
   edges.forEach((edge) => total.set(pairKey(edge), (total.get(pairKey(edge)) ?? 0) + 1));
@@ -254,7 +256,10 @@ export const edgeMarkup = (placed, edges, style, labelOf) => {
         const text = labelOf(edge);
         if (text) {
           const half = textWidth(text, 11) / 2 + 2;
-          const clear = (x, y) => !blocks.some((item) => x + half > item.x && x - half < item.x + item.w && y - 14 < item.y + item.h && y + 3 > item.y);
+          const clear = (x, y) =>
+            ![...blocks.near(x - half, y - 14, x + half, y + 3)].some(
+              (item) => x + half > item.x && x - half < item.x + item.w && y - 14 < item.y + item.h && y + 3 > item.y,
+            );
           const at = (t) => ({
             x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * control.x + t * t * b.x,
             y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * control.y + t * t * b.y,
