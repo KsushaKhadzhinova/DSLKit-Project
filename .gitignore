@@ -40,3 +40,6 @@ sbom.cdx.json
 
 # Methodical guides of the university (PDF) are not stored in the repository
 materials/**/*.pdf
+
+# temp dirs created by server/tests/migrations.test.js
+server/mig-tmp-*

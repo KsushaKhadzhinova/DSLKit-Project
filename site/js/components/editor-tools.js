@@ -30,6 +30,7 @@ const TEXTS = {
   changes: { ru: 'Изменений с последнего коммита: +{add} −{del}', en: 'Changes since the last commit: +{add} −{del}' },
   clean: { ru: 'Рабочая копия совпадает с последним коммитом.', en: 'The working copy equals the last commit.' },
   autoCommit: { ru: 'Сохранение', en: 'Save' },
+  noMessage: { ru: 'Без сообщения', en: 'No message' },
   autoVersion: { ru: 'Автосохранение', en: 'Autosave' },
   untracked: { ru: 'Коммитов нет, весь код не отслеживается.', en: 'No commits, all the code is untracked.' },
   diff: { ru: 'Сравнить', en: 'Compare' },
@@ -245,7 +246,7 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
     showSummary();
   };
   const commit = () => {
-    const result = addCommit(commits(), code(), messageBox.value, now());
+    const result = addCommit(commits(), code(), messageBox.value.trim() || t('noMessage'), now());
     if (!result.added) return tell(t('unchanged'));
     if (!keep(result.commits)) return tell(t('full'));
     messageBox.value = '';
@@ -394,14 +395,14 @@ export const initEditorTools = ({ root = document, storage, now = () => Date.now
   const versionsList = el('ul', 'editor-tools__list problems__extra');
   aiView.hidden = true;
   panel?.append(aiView);
-  const expert = createExpertPanel({ root, lang, storage, getCode: code, showLine: (line) => revealLine(codeLines, line) });
+  const expert = createExpertPanel({ root, lang, storage, getCode: code, showLine: revealLine.bind(null, codeLines) });
   // The canvas shows where the tokens of the simulation are: the nodes that hold them and the node that fired last.
   const markTokens = (holders, last) =>
     page.querySelectorAll('.notation__node').forEach((node) => {
       node.classList.toggle('notation__node--token', holders.includes(node.dataset.id));
       node.classList.toggle('notation__node--fired', node.dataset.id === last);
     });
-  const model = createModelPanel({ root, lang, getCode: code, getVersions: commits, highlight: markTokens });
+  const model = createModelPanel({ root, lang, getCode: code, getVersions: commits, showLine: revealLine.bind(null, codeLines), highlight: markTokens });
   const extra = { output: outputList, versions: versionsList, ai: aiView, expert: expert.node, model: model.node };
   let currentTab = 'problems';
   Object.values(extra).forEach((node) => {

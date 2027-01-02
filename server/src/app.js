@@ -14,6 +14,8 @@ const { waitlistRoutes } = require('./routes-waitlist');
 const { feedbackRoutes } = require('./routes-feedback');
 const { adminRoutes } = require('./routes-admin');
 const { lessonRoutes } = require('./routes-lessons');
+const { jobRoutes } = require('./routes-jobs');
+const { createJobQueue } = require('./jobs');
 const { billingRoutes } = require('./routes-billing');
 const { createProvider } = require('./billing/provider');
 const { effectivePlan, limitsFor } = require('./plans');
@@ -26,6 +28,8 @@ function createApp({
   mailer = createLogMailer({ logger, production: config.production }),
   billingFetch,
   readyTimeoutMs = 2000,
+  jobHandlers = {},
+  jobOptions = {},
 }) {
   const app = express();
   app.disable('x-powered-by');
@@ -48,15 +52,15 @@ function createApp({
   app.use((req, res, next) => (req.path === '/api/ready' ? next() : general(req, res, next)));
   app.use(requireJson);
   // The webhook signature is made over the exact bytes, so its raw body is kept next to the parsed one.
-  app.use(
-    express.json({
-      limit: limits.bodyBytes,
-      strict: true,
-      verify: (req, _res, buf) => {
-        if (req.originalUrl === '/api/billing/webhook') req.rawBody = buf;
-      },
-    }),
-  );
+  const verifyRaw = (req, _res, buf) => {
+    if (req.originalUrl === '/api/billing/webhook') req.rawBody = buf;
+  };
+  // Only saving diagrams and jobs may carry a big body; every other route (sign-in, registration, password reset,
+  // feedback, waitlist...) is cut at a small limit, so an anonymous caller cannot make the server buffer megabytes.
+  const bigBody = express.json({ limit: limits.bodyBytes, strict: true, verify: verifyRaw });
+  const smallBody = express.json({ limit: limits.publicBodyBytes, strict: true, verify: verifyRaw });
+  const takesBigBody = (path) => /^\/api\/(projects|jobs)(\/|$)/.test(path);
+  app.use((req, res, next) => (takesBigBody(req.path) ? bigBody : smallBody)(req, res, next));
 
   const mailConfigured = mailer.configured !== false;
   app.get('/api/health', (_req, res) => res.json({ status: 'ok', mail: mailConfigured }));
@@ -93,6 +97,8 @@ function createApp({
   const provider = createProvider(config.billing, config.siteUrl, billingFetch);
   app.use('/api', billingRoutes({ config, db, authenticate: auth, limit, now, provider, logger }));
   app.use('/api', lessonRoutes({ db, authenticate: auth, now }));
+  const jobs = createJobQueue({ db, now, logger, handlers: jobHandlers, ...jobOptions });
+  app.use('/api', jobRoutes({ jobs, authenticate: auth }));
   app.use('/api', waitlistRoutes({ db, authenticate: auth, limit, now }));
   app.use(
     '/api',
@@ -122,7 +128,7 @@ function createApp({
     const { aiPerDay, aiPerMinute } = limitsFor(limits, plan);
     return { plan, aiPerDay, aiPerMinute };
   };
-  return { app, identify, confirmed, quotaFor, aiUsage: createAiUsage({ db, now }), aiSpend: createAiSpend({ db }) };
+  return { app, jobs, identify, confirmed, quotaFor, aiUsage: createAiUsage({ db, now }), aiSpend: createAiSpend({ db }) };
 }
 
 module.exports = { createApp };
