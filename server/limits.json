@@ -60,7 +60,7 @@
   "invitationRateMax": 30,
   "invitationRateWindowMinutes": 60,
   "refreshGraceSeconds": 30,
-  "projectsPerDay": 20,
+  "projectsPerDay": 5,
   "storageBytesPerUser": 50000000,
   "aiPerDayFree": 20,
   "aiPerMinuteFree": 5,

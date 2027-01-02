@@ -94,7 +94,7 @@ Search uses the precomputed `searchText` column (lower case and NFC computed in 
 
 ## Quotas (SA-19, SA-22, SA-46)
 
-- At most `projectsPerDay` (20) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
+- At most `projectsPerDay` (5) new projects per rolling day per account, except `admin`: 429 `daily_limit` with `Retry-After`. A retry with the same `clientId` is not counted.
 - The text of projects and their versions is at most `storageBytesPerUser` (50,000,000 characters) per account: 413 `storage_quota`.
 - Request body: at most `publicBodyBytes` (16 KB) on every route except `/api/projects*` and `/api/jobs*` (there `bodyBytes`, 6.2 MB): 413 `payload_too_large`.
 - A `PATCH /projects/:id` that changes nothing does not raise `rev` and adds no version.
