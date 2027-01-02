@@ -236,6 +236,33 @@ function defineModels(sequelize) {
   );
   User.hasMany(LessonProgress, { foreignKey: 'userId', onDelete: 'CASCADE' });
 
+  const Job = sequelize.define(
+    'Job',
+    {
+      id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+      userId: { type: DataTypes.UUID, allowNull: false },
+      kind: { type: DataTypes.STRING(40), allowNull: false },
+      payload: { type: DataTypes.JSONB, allowNull: false },
+      idempotencyKey: { type: DataTypes.STRING(100), allowNull: true },
+      status: { type: DataTypes.STRING(10), allowNull: false },
+      attempts: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      maxAttempts: { type: DataTypes.INTEGER, allowNull: false },
+      runAfter: { type: DataTypes.DATE, allowNull: false },
+      lockedUntil: { type: DataTypes.DATE, allowNull: true },
+      result: { type: DataTypes.JSONB, allowNull: true },
+      error: { type: DataTypes.STRING(40), allowNull: true },
+      finishedAt: { type: DataTypes.DATE, allowNull: true },
+    },
+    {
+      tableName: 'jobs',
+      indexes: [
+        { name: 'jobs_status_run_after', fields: ['status', 'runAfter'] },
+        { name: 'jobs_user_idempotency', fields: ['userId', 'idempotencyKey'], unique: true },
+      ],
+    },
+  );
+  User.hasMany(Job, { foreignKey: 'userId', onDelete: 'CASCADE' });
+
   return {
     User,
     Project,
@@ -253,6 +280,7 @@ function defineModels(sequelize) {
     WaitlistRequest,
     FeedbackReport,
     LessonProgress,
+    Job,
   };
 }
 

@@ -51,6 +51,7 @@ After any restore check: `/api/health`, sign-in, the project list, the user coun
 1. Render Dashboard, the service, Events (or Deploys): find the last good deploy.
 2. Press Rollback on it: Render starts the old build without rebuilding. Auto-deploy is paused until a new deploy is made or it is turned on again.
 3. If a migration already changed the schema, rolling back the code without the database may break the service: Neon first (section above), then code. Write migrations in `server/migrations` so that the old code works with the new schema (add, do not drop).
+   Migrations run once per deploy through `preDeployCommand` (`render-app.yaml`), not at every start, so several instances never race.
 4. After the rollback check `/api/health` and sign-in; then fix the cause in a new small PR instead of reverting `main` by hand.
 
 ## Restore to a staging database
