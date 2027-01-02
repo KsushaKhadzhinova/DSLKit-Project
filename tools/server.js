@@ -2,7 +2,7 @@ import * as nodeFs from 'node:fs';
 import { createServer } from 'node:http';
 import { handleAi } from './ai-api.js';
 import { createApiGuard } from './api-guard.js';
-import { buildCsp } from './csp.js';
+import { buildCsp, panelHeader } from './csp.js';
 import { handleApi } from './render-api.js';
 import { extname, join, resolve, sep } from 'node:path';
 
@@ -24,27 +24,35 @@ const TYPES = {
 // Styles may be inline, because the drawings from the rendering service carry style attributes (the SVG is cleaned before it enters the page).
 // Drawings are fetched from Kroki, the analytics hosts are allowed because the tag loads only after the visitor agrees; nothing else leaves the site.
 // The policy itself lives in csp.js and is shared with render.yaml and the meta tag of the Pages build.
-export const SECURITY_HEADERS = {
-  'Content-Security-Policy': buildCsp(),
-  'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'DENY',
-  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Cross-Origin-Opener-Policy': 'same-origin',
+// CSP_REPORT_ONLY=1 (render-app.yaml) sends the same policy as Content-Security-Policy-Report-Only: nothing is blocked, the browser only logs violations.
+// A node web service of Render cannot carry a headers: block (only static sites can), so the server sets the headers itself.
+export const securityHeaders = (env = process.env) => {
+  const reportOnly = ['1', 'true'].includes(String(env.CSP_REPORT_ONLY ?? '').toLowerCase());
+  const csp = reportOnly ? panelHeader() : { name: 'Content-Security-Policy', value: buildCsp() };
+  return {
+    [csp.name]: csp.value,
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+  };
 };
+export const SECURITY_HEADERS = securityHeaders({});
 
 const SERVER_API = new Set(['health', 'auth', 'me', 'projects', 'users', 'logs', 'waitlist']);
 
 export const staticServer = (rootDir, fs = nodeFs, accountApi = null, ai = handleAi, guardOptions = {}) => {
   const root = resolve(rootDir);
+  const SECURITY = securityHeaders();
   // A public deployment is the one with the account server: there the other API routes are guarded as well.
   const guard = accountApi ? createApiGuard({ trust: accountApi.get?.('trust proxy fn'), authorize: ai.authorize, ...guardOptions }) : async () => true;
   const send = (req, res, status, file, headers = {}) => {
     const page = join(root, 'errors', `${status}.html`);
     const target = file ?? (fs.existsSync(page) ? page : null);
     res.writeHead(status, {
-      ...SECURITY_HEADERS,
+      ...SECURITY,
       'Content-Type': target ? (TYPES[extname(target).toLowerCase()] ?? 'application/octet-stream') : 'text/plain; charset=utf-8',
       ...headers,
     });
@@ -60,7 +68,7 @@ export const staticServer = (rootDir, fs = nodeFs, accountApi = null, ai = handl
       const pathname = req.url.split('?')[0];
       if (accountApi && SERVER_API.has(pathname.split('/')[2])) return accountApi(req, res);
       if (pathname === '/api/health') return serve(req, res);
-      Object.entries(SECURITY_HEADERS).forEach(([name, value]) => res.setHeader(name, value));
+      Object.entries(SECURITY).forEach(([name, value]) => res.setHeader(name, value));
       // A path that only looks like the API (for example /api/../index.html) is not answered by it and goes on to the files.
       // handleApi answers every error itself and never rejects.
       guard(req, res).then(

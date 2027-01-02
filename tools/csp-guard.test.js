@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { panelHeader, policyHosts } from './csp.js';
+import { securityHeaders } from './server.js';
 
 const SITE = new URL('../site', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
@@ -65,5 +66,36 @@ test('every outside host that a page or a script loads is in the policy', () => 
     const host = new URL(url).hostname;
     if (NOT_LOADED.has(host) && !/^https:\/\/dslkit\.app\/.+\.(js|css)/.test(url)) continue;
     assert.ok(hosts.has(host) || host === 'dslkit.app', `${where}: ${host} is not in the policy (tools/csp.js)`);
+  }
+});
+
+test('CSP_REPORT_ONLY switches the server to Report-Only and keeps the other headers', () => {
+  const enforce = securityHeaders({});
+  const report = securityHeaders({ CSP_REPORT_ONLY: '1' });
+  assert.ok('Content-Security-Policy' in enforce);
+  assert.ok(!('Content-Security-Policy-Report-Only' in enforce));
+  assert.ok(!('Content-Security-Policy' in report));
+  assert.equal(report['Content-Security-Policy-Report-Only'], panelHeader().value);
+  for (const name of ['X-Content-Type-Options', 'Referrer-Policy', 'Cross-Origin-Opener-Policy']) assert.equal(report[name], enforce[name]);
+  assert.equal(securityHeaders({ CSP_REPORT_ONLY: 'true' })['Content-Security-Policy-Report-Only'], panelHeader().value);
+  assert.ok('Content-Security-Policy' in securityHeaders({ CSP_REPORT_ONLY: '0' }));
+});
+
+test('render-app.yaml starts in Report-Only', () => {
+  const yaml = readFileSync(new URL('../render-app.yaml', import.meta.url), 'utf8');
+  assert.match(yaml, /key: CSP_REPORT_ONLY\s+value: '1'/);
+});
+
+test('no page has a style element or a style attribute, and no script evaluates text', () => {
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8');
+    assert.doesNotMatch(html, /<style\b/i, `${name(page)}: style element`);
+    assert.doesNotMatch(html, /\sstyle\s*=\s*["']/i, `${name(page)}: style attribute`);
+  }
+  for (const file of files.filter((f) => f.endsWith('.js') && !name(f).startsWith('js/docs/content'))) {
+    const code = readFileSync(file, 'utf8');
+    assert.doesNotMatch(code, /\beval\s*\(|new\s+Function\s*\(|document\.write\s*\(/, `${name(file)}: eval, new Function or document.write`);
+    assert.doesNotMatch(code, /setAttribute\(\s*['"]style['"]/, `${name(file)}: style set as an attribute`);
+    assert.doesNotMatch(code, /setTimeout\(\s*['"`]|setInterval\(\s*['"`]/, `${name(file)}: timer with a string`);
   }
 });

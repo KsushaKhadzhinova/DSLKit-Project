@@ -30,5 +30,9 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      # A node service has no headers: block on Render, so tools/server.js sends the security headers. 1 = the policy goes as
+      # Content-Security-Policy-Report-Only (nothing is blocked). To enforce, delete this variable after a quiet week (docs/CSP.md).
+      - key: CSP_REPORT_ONLY
+        value: '1'
       - key: TRUST_PROXY
         value: '1'

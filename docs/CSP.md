@@ -49,3 +49,11 @@ python testing-course/full/csp-e2e.py http://localhost:5173 chromium,firefox,web
 ## Как добавить новый внешний хост
 
 Дописать его в `DIRECTIVES` в `tools/csp.js`, поправить `EXPECTED` в `tools/csp.test.js` и значение в `render.yaml`, затем обновить заголовок в панели Render.
+
+## Сервис dslkit-app (render-app.yaml): Report-Only и план включения
+
+Сервис `runtime: node` не принимает блок `headers:` (он есть только у статических сайтов Render), поэтому заголовки ставит `tools/server.js`. Переменная `CSP_REPORT_ONLY=1` в `render-app.yaml` переключает политику на `Content-Security-Policy-Report-Only`; `X-Content-Type-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy` и остальные остаются без изменений.
+
+Аудит site/: inline-скриптов, `on…=`, `<style>`, `style="…"`, `eval`, `new Function` и `document.write` нет (держат `tools/csp-guard.test.js`). `innerHTML` получает только фиксированные значки и шаблоны, текст ставится через `textContent`. Единственное послабление: `style-src 'unsafe-inline'` из-за SVG внешнего движка.
+
+План включения: 1) выкатить с `CSP_REPORT_ONLY=1`; 2) неделю смотреть консоль браузера и отчёты о нарушениях; 3) при нуле нарушений удалить переменную в панели Render и в `render-app.yaml` (политика станет enforcing); 4) `upgrade-insecure-requests` добавляется отдельно, как в `panelHeader({ reportOnly: false })`. Без подтверждения владельца шаги 3 и 4 не выполнять.
