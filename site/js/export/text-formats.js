@@ -13,10 +13,10 @@ export const TEXT_FORMATS = {
 // sequence, class, entity-relationship (ERD, which has no categories) and state machines. IDEF1X is left out: its dependent entities and categories have no counterpart. Everything else is refused with a reason.
 export const SUPPORTED_NOTATIONS = ['gost', 'uml-activity', 'bpmn', 'idef3', 'dfd', 'uml-sequence', 'uml-class', 'erd', 'uml-state'];
 
-// What the importer of the editor reads back from the produced text (the round trip). Mermaid flowcharts, sequence and state diagrams
-// come back; PlantUML sequence and state diagrams come back; class and ER diagrams and the node-link PlantUML of flowcharts are export only.
+// What the importer of the editor reads back from the produced text (the round trip). Mermaid flowcharts, sequence, class, ER and
+// state diagrams come back; PlantUML sequence and state diagrams come back; the node-link PlantUML of class, ER and flowcharts is export only.
 export const ROUND_TRIP = {
-  mermaid: ['gost', 'uml-activity', 'bpmn', 'idef3', 'dfd', 'uml-sequence', 'uml-state'],
+  mermaid: ['gost', 'uml-activity', 'bpmn', 'idef3', 'dfd', 'uml-sequence', 'uml-class', 'erd', 'uml-state'],
   plantuml: ['uml-sequence', 'uml-state'],
 };
 

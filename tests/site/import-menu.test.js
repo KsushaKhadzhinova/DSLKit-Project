@@ -48,7 +48,7 @@ test('every refusal has its own message and leaves the code alone', () => {
   const cases = [
     ['', 'В тексте нет диаграммы для импорта.'],
     ['hello', 'Формат не распознан: нужен текст Mermaid или PlantUML.'],
-    ['erDiagram\nA ||--o{ B : has', 'Диаграмма «erDiagram» пока не поддерживается: импортируются блок-схемы, диаграммы последовательности и состояний.'],
+    ['gantt\ntitle T', 'Диаграмма «gantt» пока не поддерживается: импортируются блок-схемы, диаграммы последовательности, классов, ER и состояний.'],
   ];
   for (const [text, message] of cases) {
     assert.equal(context.api.load(text), false);

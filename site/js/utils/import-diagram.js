@@ -1,36 +1,15 @@
 import { embeddedResult } from './embedded-source.js';
 import { COLOR } from '../notations/common.js';
 import { NOTATIONS, parseDiagram } from '../notations/index.js';
+import { CH, addUnique, cleanText, sanitizeId, splitFront, titleOf, unquoted } from './import-common.js';
+import { importClass, importEr } from './import-class-er.js';
 
 // Turns PlantUML and Mermaid text into DSLKit code. Three kinds of diagram are understood:
 // flowcharts (Mermaid), sequence diagrams and state diagrams (both languages). Anything else is reported, never guessed.
 
-const MAX_LABEL = 80;
-// The characters of a name: letters and digits of any alphabet, so Russian names are read as they are.
-const CH = '\\p{L}\\p{M}\\p{N}_';
 const SKIPPED_FLOW = /^(subgraph|end|classDef|class|style|linkStyle|click|direction|accTitle|accDescr)\b/;
 const SKIPPED_STATE = /^(note|direction|hide|skinparam|--|state\s+\S+\s*\{|.*<<.*>>)/i;
 const PARTICIPANT_WORD = '(participant|actor|boundary|control|entity|database|collections|queue)';
-
-const sanitizeId = (raw) => {
-  const id = String(raw)
-    .replace(/^"|"$/g, '')
-    .replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, '_')
-    .replace(/^-+|-+$/g, '');
-  return id === '' ? 'n' : id;
-};
-const cleanText = (raw) =>
-  String(raw ?? '')
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/#quot;/g, "'")
-    .replace(/\\(?=")/g, '')
-    .replace(/"/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_LABEL)
-    // A backslash stays in the text; the DSL string wants it doubled.
-    .replace(/\\/g, '\\\\');
-const unquoted = (value) => value.trim().replace(/^"(.*)"$/, '$1');
 
 // The lines of the code without comments, empty lines and the PlantUML frame.
 const linesOf = (source) =>
@@ -38,15 +17,6 @@ const linesOf = (source) =>
     .split(/\r?\n/)
     .map((line) => line.trim().replace(/;$/, ''))
     .filter((line) => line !== '' && !line.startsWith('%%') && !line.startsWith("'") && !/^@(startuml|enduml)/i.test(line));
-
-const titleOf = (lines, fallback) => {
-  const line = lines.find((item) => /^title\s+/i.test(item));
-  return line ? cleanText(line.replace(/^title\s+/i, '')) || fallback : fallback;
-};
-
-const addUnique = (list, value) => {
-  if (!list.includes(value)) list.push(value);
-};
 
 // The comment `%% dslkit {...}` of a DSLKit export tells the notation, the title, the real ids and the kinds of nodes: a Mermaid shape alone cannot.
 // It is trusted only as far as every word is a keyword of that notation, every id and colour is well formed.
@@ -246,7 +216,7 @@ const chainOf = (statement) => {
 };
 
 // Mermaid flowchart: nodes with a shape and a label, links with an optional label.
-const importFlowchart = (lines, text = '') => {
+const importFlowchart = (lines, text = '', title = '') => {
   const nodes = new Map();
   const edges = [];
   const skipped = [];
@@ -286,7 +256,7 @@ const importFlowchart = (lines, text = '') => {
   // `A --- B` has no arrow: when every link is such, the graph is undirected; a mix cannot be kept, so the arrows are given and the lines are reported.
   const undirected = edges.length > 0 && edges.every((edge) => edge.plain);
   if (!undirected && edges.some((edge) => edge.plain)) addUnique(skipped, '---');
-  const out = ['diagram graph "Imported flowchart"', `mode ${undirected ? 'undirected' : 'directed'}`];
+  const out = [`diagram graph "${title || 'Imported flowchart'}"`, `mode ${undirected ? 'undirected' : 'directed'}`];
   nodes.forEach((label, id) => out.push(label && label !== id ? `vertex ${id} "${label}"` : `vertex ${id}`));
   edges.forEach(({ from, to, label }) => out.push(`edge ${from} ${undirected ? '--' : '->'} ${to}${label ? ` "${label}"` : ''}`));
   return { kind: 'flowchart', dsl: out.join('\n'), skipped, empty: nodes.size === 0 };
@@ -426,7 +396,7 @@ const importState = (lines) => {
   return { kind: 'state', dsl: out.join('\n'), skipped, empty: states.size === 0 && !initial && !final };
 };
 
-const UNSUPPORTED = /^(classDiagram|erDiagram|gantt|pie|journey|gitGraph|mindmap|timeline|quadrantChart|requirementDiagram|C4Context|sankey|xychart|block)\b/;
+const UNSUPPORTED = /^(gantt|pie|journey|gitGraph|mindmap|timeline|quadrantChart|requirementDiagram|C4Context|sankey|xychart|block)\b/;
 
 // A text or a line this long is refused before any pattern runs on it, so a crafted file cannot freeze the page.
 export const MAX_TEXT = 200000;
@@ -443,12 +413,20 @@ const TITLES = {
     'Imported flowchart': 'Импортированная схема',
     'Imported sequence': 'Импортированная диаграмма последовательности',
     'Imported state diagram': 'Импортированная диаграмма состояний',
+    'Imported class diagram': 'Импортированная диаграмма классов',
+    'Imported ER diagram': 'Импортированная ER-диаграмма',
   },
-  en: { 'Imported flowchart': 'Imported flowchart', 'Imported sequence': 'Imported sequence', 'Imported state diagram': 'Imported state diagram' },
+  en: {
+    'Imported flowchart': 'Imported flowchart',
+    'Imported sequence': 'Imported sequence',
+    'Imported state diagram': 'Imported state diagram',
+    'Imported class diagram': 'Imported class diagram',
+    'Imported ER diagram': 'Imported ER diagram',
+  },
 };
 const localized = (result, lang) => {
   const table = TITLES[lang] ?? TITLES.en;
-  return { ...result, dsl: result.dsl.replace(/"(Imported [a-z ]+)"/, (all, title) => `"${table[title] ?? title}"`) };
+  return { ...result, dsl: result.dsl.replace(/"(Imported [A-Za-z ]+)"/, (all, title) => `"${table[title] ?? title}"`) };
 };
 
 // PlantUML shapes that are not a sequence of participants are refused with the name of what they are.
@@ -462,31 +440,47 @@ const plantumlRefusal = (lines) => {
   return '';
 };
 
-export const importDiagram = (source, { lang = 'en' } = {}) => {
-  const raw = String(source ?? '');
-  const text = FENCED.exec(raw)?.[1] ?? raw;
+// The refusal, the stored code or null for a text that is to be read as a diagram.
+const earlyAnswer = (text) => {
   if (text.length > MAX_TEXT) return { ok: false, reason: 'too-long' };
   // A file that DSLKit exported holds its code in a comment: the diagram comes back as it was, with the notation.
   const stored = embeddedResult(STORED.exec(text)?.[1]);
   if (stored) return { ok: true, kind: 'dsl', dsl: stored.code, skipped: [] };
-  if (text.split(/\r?\n/).some((line) => line.length > MAX_LINE)) return { ok: false, reason: 'too-long' };
-  const lines = linesOf(text);
-  if (lines.length === 0) return { ok: false, reason: 'empty' };
+  return text.split(/\r?\n/).some((line) => line.length > MAX_LINE) ? { ok: false, reason: 'too-long' } : null;
+};
+
+const isState = (first, lines, plantuml) =>
+  /^stateDiagram/.test(first) || (plantuml && (lines.some((line) => line.includes('[*]')) || lines.some((line) => /^state\s/i.test(line))));
+
+// The importer for the first word of the text, or a refusal.
+const convert = (lines, text, front) => {
   const first = lines[0];
-  // A DSLKit text with a header nobody knows must not replace the code of the editor and be reported as imported.
-  if (/^diagram\s+/.test(first))
-    return parseDiagram(text).notation ? { ok: true, kind: 'dsl', dsl: text.trim(), skipped: [] } : { ok: false, reason: 'bad-header' };
-  const unsupported = UNSUPPORTED.exec(first);
-  if (unsupported) return { ok: false, reason: 'unsupported', name: unsupported[1] };
+  const titled = front.title ? [...lines, `title ${front.title}`] : lines;
   const plantuml = /@startuml/i.test(text);
-  let result;
-  if (/^(graph|flowchart)\b/.test(first)) result = importFlowchart(lines, text);
-  else if (/^sequenceDiagram\b/.test(first)) result = importSequence(lines, 'mermaid');
-  else if (/^stateDiagram/.test(first) || (plantuml && (lines.some((line) => line.includes('[*]')) || lines.some((line) => /^state\s/i.test(line)))))
-    result = importState(lines);
-  else if (plantuml && plantumlRefusal(lines)) return { ok: false, reason: 'unsupported', name: plantumlRefusal(lines) };
-  else if (plantuml && lines.some((line) => new RegExp(`^${PARTICIPANT_WORD}\\s`, 'i').test(line) || MESSAGE.test(line)))
-    result = importSequence(lines, 'plantuml');
-  else return { ok: false, reason: 'unknown' };
+  if (/^(graph|flowchart)\b/.test(first)) return importFlowchart(lines, text, front.title);
+  if (/^sequenceDiagram\b/.test(first)) return importSequence(titled, 'mermaid');
+  if (/^classDiagram/.test(first)) return importClass(lines, front.title);
+  if (/^erDiagram/.test(first)) return importEr(lines, front.title);
+  if (isState(first, lines, plantuml)) return importState(titled);
+  if (plantuml && plantumlRefusal(lines)) return { refusal: { ok: false, reason: 'unsupported', name: plantumlRefusal(lines) } };
+  const speaks = lines.some((line) => new RegExp(`^${PARTICIPANT_WORD}\\s`, 'i').test(line) || MESSAGE.test(line));
+  return plantuml && speaks ? importSequence(lines, 'plantuml') : { refusal: { ok: false, reason: 'unknown' } };
+};
+
+export const importDiagram = (source, { lang = 'en' } = {}) => {
+  const raw = String(source ?? '');
+  const text = FENCED.exec(raw)?.[1] ?? raw;
+  const early = earlyAnswer(text);
+  if (early) return early;
+  const front = splitFront(text);
+  const lines = linesOf(front.body);
+  if (lines.length === 0) return { ok: false, reason: 'empty' };
+  // A DSLKit text with a header nobody knows must not replace the code of the editor and be reported as imported.
+  if (/^diagram\s+/.test(lines[0]))
+    return parseDiagram(text).notation ? { ok: true, kind: 'dsl', dsl: text.trim(), skipped: [] } : { ok: false, reason: 'bad-header' };
+  const unsupported = UNSUPPORTED.exec(lines[0]);
+  if (unsupported) return { ok: false, reason: 'unsupported', name: unsupported[1] };
+  const result = convert(lines, text, front);
+  if (result.refusal) return result.refusal;
   return result.empty ? { ok: false, reason: 'empty' } : { ok: true, ...localized(result, lang) };
 };

@@ -469,9 +469,7 @@ The "⋯" menu of the editor saves the diagram that is on the canvas now
 PlantUML text into DSLKit code and replace the code of the editor with it.
 
 - Files: \`.puml, .plantuml, .pu, .mmd, .mermaid, .md, .txt, .dsl\`.
-- Understood: **Mermaid flowcharts**, **sequence diagrams** and
-  **state diagrams** (Mermaid and PlantUML). Anything else is reported as
-  "not supported", nothing is guessed.
+- Understood: **Mermaid flowcharts**, **class diagrams** and **ER diagrams** (Mermaid only: attributes, methods, visibility, multiplicity of the ends, keys, cardinality), **sequence diagrams** and **state diagrams** (Mermaid and PlantUML). The title is read from the front matter (\`---\` / \`title: ...\`) of a Mermaid file. Anything else is reported as "not supported", nothing is guessed.
 - If some constructs are not carried over they are listed in the message.
 - Limit: 200,000 characters in total and 2,000 characters in a line.
 - The imported code is checked and drawn at once; the import can be undone
@@ -629,8 +627,7 @@ Dragging works for the own engine. Choose it in the settings.
 
 ## The import did not accept the text
 
-Mermaid flowcharts, sequence diagrams and state diagrams are supported.
-Other kinds (class, ER, Gantt) are not imported.`,
+Mermaid flowcharts, sequence, class, ER and state diagrams are supported. Other kinds (Gantt, pie, mind map) are not imported.`,
     },
     {
       id: 'auto-build',

@@ -17,8 +17,7 @@ test('empty text, unknown text and diagram kinds that DSLKit does not have are r
   assert.deepEqual(importDiagram(undefined), { ok: false, reason: 'empty' });
   assert.deepEqual(importDiagram('   \n%% only a comment\n'), { ok: false, reason: 'empty' });
   assert.deepEqual(importDiagram('hello world'), { ok: false, reason: 'unknown' });
-  assert.deepEqual(importDiagram('classDiagram\n  Animal <|-- Duck'), { ok: false, reason: 'unsupported', name: 'classDiagram' });
-  assert.deepEqual(importDiagram('erDiagram\n  A ||--o{ B : has'), { ok: false, reason: 'unsupported', name: 'erDiagram' });
+  assert.deepEqual(importDiagram('gantt\n  title T'), { ok: false, reason: 'unsupported', name: 'gantt' });
   assert.deepEqual(importDiagram('@startuml\nclass Animal\nAnimal <|-- Duck\n@enduml'), { ok: false, reason: 'unsupported', name: 'class' });
   assert.deepEqual(importDiagram('flowchart TD'), { ok: false, reason: 'empty' });
   assert.deepEqual(importDiagram('sequenceDiagram'), { ok: false, reason: 'empty' });
