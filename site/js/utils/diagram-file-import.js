@@ -11,6 +11,7 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_LABEL = 80;
 const MAX_DEPTH = 200;
 const MAX_NODES = 2000;
+export const MAX_CELLS = 5000;
 
 const WORDS = {
   ru: {
@@ -29,6 +30,7 @@ const WORDS = {
     more: 'и ещё {n}',
     'no-inflate': 'Сжатое содержимое draw.io не удалось распаковать: сохраните файл без сжатия (Файл, Свойства, Сжатый XML выключить).',
     'too-large-inflate': 'Сжатое содержимое draw.io после распаковки больше 8 МБ, файл отклонён: сохраните файл без сжатия или уменьшите диаграмму.',
+    'too-many-cells': 'В файле draw.io больше {max} ячеек ({n}), файл отклонён: разбейте диаграмму на части.',
     'svg-text-edited': 'Подписи в SVG изменены после экспорта: восстановлен код из метаданных файла, правки подписей не учтены.',
     'class-members': 'Из UML-классов взяты имена, атрибуты и операции без типов.',
   },
@@ -49,6 +51,7 @@ const WORDS = {
     'no-inflate': 'The compressed content of draw.io could not be unpacked: save the file uncompressed (File, Properties, turn Compressed XML off).',
     'too-large-inflate':
       'The compressed content of draw.io is larger than 8 MB when unpacked, the file is refused: save the file uncompressed or make the diagram smaller.',
+    'too-many-cells': 'The draw.io file has more than {max} cells ({n}), the file is refused: split the diagram into parts.',
     'svg-text-edited': 'The labels in the SVG were changed after the export: the code from the file metadata is restored, the label edits are not applied.',
     'class-members': 'From the UML classes the names, attributes and operations are taken, without types.',
   },
@@ -379,6 +382,11 @@ const cellsOf = (graph) => {
 
 const fromMxGraph = (graph, lang, file = {}) => {
   const cells = cellsOf(graph);
+  if (cells.length > MAX_CELLS) {
+    const refused = newModel();
+    refused.warnings.push(say(lang, 'too-many-cells', { max: MAX_CELLS, n: cells.length }));
+    return refused;
+  }
   const byId = new Map(cells.map((cell) => [cell.id, cell]));
   const bpmn = cells.some((cell) => /mxgraph\.bpmn/i.test(cell.style ?? ''));
   const model = newModel(bpmn ? 'bpmn' : null);

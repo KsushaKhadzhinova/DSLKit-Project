@@ -57,3 +57,24 @@ test('nested tags in a label leave no tag behind after the clean-up', async () =
   assert.equal(cleanLabel('a<scr<b>ipt>b'), 'ab');
   assert.equal(cleanLabel('plain'), 'plain');
 });
+
+test('draw.io: a file with too many cells is refused with a message (ru, en)', async () => {
+  const cells = Array.from(
+    { length: 5001 },
+    (_, i) => `<mxCell id="c${i + 2}" value="n" vertex="1" parent="1"><mxGeometry x="0" y="0" width="10" height="10" as="geometry"/></mxCell>`,
+  ).join('');
+  const xml = `<mxfile><diagram><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells}</root></mxGraphModel></diagram></mxfile>`;
+  const ru = await importDiagramFile(xml, { fileName: 'a.drawio', lang: 'ru' });
+  assert.match(JSON.stringify(ru), /больше 5000 ячеек/);
+  const en = await importDiagramFile(xml, { fileName: 'a.drawio', lang: 'en' });
+  assert.match(JSON.stringify(en), /more than 5000 cells/);
+});
+
+test('draw.io: a compressed bomb is refused at the unpacked-size cap', async () => {
+  const inflate = async () => {
+    throw Object.assign(new Error('inflate limit'), { code: 'inflate-limit' });
+  };
+  const xml = '<mxfile><diagram>QUJD</diagram></mxfile>';
+  const out = await importDiagramFile(xml, { fileName: 'a.drawio', lang: 'en', inflate });
+  assert.match(JSON.stringify(out), /larger than 8 MB/);
+});
